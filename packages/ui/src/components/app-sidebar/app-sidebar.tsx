@@ -25,12 +25,13 @@ import {
 import { LogOut, Search, Settings2 } from "../../icons";
 import { extraText, shownCount, Tenant } from "./parts";
 import { SyncButton, SyncCard } from "../sync-card/sync-card";
+import { CrisisButton, CrisisCard } from "./crisis-card";
 import { PhoneNav } from "./phone-nav";
 import { YouBlock } from "./you-menu";
 import type { SidebarItem as Item, SidebarProps } from "./types";
 import { useRailViewport } from "./use-rail-viewport";
 
-export type { PinnedClient, SidebarItem, SidebarProps, YouItem } from "./types";
+export type { CrisisLine, PinnedClient, SidebarItem, SidebarProps, YouItem } from "./types";
 
 /** True while focus is somewhere typing goes, where Ctrl+[ must not toggle (NAV-04). */
 function isTyping(target: EventTarget | null): boolean {
@@ -150,6 +151,14 @@ function Panel(props: PanelProps) {
             </RailTip>
           ) : (
             <SyncCard status={props.status} linkAs={Link} />
+          ))}
+        {props.crisis &&
+          (isRail ? (
+            <RailTip show content={props.crisis.label}>
+              <CrisisButton line={props.crisis} className="mx-auto" />
+            </RailTip>
+          ) : (
+            <CrisisCard line={props.crisis} />
           ))}
         <div className={isRail ? "flex flex-col items-center gap-2" : "flex items-center gap-2.5 px-1"}>
           <YouBlock user={user} label={labels.you} isRail={isRail} Link={Link} />

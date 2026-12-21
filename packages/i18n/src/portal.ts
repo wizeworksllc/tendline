@@ -55,8 +55,11 @@ export interface PortalWords {
   noPasswordBody: string;
   helpNow: string;
   helpNowBody: string;
-  /** "Crisis line (559) 555-0100": in each page's heading from 1024 px, and on sign-in. */
+  /** "Crisis line (559) 555-0100": on sign-in, and the sidebar card's spoken name. */
   crisisLine: (phone: string) => string;
+  /** The sidebar's crisis card from 1024 px: "Crisis line", the number, then "Any time, day or night". */
+  crisisTitle: string;
+  crisisWhen: string;
 
   /** Home */
   hi: (name: string) => string;
@@ -504,6 +507,8 @@ const en: PortalWords = {
   helpNow: "Need help right now?",
   helpNowBody: "Day or night. You don't need to sign in.",
   crisisLine: (phone) => `Crisis line ${phone}`,
+  crisisTitle: "Crisis line",
+  crisisWhen: "Any time, day or night",
 
   hi: (name) => `Hi, ${name}`,
   signedInFor: "You're signed in for",
@@ -877,6 +882,8 @@ const es: PortalWords = {
   helpNow: "¿Necesita ayuda ahora mismo?",
   helpNowBody: "De día o de noche. No necesita iniciar sesión.",
   crisisLine: (phone) => `Línea de crisis ${phone}`,
+  crisisTitle: "Línea de crisis",
+  crisisWhen: "A cualquier hora, de día o de noche",
 
   hi: (name) => `Hola, ${name}`,
   signedInFor: "Está viendo la información de",
