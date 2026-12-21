@@ -59,7 +59,7 @@ To fix a word in an old note, change its file in a pull request.
 
 | | |
 | --- | --- |
-| Requirements | REL-06, REL-11, REL-17, REL-18, MKT-08 |
+| Requirements | REL-06, REL-11, REL-17, REL-18, REL-19, MKT-08 |
 | Specified in | [Release: release notes](../../docs/05-delivery/release.md#release-notes) |
 
 Rules for every workspace: [Repository layout](../../docs/03-architecture/repo-layout.md).

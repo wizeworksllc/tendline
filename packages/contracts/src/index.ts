@@ -6542,6 +6542,9 @@ export interface ReleaseNotesSent {
   by: string;
 }
 
+/** REL-19: who gets an email after a release: the people who run the office. */
+export const RELEASE_EMAIL_ROLES = ["owner", "operations"] as const satisfies readonly StaffRole[];
+
 /** Where Tendline runs, as TENDLINE_ENV names it. */
 export const TENDLINE_ENVIRONMENTS = ["dev", "staging", "prod"] as const;
 export type TendlineEnvironment = (typeof TENDLINE_ENVIRONMENTS)[number];
