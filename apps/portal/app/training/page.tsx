@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { EmptyState } from "@wizeworks/silicaui-react";
+import { EmptyState, Heading } from "@wizeworks/silicaui-react";
 import type { PortalTraining } from "@tendline/contracts";
 import { AgencyMark } from "@tendline/ui/agency-mark";
 import { GraduationCap } from "@tendline/ui/icons";
@@ -38,6 +38,8 @@ export default async function TrainingPage() {
         {training.items.length > 0 && (
           <>
             <p className="max-w-prose text-sm text-secondary md:text-base">{t.trainingLede}</p>
+            {/* A house manager has two parts, her courses and her staff's: each has a heading (D-105). */}
+            {training.staff && <Heading level={2} size={5}>{t.yourCourses}</Heading>}
             <div className="grid gap-3.5 md:grid-cols-2 md:gap-5 xl:grid-cols-3">
               {training.items.map((c) => (
                 <CourseCard key={c.enrollmentId} course={c} lang={lang} t={t} today={training.today} showClient={me.clients.length > 1} />
