@@ -7,7 +7,7 @@ import { CallsCard } from "@/components/call-rows";
 import { CardHead } from "@/components/card-head";
 import { Fact, stopLine, stopName, type Words } from "@/components/today/top-card";
 import { visitCalls } from "@/lib/individual";
-import { facilityMapHref } from "@/lib/places";
+import { facilityMapHref } from "@tendline/adapter-map";
 import type { Stop } from "@/lib/today";
 import { behaviorLast, goalLast, goalTarget } from "@/lib/visit-record";
 import { FACTS, UnitsFact } from "./facts";

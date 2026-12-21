@@ -70,7 +70,8 @@ const at = (days: number, hourUtc: number, minutes = 0) => {
 
 /**
  * VISIT-10: training sessions for facility staff, with no client. Each facility
- * gets one done a few weeks ago and one booked ahead. Returns how many.
+ * gets one done a few weeks ago and one booked ahead; the first also has one
+ * nobody checked in to, so the office has a session to fix (D-111). Returns how many.
  */
 export async function seedFacilitySessions(tx: Tx, slug: string): Promise<number> {
   const [had] = await tx.select({ id: facilitySessions.id }).from(facilitySessions).limit(1);
@@ -79,7 +80,7 @@ export async function seedFacilitySessions(tx: Tx, slug: string): Promise<number
   const places = await tx.select({ id: facilities.id }).from(facilities).where(eq(facilities.active, true));
   const people = await tx.select({ id: staff.id }).from(staff).where(sql`${staff.active} and 'consultant' = any(${staff.roles})`);
   if (!places.length || !people.length) return 0;
-  const rows = places.flatMap((p) => {
+  const rows = places.flatMap((p): (typeof facilitySessions.$inferInsert)[] => {
     const ago = -r.int(7, 30);
     const ahead = r.int(1, 14);
     const lasts = r.pick([60, 90, 120]);
@@ -110,6 +111,15 @@ export async function seedFacilitySessions(tx: Tx, slug: string): Promise<number
       scheduledEnd: new Date(next.getTime() + lasts * 60_000),
     };
     return [done, booked];
+  });
+  const missed = at(-4, 17);
+  rows.push({
+    facilityId: places[0]!.id,
+    staffId: r.pick(people).id,
+    service: "consulting",
+    topic: r.pick(TOPICS),
+    scheduledStart: missed,
+    scheduledEnd: new Date(missed.getTime() + 60 * 60_000),
   });
   await tx.insert(facilitySessions).values(rows);
   return rows.length;

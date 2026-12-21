@@ -3,7 +3,7 @@
 // Each schedule's first report opened six months before it is due, so the
 // seeded final plans meet some of them (on time or late), some are being
 // written, some are late and the rest are still to come.
-import { and, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import type { ClientService, GoalMethod } from "@tendline/contracts";
 import type { Tx } from "../client.ts";
 import { settleReportsDue } from "../reports-due.ts";
@@ -148,15 +148,22 @@ export async function seedGoals(tx: Tx, slug: string): Promise<number> {
   const people = await tx
     .select({ id: clients.id, bcbaId: clients.bcbaId, services: clients.services })
     .from(clients)
-    .where(and(eq(clients.status, "active"), isNotNull(clients.bcbaId)));
+    .where(and(eq(clients.status, "active"), isNotNull(clients.bcbaId)))
+    // In one order every time, so the same draws land on the same people.
+    .orderBy(asc(clients.lastName), asc(clients.firstName), asc(clients.uci));
   let made = 0;
   let anyRaised = false;
+  const used = new Set<GoalIdea["method"]>();
   for (const c of people) {
     const service = (["fbs", "consulting"] as const).find((s) => c.services.includes(s));
     if (!service || r.next() < 0.2) continue;
     const past = await visitsOf(tx, c.id, service);
-    const ideas = [...GOAL_IDEAS].sort(() => r.next() - 0.5).slice(0, r.int(1, 3));
+    const drawn = [...GOAL_IDEAS].sort(() => r.next() - 0.5);
+    // A method no goal has yet goes first, so dev always shows every method.
+    const isNew = (i: GoalIdea) => !used.has(i.method);
+    const ideas = [...drawn.filter(isNew), ...drawn.filter((i) => !isNew(i))].slice(0, r.int(1, 3));
     for (const idea of ideas) {
+      used.add(idea.method);
       // The first such goal always has its target raised, so dev always shows a change on a chart.
       const raisable = idea.direction === "at_least" && idea.method !== "trials";
       const raised = raisable && (!anyRaised || r.next() < 0.35);

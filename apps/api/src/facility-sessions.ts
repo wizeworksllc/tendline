@@ -13,9 +13,9 @@ import { audit } from "./audit.ts";
 import { recordTrip } from "./trips.ts";
 import { agencyRules, holidayRule } from "./holidays.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
-import { Invalid, NeedsOk, parseCheckOut, parseSession, type SessionChanges } from "./parse.ts";
+import { Invalid, NeedsOk, parseCheckOut, parseSession, parseSessionHeld, type SessionChanges } from "./parse.ts";
 import { credentialWarning } from "./staff.ts";
-import { at, dayOf, dayStart, local, minutesApart, split, viewerToday } from "./time.ts";
+import { at, dayOf, dayStart, local, minutesApart, split, viewerToday, viewerTodayStart } from "./time.ts";
 
 const shortDay = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
@@ -25,6 +25,12 @@ const billedBy = sql<{ id: string; number: string | null } | null>`(
   select json_build_object('id', i.id, 'number', i.number)
   from app.private_invoice_lines l join app.private_invoices i on i.id = l.invoice_id
   where l.id = ${facilitySessions.invoiceLineId} and i.status <> 'void')`;
+
+/** D-111: its day has passed with no check-in, or no check-out. A phone checks in on the day itself only, so the office finishes it. */
+export const sessionOverdue = sql<boolean>`(${facilitySessions.status} in ('scheduled', 'in_progress') and ${facilitySessions.scheduledStart} < ${viewerTodayStart})`;
+
+/** Done sessions on no live invoice. */
+export const sessionUnbilled = sql<boolean>`(${facilitySessions.status} = 'done' and ${billedBy} is null)`;
 
 function sessionQuery(tx: Tx) {
   return tx
@@ -39,6 +45,9 @@ function sessionQuery(tx: Tx) {
       checkOut: local(facilitySessions.checkOutAt),
       minutes: minutesApart(facilitySessions.checkInAt, facilitySessions.checkOutAt),
       invoice: billedBy,
+      overdue: sessionOverdue,
+      heldOn: dayOf(facilitySessions.heldAt),
+      heldBy: sql<string | null>`(select h.name from app.staff h where h.id = ${facilitySessions.heldBy})`,
     })
     .from(facilitySessions)
     .innerJoin(facilities, eq(facilities.id, facilitySessions.facilityId))
@@ -63,6 +72,8 @@ function out(r: Row): FacilitySession {
     flags: r.s.flags,
     cancelReason: r.s.cancelReason,
     invoice: r.invoice,
+    overdue: r.overdue,
+    held: r.s.heldNote && r.heldOn ? { by: r.heldBy, day: r.heldOn, note: r.s.heldNote } : null,
   };
 }
 
@@ -240,13 +251,13 @@ export function facilitySessionRoutes(db: Db, routing: RoutingAdapter) {
   };
   const none = (c: Context<Env>) => fail(c, 404, "NOT_FOUND", "No session with that ID");
 
-  // ?facility=<id>: a facility's sessions from 90 days back, in time order.
+  // ?facility=<id>: a facility's sessions from 90 days back, in time order, and any older one still to fix (D-111).
   r.get("/facility-sessions", async (c) => {
     const facility = c.req.query("facility") ?? "";
     if (!UUID.test(facility)) return fail(c, 400, "VALIDATION", "Choose the facility");
     const body = await inTenant(c, async (tx): Promise<FacilitySessionList> => {
       const [today] = await tx.execute<{ d: string }>(sql`select ${viewerToday} as d`);
-      const items = await sessionsWhere(tx, and(eq(facilitySessions.facilityId, facility), sql`${facilitySessions.scheduledStart} >= ${dayStart(today!.d, -90)}`));
+      const items = await sessionsWhere(tx, and(eq(facilitySessions.facilityId, facility), sql`(${facilitySessions.scheduledStart} >= ${dayStart(today!.d, -90)} or ${sessionOverdue})`));
       return { today: today!.d, items };
     });
     return c.json(body);
@@ -316,6 +327,46 @@ export function facilitySessionRoutes(db: Db, routing: RoutingAdapter) {
         })
         .where(eq(facilitySessions.id, id));
       await tx.insert(auditEvents).values(audit(c, "update", "facility_session", id, null, { moved: true }));
+      return oneSession(tx, id);
+    });
+    return body ? c.json(body) : none(c);
+  });
+
+  // D-111: the office finishes a session nobody checked in to, or never checked out of, once its day has passed.
+  // Pay and billing take these times. No phone was there, so there is no location and no drive to pay (Q-29).
+  r.post("/facility-sessions/:id/held", async (c) => {
+    const id = param(c);
+    if (!id) return none(c);
+    const input = parseSessionHeld(await c.req.json().catch(() => null));
+    const body = await inTenant(c, async (tx) => {
+      const [locked] = await tx.select({ id: facilitySessions.id }).from(facilitySessions).where(eq(facilitySessions.id, id)).for("update");
+      const current = locked ? await oneSession(tx, id) : null;
+      if (!current) return null;
+      if (current.status === "done" || current.status === "cancelled") throw new Invalid("This session is finished already. Reload to see it");
+      if (!current.overdue) throw new Invalid("The staff member can still check in and out today. Come back tomorrow if they do not");
+      const { day, start, end } = input;
+      if (current.checkIn && day !== current.checkIn.day) throw new Invalid(`The check-in was on ${shortDay(current.checkIn.day)}. Keep that day`);
+      const [when] = await tx.execute<{ over: boolean }>(sql`select ${at(day, end)} <= now() as over`);
+      if (!when!.over) throw new Invalid("Choose a day and time that have passed");
+      const clash = await clashFor(tx, current.staff.id, at(day, start), at(day, end), { session: id });
+      if (clash) throw new Invalid(`${current.staff.name} already has ${clash} that day`);
+      const now = new Date();
+      await tx
+        .update(facilitySessions)
+        .set({
+          status: "done",
+          // Held on another day than booked: it is paid and listed on the day it took place.
+          ...(day !== current.scheduledStart.day ? { scheduledStart: at(day, start), scheduledEnd: at(day, end) } : {}),
+          checkInAt: at(day, start),
+          checkOutAt: at(day, end),
+          heldNote: input.note,
+          heldAt: now,
+          heldBy: c.var.userId,
+          updatedAt: now,
+          updatedBy: c.var.userId,
+        })
+        .where(eq(facilitySessions.id, id));
+      await tx.insert(auditEvents).values(audit(c, "update", "facility_session", id, null, { status: "done", held: true }));
       return oneSession(tx, id);
     });
     return body ? c.json(body) : none(c);

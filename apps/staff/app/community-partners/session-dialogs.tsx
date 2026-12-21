@@ -1,11 +1,15 @@
 "use client";
 
-import { Button } from "@wizeworks/silicaui-react";
-import { PRIVATE_PAY_SERVICES, type FacilitySession, type VisitOptions } from "@tendline/contracts";
+import { useState } from "react";
+import { Button, Fieldset, FieldsetLegend, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
+import { PRIVATE_PAY_SERVICES, SESSION_OUTCOMES, type FacilitySession, type SessionOutcome, type VisitOptions } from "@tendline/contracts";
+import { Plus } from "@tendline/ui/icons";
 import { useWords } from "@/components/lang";
 import { ChoiceField, FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
 import { StaffChoice, WhenFields } from "@/app/visits/dialogs";
-import { cancelSession, moveSession, scheduleSession } from "./actions";
+import { useOpenLink } from "@/lib/use-open-link";
+import { cancelSession, fixSession, moveSession, scheduleSession } from "./actions";
+import { fixForm } from "./partners";
 
 function SessionFields({ v, s, staff, today }: { v: Record<string, string> | null; s?: FacilitySession; staff: VisitOptions["staff"]; today: string }) {
   const { t, terms } = useWords();
@@ -29,7 +33,12 @@ export function ScheduleSessionDialog({ facility, staff, today }: { facility: { 
   const w = t.settings.facilities;
   return (
     <FormDialog
-      trigger={<Button>{w.schedule}</Button>}
+      trigger={
+        <Button color="primary">
+          <Plus aria-hidden />
+          {w.schedule}
+        </Button>
+      }
       title={w.scheduleTitle(facility.name)}
       description={w.scheduleText}
       action={scheduleSession.bind(null, facility.id)}
@@ -72,6 +81,68 @@ export function CancelSessionDialog({ session }: { session: FacilitySession }) {
       size="sm"
     >
       {(v) => <TextAreaField label={w.reason} name="cancelReason" defaultValue={v?.cancelReason} maxLength={500} />}
+    </FormDialog>
+  );
+}
+
+function FixFields({ v, s, today }: { v: Record<string, string> | null; s: FacilitySession; today: string }) {
+  const { t, terms } = useWords();
+  const w = t.office.partners.fixing;
+  const [outcome, setOutcome] = useState((v?.outcome as SessionOutcome | undefined) ?? "held");
+  // Checked in, so it was held: only its end is missing.
+  const choices = s.checkIn ? SESSION_OUTCOMES.filter((o) => o === "held") : SESSION_OUTCOMES;
+  const typed = v?.outcome === outcome ? v : null;
+  return (
+    <>
+      <Fieldset>
+        <FieldsetLegend>{w.question}</FieldsetLegend>
+        <RadioGroup name="outcome" value={outcome} onValueChange={(x) => setOutcome(x as SessionOutcome)} color="primary" className="mt-2">
+          {choices.map((o) => (
+            <RadioOption key={o} value={o} className="items-start max-sm:min-h-11">
+              <span className="flex flex-col">
+                <span className="font-semibold">{terms.sessionOutcome[o]}</span>
+                <span className="text-sm text-secondary">{w.hint[o]}</span>
+              </span>
+            </RadioOption>
+          ))}
+        </RadioGroup>
+      </Fieldset>
+      {outcome !== "not_held" && (
+        // The two answers ask for different days, so each starts from its own.
+        <WhenFields
+          key={outcome}
+          day={typed?.day ?? (outcome === "held" ? s.scheduledStart.day : today)}
+          start={typed?.start ?? (outcome === "held" ? s.checkIn?.time : null) ?? s.scheduledStart.time}
+          end={typed?.end ?? s.scheduledEnd.time}
+        />
+      )}
+      {outcome === "held" && <TextAreaField label={w.how} name="note" defaultValue={v?.note} maxLength={500} rows={2} hint={w.howHint} required />}
+      {outcome === "not_held" && <TextAreaField label={w.why} name="cancelReason" defaultValue={v?.cancelReason} maxLength={500} rows={2} required />}
+    </>
+  );
+}
+
+/**
+ * VISIT-10 (D-111): what happened to a session nobody checked in to, or never
+ * checked out of. "?open=fix-<id>" opens it from To do; onRow is the button on its row.
+ */
+export function FixSessionDialog({ session: s, today, onRow }: { session: FacilitySession; today: string; onRow?: boolean }) {
+  const { t, terms, f } = useWords();
+  const w = t.office.partners;
+  const [linked, setLinked] = useOpenLink(fixForm(s.id));
+  const [own, setOwn] = useState(false);
+  return (
+    <FormDialog
+      open={onRow ? own : linked}
+      onOpenChange={onRow ? setOwn : setLinked}
+      {...(onRow ? { trigger: <Button size="sm" className="max-sm:min-h-11">{w.fix}</Button> } : {})}
+      title={w.fixing.title}
+      description={w.fixing.about(s.staff.name, terms.service[s.service], f.shortDay(s.scheduledStart.day), f.clockRange(s.scheduledStart.time, s.scheduledEnd.time))}
+      action={fixSession.bind(null, s.id, s.facility.id)}
+      submitLabel={w.fixing.save}
+      size="lg"
+    >
+      {(v) => <FixFields v={v} s={s} today={today} />}
     </FormDialog>
   );
 }

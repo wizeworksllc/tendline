@@ -6,7 +6,7 @@ import { Circle, CircleCheck, Clock, Hourglass, MapPin, Navigation, NotebookPen,
 import { StateLabel } from "@/components/state-label";
 import { addDays } from "@/lib/days";
 import { clientName } from "@/lib/format";
-import { facilityMapHref } from "@/lib/places";
+import { facilityMapHref } from "@tendline/adapter-map";
 import type { getWords } from "@/lib/lang";
 import { bookedMinutes, type Stop } from "@/lib/today";
 import { SoFar, SoFarBar } from "./so-far";

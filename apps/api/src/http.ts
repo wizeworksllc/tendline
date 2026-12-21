@@ -28,3 +28,7 @@ export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{1
 /** The Postgres error code, which Drizzle wraps as the error's cause. */
 export const pgCode = (e: unknown) =>
   e instanceof Error && typeof e.cause === "object" && e.cause !== null && "code" in e.cause ? e.cause.code : null;
+
+/** The table a Postgres error is about, for a change that writes to more than one. */
+export const pgTable = (e: unknown) =>
+  e instanceof Error && typeof e.cause === "object" && e.cause !== null && "table_name" in e.cause ? e.cause.table_name : null;

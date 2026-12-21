@@ -19,6 +19,8 @@ import {
   PRIVATE_PAY_UNITS,
   type CustomerInput,
   type FacilityInput,
+  type NewFacilityInput,
+  type SessionHeldInput,
   type PrivatePayService,
   type CustomerRateInput,
   type NewCustomerInput,
@@ -1403,6 +1405,16 @@ export function parseFacility(raw: unknown, creating: boolean): FacilityInput {
   return out;
 }
 
+/** VISIT-17 (D-111): a new place, and its own customer record when it pays for itself. */
+export function parseNewFacility(raw: unknown): NewFacilityInput {
+  const out = parseFacility(raw, true);
+  const { payer } = asBody(raw);
+  if (payer === undefined || payer === null) return out;
+  if (out.customerId) throw new Invalid("Choose one payer: this partner or another customer");
+  const { contactName = null, email = null } = parseCustomer(payer, false);
+  return { ...out, payer: { contactName, email } };
+}
+
 /** BILL-07: a new draft invoice. */
 const MAX_SESSIONS = 100;
 
@@ -1478,6 +1490,14 @@ export function parseSession(raw: unknown, creating: boolean): SessionChanges {
   if (out.start && out.end && out.end <= out.start) throw new Invalid("The end time must be after the start time");
   if (!creating && Object.keys(out).length === 0) throw new Invalid("Send at least one change");
   if (b.acknowledge === true) out.acknowledge = true;
+  return out;
+}
+
+/** VISIT-10 (D-111): the office says a session took place, and when. */
+export function parseSessionHeld(raw: unknown): SessionHeldInput {
+  const b = asBody(raw);
+  const out = { day: isoDate(b.day, "Date"), start: clock(b.start, "Start time"), end: clock(b.end, "End time"), note: requiredText(b.note, "How you know", 1, 500) };
+  if (out.end <= out.start) throw new Invalid("The end time must be after the start time");
   return out;
 }
 

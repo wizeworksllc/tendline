@@ -52,3 +52,6 @@ export function boundsOf(pins: readonly MapPin[]): [number, number, number, numb
   }
   return [w, s, e, n];
 }
+
+/** The way to a facility in an outside map app. Only for a facility, which is a business: a client's home address never leaves the platform. */
+export const facilityMapHref = (address: string) => `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`;

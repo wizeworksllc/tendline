@@ -46,7 +46,7 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 | VISIT-07 | M | Session note | Structured note per service type (fields confirmed in discovery), saved as draft automatically |
 | VISIT-08 | M | Behavior data | Quick counters and timers for target behaviors defined in the client's plan |
 | VISIT-09 | M | Sign and submit | Consultant signs electronically; note locks and goes to approval |
-| VISIT-10 | M | Visits without a card | Training sessions and facility consults can be logged without a client card, verified by GPS against the facility address |
+| VISIT-10 | M | Visits without a card | Training sessions and facility consults can be logged without a client card, verified by GPS against the facility address. The office fixes a session whose day passed with no check-in or check-out: it took place, it did not, or it moved (D-111) |
 | VISIT-11 | M | Bilingual | Every consultant screen in English and Spanish |
 | VISIT-12 | M | Installable | Installs from the browser to the home screen on iPhone and Android; camera access for scanning |
 | VISIT-13 | A | Voice-to-note | Dictation drafts the session note in T&K's format, English or Spanish; consultant edits and confirms (AI pack) |
@@ -339,7 +339,7 @@ Working answer ([D-76](../06-decisions/decision-log.md), [D-81](../06-decisions/
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
 | VISIT-16 | B | Service log PDF | A visit with a signed note downloads as one PDF in the agency's look (WEB-08): agency, client name and UCI, service, date, check-in and check-out times and how each was verified, units, the note field by field, behaviors counted, goal data (GOAL-03), who signed and when, and who approved. The file name and PDF title carry no client name. Opening it is audited |
-| VISIT-17 | M | Community partners | One page lists every group home, day program, supported living site and private-pay customer (D-89), filtered by kind; a place billed to a customer shows once. A place opens its page, a customer with no place opens its billing page |
+| VISIT-17 | M | Community partners | One page lists every group home, day program, supported living site and private-pay customer (D-89), filtered by kind; a place billed to a customer shows once. A place opens its page, a customer with no place opens its billing page. The list and each page say first what to act on: sessions to fix, work nobody pays for, an address the map can't find (D-111) |
 | VISIT-18 | B | Assigned places | Owner and Operations assign a staff member to a Regional Center or community partner, and end it. In the consultant app a person sees the places they are assigned to and the places of the individuals they work with now, only while either lasts. At a place they see their own individuals in full and everyone else by initials (D-91) |
 | VISIT-19 | B | Session notes list | In the consultant app a person sees their own notes by where each stands: to finish, sent back, in review, approved. The sidebar counts the ones to finish or fix |
 | VISIT-20 | M | Team's session notes | Everyone on an individual's team reads every signed session note about them, and everyone the office assigned to a facility reads every signed note about the people there now, whoever wrote it (D-93). In the consultant app the notes are on the individual's page and the facility's page, each with its whole list. A draft stays its writer's. At a facility, someone the reader does not work with shows by initials. Billing does not read whole notes |

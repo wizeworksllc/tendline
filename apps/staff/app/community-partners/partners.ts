@@ -1,22 +1,120 @@
-// VISIT-17: one list from the two records that already exist: the places
+// VISIT-17 (D-111): one list from the two records that already exist: the places
 // (facilities) and the customers billed directly (private pay). A place whose
-// bills go to a customer shows once, as the place.
-import type { CustomerSummary, Facility, PartnerKind } from "@tendline/contracts";
+// bills go to a customer shows once, as the place. Also what the list and one
+// partner say to do next. Pure, so the test can hold made-up data.
+import type { CustomerSummary, FacilitySession, PartnerDetail, PartnerKind, PartnerPlace, SessionToFix } from "@tendline/contracts";
+import { staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
+import type { ActLine } from "@/components/act-list";
+import type { Tone } from "@/components/state-label";
+import { BASE } from "@/lib/private-pay";
 
-export type Partner = { facility: Facility; customer: null } | { facility: null; customer: CustomerSummary };
+export type Partner = { place: PartnerPlace; customer: null } | { place: null; customer: CustomerSummary };
 
-const nameOf = (p: Partner) => (p.facility ?? p.customer).name;
-const activeOf = (p: Partner) => (p.facility ?? p.customer).active;
+export const partnerPage = (id: string) => `/community-partners/${id}`;
+/** The word in the address that opens a session's Fix form. */
+export const fixForm = (sessionId: string) => `fix-${sessionId}`;
 
-/** Active partners first, each group by name. */
-export function partnersOf(facilities: Facility[], customers: CustomerSummary[]): Partner[] {
-  const placed = new Set(facilities.map((f) => f.customer?.id));
+const byName = (a: { active: boolean; name: string }, b: { active: boolean; name: string }) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name);
+
+/** The places, then the customers with no place of their own; in each, active ones first, by name. */
+export function partnersOf(places: PartnerPlace[], customers: CustomerSummary[]): Partner[] {
+  const placed = new Set(places.map((p) => p.customer?.id));
   return [
-    ...facilities.map((facility): Partner => ({ facility, customer: null })),
-    ...customers.filter((c) => !placed.has(c.id)).map((customer): Partner => ({ facility: null, customer })),
-  ].sort((a, b) => Number(activeOf(b)) - Number(activeOf(a)) || nameOf(a).localeCompare(nameOf(b)));
+    ...[...places].sort(byName).map((place): Partner => ({ place, customer: null })),
+    ...customers.filter((c) => !placed.has(c.id)).sort(byName).map((customer): Partner => ({ place: null, customer })),
+  ];
 }
 
 /** Private pay is everyone billed directly: a customer, or a place linked to one. */
 export const inKind = (p: Partner, kind: PartnerKind): boolean =>
-  kind === "private_pay" ? p.customer !== null || p.facility.customer !== null : p.facility?.type === kind;
+  kind === "private_pay" ? p.customer !== null || p.place.customer !== null : p.place?.type === kind;
+
+/** Name, city or assigned staff holds the words typed. */
+export function matchesPartner(p: Partner, q: string): boolean {
+  const s = q.trim().toLowerCase();
+  const { name, city } = p.place ?? p.customer;
+  return !s || [name, city ?? "", ...(p.place?.assigned ?? [])].some((x) => x.toLowerCase().includes(s));
+}
+
+/** Finished work at a place with nobody to bill: it shows on no Billing page. */
+export const noPayer = (p: Pick<PartnerPlace, "unbilled" | "customer">) => p.unbilled > 0 && p.customer === null;
+const noMap = (p: Pick<PartnerPlace, "active" | "mapped">) => p.active && !p.mapped;
+
+/** The one badge beside a place's name: what loses pay first, then money, then a check. */
+export function partnerBadge(p: PartnerPlace, lang: Lang): { text: string; tone: Tone } | null {
+  const w = staffWords(lang).office.partners;
+  if (!p.active) return { text: staffWords(lang).settings.facilities.inactive, tone: "muted" };
+  const fix = p.schedule?.toFix[0];
+  if (fix) return { text: fix.status === "in_progress" ? w.noCheckOut : w.noCheckIn, tone: "warning" };
+  if (noPayer(p)) return { text: w.noPayer, tone: "warning" };
+  return noMap(p) ? { text: w.noMap, tone: "warning" } : null;
+}
+
+/** What the reader may do: change places and sessions (settings), bill customers. */
+export interface MayDo {
+  settings: boolean;
+  billing: boolean;
+}
+
+function fixLine(p: PartnerPlace, s: SessionToFix, may: MayDo, lang: Lang): ActLine {
+  const w = staffWords(lang).office.partners;
+  const open = s.status === "in_progress";
+  const said = open ? w.todo.noCheckOut : w.todo.noCheckIn;
+  return {
+    key: fixForm(s.id),
+    label: open ? w.noCheckOut : w.noCheckIn,
+    text: said(s.staff.name, terms(lang).service[s.service], staffFormat(lang).dateShort(s.scheduledStart.day)),
+    ...(may.settings ? { act: w.todo.fixSession, href: `${partnerPage(p.id)}?open=${fixForm(s.id)}` } : {}),
+  };
+}
+
+function payerLine(p: PartnerPlace, may: MayDo, lang: Lang): ActLine[] {
+  const w = staffWords(lang).office.partners;
+  if (!noPayer(p)) return [];
+  // Billing alone can't change a place, but adding a customer for it links the two (D-110).
+  const href = may.settings ? `${partnerPage(p.id)}?open=payer` : may.billing ? `${BASE}/customers` : null;
+  return [{ key: `payer-${p.id}`, label: w.noPayer, text: w.todo.payer(p.unbilled), ...(href ? { act: w.todo.addPayer, href } : {}) }];
+}
+
+function mapLine(p: PartnerPlace, may: MayDo, lang: Lang): ActLine[] {
+  const w = staffWords(lang).office.partners;
+  if (!noMap(p)) return [];
+  return [{ key: `map-${p.id}`, label: w.noMap, text: w.todo.map, ...(may.settings ? { act: w.todo.fixAddress, href: `${partnerPage(p.id)}?open=edit` } : {}) }];
+}
+
+const fixLines = (p: PartnerPlace, may: MayDo, lang: Lang) => (p.schedule?.toFix ?? []).map((s) => fixLine(p, s, may, lang));
+
+/** The list's To do: sessions to fix, then work nobody pays for, then addresses; each line names its place. */
+export function listTodo(places: PartnerPlace[], may: MayDo, lang: Lang): ActLine[] {
+  const named = (lines: (p: PartnerPlace) => ActLine[]) => places.flatMap((p) => lines(p).map((l) => ({ ...l, label: p.name })));
+  return [...named((p) => fixLines(p, may, lang)), ...named((p) => payerLine(p, may, lang)), ...named((p) => mapLine(p, may, lang))];
+}
+
+/** One partner's To do: the same, with the incidents the office has not reviewed after its sessions. */
+export function partnerTodo({ facility: p, incidents }: Pick<PartnerDetail, "facility" | "incidents">, may: MayDo, lang: Lang): ActLine[] {
+  const w = staffWords(lang).office.partners.todo;
+  const f = staffFormat(lang);
+  return [
+    ...fixLines(p, may, lang),
+    ...(incidents?.open ?? []).map((i) => ({ key: `incident-${i.id}`, label: w.incident, text: w.incidentText(`${i.firstName} ${i.lastName}`, f.dateShort(i.day)), act: w.review, href: `/incidents/${i.id}` })),
+    ...payerLine(p, may, lang),
+    ...mapLine(p, may, lang),
+  ];
+}
+
+/** Where a session stands: a badge. Its bill, or who entered it, goes beside the badge. */
+export function sessionState(s: FacilitySession, lang: Lang): { text: string; tone: Tone } {
+  const w = staffWords(lang).office.partners;
+  const t = terms(lang);
+  if (s.overdue) return { text: s.status === "in_progress" ? w.noCheckOut : w.noCheckIn, tone: "warning" };
+  const text = t.facilitySessionStatus[s.status];
+  if (s.status === "cancelled") return { text, tone: "muted" };
+  if (s.status !== "done") return { text, tone: "waiting" };
+  return s.flags[0] ? { text: t.visitFlagShort[s.flags[0].code], tone: "warning" } : { text, tone: "ok" };
+}
+
+/** Booked ahead, soonest first; and everything else, newest first. One to fix is never ahead: its day has passed. */
+export function splitSessions(items: FacilitySession[]) {
+  const ahead = items.filter((s) => !s.overdue && (s.status === "scheduled" || s.status === "in_progress"));
+  return { ahead, earlier: items.filter((s) => !ahead.includes(s)).reverse() };
+}

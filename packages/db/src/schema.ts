@@ -1475,6 +1475,10 @@ export const facilitySessions = app.table("facility_sessions", {
   cancelReason: text("cancel_reason"),
   invoiceLineId: uuid("invoice_line_id"),
   payPeriodId: uuid("pay_period_id"),
+  /** 0173 (D-111): how the office knows a session nobody checked in to took place, and who said so. */
+  heldNote: text("held_note"),
+  heldAt: timestamp("held_at", { withTimezone: true }),
+  heldBy: uuid("held_by"),
   ...audit,
 });
 

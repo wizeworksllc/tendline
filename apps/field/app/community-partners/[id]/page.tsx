@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { tilesFromEnv } from "@tendline/adapter-map";
+import { facilityMapHref, tilesFromEnv } from "@tendline/adapter-map";
 import { Badge, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import type { MyPartner } from "@tendline/contracts";
 import { ChevronRight } from "@tendline/ui/icons";
@@ -10,7 +10,6 @@ import { ContactLines, MineHere, OthersHere, WhyHere } from "@/components/place-
 import { StateLabel } from "@/components/state-label";
 import { NotesCard } from "@/components/team-notes";
 import { getWords } from "@/lib/lang";
-import { facilityMapHref } from "@/lib/places";
 import { readOne } from "@/lib/read";
 import { teamNotes } from "@/lib/team-notes";
 import type { Booked } from "../../schedule/data";

@@ -1,6 +1,6 @@
 // VISIT-23: the Overview tab's own cards.
 import Link from "next/link";
-import { tilesFromEnv } from "@tendline/adapter-map";
+import { facilityMapHref, tilesFromEnv } from "@tendline/adapter-map";
 import { Alert, AlertActions, AlertContent, AlertDescription, AlertTitle, Button, Card, CardBody, List, ListRow } from "@wizeworks/silicaui-react";
 import type { IncidentList, MyClient, MyClientGoals } from "@tendline/contracts";
 import { ArrowRight, Car, ChevronRight, MapPin, Navigation, Pencil, Undo2 } from "@tendline/ui/icons";
@@ -11,7 +11,6 @@ import { LateLine, StateLabel } from "@/components/state-label";
 import { ROWS_SHOWN } from "@/components/today/side-cards";
 import { Fact, type Words } from "@/components/today/top-card";
 import { addressText, goalHow, goalTrend, reviewerSaid } from "@/lib/individual";
-import { facilityMapHref } from "@/lib/places";
 import type { Stop } from "@/lib/today";
 import { goalAmount } from "@/lib/visit-record";
 import { TrendLine } from "./trend-line";
