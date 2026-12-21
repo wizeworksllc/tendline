@@ -3,25 +3,23 @@
 // client data: the form's choices, a referral's reference and due time, and a
 // card's short code. A referral is client data all the same, so it is written
 // under the tenant's row-level security and audited as a system action.
-import { createHash, randomUUID } from "node:crypto";
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { and, asc, eq } from "drizzle-orm";
-import { auditEvents, cards, agencySettings, domainsOf, getMailBranding, normalizeHost, referralFiles, regionalCenters, resolveTenant, vendorServices, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, cards, agencySettings, domainsOf, getMailBranding, normalizeHost, regionalCenters, resolveTenant, vendorServices, withTenant, type Db, type Tx } from "@tendline/db";
 import { referralReference } from "@tendline/domain";
-import { referralFileKey, type StorageAdapter } from "@tendline/adapter-storage";
+import { type StorageAdapter } from "@tendline/adapter-storage";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { mailBrand, newMessage, newReferral, referralReceived, sendMail } from "@tendline/mail";
 import { CLIENT_SERVICES, DOCUMENT_MAX_BYTES, type ContentPage, type ContentShelf, type PublicCard, type PublicSite, type PublicReferralSent } from "@tendline/contracts";
 import { audit } from "./audit.ts";
-import { cleanName, sniff } from "./documents.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { askedLang, pageOf, shelfOf } from "./content.ts";
 import { mediaOf, sendMedia } from "./content-media.ts";
 import { websiteOf } from "./general.ts";
 import { sendSiteImage } from "./site-images.ts";
 import { Invalid, parsePublicReferral } from "./parse.ts";
-import { insertReferral, nowLocal } from "./referrals.ts";
+import { insertReferral, keepFile, nowLocal, referralFields, sentFile } from "./referrals.ts";
 import { insertMessage, parsePublicMessage } from "./website-messages.ts";
 
 /** A visit code's token: 26 characters of base32 (VISIT-02). */
@@ -153,20 +151,14 @@ export function publicRoutes(db: Db, opts: PublicOptions) {
       // all: ticked boxes come as one field sent more than once (REF-02's risks).
       const form = await c.req.parseBody({ all: true }).catch(() => null);
       if (!form) throw new Invalid("Send the form again");
-      const fields = Object.fromEntries(
-        Object.entries(form).filter(([k, v]) => typeof v === "string" || (k === "risks" && Array.isArray(v) && v.every((x) => typeof x === "string"))),
-      );
+      const fields = referralFields(form);
       // A robot fills the field people never see: answer as if it worked, and keep nothing.
       if (typeof form.website === "string" && form.website.trim() !== "") {
         const t = await inTenant(c, (tx) => nowLocal(tx));
         return c.json({ reference: "R-0000-0000", respondBy: { day: t.today, time: "17:00" } } satisfies PublicReferralSent, 201);
       }
       const input = parsePublicReferral(fields);
-      const file = form.file instanceof File && form.file.size > 0 ? form.file : null;
-      if (file && file.size > DOCUMENT_MAX_BYTES) throw new Invalid("The file must be 20 MB or smaller");
-      const bytes = file ? new Uint8Array(await file.arrayBuffer()) : null;
-      const contentType = bytes ? sniff(bytes) : null;
-      if (bytes && !contentType) throw new Invalid("The file is not a PDF or a photo. Attach a PDF, or a JPEG, PNG or HEIC photo.");
+      const file = await sentFile(form.file);
 
       const sent = await inTenant(c, async (tx) => {
         const t = await nowLocal(tx);
@@ -178,21 +170,8 @@ export function publicRoutes(db: Db, opts: PublicOptions) {
           .limit(1);
         if (!offered) throw new Invalid("We don't offer that service through that Regional Center. Choose another service, or call us.");
         const { id, respondBy, due, agencyZone } = await insertReferral(tx, { ...input, source: "form", receivedAt: { day, time } }, null);
-        if (bytes && contentType && file) {
-          const fileId = randomUUID();
-          const blobKey = referralFileKey(c.var.tenantId, id, fileId);
-          await opts.storage.put(blobKey, bytes, contentType);
-          await tx.insert(referralFiles).values({
-            id: fileId,
-            referralId: id,
-            fileName: cleanName(file.name),
-            contentType,
-            sizeBytes: bytes.byteLength,
-            sha256: createHash("sha256").update(bytes).digest("hex"),
-            blobKey,
-          });
-        }
-        await tx.insert(auditEvents).values(audit(c, "create", "referral", id, null, { source: "form", service: input.service, file: Boolean(bytes) }));
+        if (file) await keepFile(tx, opts.storage, c.var.tenantId, id, file, null);
+        await tx.insert(auditEvents).values(audit(c, "create", "referral", id, null, { source: "form", service: input.service, file: Boolean(file) }));
         const [settings] = await tx.select({ referralEmail: agencySettings.referralEmail }).from(agencySettings);
         // Main addresses first, from the shared database wherever the agency's data lives.
         const app = (await domainsOf(db, c.var.tenantId)).find((d) => d.kind === "app");

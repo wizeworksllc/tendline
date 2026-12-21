@@ -99,8 +99,9 @@
 
   /* PLAT-08: a date field with no date yet ("Pick a date") reads in the same
      muted colour. Silica fades it to 55% of the text colour, which is under
-     WCAG AA contrast (4.5:1) on Paper. */
-  :root .date-field[data-placeholder] .date-field-value {
+     WCAG AA contrast (4.5:1) on Paper. The size under a chosen file is the same. */
+  :root .date-field[data-placeholder] .date-field-value,
+  :root .file-upload-item-size {
     color: oklch(from color-mix(in oklab, var(--color-secondary) 50%, var(--color-base-content)) l calc(c * 2) h);
   }
 }

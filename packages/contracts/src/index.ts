@@ -2887,9 +2887,23 @@ export const STAFF_REFERRAL_SOURCES = ["email", "phone"] as const satisfies read
 /** REF-05: new, then contacted, then accepted, declined or waitlisted. Accepted and declined are final. */
 export const REFERRAL_STATUSES = ["new", "contacted", "accepted", "declined", "waitlisted"] as const;
 export type ReferralStatus = (typeof REFERRAL_STATUSES)[number];
-/** The statuses a referral can move to by hand. Accepting has its own call, since it makes a client. */
-export const REFERRAL_MOVES = ["contacted", "waitlisted", "declined"] as const satisfies readonly ReferralStatus[];
-export type ReferralMove = (typeof REFERRAL_MOVES)[number];
+/** D-117: what comes next for an open or waitlisted referral. look_again is the waitlist's own. */
+export const REFERRAL_NEXT_STEPS = ["call_back", "call_family", "wait_ipp", "wait_papers", "decide", "look_again"] as const;
+export type ReferralNextStep = (typeof REFERRAL_NEXT_STEPS)[number];
+/** The next steps a contact can end with. */
+export const REFERRAL_CONTACT_STEPS = ["call_back", "call_family", "wait_ipp", "wait_papers", "decide"] as const satisfies readonly ReferralNextStep[];
+/** D-117: how a contact went. Only a talk with the coordinator stops the 24-hour clock. */
+export const REFERRAL_CONTACT_HOWS = ["phone", "email", "video", "in_person"] as const;
+export type ReferralContactHow = (typeof REFERRAL_CONTACT_HOWS)[number];
+export const REFERRAL_CONTACT_WHO = ["coordinator", "guardian"] as const;
+export type ReferralContactWho = (typeof REFERRAL_CONTACT_WHO)[number];
+/** REF-05, D-117: why a referral waits, or why the agency says no. Reports count them. "other" needs a note. */
+export const WAITLIST_REASONS = ["no_hours", "no_staff_near", "no_language", "wait_papers", "wait_family", "other"] as const;
+export const DECLINE_REASONS = ["no_staff_near", "no_hours", "outside_area", "age", "not_our_service", "chose_other", "other"] as const;
+export type ReferralReason = (typeof WAITLIST_REASONS)[number] | (typeof DECLINE_REASONS)[number];
+/** What a line in a referral's history is about. */
+export const REFERRAL_EVENT_KINDS = ["status", "contact", "email", "details", "file"] as const;
+export type ReferralEventKind = (typeof REFERRAL_EVENT_KINDS)[number];
 /** open: new and contacted. */
 export const REFERRAL_VIEWS = ["open", "waitlisted", "accepted", "declined"] as const;
 export type ReferralView = (typeof REFERRAL_VIEWS)[number];
@@ -2897,7 +2911,6 @@ export type ReferralView = (typeof REFERRAL_VIEWS)[number];
 export const REFERRAL_LIST_QUERY = ["view", "page"] as const;
 /** REF-04: hours to respond, not counting weekends and holidays. */
 export const REFERRAL_CLOCK_HOURS = 24;
-/** REF-04: under this many hours left, the clock turns amber. */
 /** A referral in one of these statuses does not change again. */
 export const REFERRAL_FINAL: readonly ReferralStatus[] = ["accepted", "declined"];
 
@@ -2938,7 +2951,15 @@ export interface ReferralFacts {
 /** Referrals on one page of the list. */
 export const REFERRAL_PAGE_SIZE = 50;
 
+/** REF-04: under this many hours left, the clock turns amber. */
 export const REFERRAL_WARN_HOURS = 4;
+
+/** D-117: what comes next, on which day, and who does it (null: anyone in the office). */
+export interface ReferralNext {
+  step: ReferralNextStep;
+  on: string;
+  staff: { id: string; name: string } | null;
+}
 
 export interface ReferralSummary {
   id: string;
@@ -2960,14 +2981,58 @@ export interface ReferralSummary {
   answeredLateMinutes: number | null;
   /** REF-07: the service's youngest age when this person is younger, so the referral needs a case-by-case review. */
   reviewAge: number | null;
-  /** The latest note on a status change, such as why it was waitlisted. */
+  /** The latest note, such as what the coordinator said. */
   lastNote: string | null;
+  /** Age today. */
+  age: number;
+  /** REF-02: what happened in the last 90 days. */
+  risks: ReferralRisk[];
+  /** D-117: null once accepted or declined, and on a referral nobody planned a step for. */
+  next: ReferralNext | null;
+  /** The day of the latest contact with the coordinator or the family. */
+  lastContactOn: string | null;
+  /** Why it waits, or why it was declined. Null on an older referral: lastNote says it. */
+  why: ReferralReason | null;
+  /** When it was accepted, declined or waitlisted. */
+  decidedOn: string | null;
+  /** Accepted, and the individual has no authorization yet, so no visit can start (AUTH-01). */
+  noAuthorization: boolean;
 }
 
+/** One line of a referral's history (REF-05). */
 export interface ReferralEvent {
+  kind: ReferralEventKind;
   status: ReferralStatus;
   note: string;
   at: LocalTime;
+  /** Who did it; null for the website form, or before names were kept. */
+  by: string | null;
+  how: ReferralContactHow | null;
+  who: ReferralContactWho | null;
+  /** contact: they talked. email: it went out. */
+  reached: boolean | null;
+  reason: ReferralReason | null;
+}
+
+/** REF-06: someone already on file who is, or may be, the referred person. */
+export interface ReferralMatch {
+  id: string;
+  firstName: string;
+  lastName: string;
+  dob: string;
+  services: ClientService[];
+  /** uci: the same UCI, so the same person. name: the same name and birth date, so the office decides. */
+  by: "uci" | "name";
+}
+
+/** A BCBA to accept a referral with. */
+export interface ReferralBcba {
+  id: string;
+  name: string;
+  languages: Language[];
+  region: string | null;
+  /** Active individuals they supervise now. */
+  clients: number;
 }
 
 /** A file sent with a referral, such as the authorization (REF-01). */
@@ -2980,6 +3045,8 @@ export interface ReferralFile {
 }
 
 export interface ReferralDetail extends ReferralSummary, ReferralFacts {
+  /** REF-06: accepting makes the parent or guardian the first contact. False without a number that works. */
+  guardianToContact: boolean;
   /** What the coordinator quotes: "R-4F7Q-2A1B". From the ID; never a name. */
   reference: string;
   uci: string | null;
@@ -2989,12 +3056,55 @@ export interface ReferralDetail extends ReferralSummary, ReferralFacts {
   urgency: ReferralUrgency | null;
   reason: string;
   files: ReferralFile[];
-  /** Every status change, oldest first (REF-05). */
+  /** The whole history, oldest first (REF-05). */
   events: ReferralEvent[];
   /** The client the referral became, once accepted. */
   clientId: string | null;
-  /** A client already on file with the same UCI: accepting links to them. */
-  existingClient: { id: string; firstName: string; lastName: string; services: ClientService[] } | null;
+  /** REF-06: someone already on file. With the same UCI, accepting adds to their record. */
+  existingClient: ReferralMatch | null;
+  /** REF-07: the youngest age this service takes without a review; null when it has no rule. */
+  minAge: number | null;
+  /** The Regional Center's active services of this kind, with today's rate (null: none yet). Null for a reader who does not read rates. */
+  centerServices: { name: string; unit: ServiceUnit; rateCents: number | null }[] | null;
+  /** Who the office can accept it with, and who can do the next step. Empty once it is final. */
+  bcbas: ReferralBcba[];
+  people: { id: string; name: string }[];
+  today: string;
+  /** The next day the agency works, for the task to get the authorization. */
+  nextWorkday: string;
+}
+
+/** D-117: what the Referrals page says to do first. */
+export interface ReferralTodo {
+  /** New referrals past their answer time, the longest wait first. */
+  late: { id: string; firstName: string; lastName: string; coordinator: string; receivedAt: LocalTime }[];
+  /** Next steps whose day has come. */
+  due: { id: string; firstName: string; lastName: string; coordinator: string; next: ReferralNext }[];
+  /** Referrals the office talks about with no next step. */
+  unplanned: { id: string; firstName: string; lastName: string; lastContactOn: string | null }[];
+  /** Accepted referrals whose person has no authorization. */
+  noAuthorization: number;
+}
+
+/** GET /api/v1/referrals/coordinators: Service Coordinators the agency has worked with, for Add referral. */
+export interface KnownCoordinator {
+  regionalCenterId: string;
+  name: string;
+  email: string | null;
+  phone: string | null;
+}
+
+/** POST /api/v1/referrals/same-person: is this person here already? In the body, so no name goes in an address. */
+export interface SamePersonInput {
+  firstName: string;
+  lastName: string;
+  dob: string;
+  uci: string | null;
+}
+export interface SamePerson {
+  client: ReferralMatch | null;
+  /** An open or waitlisted referral for the same person. */
+  referral: { id: string; firstName: string; lastName: string; receivedAt: LocalTime } | null;
 }
 
 export interface ReferralList {
@@ -3012,9 +3122,10 @@ export interface ReferralList {
   late: number | null;
   /** REF-04: how many new referrals are past their answer time right now, whatever the list shows. */
   overdue: number;
+  todo: ReferralTodo;
 }
 
-/** POST /api/v1/referrals: a referral that came by email or phone (REF-03). */
+/** POST /api/v1/referrals: a referral that came by email or phone (REF-03). As JSON, or as a form with its "file". */
 export interface ReferralInput extends ReferralFacts {
   source: ReferralSource;
   receivedAt: LocalTime;
@@ -3093,17 +3204,53 @@ export interface PublicCard {
   shortCode: string | null;
 }
 
-/** POST /api/v1/referrals/:id/status. A decline or a waitlist needs a note. */
-export interface ReferralMoveInput {
-  status: ReferralMove;
-  note: string;
+/** The next step a form sends. staffId null: anyone in the office. */
+export interface ReferralNextInput {
+  step: ReferralNextStep;
+  on: string;
+  staffId: string | null;
 }
+
+/** POST /api/v1/referrals/:id/contact (REF-05, D-117). */
+export interface ReferralContactInput {
+  who: ReferralContactWho;
+  how: ReferralContactHow;
+  reached: boolean;
+  note: string;
+  next: ReferralNextInput;
+}
+
+/** POST /api/v1/referrals/:id/waitlist (REF-05, D-117). A referral on the waitlist can get a new day the same way. */
+export interface ReferralWaitlistInput {
+  reason: (typeof WAITLIST_REASONS)[number];
+  note: string;
+  lookAgainOn: string;
+  staffId: string | null;
+  /** Tell the coordinator by email. The email has the reference and never a name or the note. */
+  email: boolean;
+}
+
+/** POST /api/v1/referrals/:id/decline (REF-05, D-117). */
+export interface ReferralDeclineInput {
+  reason: (typeof DECLINE_REASONS)[number];
+  note: string;
+  email: boolean;
+}
+
+/** PATCH /api/v1/referrals/:id: a detail fixed while the referral is open. How, when and why it came stay as they arrived. */
+export type ReferralDetailsInput = Partial<Omit<ReferralInput, "source" | "receivedAt" | "reason"> & { city: string | null }>;
 
 /** POST /api/v1/referrals/:id/accept (REF-06). The person's details come from the referral. */
 export interface ReferralAcceptInput {
   bcbaId: string | null;
   services: ClientService[];
   note: string;
+  /** The person with the same name and birth date is this person: add to their record. Null: make a new record. */
+  sameAs?: string | null;
+  /** AUTH-01: a task for the person who accepts, due the next working day, to get the authorization. In their own words. */
+  task?: string | null;
+  /** Tell the coordinator by email. */
+  email?: boolean;
   /** STAFF-04: go ahead though the BCBA is missing a required credential. */
   acknowledge?: boolean;
 }
@@ -3436,6 +3583,8 @@ export interface ReferralsReport {
   /** The month whose referrals are listed. */
   month: string | null;
   referrals: ReportReferral[];
+  /** D-117: why referrals wait or were declined, in the month listed or over all these months, the most common first. */
+  reasons: { status: "waitlisted" | "declined"; reason: ReferralReason; count: number }[];
 }
 
 /** An authorization ending soon (AUTH-04). */
@@ -4493,6 +4642,7 @@ export const NOTIFICATION_KINDS = [
   "credential_expiring",
   "referral_due_soon",
   "referral_overdue",
+  "referral_next_step",
   "visit_sent_back",
   "card_inactive_scan",
   "card_far_scans",
@@ -6462,6 +6612,7 @@ export const RELEASE_PLACES = {
   incidents: { staff: "/incidents", field: "/incidents" },
   payroll: { staff: "/billing/payroll" },
   privatePay: { staff: "/billing/private-pay" },
+  referrals: { staff: "/referrals" },
   regionalCenters: { staff: "/regional-centers", field: "/regional-centers" },
   reports: { staff: "/reports" },
   sessionNotes: { field: "/notes" },

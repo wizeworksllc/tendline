@@ -19,6 +19,7 @@ import {
   notices,
   reportReady,
   portalInvite,
+  referralAnswer,
   referralReceived,
   render,
   sendMail,
@@ -219,6 +220,21 @@ describe("REF-01 the intake inbox's referral notice", () => {
     expect(m.subject).toBe("New referral from the website: R-D2E9-A2F1");
     expect(m.text).toContain("Reply due by: Wednesday, March 3 at 5:00 PM PST");
     expect(m.text).toContain("Open Referrals:\nhttps://app.tk.example.test/referrals");
+  });
+});
+
+describe("REF-05 the answer to a referral", () => {
+  it("says the answer, the reference and who to call, and asks for nothing more", () => {
+    const subjects = (["accepted", "waitlisted", "declined"] as const).map((outcome) => {
+      const m = render(referralAnswer, { reference: "R-D2E9-A2F1", outcome, phone: "(559) 555-0100" }, { brand: tk });
+      expect(m.text).toContain("R-D2E9-A2F1");
+      expect(m.text).toContain("(559) 555-0100");
+      // Partner mail: no crisis line.
+      expect(m.text).not.toContain("crisis line");
+      return m.subject;
+    });
+    expect(new Set(subjects).size).toBe(3);
+    expect(render(referralAnswer, { reference: "R-D2E9-A2F1", outcome: "accepted", phone: null }, { brand: tk, language: "es" }).text).not.toContain("null");
   });
 });
 

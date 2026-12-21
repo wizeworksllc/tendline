@@ -1,7 +1,7 @@
 import { Skeleton } from "@wizeworks/silicaui-react";
 import { getWords } from "@/lib/lang";
 
-/** Shaped like the referrals page: header, tabs, then the list beside one referral. */
+/** Shaped like the list: header, tabs, then the table. */
 export default async function Loading() {
   const { t } = await getWords();
   return (
@@ -14,10 +14,7 @@ export default async function Loading() {
         <Skeleton className="h-10 w-32 rounded-field" />
       </div>
       <Skeleton className="h-10 w-full max-w-xl rounded-field" />
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Skeleton className="h-96 w-full rounded-box" />
-        <Skeleton className="h-96 w-full rounded-box max-xl:hidden" />
-      </div>
+      <Skeleton className="h-96 w-full rounded-box" />
     </div>
   );
 }

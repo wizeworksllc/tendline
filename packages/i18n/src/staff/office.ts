@@ -1273,6 +1273,11 @@ const en = {
       status: "Status",
       notAnswered: "Not answered",
       running: "Clock running",
+      /** D-117. */
+      reasons: "Why referrals wait or were declined",
+      reasonsText: "The latest reason on each one. Older referrals have a note and no reason, so they are not counted here.",
+      reason: "Reason",
+      count: "Referrals",
     },
     /** LMS-02. */
     training: {
@@ -3011,6 +3016,10 @@ const es: Words = {
       status: "Estado",
       notAnswered: "Sin respuesta",
       running: "En plazo",
+      reasons: "Por qué esperan o se rechazaron los referidos",
+      reasonsText: "El motivo más reciente de cada uno. Los referidos anteriores tienen una nota y no un motivo, así que no se cuentan aquí.",
+      reason: "Motivo",
+      count: "Referidos",
     },
     training: {
       about: (assigned, courses, finished) =>

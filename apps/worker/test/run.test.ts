@@ -222,6 +222,23 @@ describe("worker notices (PLAT-04, AUTH-04, STAFF-03, REF-04)", () => {
     await run();
     expect(await due()).toHaveLength(1);
   });
+  it("REF-05 PLAT-04 tells the person whose next step has its day today, once a day; with nobody named, the Owner and Operations", async () => {
+    const run = () => runOnce(t.app.db, { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}", releases: [] });
+    const [mine, open, later] = await withTenant(t.app.db, { tenantId }, async (tx) => {
+      const [rc] = await tx.execute<{ id: string }>(sql`select id from app.regional_centers limit 1`);
+      const add = async (days: number, staff: string | null) =>
+        (await tx.execute<{ id: string }>(sql`insert into app.referrals (received_at, respond_by, responded_at, status, source, regional_center_id, coordinator_name, first_name, last_name, dob, reason, service, city, next_step, next_on, next_staff_id)
+          values (now() - interval '30 hours', now() - interval '1 hour', now() - interval '20 hours', 'contacted', 'form', ${rc!.id}, 'Sam Coordinator', 'Nell', 'Step', '2016-02-02', 'Test', 'fbs', 'Fresno', 'call_back', current_date + ${days}::int, ${staff}) returning id`))[0]!.id;
+      return [await add(0, ids.ops!), await add(-2, null), await add(1, ids.ops!)];
+    });
+    const told = async (staffId: string) =>
+      (await withTenant(t.app.db, { tenantId }, (tx) => tx.execute<{ entity_id: string }>(sql`select entity_id from app.notifications where staff_id = ${staffId} and kind = 'referral_next_step'`))).map((n) => n.entity_id).sort();
+    await run();
+    await run();
+    expect(await told(ids.ops!)).toEqual([mine!, open!].sort());
+    expect(await told(ids.owner!)).toEqual([open]);
+    expect(later).toBeDefined();
+  });
   it("PLAT-04 marks a warning read once the later notice for the same thing arrives (REF-04, STAFF-03)", async () => {
     const run = () => runOnce(t.app.db, { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}", releases: [] });
     const { referral, credential } = await withTenant(t.app.db, { tenantId }, async (tx) => {

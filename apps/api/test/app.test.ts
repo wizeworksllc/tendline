@@ -1,9 +1,10 @@
+import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { importTenants, resolveTenant, withTenant, type Tx } from "@tendline/db";
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { fileURLToPath } from "node:url";
-import type { CenterPage, ClientCardSheet, ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PrivateReminderPreview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits } from "@tendline/contracts";
+import type { CenterPage, ClientCardSheet, ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PrivateReminderPreview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits, KnownCoordinator, SamePerson } from "@tendline/contracts";
 import { NOTE_OVERDUE_HOURS } from "@tendline/contracts";
 import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
@@ -1252,7 +1253,7 @@ describe("visits (VISIT-01)", () => {
     });
     const noticeFor = async (staffId: string) =>
       (await json<NotificationList>(await call(app(), "/me/notifications", host, { headers: { "x-tendline-dev-staff": staffId } }))).items.find(
-        (n) => n.href === `/referrals?referral=${referral}`,
+        (n) => n.href === `/referrals/${referral}`,
       )!;
     expect(await noticeFor(owner)).toMatchObject({ subject: "Abbott, Wren", service: "fbs" });
     expect(await noticeFor(bcba)).toMatchObject({ subject: "W.A.", service: "fbs" });
@@ -2480,7 +2481,9 @@ describe("crisis line (CRISIS-01, CRISIS-02, CRISIS-03, CRISIS-04, CRISIS-05)", 
 describe("referrals (REF-03, REF-04, REF-05, REF-06, REF-07)", () => {
   const host = "app.demo.localhost";
   const tk = "app.tk.localhost";
-  const app = () => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true });
+  const mail = memoryEmail();
+  const storage = memoryStorage();
+  const app = () => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, email: mail, storage });
   const send = (path: string, method: string, body: object, as = host) => call(app(), path, as, { method, body: JSON.stringify(body) });
   const get = async <T>(path: string, as = host) => json<T>(await call(app(), path, as));
   const error = async (res: Response) => (await json<{ error: { message: string } }>(res)).error.message;
@@ -2559,35 +2562,178 @@ describe("referrals (REF-03, REF-04, REF-05, REF-06, REF-07)", () => {
     expect(training.reviewAge).toBeNull();
   });
 
-  it("REF-05 keeps every status with its reason, and the first response stops the clock", async () => {
+  /** A local day, some days from today on the agency's clock. */
+  const day = (n: number) => new Date(Date.parse(`${agencyNow(0).day}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+  const contact = (id: string, extra: object = {}) =>
+    send(`/referrals/${id}/contact`, "POST", { who: "coordinator", how: "phone", reached: true, note: "", next: { step: "call_back", on: day(1), staffId: null }, ...extra });
+
+  it("REF-05 a message does not stop the clock, a talk with the coordinator does, and every contact plans a next step", async () => {
     const r = await json<ReferralDetail>(await refer());
-    const contacted = await json<ReferralDetail>(await send(`/referrals/${r.id}/status`, "POST", { status: "contacted", note: "Left a voicemail." }));
-    expect(contacted.status).toBe("contacted");
-    expect(contacted.respondedAt).not.toBeNull();
-    expect(contacted.minutesLeft).toBeNull();
-    // A second contact adds to the history; the first response time stays.
-    const again = await json<ReferralDetail>(await send(`/referrals/${r.id}/status`, "POST", { status: "contacted", note: "Spoke with the coordinator." }));
-    expect(again.respondedAt).toEqual(contacted.respondedAt);
-    expect(await error(await send(`/referrals/${r.id}/status`, "POST", { status: "waitlisted", note: "" }))).toBe("Enter the reason");
-    const waitlisted = await json<ReferralDetail>(await send(`/referrals/${r.id}/status`, "POST", { status: "waitlisted", note: "No opening this month." }));
-    expect(waitlisted.status).toBe("waitlisted");
-    const declined = await json<ReferralDetail>(await send(`/referrals/${r.id}/status`, "POST", { status: "declined", note: "Outside our area." }));
-    expect(declined.events.map((e) => [e.status, e.note])).toEqual([
-      ["new", ""],
-      ["contacted", "Left a voicemail."],
-      ["contacted", "Spoke with the coordinator."],
-      ["waitlisted", "No opening this month."],
-      ["declined", "Outside our area."],
+    const message = await json<ReferralDetail>(await contact(r.id, { reached: false, note: "No answer." }));
+    expect([message.status, message.respondedAt, message.next?.step, message.next?.on]).toEqual(["new", null, "call_back", day(1)]);
+    expect(message.minutesLeft).toBeGreaterThan(0);
+    // The family is not the coordinator, so a talk with them does not stop it either.
+    expect((await json<ReferralDetail>(await contact(r.id, { who: "guardian" }))).status).toBe("new");
+
+    const someone = message.people[0]!;
+    const talked = await json<ReferralDetail>(await contact(r.id, { note: "They send the IPP.", next: { step: "wait_ipp", on: day(0), staffId: someone.id } }));
+    expect([talked.status, talked.minutesLeft, talked.lastNote]).toEqual(["contacted", null, "They send the IPP."]);
+    expect(talked.next).toEqual({ step: "wait_ipp", on: day(0), staff: someone });
+    // The first response time stays, whatever comes later.
+    expect((await json<ReferralDetail>(await contact(r.id))).respondedAt).toEqual(talked.respondedAt);
+    expect(talked.events.map((e) => [e.kind, e.status, e.who, e.reached])).toEqual([
+      ["status", "new", null, null],
+      ["contact", "new", "coordinator", false],
+      ["contact", "new", "guardian", true],
+      ["contact", "contacted", "coordinator", true],
     ]);
-    expect((await send(`/referrals/${r.id}/status`, "POST", { status: "contacted", note: "" })).status).toBe(400);
-    expect((await send(`/referrals/${r.id}/accept`, "POST", { services: ["crisis"] })).status).toBe(400);
+
+    expect(await error(await contact(r.id, { next: { step: "call_back", on: day(-1), staffId: null } }))).toBe("The next step must be today or later");
+    expect((await contact(r.id, { next: { step: "call_back", on: day(500), staffId: null } })).status).toBe(400);
+    expect((await contact(r.id, { next: undefined })).status).toBe(400);
+    expect(await error(await contact(r.id, { next: { step: "call_back", on: day(1), staffId: randomUUID() } }))).toBe("Choose an active staff member who answers referrals");
+  });
+
+  it("REF-05 DASH-02 the waitlist has a reason and a day to look again, a decline has a reason and is final", async () => {
+    const r = await json<ReferralDetail>(await refer());
+    const wait = (extra: object = {}) => send(`/referrals/${r.id}/waitlist`, "POST", { reason: "no_hours", note: "", lookAgainOn: day(20), staffId: null, email: false, ...extra });
+    expect((await wait({ reason: "chose_other" })).status).toBe(400);
+    expect((await wait({ reason: "other" })).status).toBe(400);
+    expect(await error(await wait({ lookAgainOn: day(0) }))).toBe("The day to look again must be after today");
+    const waitlisted = await json<ReferralDetail>(await wait({ note: "Two openings in March." }));
+    expect([waitlisted.status, waitlisted.why, waitlisted.lastNote, waitlisted.next?.step, waitlisted.next?.on]).toEqual(["waitlisted", "no_hours", "Two openings in March.", "look_again", day(20)]);
+    expect(waitlisted.respondedAt).not.toBeNull();
+    // Another day, for another reason. What the box says is the newest decision, never an older note.
+    const moved = await json<ReferralDetail>(await wait({ reason: "no_language", lookAgainOn: day(30) }));
+    expect([moved.why, moved.next?.on]).toEqual(["no_language", day(30)]);
+    // A talk with the coordinator takes it off the waitlist.
+    expect((await json<ReferralDetail>(await contact(r.id))).status).toBe("contacted");
+
+    const decline = (extra: object = {}) => send(`/referrals/${r.id}/decline`, "POST", { reason: "outside_area", note: "", email: false, ...extra });
+    expect((await decline({ reason: "wait_family" })).status).toBe(400);
+    const declined = await json<ReferralDetail>(await decline());
+    expect([declined.status, declined.why, declined.next, declined.decidedOn]).toEqual(["declined", "outside_area", null, day(0)]);
+    for (const again of [decline(), wait(), contact(r.id), send(`/referrals/${r.id}/accept`, "POST", { services: ["crisis"] }), send(`/referrals/${r.id}`, "PATCH", { city: "Fresno" })]) expect((await again).status).toBe(400);
 
     const list = await get<ReferralList>("/referrals?view=declined");
     expect(list.items.some((x) => x.id === r.id)).toBe(true);
     expect(list.counts.declined).toBeGreaterThan(0);
     expect(list.month.answered).toBeGreaterThan(0);
+    // DASH-05: the month's report counts why.
+    const report = await get<ReferralsReport>(`/reports/referrals?month=${day(0).slice(0, 7)}`);
+    expect(report.reasons).toContainEqual(expect.objectContaining({ reason: "outside_area" }));
     // WEB-03: the agency's public form, on its own website address, for staff to send to coordinators.
     expect(list.formUrl).toMatch(/^https?:\/\/demo\.localhost(:\d+)?\/referral$/);
+  });
+
+  it("REF-04 To do names the late answers, the steps whose day has come, and the referrals with no plan, whatever the list shows", async () => {
+    const late = await json<ReferralDetail>(await refer({ firstName: "Lara", receivedAt: agencyNow(9 * 24 * 60) }));
+    const due = await json<ReferralDetail>(await refer({ firstName: "Dora" }));
+    await contact(due.id, { next: { step: "wait_papers", on: day(0), staffId: null } });
+    const later = await json<ReferralDetail>(await refer({ firstName: "Lena" }));
+    await contact(later.id, { next: { step: "decide", on: day(5), staffId: null } });
+    // Before D-117 a contact had no next step.
+    const old = await json<ReferralDetail>(await refer({ firstName: "Olga" }));
+    await t.owner.db.execute(sql`update app.referrals set status = 'contacted', responded_at = now() where id = ${old.id}`);
+
+    const { todo } = await get<ReferralList>("/referrals?view=declined");
+    const ids = (rows: { id: string }[]) => rows.map((x) => x.id);
+    expect(ids(todo.late)).toContain(late.id);
+    expect(ids(todo.due)).toContain(due.id);
+    expect(ids(todo.unplanned)).toContain(old.id);
+    for (const rows of [todo.late, todo.due, todo.unplanned]) expect(ids(rows)).not.toContain(later.id);
+  });
+
+  it("REF-05 PLAT-04 emails the coordinator the answer with the reference, and never a name or the note", async () => {
+    const r = await json<ReferralDetail>(await refer({ firstName: "Secreta", lastName: "Persona" }));
+    mail.sent.length = 0;
+    const waitlisted = await json<ReferralDetail>(await send(`/referrals/${r.id}/waitlist`, "POST", { reason: "no_hours", note: "Private words", lookAgainOn: day(9), staffId: null, email: true }));
+    expect(mail.sent.map((m) => m.to)).toEqual(["coordinator@rc.example.test"]);
+    const text = JSON.stringify(mail.sent);
+    expect(text).toContain(r.reference);
+    for (const secret of ["Secreta", "Persona", "Private words"]) expect(text).not.toContain(secret);
+    expect(waitlisted.events.at(-1)).toMatchObject({ kind: "email", reached: true });
+
+    const noAddress = await json<ReferralDetail>(await refer({ coordinatorEmail: null }));
+    expect(await error(await send(`/referrals/${noAddress.id}/decline`, "POST", { reason: "age", note: "", email: true }))).toMatch(/has no email address here/);
+    expect((await get<ReferralDetail>(`/referrals/${noAddress.id}`)).status).toBe("new");
+  });
+
+  it("REF-03 keeps the PDF with the referral, takes a file later, and lets the office fix a detail", async () => {
+    const pdf = new TextEncoder().encode("%PDF-1.7\nfixture\n%%EOF\n");
+    const post = (path: string, body: FormData) => app().request(`http://x/api/v1${path}`, { method: "POST", body, headers: { host } });
+    const now = agencyNow();
+    const form = new FormData();
+    for (const [k, v] of Object.entries({ source: "email", day: now.day, time: now.time, regionalCenterId: centerId, coordinatorName: "Fixture Coordinator", firstName: "Pilar", lastName: "Papeles", dob: yearsAgo(15), language: "en", service: "crisis", reason: "Synthetic" })) form.set(k, v);
+    form.append("risks", "police");
+    form.append("risks", "hospital");
+    form.set("file", new File([pdf], "referral.pdf", { type: "application/pdf" }));
+    const res = await post("/referrals", form);
+    expect(res.status, await res.clone().text()).toBe(201);
+    const r = await json<ReferralDetail>(res);
+    expect([r.files.map((x) => x.fileName), [...r.risks].sort()]).toEqual([["referral.pdf"], ["hospital", "police"]]);
+
+    const later = new FormData();
+    later.set("file", new File([pdf], "IPP.pdf", { type: "application/pdf" }));
+    const added = await json<ReferralDetail>(await post(`/referrals/${r.id}/files`, later));
+    expect(added.files).toHaveLength(2);
+    expect(added.events.at(-1)?.kind).toBe("file");
+    const wrong = new FormData();
+    wrong.set("file", new File(["hello"], "notes.txt", { type: "text/plain" }));
+    expect((await post(`/referrals/${r.id}/files`, wrong)).status).toBe(400);
+
+    const fixed = await json<ReferralDetail>(await send(`/referrals/${r.id}`, "PATCH", { uci: "7700555", city: "Visalia" }));
+    expect([fixed.uci, fixed.city, fixed.events.at(-1)?.kind]).toEqual(["7700555", "Visalia", "details"]);
+    // The same values again change nothing, so the history gets no line.
+    expect((await json<ReferralDetail>(await send(`/referrals/${r.id}`, "PATCH", { uci: "7700555" }))).events).toHaveLength(fixed.events.length);
+    // How, when and why it came stay as they arrived.
+    expect((await send(`/referrals/${r.id}`, "PATCH", { reason: "Another reason" })).status).toBe(400);
+  });
+
+  it("REF-03 says when the person is here already, and knows the coordinators from earlier work", async () => {
+    const r = await json<ReferralDetail>(await refer({ firstName: "Misma", lastName: "Persona", dob: "2010-05-06" }));
+    const same = async (body: object) => json<SamePerson>(await send("/referrals/same-person", "POST", { firstName: " misma ", lastName: "PERSONA", dob: "2010-05-06", uci: null, ...body }));
+    expect(await same({})).toMatchObject({ client: null, referral: { id: r.id } });
+    expect(await same({ dob: "2010-05-07" })).toEqual({ client: null, referral: null });
+
+    const { items } = await get<{ items: KnownCoordinator[] }>("/referrals/coordinators");
+    expect(items.filter((x) => x.regionalCenterId === centerId && x.name === "Fixture Coordinator")).toEqual([
+      { regionalCenterId: centerId, name: "Fixture Coordinator", email: "coordinator@rc.example.test", phone: "(559) 555-0100" },
+    ]);
+  });
+
+  it("REF-06 AUTH-01 asks about someone with the same name and birth date, and gives the person who accepts a task", async () => {
+    const accept = (id: string, body: object) => send(`/referrals/${id}/accept`, "POST", { services: ["crisis"], ...body });
+    const who = { firstName: "Gemela", lastName: "Prueba", dob: "2009-09-09" };
+    const first = await json<ReferralDetail>(await refer(who));
+    const { tenantId } = (await resolveTenant(t.app.db, host))!;
+    const ops = await withTenant(t.app.db, { tenantId }, async (tx) => (await tx.execute<{ id: string }>(sql`select id from app.staff where active and roles = '{operations}' limit 1`))[0]!.id);
+    const made = await json<ReferralDetail>(
+      await call(app(), `/referrals/${first.id}/accept`, host, { method: "POST", body: JSON.stringify({ services: ["crisis"], task: "Get the authorization" }), headers: { "x-tendline-dev-staff": ops } }),
+    );
+    expect(made.noAuthorization).toBe(true);
+    const [task] = await t.owner.db.execute<{ title: string; mine: boolean; due: boolean }>(
+      sql`select title, assignee_id = created_by as mine, due_on > current_date as due from app.tasks where client_id = ${made.clientId}`,
+    );
+    expect(task).toMatchObject({ title: "Get the authorization", mine: true, due: true });
+
+    const second = await json<ReferralDetail>(await refer(who));
+    expect(second.existingClient).toMatchObject({ id: made.clientId, by: "name" });
+    expect((await accept(second.id, { sameAs: randomUUID() })).status).toBe(400);
+    expect((await json<ReferralDetail>(await accept(second.id, { sameAs: made.clientId, services: ["fbs"] }))).clientId).toBe(made.clientId);
+    // Someone else with the same name and birth date gets a record of their own.
+    const third = await json<ReferralDetail>(await refer(who));
+    expect((await json<ReferralDetail>(await accept(third.id, { sameAs: null }))).clientId).not.toBe(made.clientId);
+  });
+
+  it("REF-06 CLIENT-05 accepts a referral whose parent has no number that works, without a contact", async () => {
+    for (const guardianPhone of [null, "ask the school"]) {
+      const r = await json<ReferralDetail>(await refer({ firstName: "Sin", lastName: "Telefono", dob: guardianPhone ? "2008-02-02" : "2008-02-01", guardianName: "Marta Telefono", guardianRole: "parent", guardianPhone }));
+      expect(r.guardianToContact).toBe(false);
+      const res = await send(`/referrals/${r.id}/accept`, "POST", { services: ["crisis"] });
+      expect(res.status, await res.clone().text()).toBe(200);
+      expect((await get<ClientContacts>(`/clients/${(await json<ReferralDetail>(res)).clientId}/contacts`)).items).toEqual([]);
+    }
   });
 
   it("REF-06 accepting creates the client from the referral, or adds the service to one already on file", async () => {
@@ -2683,7 +2829,7 @@ describe("referrals (REF-03, REF-04, REF-05, REF-06, REF-07)", () => {
   it("REF-03 keeps each agency's referrals to itself", async () => {
     const r = await json<ReferralDetail>(await refer());
     expect((await call(app(), `/referrals/${r.id}`, tk)).status).toBe(404);
-    expect((await send(`/referrals/${r.id}/status`, "POST", { status: "contacted", note: "" }, tk)).status).toBe(404);
+    expect((await send(`/referrals/${r.id}/contact`, "POST", { who: "coordinator", how: "phone", reached: true, note: "", next: { step: "call_back", on: agencyNow(0).day, staffId: null } }, tk)).status).toBe(404);
     expect((await get<ReferralList>("/referrals", tk)).items.some((x) => x.id === r.id)).toBe(false);
   });
 });

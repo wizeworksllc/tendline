@@ -106,6 +106,17 @@ const referralOverdue = (tx: Tx) =>
         where r.status = 'new' and r.respond_by <= now()`,
   );
 
+/** D-117: the day of a referral's next step has come. To the person who does it, or to the Owner and Operations when it is anyone's or that person no longer works here. */
+const referralNextStep = (tx: Tx) =>
+  insert(
+    tx,
+    "referral_next_step",
+    sql`select p.id as staff_id, r.id as entity_id, '{}'::jsonb as detail, 'referral_next_step:' || r.id || ':' || r.next_on as dedupe_key
+        from app.referrals r cross join (${withRole("owner", "operations")}) p
+        where r.next_on <= current_date
+          and (r.next_staff_id = p.id or not exists (select 1 from (${withRole("owner", "operations")}) o where o.id = r.next_staff_id))`,
+  );
+
 /**
  * VISIT-02: a working card checked in outside the distance again and again may be a
  * copy of its code in use somewhere else. Operations hears once a card; a new card
@@ -233,7 +244,7 @@ export async function makeNotices(tx: Tx): Promise<number> {
   let made = 0;
   // RPT-02: a plan made final in the family portal meets its report here, before the report checks.
   await settleReportsDue(tx);
-  for (const check of [authorizationEnding, authorizationUnitsLow, credentialExpiring, referralDueSoon, referralOverdue, cardFarScans, recordsDue, contentPublished, reportDue, reportLate]) made += await check(tx);
+  for (const check of [authorizationEnding, authorizationUnitsLow, credentialExpiring, referralDueSoon, referralOverdue, referralNextStep, cardFarScans, recordsDue, contentPublished, reportDue, reportLate]) made += await check(tx);
   await retireReplaced(tx);
   return made;
 }

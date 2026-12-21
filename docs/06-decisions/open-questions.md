@@ -42,3 +42,4 @@ Status: **Living**. Most are answered in the discovery workshop (week of Decembe
 | Q-36 | Besides visits, what work is paid by the hour? | Paid time outside visits. Built until answered: D-70 | T&K Ops | Jan 8 |
 | Q-37 | Does time off need balances and accruals in Tendline? | Time off. Built until answered: D-74 | T&K Ops | Jan 8 |
 | Q-38 | ~~When a part-time staff member takes a whole day off, how many hours does it pay?~~ Answered by D-112: the hours they are scheduled to work that day | | | |
+| Q-39 | Does a voicemail count as the first answer to a referral? | The 24-hour clock (REF-04). Built until answered: D-117, a message does not stop the clock, only a talk or an answered email does | T&K Ops | Jan 8 |

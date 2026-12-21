@@ -3,6 +3,7 @@ import type { BrandInput } from "./brand.ts";
 import { signInCode } from "./templates/sign-in-code.ts";
 import { portalInvite } from "./templates/portal-invite.ts";
 import { toSign } from "./templates/to-sign.ts";
+import { referralAnswer } from "./templates/referral-answer.ts";
 import { referralReceived } from "./templates/referral-received.ts";
 import { supportAccess } from "./templates/support-access.ts";
 import { newReferral } from "./templates/new-referral.ts";
@@ -57,6 +58,7 @@ export const SAMPLES: Array<{ template: Template<never>; data: unknown }> = [
     template: referralReceived as Template<never>,
     data: { reference: "R-D2E9-A2F1", received: new Date("2027-03-02T15:41:00Z"), due: new Date("2027-03-04T01:00:00Z"), zone: ZONE, site: "tk.example.test", canReply: true },
   },
+  { template: referralAnswer as Template<never>, data: { reference: "R-D2E9-A2F1", outcome: "declined", phone: "(555) 010-0100" } },
   {
     template: supportAccess as Template<never>,
     data: {

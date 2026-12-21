@@ -44,6 +44,10 @@ import type {
   ReferralStatus,
   ReferralUrgency,
   ReferralRisk,
+  ReferralContactHow,
+  ReferralContactWho,
+  ReferralNextStep,
+  ReferralReason,
   LivingSituation,
   GuardianRole,
   ReferralView,
@@ -286,6 +290,12 @@ export interface Terms {
   livingSituation: Record<LivingSituation, string>;
   guardianRole: Record<GuardianRole, string>;
   referralView: Record<ReferralView, string>;
+  /** D-117: what comes next for a referral, as a thing to do. */
+  referralNextStep: Record<ReferralNextStep, string>;
+  referralContactHow: Record<ReferralContactHow, string>;
+  referralContactWho: Record<ReferralContactWho, string>;
+  /** REF-05 (D-117): why a referral waits or was declined. */
+  referralReason: Record<ReferralReason, string>;
   billingHold: Record<BillingHoldReason, string>;
   billingState: Record<BillingState, string>;
   payUnit: Record<PrivatePayUnit, string>;
@@ -474,6 +484,7 @@ const en: Terms = {
     credential_expiring: (days) => (days ? `Credential expires in ${days} days` : "Credential expires soon"),
     referral_due_soon: () => "Referral needs an answer within 4 hours",
     referral_overdue: () => "Referral is past its answer time",
+    referral_next_step: () => "Today is the day for a referral's next step",
     visit_sent_back: () => "Visit sent back to you",
     card_inactive_scan: () => "A turned-off visit code was scanned at check-in",
     card_far_scans: () => "A visit code was scanned far from the individual’s home 3 times in 30 days",
@@ -501,6 +512,7 @@ const en: Terms = {
     credential_expiring: "Credential",
     referral_due_soon: "Referral",
     referral_overdue: "Referral",
+    referral_next_step: "Referral",
     visit_sent_back: "Visit",
     card_inactive_scan: "Visit code",
     card_far_scans: "Visit code",
@@ -816,6 +828,28 @@ const en: Terms = {
   },
   guardianRole: { parent: "Parent", conservator: "Conservator", legal_guardian: "Legal guardian", other: "Other" },
   referralView: { open: "Open", waitlisted: "Waitlisted", accepted: "Accepted", declined: "Declined" },
+  referralNextStep: {
+    call_back: "Call the coordinator",
+    call_family: "Call the family",
+    wait_ipp: "Get the IPP",
+    wait_papers: "Get the other papers",
+    decide: "Decide with the team",
+    look_again: "Look again",
+  },
+  referralContactHow: { phone: "Phone", email: "Email", video: "Video call", in_person: "In person" },
+  referralContactWho: { coordinator: "Service Coordinator", guardian: "Family" },
+  referralReason: {
+    no_hours: "We have no open hours now",
+    no_staff_near: "We have no staff near the home",
+    no_language: "We have no staff who speak the language",
+    wait_papers: "We wait for papers",
+    wait_family: "The family is not ready",
+    outside_area: "The home is outside our area",
+    age: "The age does not fit",
+    not_our_service: "They need a service we do not have",
+    chose_other: "They chose another provider",
+    other: "Another reason",
+  },
   billingHold: {
     not_approved: "Visit not approved",
     outside_dates: "Outside the authorization's dates",
@@ -1201,6 +1235,7 @@ const es: Terms = {
     credential_expiring: (days) => (days ? `La credencial vence en ${days} días` : "La credencial vence pronto"),
     referral_due_soon: () => "El referido necesita respuesta en menos de 4 horas",
     referral_overdue: () => "El referido pasó su hora de respuesta",
+    referral_next_step: () => "Hoy toca el siguiente paso de un referido",
     visit_sent_back: () => "Le devolvieron una visita",
     card_inactive_scan: () => "Se escaneó un código de visita desactivado al registrar la llegada",
     card_far_scans: () => "Un código de visita se escaneó lejos del hogar de la persona 3 veces en 30 días",
@@ -1228,6 +1263,7 @@ const es: Terms = {
     credential_expiring: "Credencial",
     referral_due_soon: "Referido",
     referral_overdue: "Referido",
+    referral_next_step: "Referido",
     visit_sent_back: "Visita",
     card_inactive_scan: "Código de visita",
     card_far_scans: "Código de visita",
@@ -1543,6 +1579,28 @@ const es: Terms = {
   },
   guardianRole: { parent: "Padre o madre", conservator: "Curador", legal_guardian: "Tutor legal", other: "Otro" },
   referralView: { open: "Abiertos", waitlisted: "En lista de espera", accepted: "Aceptados", declined: "Rechazados" },
+  referralNextStep: {
+    call_back: "Llamar al coordinador",
+    call_family: "Llamar a la familia",
+    wait_ipp: "Conseguir el IPP",
+    wait_papers: "Conseguir los otros documentos",
+    decide: "Decidir con el equipo",
+    look_again: "Revisar otra vez",
+  },
+  referralContactHow: { phone: "Teléfono", email: "Correo", video: "Videollamada", in_person: "En persona" },
+  referralContactWho: { coordinator: "Coordinador de servicios", guardian: "Familia" },
+  referralReason: {
+    no_hours: "No tenemos horas libres ahora",
+    no_staff_near: "No tenemos personal cerca de la casa",
+    no_language: "No tenemos personal que hable el idioma",
+    wait_papers: "Esperamos documentos",
+    wait_family: "La familia aún no está lista",
+    outside_area: "La casa está fuera de nuestra zona",
+    age: "La edad no corresponde",
+    not_our_service: "Necesita un servicio que no damos",
+    chose_other: "Eligieron otro proveedor",
+    other: "Otro motivo",
+  },
   billingHold: {
     not_approved: "Visita sin aprobar",
     outside_dates: "Fuera de las fechas de la autorización",

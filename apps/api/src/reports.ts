@@ -56,6 +56,7 @@ import {
   type HoursRow,
   type NotesOverdueReport,
   type ReferralMonthRow,
+  type ReferralReason,
   type ReferralsReport,
   type ReportMonth,
   type ReportSession,
@@ -517,9 +518,19 @@ export function reportRoutes(db: Db) {
             .where(and(sql`${referrals.receivedAt} >= ${monthAt(month)}`, sql`${referrals.receivedAt} < ${monthAt(nextMonth(month))}`))
             .orderBy(referrals.receivedAt)
         : [];
+      // D-117: each referral's latest reason, while it still waits or once it is declined.
+      const reasons = await tx.execute<{ status: "waitlisted" | "declined"; reason: ReferralReason; count: number }>(sql`
+        select r.status, w.reason, count(*)::int as count
+        from app.referrals r
+        cross join lateral (select e.reason from app.referral_events e
+          where e.referral_id = r.id and e.kind = 'status' and e.status = r.status order by e.at desc limit 1) w
+        where r.status in ('waitlisted', 'declined') and w.reason is not null and r.received_at >= ${monthAt(month ?? oldest)}
+          ${month ? sql`and r.received_at < ${monthAt(nextMonth(month))}` : sql``}
+        group by 1, 2 order by 3 desc, 2`);
       await seen(c, tx, "referrals", { month, count: list.length });
       return {
         today,
+        reasons: [...reasons],
         months: rows,
         month,
         referrals: list.map((x) => ({
