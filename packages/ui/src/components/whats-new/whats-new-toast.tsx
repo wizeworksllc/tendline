@@ -9,8 +9,6 @@ import { whatsNewWords, type Lang } from "@tendline/i18n";
 const SHOWN = "tendline:whats-new";
 const TOAST_MS = 10_000;
 
-/** The button goes on its own line: beside the words, it squeezes them into a narrow column. */
-const BUTTON_BELOW = "flex-wrap [&>.toast-content]:basis-[calc(100%-2.5rem)] [&>.toast-action]:order-last [&>.toast-action]:ms-0";
 
 /** True once for each release on this device. */
 export function firstTime(version: string): boolean {
@@ -46,7 +44,6 @@ export function WhatsNewToast({ news, lang, quiet, onSee }: { news: WhatsNewCoun
       title: w.updatedTitle,
       description: w.updatedText(count),
       timeout: TOAST_MS,
-      data: { className: BUTTON_BELOW },
       actionProps: {
         children: w.see,
         onClick: () => {

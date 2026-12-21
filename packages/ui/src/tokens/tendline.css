@@ -673,6 +673,31 @@
   color: var(--color-secondary);
 }
 
+/* Every toast has one look (components.md): the light card, never a full colour
+   fill. Its type shows in the icon colour. A button goes on its own line under
+   the words, so the words are not squeezed into a narrow column. */
+/* White, like a card: the page behind is base-200, the default toast colour. */
+.toast {
+  background-color: var(--color-base-100);
+  border-color: var(--color-base-300);
+}
+.toast[data-type] {
+  /* Unset, so the type uses the same surface as a plain toast. */
+  --toast-bg: initial;
+  --toast-fg: initial;
+}
+.toast[data-type="success"] > svg { color: var(--color-success); }
+.toast[data-type="warning"] > svg { color: var(--color-warning); }
+.toast[data-type="error"] > svg { color: var(--color-error); }
+.toast[data-type="info"] > svg { color: var(--color-info); }
+.toast:has(> .toast-action) { flex-wrap: wrap; }
+/* The words and the close button fill line 1: the close button and gaps take 2.5rem, an icon 2rem more. */
+.toast:has(> .toast-action) > .toast-content { flex-basis: calc(100% - 2.5rem); }
+.toast:has(> svg):has(> .toast-action) > .toast-content { flex-basis: calc(100% - 4.5rem); }
+.toast > .toast-action { order: 1; margin-inline-start: 0; }
+/* Under the words, not under the icon. */
+.toast:has(> svg) > .toast-action { margin-inline-start: calc(1.25em + 0.75rem); }
+
 /* Toasts sit at the top on a phone (components.md): at the bottom they cover the dock. */
 @media (width < 64rem) {
   .toast-viewport {

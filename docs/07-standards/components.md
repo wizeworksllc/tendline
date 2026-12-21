@@ -135,6 +135,8 @@ Built for the person on the phone (D-97): `apps/field/components/crisis/`, `lib/
 
 **Badges are one word, two at most (D-62).** A badge (a `Status`, a `StateLabel` or a chip) says a state, never a sentence: "Over units", not "Goes past the authorized units". It may carry one value with it: a count, a date, an amount or a version ("Paid Dec 3", "Ends in 12 days", "Replaced by v3"). The reason in full goes in the row text, under the badge, or on the record. A word list a badge reads from has a short form next to its long one when both are needed (`terms().visitFlagShort` beside `terms().visitFlag`). `packages/i18n/test/badges.test.ts` fails the build when a badge word list holds more than two words; add a new badge list to it.
 
+**Every toast has one look (D-120).** A white card with a thin border, the same as the upload toast. A type (success, warning, error, info) colours only its icon, never the whole card. A button goes on its own line under the words, never squeezed beside them. This is in `packages/ui/src/tokens/tendline.css`, so `useToast().add()` gets it with no class; never pass a colour or layout class in `data.className`.
+
 **No PHI in toasts.** Toasts show on shared and projected screens: use initials and dates only. Never show a toast and an inline alert for the same thing. Errors that block work belong next to the problem, not in a toast.
 
 ## Loading and empty

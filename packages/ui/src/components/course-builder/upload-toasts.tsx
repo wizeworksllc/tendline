@@ -12,8 +12,6 @@ import { lessonHref } from "./app";
 import { keptUntil, megabytes, nameOf } from "./lines";
 import { minutesLeft, onUploadEnd, percentOf, useUploads, type Upload } from "./upload-manager";
 
-/** The button under the words, as in "Tendline was updated". */
-const BUTTON_BELOW = "flex-wrap [&>.toast-content]:basis-[calc(100%-2.5rem)] [&>.toast-action]:order-last [&>.toast-action]:ms-0";
 const DONE_MS = 8_000;
 
 type Toasts = ReturnType<typeof useToast>;
@@ -45,7 +43,6 @@ function addStopped(toast: Toasts, s: Pick<StoppedUpload, "courseId" | "lessonId
     title: w.stoppedTitle(s.percent),
     description: `${w.of(nameOf({ title: s.lesson }, lang), localize(s.course, lang))}. ${w.stoppedText(keptUntil(s.keepUntil, lang))}`,
     timeout: 0,
-    data: { className: BUTTON_BELOW },
     actionProps: {
       children: w.finish,
       onClick: () => {
@@ -91,7 +88,6 @@ export function UploadToasts({ lang, stoppedAt, path, go }: { lang: Lang; stoppe
         description: <Going u={u} lang={lang} />,
         timeout: 0,
         priority: "low" as const,
-        data: { className: BUTTON_BELOW },
         actionProps: { children: w.open, onClick: () => go(lessonHref(u.courseId, u.lessonId)) },
       };
       if (was) t.update(was.id, look);
