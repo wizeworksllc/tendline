@@ -435,7 +435,7 @@ export function createApp(opts: AppOptions) {
     const row = (await domainsOf(db, c.var.tenantId)).find((d) => d.kind === "website");
     return row ? (opts.siteOrigin ?? "https://{host}").replace("{host}", row.host) : null;
   };
-  app.route("/", referralRoutes(db, storage, websiteOf));
+  app.route("/", referralRoutes(db, storage, websiteOf, cardPlace));
   app.route("/", websiteMessageRoutes(db));
   app.route("/", billingRoutes(db, { agencyName: async (c) => (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency", art }));
   app.route("/", reportRoutes(db));

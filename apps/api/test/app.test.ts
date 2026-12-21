@@ -3,7 +3,7 @@ import { importTenants, resolveTenant, withTenant, type Tx } from "@tendline/db"
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { fileURLToPath } from "node:url";
-import type { CenterPage, ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PrivateReminderPreview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits } from "@tendline/contracts";
+import type { CenterPage, ClientCardSheet, ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PrivateReminderPreview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits } from "@tendline/contracts";
 import { NOTE_OVERDUE_HOURS } from "@tendline/contracts";
 import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
@@ -2612,6 +2612,31 @@ describe("referrals (REF-03, REF-04, REF-05, REF-06, REF-07)", () => {
     const linked = await json<ReferralDetail>(await send(`/referrals/${again.id}/accept`, "POST", { services: ["training"] }));
     expect(linked.clientId).toBe(client.id);
     expect((await get<ClientDetail>(`/clients/${client.id}`)).services).toEqual(["crisis", "fbs", "training"]);
+  });
+
+  it("REF-06 CLIENT-04 an accepted referral gives the person a visit code: a new person, and a discharged one who comes back; a working code is kept", async () => {
+    const codeOf = async (clientId: string) => (await get<ClientCardSheet>(`/clients/${clientId}/card`)).card?.shortCode ?? null;
+    const accept = async (service: string) => {
+      const r = await json<ReferralDetail>(await refer({ firstName: "Codigo", lastName: "Nuevo", uci: "7700044", service }));
+      const res = await send(`/referrals/${r.id}/accept`, "POST", { services: [service] });
+      expect(res.status, await res.clone().text()).toBe(200);
+      return (await json<ReferralDetail>(res)).clientId!;
+    };
+    const id = await accept("crisis");
+    const first = await codeOf(id);
+    expect(first).toMatch(/^[A-Z]{2,4}-[A-Z2-7]{4}$/);
+
+    // Another referral for someone with a working code: the page in the binder still works.
+    expect(await accept("training")).toBe(id);
+    expect(await codeOf(id)).toBe(first);
+
+    // Discharge ends the code; the referral that brings them back makes a new one.
+    expect((await send(`/clients/${id}`, "PATCH", { status: "discharged" })).status).toBe(200);
+    expect(await codeOf(id)).toBeNull();
+    expect(await accept("fbs")).toBe(id);
+    const back = await codeOf(id);
+    expect(back).not.toBeNull();
+    expect(back).not.toBe(first);
   });
 
   it("REF-08 reads a referral PDF into the form's fields, checks each one, and saves nothing", async () => {
