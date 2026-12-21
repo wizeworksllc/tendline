@@ -39,10 +39,8 @@ export default async function GoalsPage() {
     <>
       <TopBar title={t.goals} language={<LanguageLink to={other} label={t.otherLanguage} back="/goals" />} />
       <main className={`${PAGE} flex flex-col gap-4 md:gap-5`}>
-        <div className="flex max-w-prose flex-col gap-1">
-          <p className="md:text-lg">{t.goalsLede}</p>
-          {data.items.length > 0 && <p className="text-sm text-secondary md:text-base">{t.goalsHowToRead}</p>}
-        </div>
+        <p className="max-w-prose md:text-lg">{t.goalsLede}</p>
+        {data.items.length > 0 && <ChartKey t={t} />}
         {data.items.length === 0 ? (
           <Card>
             <CardBody>
@@ -56,6 +54,43 @@ export default async function GoalsPage() {
         )}
       </main>
     </>
+  );
+}
+
+/**
+ * GOAL-06 (D-105): one key for every chart on the page, in words with a small drawing of each mark: a dot on the line
+ * is one visit, the dashed line is the target, a dotted line is a day the goal changed. The period at the end.
+ */
+function ChartKey({ t }: { t: Words["t"] }) {
+  const mark = "h-3 w-7 shrink-0 text-primary";
+  return (
+    <Card>
+      <CardBody className="flex-row flex-wrap items-center gap-x-6 gap-y-2">
+        <Heading level={2} size={6} className="text-sm">{t.goalsKeyTitle}</Heading>
+        <ul className="flex flex-wrap items-center gap-x-6 gap-y-2 text-sm">
+          <li className="flex items-center gap-2">
+            <svg aria-hidden viewBox="0 0 28 12" className={mark}>
+              <line x1="0" x2="28" y1="6" y2="6" stroke="currentColor" strokeWidth="2" />
+              <circle cx="14" cy="6" r="3.5" fill="currentColor" stroke="var(--color-base-100)" strokeWidth="1.5" />
+            </svg>
+            {t.goalsKeyDot}
+          </li>
+          <li className="flex items-center gap-2">
+            <svg aria-hidden viewBox="0 0 28 12" className="h-3 w-7 shrink-0">
+              <line x1="0" x2="28" y1="6" y2="6" stroke="currentColor" strokeWidth="1.5" strokeDasharray="6 4" />
+            </svg>
+            {t.goalsKeyTarget}
+          </li>
+          <li className="flex items-center gap-2">
+            <svg aria-hidden viewBox="0 0 12 16" className="h-4 w-3 shrink-0 text-secondary">
+              <line x1="6" x2="6" y1="0" y2="16" stroke="currentColor" strokeWidth="1.5" strokeDasharray="2 3" />
+            </svg>
+            {t.goalsKeyChange}
+          </li>
+        </ul>
+        <span className="text-sm text-secondary md:ms-auto">{t.goalPeriod(PORTAL_GOAL_MONTHS)}</span>
+      </CardBody>
+    </Card>
   );
 }
 
@@ -98,12 +133,12 @@ function GoalCard({ g, level, today, w: { lang, t, terms } }: { g: PortalGoal; l
             {terms.goalStatus[g.status]}
           </Badge>
         </div>
-        <MetadataList layout="stack">
+        <MetadataList layout="stack" className="auto-cols-fr grid-flow-col grid-rows-[auto_auto] gap-x-6">
           <MetadataItem label={t.goalTarget}>{t.goalTargetLine(goalValue(g.target, g.method, terms), g.direction)}</MetadataItem>
           <MetadataItem label={t.goalMethod}>{t.goalCounted[g.method]}</MetadataItem>
         </MetadataList>
         {g.metOn && <p className="font-semibold">{t.goalMetOn(longDay(g.metOn, lang, today))}</p>}
-        <div className="flex flex-col gap-2 border-t border-base-300 pt-3">
+        <div className="flex flex-col gap-2">
           <p className="text-sm text-secondary">{g.changes.some((c) => c.kind === "added" && c.on === g.from) ? t.goalSince(longDay(g.from, lang, today)) : t.goalPeriod(PORTAL_GOAL_MONTHS)}</p>
           {g.points.length ? <FamilyGoalChart goal={g} lang={lang} today={today} /> : <p className="text-secondary">{t.goalNoValues(PORTAL_GOAL_MONTHS)}</p>}
         </div>

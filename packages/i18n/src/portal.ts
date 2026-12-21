@@ -320,7 +320,11 @@ export interface PortalWords {
   goals: string;
   goalsLede: string;
   /** One line on how to read a chart, above the goals. */
-  goalsHowToRead: string;
+  /** GOAL-06: the key above the charts: its title, then what a dot, the dashed line and a dotted line mean. */
+  goalsKeyTitle: string;
+  goalsKeyDot: string;
+  goalsKeyTarget: string;
+  goalsKeyChange: string;
   noGoals: string;
   noGoalsText: string;
   goalMeasure: string;
@@ -717,7 +721,10 @@ const en: PortalWords = {
 
   goals: "Goals",
   goalsLede: "What the team is working toward, with the value from each visit.",
-  goalsHowToRead: "Each dot is one visit. The dashed line is the target, and a dotted line marks a day the goal changed.",
+  goalsKeyTitle: "How to read the charts",
+  goalsKeyDot: "One dot is the value from one visit",
+  goalsKeyTarget: "The target",
+  goalsKeyChange: "The day the goal changed",
   noGoals: "No goals to show yet",
   noGoalsText: "When the BCBA sets goals, they show here with the value from each visit.",
   goalMeasure: "What is measured",
@@ -1098,7 +1105,10 @@ const es: PortalWords = {
 
   goals: "Metas",
   goalsLede: "Lo que el equipo busca lograr, con el valor de cada visita.",
-  goalsHowToRead: "Cada punto es una visita. La línea de rayas es la meta, y una línea de puntos marca un día en que la meta cambió.",
+  goalsKeyTitle: "Cómo leer las gráficas",
+  goalsKeyDot: "Cada punto es el valor de una visita",
+  goalsKeyTarget: "La meta",
+  goalsKeyChange: "El día en que la meta cambió",
   noGoals: "Aún no hay metas para mostrar",
   noGoalsText: "Cuando el BCBA fije metas, aparecerán aquí con el valor de cada visita.",
   goalMeasure: "Qué se mide",
