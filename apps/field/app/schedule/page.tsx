@@ -113,7 +113,7 @@ function Week({ from, to, today, days, words }: ViewProps) {
   return (
     <Card className="overflow-hidden">
     {today >= from && today <= to && <ScrollToToday id="today" />}
-    <ol className="grid grid-cols-1 divide-base-300 max-@4xl:divide-y @4xl:grid-cols-7 @4xl:divide-x">
+    <ol className="grid grid-cols-1 divide-base-300 @max-4xl:divide-y @4xl:grid-cols-7 @4xl:divide-x">
       {daysFrom(from, to).map((d) => {
         const items = days.booked.get(d) ?? [];
         return (
