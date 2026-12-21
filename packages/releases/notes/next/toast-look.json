@@ -1,0 +1,21 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {},
+    "field": {},
+    "portal": {},
+    "console": {}
+  },
+  "requirements": [
+    "REL-16",
+    "REL-18"
+  ],
+  "en": {
+    "title": "Messages in the corner are easier to read",
+    "text": "Every message now has the same white box. Its button sits under the words, and its icon color shows if it is good news, a warning or a problem."
+  },
+  "es": {
+    "title": "Los mensajes de la esquina se leen mejor",
+    "text": "Todos los mensajes tienen ahora el mismo cuadro blanco. Su botón está debajo del texto, y el color del icono muestra si es una buena noticia, un aviso o un problema."
+  }
+}
