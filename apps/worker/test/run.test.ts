@@ -48,7 +48,7 @@ const noticesFor = (staffId: string) =>
 describe("worker notices (PLAT-04, AUTH-04, STAFF-03, REF-04)", () => {
   it("PLAT-04 makes each notice once, for the right people, and emails each person once with no client details", async () => {
     const email = memoryEmail();
-    const first = await runOnce(t.app.db, { email, staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}" });
+    const first = await runOnce(t.app.db, { email, staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}", releases: [] });
     expect(first.find((r) => r.slug === "demo")).toMatchObject({ ran: true });
 
     expect((await noticesFor(ids.ops!)).map((n) => n.kind)).toEqual(["authorization_ending", "authorization_units_low", "credential_expiring", "referral_overdue"]);
@@ -74,7 +74,7 @@ describe("worker notices (PLAT-04, AUTH-04, STAFF-03, REF-04)", () => {
 
     // A second pass makes nothing new and sends nothing.
     const again = memoryEmail();
-    const second = await runOnce(t.app.db, { email: again, staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}" });
+    const second = await runOnce(t.app.db, { email: again, staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}", releases: [] });
     expect(second.find((r) => r.slug === "demo")).toMatchObject({ notices: 0, emails: 0 });
     expect(again.sent).toEqual([]);
   });
@@ -87,7 +87,7 @@ describe("worker notices (PLAT-04, AUTH-04, STAFF-03, REF-04)", () => {
       await tx.execute(sql`insert into app.credentials (staff_id, credential_type_id, expires_on) values
         (${ids.bcba!}, ${other!.id}, current_date + 45), (${ids.bcba!}, ${other!.id}, current_date + 700)`);
     });
-    await runOnce(t.app.db, { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}" });
+    await runOnce(t.app.db, { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}", releases: [] });
     const credentials = (await noticesFor(ids.bcba!)).filter((n) => n.kind === "credential_expiring");
     expect(credentials).toEqual([{ kind: "credential_expiring", detail: { days: 60 } }]);
   });
@@ -104,7 +104,7 @@ describe("worker notices (PLAT-04, AUTH-04, STAFF-03, REF-04)", () => {
           values (${ids.client}, ${ids.consultant}, ${ids.auth}, now() - make_interval(days => ${daysAgo}), now() - make_interval(days => ${daysAgo}) + interval '1 hour',
             'in_progress', now() - make_interval(days => ${daysAgo}), 'qr', ${card}, 'flagged', ${JSON.stringify([{ code }])}::jsonb)`),
       );
-    const run = () => runOnce(t.app.db, { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}" });
+    const run = () => runOnce(t.app.db, { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}", releases: [] });
 
     // Two far scans, one long ago, and one flagged for something else: not a pattern yet.
     await scan(2, "OUTSIDE_RADIUS");
@@ -125,7 +125,7 @@ describe("worker notices (PLAT-04, AUTH-04, STAFF-03, REF-04)", () => {
   });
 
   it("CONTENT-07 tells each person an item is for once when it goes live, and not the publisher or items from before", async () => {
-    const run = () => runOnce(t.app.db, { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}" });
+    const run = () => runOnce(t.app.db, { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}", releases: [] });
     const told = async (who: string) => (await noticesFor(who)).filter((n) => n.kind === "content_published").length;
     await withTenant(t.app.db, { tenantId }, async (tx) => {
       const add = async (audience: string, publishAt: string, by: string | null) => {
@@ -167,7 +167,7 @@ describe("worker notices (PLAT-04, AUTH-04, STAFF-03, REF-04)", () => {
       await add("{family}", "-1 day");
     });
     const email = memoryEmail();
-    await runOnce(t.app.db, { email, staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}" });
+    await runOnce(t.app.db, { email, staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}", releases: [] });
     const portal = email.sent.filter((m) => m.text.includes("/documents#from-agency"));
     expect(portal.map((m) => m.to).sort()).toEqual(["faye@facility.example.test", "fiona@example.test"]);
     const fiona = portal.find((m) => m.to === "fiona@example.test")!;
@@ -183,7 +183,7 @@ describe("worker notices (PLAT-04, AUTH-04, STAFF-03, REF-04)", () => {
     expect(rows.map((r) => [r.email, r.n])).toEqual([["faye@facility.example.test", 1], ["fiona@example.test", 2]]);
 
     const again = memoryEmail();
-    await runOnce(t.app.db, { email: again, staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}" });
+    await runOnce(t.app.db, { email: again, staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}", releases: [] });
     expect(again.sent.filter((m) => m.text.includes("/documents#from-agency"))).toEqual([]);
   });
 
@@ -193,18 +193,18 @@ describe("worker notices (PLAT-04, AUTH-04, STAFF-03, REF-04)", () => {
         (${ids.ops}, 'hours', 'week', current_date - 8), (${ids.owner}, 'billing', 'month', current_date), (${ids.consultant}, 'hours', 'week', current_date - 8)`),
     );
     const email = memoryEmail();
-    await runOnce(t.app.db, { email, staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}" });
+    await runOnce(t.app.db, { email, staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}", releases: [] });
     const reports = email.sent.filter((m) => m.text.includes("/reports/"));
     // The owner's month has not turned, and a consultant does not read reports.
     expect(reports.map((m) => m.to)).toEqual(["olive@demo.example.test"]);
     expect(reports[0]!.text).toContain("https://app.demo.localhost/reports/hours");
     const again = memoryEmail();
-    await runOnce(t.app.db, { email: again, staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}" });
+    await runOnce(t.app.db, { email: again, staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}", releases: [] });
     expect(again.sent.filter((m) => m.text.includes("/reports/"))).toEqual([]);
   });
 
   it("CLIENT-06 tells the Owner once when a discharged client's records pass their date, unless they are held (Q-14)", async () => {
-    const run = () => runOnce(t.app.db, { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}" });
+    const run = () => runOnce(t.app.db, { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}", releases: [] });
     const due = async () => (await noticesFor(ids.owner!)).filter((n) => n.kind === "records_due");
     const [old, held] = await withTenant(t.app.db, { tenantId }, async (tx) => {
       const rc = (await tx.execute<{ id: string }>(sql`select id from app.regional_centers limit 1`))[0]!.id;
@@ -223,7 +223,7 @@ describe("worker notices (PLAT-04, AUTH-04, STAFF-03, REF-04)", () => {
     expect(await due()).toHaveLength(1);
   });
   it("PLAT-04 marks a warning read once the later notice for the same thing arrives (REF-04, STAFF-03)", async () => {
-    const run = () => runOnce(t.app.db, { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}" });
+    const run = () => runOnce(t.app.db, { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}", releases: [] });
     const { referral, credential } = await withTenant(t.app.db, { tenantId }, async (tx) => {
       const [rc] = await tx.execute<{ id: string }>(sql`select id from app.regional_centers limit 1`);
       const [r] = await tx.execute<{ id: string }>(sql`insert into app.referrals (received_at, respond_by, source, regional_center_id, coordinator_name, first_name, last_name, dob, reason, service, city)
@@ -268,7 +268,7 @@ describe("worker last days (PLAT-01, D-59)", () => {
       await tx.execute(sql`update app.clients set bcba_id = ${gone} where id = ${ids.client!}`);
       return { gone, today };
     });
-    const result = await runOnce(t.app.db, { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}" });
+    const result = await runOnce(t.app.db, { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}", releases: [] });
     expect(result.find((r) => r.slug === "demo")).toMatchObject({ leavers: 1 });
     await withTenant(t.app.db, { tenantId }, async (tx) => {
       const rows = await tx.execute<{ id: string; active: boolean; leaves_on: string | null; supervisor_id: string | null }>(
@@ -290,7 +290,7 @@ describe("worker last days (PLAT-01, D-59)", () => {
 
 describe("worker storage record (TEN-11)", () => {
   it("TEN-11 records this month's stored bytes for each agency not closed, one row a month, the latest pass's size", async () => {
-    const opts = { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}" };
+    const opts = { email: memoryEmail(), staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}", releases: [] };
     const rows = () =>
       withTenant(t.app.db, { tenantId }, (tx) =>
         tx.execute<{ month: string; bytes: string; current: boolean; taken_at: string }>(sql`
@@ -316,7 +316,7 @@ describe("worker storage record (TEN-11)", () => {
 
 describe("worker report deadlines (RPT-03, D-69)", () => {
   it("RPT-03 tells the writer and their supervisor 60 and 30 days out and when late, once each, with no client name", async () => {
-    const run = (email = memoryEmail()) => runOnce(t.app.db, { email, staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}" });
+    const run = (email = memoryEmail()) => runOnce(t.app.db, { email, staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}", releases: [] });
     const due = await withTenant(t.app.db, { tenantId }, async (tx) => {
       const one = async (q: ReturnType<typeof sql>) => (await tx.execute<{ id: string }>(q))[0]!.id;
       ids.lead = await one(sql`insert into app.staff (name, email, roles, title) values ('Lark Lead', 'lark.lead@demo.example.test', '{bcba}', 'Lead BCBA') returning id`);

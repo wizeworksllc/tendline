@@ -1,4 +1,4 @@
-// LMS-05 (D-117): what the builder's server actions ask the API, the same for the office
+// LMS-05 (D-118): what the builder's server actions ask the API, the same for the office
 // ("/courses") and the console ("/platform/courses"). Server-only: each app's "use server"
 // file calls these with its own way of reaching the API.
 import type { ApiError, CourseEditor, CourseInput, CoursePreview, CoursePublishPreview, CourseWordsInput, LessonInput, LessonKind, LessonSaved } from "@tendline/contracts";

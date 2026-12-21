@@ -135,7 +135,7 @@ function CourseTable({ rows, columns, lang, Link, builds, edits, notGiven }: { r
 }
 
 /**
- * LMS-05 (D-117): the Training list, in the office and in the console: what is waiting,
+ * LMS-05 (D-118): the Training list, in the office and in the console: what is waiting,
  * the courses by state, and a search (OTrnList, OTrnConList, OTrnPhone). Someone who may
  * not build courses gets the live ones, with no tabs and no states. An operator who may
  * only look sees every course (`builds`) with nothing to do (`edits` off).

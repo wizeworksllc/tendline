@@ -1,4 +1,4 @@
-// LMS-06 (D-117): the upload addresses under /training/:id/draft that an app sends on
+// LMS-06 (D-118): the upload addresses under /training/:id/draft that an app sends on
 // to the API, each with the methods it takes. Anything else is not found, so the
 // apps never pass a browser's address through unread.
 

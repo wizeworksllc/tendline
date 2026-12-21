@@ -1335,6 +1335,8 @@ export const userPreferences = app.table(
     /** REL-18: the newest release this person has read on What's new, in each app. */
     readReleaseStaff: text("read_release_staff"),
     readReleaseField: text("read_release_field"),
+    /** REL-19: the newest release this person was emailed about. */
+    emailedRelease: text("emailed_release"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.tenantId, t.staffId] })],

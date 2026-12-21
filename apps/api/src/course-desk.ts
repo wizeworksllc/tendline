@@ -1,4 +1,4 @@
-// LMS-05 to LMS-08 (D-117): what the course builder's routes work with. The office
+// LMS-05 to LMS-08 (D-118): what the course builder's routes work with. The office
 // (/courses/:id/draft, the agency's own courses) and the console
 // (/platform/courses/:id/draft, Tendline's courses) each give a host: who may build,
 // where the course is kept, and what publishing does.

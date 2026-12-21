@@ -1,4 +1,4 @@
-// LMS-05 to LMS-09 (D-117): the office builds its own courses. Real Postgres, files in
+// LMS-05 to LMS-09 (D-118): the office builds its own courses. Real Postgres, files in
 // memory, synthetic people and words only.
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";

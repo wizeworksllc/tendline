@@ -1,4 +1,4 @@
-// LMS-05 to LMS-11 (D-117): the course builder's words, in the office app and in the
+// LMS-05 to LMS-11 (D-118): the course builder's words, in the office app and in the
 // console alike (@tendline/ui/course-builder). The console reads the English ones.
 import type { ContentBlockKind, CourseFileError, CourseStatus, LessonKind, LessonReadiness, Localized } from "@tendline/contracts";
 import type { Lang } from "./index.ts";

@@ -1,4 +1,4 @@
-// LMS-10, LMS-11 (D-117): Tendline builds a course in the console and sends it to
+// LMS-10, LMS-11 (D-118): Tendline builds a course in the console and sends it to
 // agencies. Synthetic agencies, operators and staff only.
 import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";

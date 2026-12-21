@@ -1,4 +1,4 @@
-// Building training courses (LMS-05 to LMS-11, D-117): in the office app for the
+// Building training courses (LMS-05 to LMS-11, D-118): in the office app for the
 // agency's own courses, and in the console for the courses Tendline sends to agencies.
 // What is being written is a draft (CourseDoc); publishing makes it what people see.
 import type { CaptionLanguage, ContentBlock, ContentWarning, LessonKind, Localized, PortalLesson, QuizQuestion, StaffRole, TenantRef } from "./index.ts";

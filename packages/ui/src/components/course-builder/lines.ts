@@ -1,4 +1,4 @@
-// LMS-05, LMS-08 (D-117): the sentences the builder's pages put together, in the
+// LMS-05, LMS-08 (D-118): the sentences the builder's pages put together, in the
 // reader's language. No screens here, so a server page and a test can read them too.
 import type { CourseEditor, CourseGap, CoursePublishPreview, EditorLesson } from "@tendline/contracts";
 import { courseBuilderWords, localize, type Lang } from "@tendline/i18n";

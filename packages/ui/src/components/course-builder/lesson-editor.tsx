@@ -223,7 +223,7 @@ function useLessonForm(lesson: EditorLesson, courseId: string, app: BuilderApp) 
 }
 
 /**
- * LMS-05 to LMS-07 (D-117): one lesson being written, in the office app and the console:
+ * LMS-05 to LMS-07 (D-118): one lesson being written, in the office app and the console:
  * a video, a written page or a PDF, its words in English and Spanish, and its questions
  * (OTrnWrite, OTrnUpload, OTrnVideo, OTrnPhoneWrite).
  */

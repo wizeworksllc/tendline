@@ -1,4 +1,4 @@
-// LMS-06, LMS-07 (D-117): sending a course its files. A PDF, picture or captions file
+// LMS-06, LMS-07 (D-118): sending a course its files. A PDF, picture or captions file
 // is one upload, and the lesson has it at once. A video is started, sent in parts and
 // finished; then the worker (apps/worker/src/videos.ts) makes the copy people watch.
 import { randomUUID } from "node:crypto";

@@ -1,4 +1,4 @@
-// LMS-05, LMS-08 (D-117): the agency's own courses, built in the office app. Owner and
+// LMS-05, LMS-08 (D-118): the agency's own courses, built in the office app. Owner and
 // Operations build them; a BCBA does when the agency allows it. Everyone else who may
 // read courses sees the published ones only.
 import type { Context } from "hono";

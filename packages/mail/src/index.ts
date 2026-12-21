@@ -18,5 +18,6 @@ export { invoiceReminder, type InvoiceReminderData } from "./templates/invoice-r
 export { notices, type NoticeItem, type NoticesData } from "./templates/notices.ts";
 export { reportReady } from "./templates/report-ready.ts";
 export { walkthroughRequest, type WalkthroughRequestData } from "./templates/walkthrough-request.ts";
+export { releaseOut, type ReleaseOutData } from "./templates/release-out.ts";
 export { releaseNotes, type ReleaseNotesData } from "./templates/release-notes.ts";
 export { domainSteps, type DomainStepsData } from "./templates/domain-steps.ts";

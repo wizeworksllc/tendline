@@ -389,6 +389,9 @@ importers:
       '@tendline/mail':
         specifier: workspace:*
         version: link:../../packages/mail
+      '@tendline/releases':
+        specifier: workspace:*
+        version: link:../../packages/releases
       '@tendline/telemetry':
         specifier: workspace:*
         version: link:../../packages/telemetry

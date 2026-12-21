@@ -1,4 +1,4 @@
-// LMS-10 (D-117): puts Tendline's courses into an agency, and keeps them up to date.
+// LMS-10 (D-118): puts Tendline's courses into an agency, and keeps them up to date.
 // The console calls it after a course is published, sent or taken back; the worker
 // calls it for every agency on each pass, so a new agency gets its courses, a new
 // staff member gets theirs on the first day, and a call that failed is made good.

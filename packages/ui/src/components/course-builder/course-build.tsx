@@ -200,7 +200,7 @@ function About({ course, app, edit }: BuildProps & { edit: (() => void) | null }
 }
 
 /**
- * LMS-05, LMS-08 (D-117): a course being written: its lessons in order, what is missing
+ * LMS-05, LMS-08 (D-118): a course being written: its lessons in order, what is missing
  * before it can go out, and its own words (OTrnBuild, OTrnTablet, OTrnPhoneBuild). The
  * office and the console draw the same page; `publish` is the app's own button and dialog.
  */

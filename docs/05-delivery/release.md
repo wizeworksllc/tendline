@@ -52,6 +52,8 @@ To release:
 
 People see a change once the version with it runs where they work. Notes still in `next/` show nowhere, so on dev a new page can be live before its note is.
 
+The morning after a production release, the Owners and Operations of each agency get its changes by email. Nobody has to send it (REL-19). A release rolled back before 7 AM is not announced.
+
 Release 0.1.0 holds the changes from before this existed. It was never tagged or deployed as a release of its own.
 
 ## Requirements
@@ -76,6 +78,7 @@ Release 0.1.0 holds the changes from before this existed. It was never tagged or
 | REL-16 | **A release never breaks an open page.** A page drawn before a release keeps working on its own version, server actions included, until the next release: the previous release runs beside the new one and Caddy sends each page's requests to the version that drew it | `version-test.sh` passes in CI; on dev, a note typed before a release saves after it |
 | REL-17 | **Every change has its words.** A pull request that changes an app or a package carries a release note; a change people cannot notice carries an internal one. A release is numbered in the code before it is tagged. The console lists every version, its changes, which one runs here and when its notes were sent | A pull request with no note fails; a tag that does not match its notes stops; the console shows the running version |
 | REL-18 | **People see what changed.** The staff and consultant apps have What's new, in the person's language: the changes to pages they use, each opening its page. The office also sees every change, the family portal's included. The menu on their name shows how many are unread, and one toast a release says it. Someone added after a release has nothing unread from before | A consultant sees only the consultant app's changes; opening the page clears the count on every device |
+| REL-19 | **The office is told by email.** The morning after a release reaches production, each Owner and Operations person gets one email with its changes, the changes for consultants and families last. Sent by the worker between 7 AM and 5 PM on the agency's clock, only where `TENDLINE_ENV` is `prod`. Not sent to someone who already read the release in the app, and not for a release cut more than 30 days before | One email a person a release; dev and staging send none |
 
 Requirement IDs go in commit messages, test names and PR titles, as for every other requirement.
 
@@ -136,7 +139,7 @@ To see the WizeLens HUD on a dev page, open `/_wizelens/` on that address once a
 
 - [ ] Q-20: the account that holds production.
 - [ ] BAAs signed: T&K and WizeWorks; the cloud's BAA covers the cluster, database, storage and vault.
-- [ ] The production subscription, `prod.tfvars` and `prod.backend.hcl`, the bootstrap applied there, and the `prod` overlay.
+- [ ] The production subscription, `prod.tfvars` and `prod.backend.hcl`, the bootstrap applied there, and the `prod` overlay, with `TENDLINE_ENV=prod` (without it no release email goes out, REL-19).
 - [ ] REL-08 rollback rehearsed on staging.
 - [ ] A restore of the nightly portable backup, tested and logged.
 - [ ] The risk assessment names the production cluster and everything that runs on it.

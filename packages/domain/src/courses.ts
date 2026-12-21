@@ -1,4 +1,4 @@
-// The rules of building a course (LMS-05 to LMS-08, D-117), with no database and no
+// The rules of building a course (LMS-05 to LMS-08, D-118), with no database and no
 // screens: what is missing before it can go out, what a lesson becomes when it is
 // published, and what is different from the version people have.
 import {

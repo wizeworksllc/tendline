@@ -8,7 +8,10 @@ import { emailFromEnv } from "@tendline/adapter-email";
 import { calendarFromEnv } from "@tendline/adapter-calendar";
 import { storageFromEnv } from "@tendline/adapter-storage";
 import { ffmpegVideo } from "@tendline/adapter-video";
+import { loadReleases } from "@tendline/releases";
+import { NOTES_DIR } from "@tendline/releases/dir";
 import { recordError, withSpan } from "@tendline/telemetry";
+import { releasesToEmail } from "./release-emails.ts";
 import { runOnce } from "./run.ts";
 import { syncCalendars } from "./calendar.ts";
 import { convertVideos, tidyCourses } from "./videos.ts";
@@ -22,7 +25,7 @@ if (!url) throw new Error("DATABASE_URL is not set");
 const { db } = connect(url);
 // TEN-09: each agency's data in its own place; dedicated databases from TENANT_DATABASE_URL_<REF>.
 usePlacement(db, placementFromEnv(db));
-const opts = { email: emailFromEnv(process.env), staffOrigin: process.env.STAFF_APP_ORIGIN ?? "https://{host}", fieldOrigin: process.env.FIELD_APP_ORIGIN ?? "https://{host}", portalOrigin: process.env.PORTAL_ORIGIN ?? "https://{host}" };
+const opts = { email: emailFromEnv(process.env), releases: releasesToEmail(process.env.TENDLINE_ENV, loadReleases(NOTES_DIR).released), staffOrigin: process.env.STAFF_APP_ORIGIN ?? "https://{host}", fieldOrigin: process.env.FIELD_APP_ORIGIN ?? "https://{host}", portalOrigin: process.env.PORTAL_ORIGIN ?? "https://{host}" };
 
 const storage = storageFromEnv(process.env);
 

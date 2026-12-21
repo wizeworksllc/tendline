@@ -1,4 +1,4 @@
-// LMS-06 (D-117): sending a video. It goes in parts, a few at once, and a part that
+// LMS-06 (D-118): sending a video. It goes in parts, a few at once, and a part that
 // fails is sent again by itself. The upload lives here and not in a component, so the
 // person can work on other pages of the app while it runs. A reload or a closed tab ends it.
 import { useSyncExternalStore } from "react";

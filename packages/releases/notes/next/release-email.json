@@ -1,0 +1,22 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations"
+      ]
+    }
+  },
+  "requirements": [
+    "REL-19"
+  ],
+  "en": {
+    "title": "An email after each release",
+    "text": "Owners and Operations get the list of changes the next morning. It says what changed for consultants and families too."
+  },
+  "es": {
+    "title": "Un correo después de cada versión",
+    "text": "Dueños y Operaciones reciben la lista de cambios a la mañana siguiente. También dice qué cambió para consultores y familias."
+  }
+}

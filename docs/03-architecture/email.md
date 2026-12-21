@@ -23,6 +23,7 @@ All mail goes through `EmailAdapter` (`@tendline/adapter-email`): memory in test
 | 10 | Tendline support has access | Agency Owners | `apps/api/src/platform.ts` `tellOwners` | Break-glass notice |
 | 11 | New notices | Staff | `apps/worker/src/digest.ts` | None |
 | 12 | What changes in a release (REL-06) | The agency's project lead | `apps/api/src/platform.ts`, from Releases in the console | None |
+| 13 | Tendline was updated, on production only (REL-19) | Owners and Operations | `apps/worker/src/release-emails.ts` | None |
 
 What is wrong with it:
 

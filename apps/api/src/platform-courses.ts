@@ -1,4 +1,4 @@
-// LMS-10, LMS-11 (D-117): Tendline's own courses, built in the console and sent to
+// LMS-10, LMS-11 (D-118): Tendline's own courses, built in the console and sent to
 // agencies. Operators read; platform admins build and send. Counts are made in each
 // agency's own scope, one agency at a time, and never carry a person's name or answers.
 import { Hono, type Context } from "hono";

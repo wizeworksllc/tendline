@@ -1,4 +1,4 @@
--- 0179 Agencies build their own training courses (LMS-05 to LMS-09, D-117)
+-- 0179 Agencies build their own training courses (LMS-05 to LMS-09, D-118)
 --
 -- Until now a course came from a folder (load-course). Now the office makes and
 -- changes courses on screens. What is being written is one draft per course

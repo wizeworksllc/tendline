@@ -1,4 +1,4 @@
--- 0180 Tendline's own courses, sent to agencies (LMS-10, LMS-11, D-117)
+-- 0180 Tendline's own courses, sent to agencies (LMS-10, LMS-11, D-118)
 --
 -- Tendline's operators build courses in the console with the same screens and
 -- send them to every agency or to some. What an agency has is its own copy in

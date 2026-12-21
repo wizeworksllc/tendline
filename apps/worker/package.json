@@ -20,6 +20,7 @@
     "@tendline/db": "workspace:*",
     "@tendline/i18n": "workspace:*",
     "@tendline/mail": "workspace:*",
+    "@tendline/releases": "workspace:*",
     "@tendline/telemetry": "workspace:*",
     "drizzle-orm": "^0.45.4"
   }

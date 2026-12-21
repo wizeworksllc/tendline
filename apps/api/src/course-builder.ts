@@ -1,4 +1,4 @@
-// LMS-05, LMS-08 (D-117): building a course, for the office and the console alike
+// LMS-05, LMS-08 (D-118): building a course, for the office and the console alike
 // (course-desk.ts says how they differ). What is written is a draft, which learners
 // never see; publishing makes it what they have. Its files are in course-uploads.ts.
 import { randomUUID } from "node:crypto";

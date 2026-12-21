@@ -1,4 +1,4 @@
-// LMS-06 (D-117): the worker's list of videos to make playable. A video is taken by
+// LMS-06 (D-118): the worker's list of videos to make playable. A video is taken by
 // one worker at a time, for an agency (app.course_files) or for a Tendline course
 // (platform.course_files, through functions, as the worker is no operator). A worker
 // that stops in the middle leaves its video to be taken again after STALE.

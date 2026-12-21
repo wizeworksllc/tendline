@@ -1,4 +1,4 @@
-// LMS-06, LMS-07 (D-117): the files of a training course. A video comes in parts, so
+// LMS-06, LMS-07 (D-118): the files of a training course. A video comes in parts, so
 // a dropped connection costs one part; the worker then makes the copy people watch.
 // A PDF, a picture or a captions file comes in one piece. What a file is comes from
 // its bytes, never its name, and the name is not kept: it could name a client.

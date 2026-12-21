@@ -23,7 +23,7 @@ export interface CoursePreviewProps {
 }
 
 /**
- * LMS-08 (D-117): the course as its learners see it, with every lesson open and nothing
+ * LMS-08 (D-118): the course as its learners see it, with every lesson open and nothing
  * saved, in English or Spanish (OTrnPreview). It is the learners' own screen, so what is
  * looked at here is what they get.
  */

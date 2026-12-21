@@ -1,4 +1,4 @@
-// LMS-05 to LMS-11 (D-117): where a course being written is kept. An agency's
+// LMS-05 to LMS-11 (D-118): where a course being written is kept. An agency's
 // course is in its own tables (app.courses, app.course_drafts, app.course_files);
 // a Tendline course is in platform.*. The builder's API, the worker and the sync
 // all read and write a course through a CourseStore, so both are built the same way.
