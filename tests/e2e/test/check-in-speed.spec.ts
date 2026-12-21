@@ -85,7 +85,7 @@ test.describe("PLAT-09 scan to check-in", () => {
     if (booked) await putBack(booked.visitId);
   });
 
-  test("PLAT-09 a card scan checks the visit in within 3 s on 4G", async ({ page, isMobile }) => {
+  test("PLAT-09 a code scan checks the visit in within 3 s on 4G", async ({ page, isMobile }) => {
     test.skip(!booked, "no visit booked today for the test consultant: run pnpm db:seed");
     const { visitId, token, lat, lng } = booked!;
 

@@ -16,7 +16,7 @@
    by app/layout.tsx under [data-theme="tenant"]. */
 @import "@tendline/ui/tendline.css";
 
-/* CLIENT-04: printing a page prints only what is marked data-print (the client card), at its real size. */
+/* CLIENT-04: printing a page prints only what is marked data-print (the visit code page, the H.E.L.P. card), at its real size. */
 @media print {
   body * { visibility: hidden; }
   [data-print], [data-print] * { visibility: visible; }

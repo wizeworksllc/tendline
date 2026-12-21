@@ -54,7 +54,7 @@ export function clockFlags(deviceTime: Date, serverTime: Date, limits: CheckLimi
 
 export interface CheckInFacts {
   /**
-   * null for a manual check-in. "site": at a facility with no card (VISIT-10),
+   * null for a manual check-in. "site": at a facility with no visit code (VISIT-10),
    * where the location check against the facility's address is the proof.
    */
   card: "match" | "other_client" | "inactive" | "site" | null;

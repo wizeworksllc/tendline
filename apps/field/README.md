@@ -1,6 +1,6 @@
 # Consultant app (PWA)
 
-`@tendline/field` · Status: **Started**. Today, the visit screen, check-in (card scan and by hand), check-out, Session note, sign-in (PLAT-01) and Me are built. Mileage, the crisis call log and offline sync are not yet.
+`@tendline/field` · Status: **Started**. Today, the visit screen, check-in (visit code scan and by hand), check-out, Session note, sign-in (PLAT-01) and Me are built. Mileage, the crisis call log and offline sync are not yet.
 
 Run it with `pnpm dev` at the root; it serves http://field.tk.localhost:3001. Sign in as a synthetic consultant: every one has the password in `DEV_STAFF_PASSWORD` (see `pnpm --filter @tendline/auth dev-logins`), and `pnpm --silent --filter @tendline/auth dev-code <email>` prints the current two-step code. The sign-in screens are shared with the staff app from `@tendline/ui/auth`.
 

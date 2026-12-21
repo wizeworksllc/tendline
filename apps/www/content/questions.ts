@@ -25,7 +25,7 @@ const faq = [
   {
     title: "How does Tendline verify a visit?",
     text:
-      "Four checks run on every visit: the consultant scans the client’s H.E.L.P. card, the check-in must be within the agency’s distance of the client’s address, inside the window around the scheduled time, and within the client’s authorization. A visit that passes all four, with a signed note, can approve itself; one that fails goes to a supervisor with the reason.",
+      "Four checks run on every visit: the consultant scans the visit code in the client’s binder, the check-in must be within the agency’s distance of the client’s address, inside the window around the scheduled time, and within the client’s authorization. A visit that passes all four, with a signed note, can approve itself; one that fails goes to a supervisor with the reason.",
   },
   {
     title: "Does the consultant app work without signal?",

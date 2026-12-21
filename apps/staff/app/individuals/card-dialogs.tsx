@@ -10,22 +10,22 @@ import { issueClientCard } from "./actions";
 import { guardAction } from "@tendline/ui/app-updated";
 
 
-/** CLIENT-04: a client with no working card gets one. */
+/** CLIENT-04: a client with no working visit code gets one. */
 export function IssueCardButton({ clientId }: { clientId: string }) {
   const { t } = useWords();
   const [state, action, pending] = useActionState(guardAction(issueClientCard.bind(null, clientId)), initialFormState);
   return (
     <form action={action} className="flex flex-col items-start gap-2">
-      <Button type="submit" loading={pending}>{t.clients.card.issue}</Button>
+      <Button type="submit" loading={pending}>{t.clients.visitCode.issue}</Button>
       {state.error && <Alert role="alert" color="error" variant="soft">{state.error}</Alert>}
     </form>
   );
 }
 
-/** VISIT-02: a new card in place of the working one. The old code stops checking visits in at once. */
+/** VISIT-02: a new visit code in place of the working one. The old code stops checking visits in at once. */
 export function ReplaceCardDialog({ clientId, shortCode }: { clientId: string; shortCode: string }) {
   const { t, terms } = useWords();
-  const w = t.clients.card;
+  const w = t.clients.visitCode;
   return (
     <FormDialog
       trigger={<Button>{w.replace}</Button>}
@@ -40,13 +40,12 @@ export function ReplaceCardDialog({ clientId, shortCode }: { clientId: string; s
   );
 }
 
-/** Opens the browser's print window. Only the card prints (globals.css). */
-export function PrintButton() {
-  const { t } = useWords();
+/** Opens the browser's print window. Only what is marked data-print prints (globals.css). */
+export function PrintButton({ label }: { label: string }) {
   return (
     <Button color="primary" onClick={() => window.print()}>
       <Printer aria-hidden />
-      {t.clients.card.print}
+      {label}
     </Button>
   );
 }

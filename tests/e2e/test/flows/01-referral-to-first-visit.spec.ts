@@ -20,7 +20,7 @@ test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referra
   const mark = runMark();
   const first = "Flow Test";
   const last = mark;
-  const name = `${first} ${last}`;
+  const name = `${last}, ${first}`;
   const file = `referral-${mark.toLowerCase()}.pdf`;
   const today = new Date().toLocaleDateString("en-CA");
 
@@ -49,8 +49,8 @@ test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referra
   await english(office);
   const page = await office.newPage();
   await open(page, `${ORIGINS.staff}/referrals`);
-  await page.getByRole("searchbox", { name: "Search referrals" }).fill(name);
-  const row = page.getByRole("row").filter({ hasText: `${first} ${last.slice(0, 1)}.` });
+  await page.getByRole("searchbox", { name: "Search referrals" }).fill(`${first} ${last}`);
+  const row = page.getByRole("row").filter({ hasText: name });
   await expect(row).toHaveCount(1);
   await expect(row).toContainText(/left/);
   await row.getByRole("link").click();
@@ -69,11 +69,11 @@ test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referra
   await expect(panel.getByText("Contacted", { exact: true }).first()).toBeVisible();
 
   // 4. Accepting makes the client, without typing anything again (REF-06).
-  await panel.getByRole("button", { name: "Accept and create" }).click();
+  await panel.getByRole("button", { name: /^Accept/ }).click();
   await save(page, "Accept referral");
   await expect(page.getByText("Referral accepted")).toBeVisible();
   await page.getByRole("link", { name: "Open record" }).click();
-  await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: `${first} ${last}`, level: 1 })).toBeVisible();
   const clientUrl = page.url().replace(/\/$/, "");
 
   // The referral's file is on the record.
@@ -104,12 +104,13 @@ test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referra
   await expect(team.getByRole("row").filter({ hasText: BCBA })).toContainText("BCBA supervisor");
   await expect(team.getByRole("row").filter({ hasText: CONSULTANT })).toContainText("Behavior consultant");
 
-  // 7. The H.E.L.P. card and its QR token (CLIENT-04).
+  // 7. Accepting made the visit code; its page is ready for the binder (VISIT-02, D-113). The H.E.L.P. card has no QR code, and waits for a final plan (CLIENT-04).
+  await open(page, `${clientUrl}/visit-code`);
+  await expect(page.getByText(/^Code [A-Z0-9-]+, made /)).toBeVisible();
+  await expect(page.getByRole("img", { name: /^QR code for visit code / })).toBeVisible();
   await open(page, `${clientUrl}/card`);
-  const issue = page.getByRole("button", { name: "Issue card" });
-  if (await issue.isVisible()) await issue.click();
-  await expect(page.getByText(/^Card [A-Z0-9-]+, issued /)).toBeVisible();
-  await expect(page.getByRole("img", { name: /^QR code for card / })).toBeVisible();
+  await expect(page.getByText("No H.E.L.P. card yet")).toBeVisible();
+  await expect(page.getByRole("img", { name: /QR code/ })).toHaveCount(0);
 
   // 8. The first visit, with the consultant (VISIT-01). Within the next weeks, on a day and hour of its own, so a rerun does not meet an earlier run's visit.
   const day = dayFrom(today, 7 + Math.floor(Math.random() * 120));
@@ -124,7 +125,7 @@ test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referra
   await open(page, clientUrl);
   await page.getByText("Next visit:").getByRole("link").click();
   await expect(page.getByRole("main")).toContainText(CONSULTANT);
-  await expect(page.getByRole("main")).toContainText(name);
+  await expect(page.getByRole("main")).toContainText(last);
   await office.close();
 });
 

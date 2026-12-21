@@ -72,10 +72,12 @@ interface Props {
   closeLabel?: string;
   /** "error" for a save that removes or stops something. */
   submitColor?: "primary" | "error";
+  /** One more thing to do from here, at the far end of the buttons: "End service". Its button never sends the form. */
+  aside?: React.ReactNode;
 }
 
 /** A dialog with one form. It closes when the save works and keeps what was typed when it does not. */
-export function FormDialog({ trigger, title, description, action, submitLabel, size = "md", children, before, closeLabel, submitColor = "primary", ...control }: Props) {
+export function FormDialog({ trigger, title, description, action, submitLabel, size = "md", children, before, closeLabel, submitColor = "primary", aside, ...control }: Props) {
   const { t } = useWords();
   const [own, setOwn] = useState(false);
   const open = control.open ?? own;
@@ -91,7 +93,7 @@ export function FormDialog({ trigger, title, description, action, submitLabel, s
         {before}
         {/* Mounted only while open, so each opening starts clean. */}
         {open && (
-          <DialogForm action={action} submitLabel={submitLabel} closeLabel={closeLabel ?? t.common.cancel} submitColor={submitColor} onSaved={() => setOpen(false)}>
+          <DialogForm action={action} submitLabel={submitLabel} closeLabel={closeLabel ?? t.common.cancel} submitColor={submitColor} aside={aside} onSaved={() => setOpen(false)}>
             {children}
           </DialogForm>
         )}
@@ -105,9 +107,10 @@ function DialogForm({
   submitLabel,
   closeLabel,
   submitColor,
+  aside,
   onSaved,
   children,
-}: Pick<Props, "action" | "submitLabel" | "children"> & { closeLabel: string; submitColor: "primary" | "error"; onSaved: () => void }) {
+}: Pick<Props, "action" | "submitLabel" | "aside" | "children"> & { closeLabel: string; submitColor: "primary" | "error"; onSaved: () => void }) {
   const { t } = useWords();
   const [state, formAction, pending] = useActionState(guardAction(action), initialFormState);
   const form = useRef<HTMLFormElement>(null);
@@ -147,6 +150,7 @@ function DialogForm({
         </Alert>
       )}
       <DialogFooter>
+        {aside && <div className="sm:me-auto">{aside}</div>}
         <DialogClose>
           <Button type="button" variant="ghost" color="neutral">{closeLabel}</Button>
         </DialogClose>
@@ -268,17 +272,28 @@ export function ChoiceField({
   /** For a form that shows a field only for some choices. */
   onChange?: (value: string) => void;
 }) {
+  const { error, onInput } = useFieldError(name);
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{label}</Label>
       {/* A failed save resets the form; the key makes the select take the value that was sent, not its first one. */}
-      <NativeSelect key={defaultValue} id={id} name={name} defaultValue={defaultValue} aria-describedby={hint ? `${id}-hint` : undefined} onChange={onChange ? (e) => onChange(e.target.value) : undefined}>
+      <NativeSelect
+        key={defaultValue}
+        id={id}
+        name={name}
+        defaultValue={defaultValue}
+        aria-invalid={Boolean(error)}
+        aria-describedby={[hint ? `${id}-hint` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined}
+        onInput={onInput}
+        onChange={onChange ? (e) => onChange(e.target.value) : undefined}
+      >
         {Object.entries(options).map(([value, text]) => (
           <option key={value} value={value}>{text}</option>
         ))}
       </NativeSelect>
       {hint && <p id={`${id}-hint`} className="field-description">{hint}</p>}
+      {error && <FieldStatus id={`${id}-error`} status="error" attached={false}>{error}</FieldStatus>}
     </div>
   );
 }

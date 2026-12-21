@@ -86,6 +86,7 @@ import { supportInUse, supportRoutes, supportToken } from "./support.ts";
 import { straightLineEstimate, type RoutingAdapter } from "@tendline/adapter-routing";
 import { noGeocoder, type GeocodingAdapter } from "@tendline/adapter-geocoding";
 import { facilityRoutes } from "./facilities.ts";
+import { centerRoutes } from "./centers.ts";
 import { partnerRoutes } from "./partners.ts";
 import { facilitySessionRoutes } from "./facility-sessions.ts";
 import { expenseRoutes } from "./expenses.ts";
@@ -160,7 +161,7 @@ export interface AppOptions {
   staffOrigin?: string | undefined;
   /** How a link to an agency's consultant app is written, with {host}. Default https://{host}. */
   fieldOrigin?: string | undefined;
-  /** CLIENT-04: how a card's QR code address is written, with {host} for the agency's card or website address. Default https://{host}. */
+  /** CLIENT-04: how a visit code's address is written, with {host} for the agency's card or website address. Default https://{host}. */
   siteOrigin?: string | undefined;
   /** MKT-07: where a walkthrough request is announced by email. Without it requests are saved and only the console shows them. */
   walkthroughEmail?: string | null;
@@ -375,9 +376,10 @@ export function createApp(opts: AppOptions) {
   // VISIT-16: a visit's service log as a PDF.
   app.route("/", serviceLogRoutes(db, { art, agencyName: async (c) => (await portal(c)).agency }));
   app.route("/", supervisionRoutes(db));
+  app.route("/", centerRoutes(db));
   app.route("/", partnerRoutes(db));
   app.route("/", facilitySessionRoutes(db, opts.routing ?? straightLineEstimate()));
-  /** CLIENT-04: card codes start with the agency's letters; the QR code opens its card address, else its website. */
+  /** CLIENT-04: visit codes start with the agency's letters; the QR code opens its card address, else its website. */
   const cardPlace: CardPlaceOf = async (c) => {
     const branding = await getPublicBranding(db, hostOf(c));
     const domains = await domainsOf(db, c.var.tenantId);
@@ -434,7 +436,7 @@ export function createApp(opts: AppOptions) {
     const row = (await domainsOf(db, c.var.tenantId)).find((d) => d.kind === "website");
     return row ? (opts.siteOrigin ?? "https://{host}").replace("{host}", row.host) : null;
   };
-  app.route("/", referralRoutes(db, storage, websiteOf));
+  app.route("/", referralRoutes(db, storage, websiteOf, cardPlace));
   app.route("/", websiteMessageRoutes(db));
   app.route("/", billingRoutes(db, { agencyName: async (c) => (await getPublicBranding(db, hostOf(c)))?.displayName ?? "The agency", art }));
   app.route("/", reportRoutes(db));

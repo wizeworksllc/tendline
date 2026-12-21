@@ -38,9 +38,10 @@ export function centerState(c: BillingCenterMonth, lang: Lang, brief = false): {
     return brief ? { text: k.paid, tone: "ok" } : { text: k.paid, tone: "ok", note: f.dateShort(i.paidOn!) };
   }
   if (i) return brief ? { text: w.awaitingPayment, tone: "muted" } : { text: k.entered, tone: "muted", note: f.dateShort(i.enteredOn) };
-  if (!c.center.layoutChecked) return { text: w.needsSample, tone: "warning" };
+  // A month with nothing to enter does not wait for its layout to be checked.
+  if (c.state === "ready" && !c.lines) return { text: w.nothingToBill, tone: "muted" };
+  if (c.lines && !c.center.layoutChecked) return { text: w.checkLayout, tone: "warning" };
   if (c.state === "ready") {
-    if (!c.lines) return { text: w.nothingToBill, tone: "muted" };
     // The count is in the Held column beside it.
     return c.held ? { text: w.someHeld, tone: "warning" } : { text: k.ready, tone: "ok" };
   }

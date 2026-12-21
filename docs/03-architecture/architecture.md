@@ -111,7 +111,7 @@ The platform is built so whoever runs it (WizeWorks, or T&K if it owns the code 
 - Automated tests try to read and write across tenants for every entity and every role (see [Testing and acceptance](../05-delivery/testing-and-acceptance.md)).
 - Files live under `tenants/<tenant_id>/…` in object storage; signed URLs are issued only after the same tenant and role checks.
 - Jobs carry their `tenant_id` and run inside that tenant's scope.
-- Card tokens are unique across all tenants, and the card URL uses the tenant's own domain.
+- Visit code tokens are unique across all tenants, and the code's URL uses the tenant's own domain.
 
 ### Placement
 

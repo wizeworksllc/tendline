@@ -216,7 +216,7 @@ is a `major` issue, not a rating.**
 | My training | `/training/[id]` | — | — | | |
 | Sign in, Forgot password, Set password, Two-step setup | `/two-step` | — | — | | |
 | Visit in progress | `/visits/[id]` | 8 | 8 | the timer keeps across a reload after #043 (fixed); on a phone the note is one tap away behind Write note, so nobody sees it is empty until End visit | P04, P05 |
-| Check in: scan card | `/visits/[id]/check-in` | — | — | | |
+| Check in: scan the visit code | `/visits/[id]/check-in` | — | — | | |
 | Check in by hand | `/visits/[id]/check-in/manual` | — | — | | |
 | Check out and mileage | `/visits/[id]/check-out` | 8 | 3 → 8 | the usual commute never came off the miles #063 (fixed); 'Home to Mateo Y. · Not known' with no screen where a person sets their own start point (Q-10) | P04, P05 |
 | Session note | `/visits/[id]/note` | 8 | 6 → 8 | the sign dialog was in English and then dropped the $ #060 (fixed); the note's field names are the agency's English template on a Spanish phone | P04, P05 |

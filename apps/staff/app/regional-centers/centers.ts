@@ -1,0 +1,122 @@
+// PLAT-07 (D-114): what the list of Regional Centers and one center say to do
+// next, the badge beside a name and where a month stands. Pure, so the test can
+// hold made-up data.
+import type { BillingCenterMonth, CenterPage, CenterWork, CenterWorkList, RegionalCenter, ServiceGap } from "@tendline/contracts";
+import { LOCALES, staffFormat, staffWords, type Lang } from "@tendline/i18n";
+import type { ActLine } from "@/components/act-list";
+import type { Tone } from "@/components/state-label";
+import { centerState, monthShort } from "@/lib/billing";
+
+export const centerPage = (id: string) => `/regional-centers/${id}`;
+/** The words in the address that open a form on a center's page. */
+export const OPEN = { layout: "layout", contacts: "contacts", newService: "new-service", service: (id: string) => `service-${id}` } as const;
+const openHref = (id: string, form: string) => `${centerPage(id)}?open=${form}`;
+
+export const shortOf = (c: Pick<RegionalCenter, "name" | "shortName">) => c.shortName ?? c.name;
+
+/** "BRC, for Fresno, Kings and Tulare counties", or as much of it as is known. */
+export function whereLine(c: Pick<RegionalCenter, "shortName" | "counties">, lang: Lang): string {
+  const list = new Intl.ListFormat(LOCALES[lang], { style: "long", type: "conjunction" }).format(c.counties);
+  const where = c.counties.length ? staffWords(lang).office.centers.counties(list, c.counties.length === 1) : null;
+  return [c.shortName, where].filter(Boolean).join(", ");
+}
+
+/** Under a name in the list: "BRC · Fresno, Kings, 2 more". */
+export function briefWhere(c: Pick<RegionalCenter, "shortName" | "counties">, lang: Lang): string {
+  const shown = c.counties.length > 3 ? staffWords(lang).office.centers.andMore(c.counties.slice(0, 2).join(", "), c.counties.length - 2) : c.counties.join(", ");
+  return [c.shortName, shown].filter(Boolean).join(" · ");
+}
+
+type Setup = Pick<CenterWork, "id" | "name" | "shortName" | "active" | "serviceCount" | "gaps" | "layoutCheckedOn" | "sirPhone" | "sirFax" | "sirFormUrl">;
+type Need = keyof ReturnType<typeof staffWords>["office"]["centers"]["badge"];
+
+interface Missing {
+  need: Need;
+  /** What holds money back comes first: visits that wait, then a month that waits. */
+  rank: number;
+  key: string;
+  text: string;
+  act: string;
+  form: string;
+}
+
+const noRateText = (g: ServiceGap, lang: Lang) => {
+  const w = staffWords(lang).office.centers.todo;
+  if (!g.visits) return w.noRate(g.service.name);
+  return g.rated ? w.lateRate(g.service.name, g.visits) : w.noRateVisits(g.service.name, g.visits);
+};
+
+/** What a center in use still needs. `waiting`: the ended month with lines to enter, when there is one. */
+function missingAt(c: Setup, waiting: string | null, lang: Lang): Missing[] {
+  if (!c.active) return [];
+  const w = staffWords(lang).office.centers.todo;
+  const out: Missing[] = c.gaps.map((g) => {
+    const form = OPEN.service(g.service.id);
+    const key = `${g.needs}-${g.service.id}`;
+    return g.needs === "rate"
+      ? { need: "rate", rank: g.visits ? 0 : 3, key, text: noRateText(g, lang), act: w.addRate, form }
+      : { need: "kind", rank: 2, key, text: w.noKind(g.service.name), act: w.setKind, form };
+  });
+  if (c.layoutCheckedOn === null) {
+    out.push({ need: "layout", rank: waiting ? 1 : 4, key: "layout", text: waiting ? w.layoutBefore(monthShort(waiting, lang)) : w.layout, act: w.checkLayout, form: OPEN.layout });
+  }
+  if (!c.serviceCount) out.push({ need: "service", rank: 5, key: "service", text: w.noService, act: w.addService, form: OPEN.newService });
+  if (!c.sirPhone && !c.sirFax && !c.sirFormUrl) out.push({ need: "contact", rank: 6, key: "contact", text: w.contact, act: w.addContact, form: OPEN.contacts });
+  return out.sort((a, b) => a.rank - b.rank);
+}
+
+const toEnter = (m: BillingCenterMonth | null) => m !== null && m.state === "ready" && m.lines > 0 && !m.invoice;
+
+/** The list's To do: every center's needs, what holds money back first. */
+export function listTodo({ items, lastMonth }: CenterWorkList, may: { settings: boolean }, lang: Lang): ActLine[] {
+  return items
+    .flatMap((c) => missingAt(c, toEnter(c.last) ? lastMonth : null, lang).map((m) => ({ c, m })))
+    .sort((a, b) => a.m.rank - b.m.rank)
+    .map(({ c, m }) => ({
+      key: `${c.id}-${m.key}`,
+      label: shortOf(c),
+      text: m.text,
+      ...(may.settings ? { act: m.act, href: openHref(c.id, m.form) } : {}),
+    }));
+}
+
+/** One center's To do: its needs, authorizations nobody asked to renew, and the held visits of the months still to enter. */
+export function centerTodo(c: CenterPage, may: { settings: boolean }, lang: Lang): ActLine[] {
+  const w = staffWords(lang).office.centers;
+  const f = staffFormat(lang);
+  const [, ...past] = c.months;
+  const waiting = past.find(toEnter)?.month ?? null;
+  const out: ActLine[] = missingAt(c, waiting, lang).map((m) => ({
+    key: m.key,
+    // Its button says "Check layout" already.
+    label: m.need === "layout" ? w.layout : w.badge[m.need],
+    text: m.text,
+    ...(may.settings ? { act: m.act, href: openHref(c.id, m.form) } : {}),
+  }));
+  const ask = c.ending.filter((e) => !e.asked);
+  if (ask.length) {
+    out.push({ key: "ending", label: w.endingSoon, text: w.todo.ending(ask.length, f.dateShort(ask.at(-1)!.endDate)), act: w.todo.review, href: `/individuals?rc=${c.id}&attention=ending` });
+  }
+  for (const m of [...c.months].reverse()) {
+    if (!m.held || m.invoice) continue;
+    const month = m.month === c.today.slice(0, 7) ? "" : `&month=${m.month}`;
+    out.push({ key: `held-${m.month}`, label: w.todo.held, text: w.todo.heldText(m.held, monthShort(m.month, lang)), act: w.todo.seeVisits, href: `/billing/${c.id}?view=held${month}` });
+  }
+  return out;
+}
+
+/** The one badge beside a name in the list: what holds money back first. A missing contact is in To do only. */
+export function centerBadge(c: CenterWork, lastMonth: string, lang: Lang): { text: string; tone: Tone } | null {
+  const [first] = missingAt(c, toEnter(c.last) ? lastMonth : null, lang).filter((m) => m.need !== "contact");
+  return first ? { text: staffWords(lang).office.centers.badge[first.need], tone: "warning" } : null;
+}
+
+/** Where a month stands, in plain words: "Entered Dec 4", "Nothing billable". The badge beside the name says when its layout is not checked. */
+export function monthText(m: BillingCenterMonth, lang: Lang): string {
+  if (toEnter(m)) return staffWords(lang).office.centers.notEntered;
+  const s = centerState(m, lang);
+  return s.note ? `${s.text} ${s.note}` : s.text;
+}
+
+/** What the month comes to: what was entered, or the worksheet as it is now. */
+export const monthCents = (m: BillingCenterMonth) => m.invoice?.amountCents ?? m.amountCents;

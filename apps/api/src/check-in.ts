@@ -1,6 +1,6 @@
 // Check-in and check-out from the consultant app (VISIT-02, VISIT-03,
 // VISIT-05, docs/03-architecture/visit-verification.md). Only the visit's own
-// consultant acts. The phone sends the card's token, its location and its
+// consultant acts. The phone sends the visit code's token, its location and its
 // clock; the server runs every check and keeps the flags with the numbers
 // behind them. Location is kept only at these two moments.
 import { Hono, type Context } from "hono";
@@ -147,12 +147,12 @@ export function checkInRoutes(db: Db, routing: RoutingAdapter) {
         throw new Invalid(`This visit is booked for ${shortDay(l.detail.scheduledStart.day)}. Check in on that day`);
       }
 
-      if (input.method === "site" && !l.v.facilityId) throw new Invalid("This visit is not at a facility. Scan the individual's card, or check in by hand");
+      if (input.method === "site" && !l.v.facilityId) throw new Invalid("This visit is not at a facility. Scan the individual's visit code, or check in by hand");
       let card: { id: string | null; state: "match" | "other_client" | "inactive" | "site" } | null = input.method === "site" ? { id: null, state: "site" } : null;
       if (input.method === "qr") {
         // Row security keeps the search inside this agency: another agency's card is unknown here.
         const [found] = await tx.select().from(cards).where(eq(cards.token, input.token!));
-        if (!found) throw new Invalid("That code isn't one of this agency's cards. Scan the individual's card, or check in by hand");
+        if (!found) throw new Invalid("That code isn't one of this agency's visit codes. Scan the individual's visit code, or check in by hand");
         card = { id: found.id, state: found.deactivatedAt ? "inactive" : found.clientId !== l.detail.client.id ? "other_client" : "match" };
       }
 
@@ -190,7 +190,7 @@ export function checkInRoutes(db: Db, routing: RoutingAdapter) {
         })
         .where(eq(visits.id, id));
       await recordTrip(tx, routing, { kind: "visit", id, staffId: l.v.staffId }, input.point, l.rules, c.var.userId!);
-      // A turned-off card in use may be lost or copied: Operations hears at once (visit-verification.md, card lifecycle step 4).
+      // A turned-off code in use may be lost or copied: Operations hears at once (visit-verification.md, visit code lifecycle step 4).
       // A visit is checked into once, so this runs once a visit. No ON CONFLICT: that reads
       // other people's notices, which the own_rows policy forbids.
       if (card?.state === "inactive") {

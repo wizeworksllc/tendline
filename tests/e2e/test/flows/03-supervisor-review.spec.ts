@@ -16,7 +16,7 @@ async function flaggedVisit(): Promise<{ visitId: string; client: string }> {
   const client = await newClient(owner, runMark(), { bcbaId: priya });
   const visitId = await bookToday(owner, { clientId: client.id, authorizationId: client.authorizationId, staffId: nhia });
   const now = () => new Date().toISOString();
-  await consultant.post(`/visits/${visitId}/check-in`, { method: "manual", reason: "card_missing", note: "The card was left at school.", point: null, deviceTime: now() });
+  await consultant.post(`/visits/${visitId}/check-in`, { method: "manual", reason: "card_missing", note: "The binder was left at school.", point: null, deviceTime: now() });
   await Promise.all([owner.dispose(), consultant.dispose()]);
   await finishVisit(visitId);
   return { visitId, client: client.name };
@@ -36,7 +36,7 @@ test.describe("flow 3: supervisor review", () => {
     await review.goto(`${ORIGINS.staff}/approvals`);
     const link = review.locator(`a[href="/approvals?visit=${visitId}"]`);
     const row = review.getByRole("row").filter({ has: link });
-    await expect(row).toContainText("Card not scanned: manual check-in");
+    await expect(row).toContainText("Code not scanned: manual check-in");
     await link.click();
     await expect(review).toHaveURL(new RegExp(`visit=${visitId}`));
 

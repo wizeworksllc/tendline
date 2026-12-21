@@ -104,7 +104,7 @@ async function inReview(browser: Browser, visitId: string, why: RegExp): Promise
 test.describe("flow 2: a field visit", () => {
   // Two apps, each page compiled on first use by the dev servers.
   test.describe.configure({ timeout: 300_000 });
-  test("VISIT-01 VISIT-02 VISIT-03 VISIT-07 VISIT-09 EXP-01 APPR-02 the consultant scans the card in and out, signs the note, and a flagged visit goes to review", async ({ browser }) => {
+  test("VISIT-01 VISIT-02 VISIT-03 VISIT-07 VISIT-09 EXP-01 APPR-02 the consultant scans the visit code in and out, signs the note, and a flagged visit goes to review", async ({ browser }) => {
     const { client, visitId } = await bookAVisit();
     const page = await consultantPage(browser);
 
@@ -118,8 +118,8 @@ test.describe("flow 2: a field visit", () => {
     if (!page.url().endsWith("/check-in")) await page.getByRole("link", { name: "Check in" }).click();
     await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/check-in$`));
 
-    // VISIT-02: the card's code holds a link to the agency's card page with the token.
-    await expect(page.getByText(`Scan Flow Test’s card`)).toBeVisible();
+    // VISIT-02: the visit code holds a link to the agency's visit code page with the token.
+    await expect(page.getByText(`Scan Flow Test’s visit code`)).toBeVisible();
     await showCode(page, `${ORIGINS.site}/c/${client.token}`);
     await expect(page).toHaveURL(new RegExp(`/visits/${visitId}$`));
     await showChecks(page);
@@ -136,7 +136,7 @@ test.describe("flow 2: a field visit", () => {
     await inReview(browser, visitId, /not on the map/i);
   });
 
-  test("VISIT-05 card missing: a check-in by hand with a reason is always flagged for review, and Operations is told to reprint the card", async ({ browser }) => {
+  test("VISIT-05 binder missing: a check-in by hand with a reason is always flagged for review, and Operations is told to print the code again", async ({ browser }) => {
     const { client, visitId } = await bookAVisit();
     const page = await consultantPage(browser);
 
@@ -145,29 +145,29 @@ test.describe("flow 2: a field visit", () => {
     const byHand = "Check in by hand";
     await page.getByRole("button", { name: byHand }).or(page.getByRole("link", { name: byHand })).click();
     // The radio itself is hidden: the whole row is what a finger presses.
-    await page.getByText("The card isn’t here", { exact: true }).click();
-    await expect(page.getByRole("radio", { name: "The card isn’t here" })).toBeChecked();
-    await page.getByRole("textbox", { name: "Anything your supervisor should know (optional)" }).fill("The family moved and the card is packed in a box.");
+    await page.getByText("The binder isn’t here", { exact: true }).click();
+    await expect(page.getByRole("radio", { name: "The binder isn’t here" })).toBeChecked();
+    await page.getByRole("textbox", { name: "Anything your supervisor should know (optional)" }).fill("The family moved and the binder is packed in a box.");
     await expect(page.getByText("Your supervisor approves every check-in by hand.")).toBeVisible();
     await page.getByRole("button", { name: "Check in", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/visits/${visitId}$`));
     await showChecks(page);
-    await expect(page.getByText(/Card not scanned/).filter({ visible: true })).toBeVisible();
+    await expect(page.getByText(/Code not scanned/).filter({ visible: true })).toBeVisible();
 
     await checkOutAndSign(page, visitId);
     await expect(page.getByText("Signed and sent for review")).toBeVisible();
     await page.context().close();
-    await inReview(browser, visitId, /Card not scanned: manual check-in/);
+    await inReview(browser, visitId, /Code not scanned: manual check-in/);
 
-    // Operations hears at once, and the notice opens the client's card page to print a new one.
+    // Operations hears at once, and the notice opens the client's visit code page to print it.
     const ops = await atDesk(browser, "operations");
     const notices = await ops.newPage();
     await notices.goto(`${ORIGINS.staff}/notifications`);
-    const notice = notices.locator(`a[href="/individuals/${client.id}/card"]`).first();
-    await expect(notice).toContainText("Reprint the card");
+    const notice = notices.locator(`a[href="/individuals/${client.id}/visit-code"]`).first();
+    await expect(notice).toContainText("Print the code again");
     await notice.click();
-    await expect(notices).toHaveURL(new RegExp(`/individuals/${client.id}/card$`));
-    await expect(notices.getByRole("button", { name: "Print card" })).toBeVisible();
+    await expect(notices).toHaveURL(new RegExp(`/individuals/${client.id}/visit-code$`));
+    await expect(notices.getByRole("button", { name: "Print page" })).toBeVisible();
     await ops.close();
   });
 
@@ -180,7 +180,7 @@ test.describe("flow 2: a field visit", () => {
     const page = await context.newPage();
 
     await page.goto(`${ORIGINS.fieldTk}/visits/${visitId}/check-in`);
-    await expect(page.getByText(`Scan ${firstName}’s card`)).toBeVisible();
+    await expect(page.getByText(`Scan ${firstName}’s visit code`)).toBeVisible();
     await showCode(page, card);
     await expect(page).toHaveURL(new RegExp(`/visits/${visitId}$`));
     await expect(page.getByRole("link", { name: "End visit" })).toBeVisible();

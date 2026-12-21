@@ -25,6 +25,7 @@ import {
   type ReferralView,
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
+import { ensureCard, type CardPlaceOf } from "./cards.ts";
 import { addDiagnosis } from "./diagnoses.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { acknowledges, Invalid, parseReferral, parseReferralAccept, parseReferralMove } from "./parse.ts";
@@ -183,7 +184,7 @@ export async function insertReferral(
 /** The agency's public website address, or null when it has none. */
 export type WebsiteOf = (c: Context<Env>) => Promise<string | null>;
 
-export function referralRoutes(db: Db, storage: StorageAdapter, websiteOf: WebsiteOf = async () => null) {
+export function referralRoutes(db: Db, storage: StorageAdapter, websiteOf: WebsiteOf = async () => null, cardPlace?: CardPlaceOf) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
 
@@ -320,6 +321,7 @@ export function referralRoutes(db: Db, storage: StorageAdapter, websiteOf: Websi
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
     const raw = await c.req.json().catch(() => null);
     const input = parseReferralAccept(raw);
+    const prefix = cardPlace ? (await cardPlace(c)).prefix : null;
     const body = await inTenant(c, async (tx) => {
       const [ref] = await tx.select().from(referrals).where(eq(referrals.id, id));
       if (!ref) return null;
@@ -383,6 +385,9 @@ export function referralRoutes(db: Db, storage: StorageAdapter, websiteOf: Websi
           await tx.insert(auditEvents).values(audit(c, "create", "contact", contact!.id, clientId, { relationship, referral: id }));
         }
       }
+      // CLIENT-04: every active client has a visit code, so the first visit can be scanned. A discharged one who comes back gets a new one.
+      const card = prefix ? await ensureCard(tx, clientId, prefix, c.var.userId) : null;
+      if (card) await tx.insert(auditEvents).values(audit(c, "create", "card", card.id, clientId, { card: card.shortCode, referral: id }));
       // CLIENT-09: what the coordinator wrote as the diagnosis goes on the Profile tab, unless it is there already.
       if (ref.diagnosis?.trim()) {
         const diagnosis = await addDiagnosis(tx, clientId, { name: ref.diagnosis.trim(), code: null, diagnosedOn: null }, c.var.userId);

@@ -476,7 +476,7 @@ export const authorizations = app.table("authorizations", {
   createdBy: uuid("created_by"),
 });
 
-/** A client's card: a random token printed as a QR code, never client data (visit-verification.md). */
+/** A client's visit code (D-113): a random token printed as a QR code for the binder at the home, never client data (visit-verification.md). */
 export const cards = app.table("cards", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: tenantId(),

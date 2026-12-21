@@ -31,9 +31,9 @@ const CORNERS = [ // slop-ok: CSS classes for the frame drawing, not values or w
 const READ_EVERY_MS = 150;
 
 /**
- * VISIT-02, VISIT-22: point the camera at the client's card. The code holds a
+ * VISIT-02, VISIT-22: point the camera at the visit code in the client's binder. It holds a
  * token only; the server matches it to the client. Location is read once, now.
- * The footer has the way in without the card (VISIT-05): its own screen on a
+ * The footer has the way in without the code (VISIT-05): its own screen on a
  * phone or tablet, in place of the camera from 1024 px.
  */
 export function Scanner({ mine, calls }: { mine: MyVisit; calls: ReactNode }) {
@@ -67,7 +67,7 @@ export function Scanner({ mine, calls }: { mine: MyVisit; calls: ReactNode }) {
     [checkIn, what],
   );
   const notACard = w.notACard;
-  // No scan while the form is open on a computer: the card could check in under it.
+  // No scan while the form is open on a computer: the code could check in under it.
   useEffect(() => {
     reading.current = !byHand;
   }, [byHand]);

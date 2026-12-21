@@ -38,7 +38,7 @@ Everything here is **Draft** until the discovery session.
 | [System architecture](03-architecture/architecture.md) | Portability rule, multi-tenancy, white-label, stack, identity, hosting |
 | [Data model](03-architecture/data-model.md) | Entities, key fields and relationships |
 | [API outline](03-architecture/api.md) | Endpoint groups and conventions |
-| [Visit verification](03-architecture/visit-verification.md) | QR card tokens, GPS, offline check-in, NFC (Phase 4) |
+| [Visit verification](03-architecture/visit-verification.md) | Visit codes (QR), GPS, offline check-in, NFC (Phase 4) |
 | [Integrations](03-architecture/integrations.md) | Every outside service, its adapter, and whether it touches client data |
 | [Hosting](03-architecture/hosting.md) | Tendline's own AKS cluster: nonprod and production, Caddy, database, OpenTofu, cost |
 | [Repository layout](03-architecture/repo-layout.md) | The monorepo tree and the rules that let it split into several repositories |

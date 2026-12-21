@@ -83,6 +83,7 @@ import {
   type VisitChangeScope,
   WORKSHEET_GROUPINGS,
   type ClientService,
+  type ServiceUnit,
   type ClientStatus,
   type CrisisCallInput,
   type CrisisConcern,
@@ -303,6 +304,23 @@ export function parseService(raw: unknown) {
     },
     rate: parseRate(b),
   };
+}
+
+/** PLAT-07 (D-114): a change to a service: only the fields sent. A rate and its start date come together, as a new rate. */
+export function parseServiceChange(raw: unknown) {
+  const b = asBody(raw);
+  const s: Partial<{ name: string; vendorNumber: string; serviceCode: string; subCode: string | null; unit: ServiceUnit; kind: ClientService; active: boolean }> = {};
+  if (b.name !== undefined) s.name = requiredText(b.name, "Service name", 2, 120);
+  if (b.vendorNumber !== undefined) s.vendorNumber = requiredText(b.vendorNumber, "Vendor number", 1, 20);
+  if (b.serviceCode !== undefined) s.serviceCode = requiredText(b.serviceCode, "Service code", 1, 20);
+  if (b.subCode !== undefined) s.subCode = optionalText(b.subCode, "Sub-code", 10);
+  if (b.unit !== undefined) s.unit = oneOf(b.unit, SERVICE_UNITS, "Unit");
+  if (b.kind !== undefined) s.kind = oneOf(b.kind, CLIENT_SERVICES, "Kind of service");
+  if (b.active !== undefined) {
+    if (typeof b.active !== "boolean") throw new Invalid("Active must be true or false");
+    s.active = b.active;
+  }
+  return { service: s, rate: b.rateCents !== undefined || b.effectiveFrom !== undefined ? parseRate(b) : null };
 }
 
 export function parseRate(raw: unknown) {
@@ -561,11 +579,11 @@ export interface CheckIn {
   deviceTime: Date;
 }
 
-/** POST /visits/:id/check-in: a card's token, or a manual check-in with its reason. */
+/** POST /visits/:id/check-in: a visit code's token, or a manual check-in with its reason. */
 export function parseCheckIn(raw: unknown): CheckIn {
   const b = asBody(raw);
   const method = oneOf(b.method, ["qr", "manual", "site"] as const, "Method");
-  if (method === "qr" && (typeof b.token !== "string" || !TOKEN.test(b.token))) throw new Invalid("That code isn't a card code. Scan the card again, or check in by hand");
+  if (method === "qr" && (typeof b.token !== "string" || !TOKEN.test(b.token))) throw new Invalid("That code isn't a visit code. Scan it again, or check in by hand");
   return {
     method,
     token: method === "qr" ? (b.token as string) : null,

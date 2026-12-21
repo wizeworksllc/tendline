@@ -20,8 +20,8 @@ import { type Env, zoneOf } from "./http.ts";
 import { local, split } from "./time.ts";
 
 /**
- * Columns never exported. A card's token is what its QR code holds: with a copy,
- * anyone could check in a visit at that client's home without the card.
+ * Columns never exported. A visit code's token is what its QR code holds: with a copy,
+ * anyone could check in a visit at that client's home without the binder.
  */
 const LEFT_OUT = new Set(["token"]); // slop-ok: column names, not a value list
 
@@ -79,7 +79,7 @@ function readme(made: string, tables: Table[]): string {
     "         A file storage could not find is listed in missing-files.txt, at the end.",
     "",
     "Not in this file:",
-    "- Card codes (cards.token). With a copy, anyone could check in a visit without the card. Print new cards from Tendline instead.",
+    "- Visit codes (cards.token). With a copy, anyone could check in a visit without the binder. Print new codes from Tendline instead.",
     "- Passwords and two-step sign-in secrets. They never leave the sign-in service.",
     "- Branding and web addresses. Tendline support sets these; ask them for a copy.",
     "",

@@ -3,7 +3,7 @@ import { importTenants, resolveTenant, withTenant, type Tx } from "@tendline/db"
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { fileURLToPath } from "node:url";
-import type { ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PrivateReminderPreview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits } from "@tendline/contracts";
+import type { CenterPage, ClientCardSheet, ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PrivateReminderPreview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits } from "@tendline/contracts";
 import { NOTE_OVERDUE_HOURS } from "@tendline/contracts";
 import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
@@ -739,11 +739,10 @@ describe("clients and authorizations (CLIENT-01, AUTH-01)", () => {
     const svc = await bayService();
     await send(`/clients/${client.id}/authorizations`, "POST", { vendorServiceId: svc.id, number: "77700001", startDate: inDays(-5), endDate: inDays(60), unitsAuthorized: 8 });
 
-    const detail = await json<RegionalCenterDetail>(await call(app(), `/settings/regional-centers/${bay.id}`, host));
+    const detail = await json<CenterPage>(await call(app(), `/centers/${bay.id}`, host));
     expect(detail.clientsWithOpenAuthorizations).toBeGreaterThan(0);
     expect(detail.coordinators.find((c) => c.name === "Rosa Fixture")).toMatchObject({ email: "rosa@bay.example.org", clients: 1 });
-    expect(detail.billing.month).toBe(agencyToday().slice(0, 7));
-    expect(detail.billing.current.center.id).toBe(bay.id);
+    expect(detail.months[0]).toMatchObject({ month: agencyToday().slice(0, 7), center: { id: bay.id } });
 
     const refused = await send(`/settings/regional-centers/${bay.id}`, "PATCH", { active: false });
     expect(refused.status).toBe(400);
@@ -1841,7 +1840,7 @@ describe("visits (VISIT-01)", () => {
     expect((await json<VisitDetail>(spoofed)).offline).toBe(false);
   });
 
-  it("VISIT-04 VISIT-05 VISIT-02 flags a manual check-in with its reason, the failed check named and the distance, tells Operations to reprint a missing card, and refuses another person, another day and no reason", async () => {
+  it("VISIT-04 VISIT-05 VISIT-02 flags a manual check-in with its reason, the failed check named and the distance, tells Operations to print a missing visit code again, and refuses another person, another day and no reason", async () => {
     const { id } = await bookNow();
     expect((await checkIn(id, { method: "manual", reason: "card_missing", point: near(20) }, null)).status).toBe(401);
     expect(await error(await checkIn(id, { method: "manual", reason: "card_missing", point: near(20) }, peer))).toMatch(/Only Visit Consultant/);
@@ -1853,21 +1852,21 @@ describe("visits (VISIT-01)", () => {
       (await json<NotificationList>(await call(app(), "/me/notifications", host, { headers: { "x-tendline-dev-staff": staffId } }))).items.filter((n) => n.kind === "card_reprint_needed");
     const opsBefore = new Map<string, number>();
     for (const o of ops) opsBefore.set(o.id, (await reprints(o.id)).length);
-    const manual = await json<VisitDetail>(await checkIn(id, { method: "manual", reason: "card_missing", note: "Card left at school", point: near(380) }));
+    const manual = await json<VisitDetail>(await checkIn(id, { method: "manual", reason: "card_missing", note: "Binder left at school", point: near(380) }));
     expect(manual.verification).toBe("flagged");
     expect(manual.flags.map((f) => f.code)).toEqual(["MANUAL_CHECKIN", "OUTSIDE_RADIUS"]);
     expect(manual.flags[1]!.meters).toBeGreaterThanOrEqual(379);
     expect(manual.flags[1]!.meters).toBeLessThanOrEqual(381);
-    expect(manual).toMatchObject({ checkInMethod: "manual", manualReasonCode: "card_missing", manualReason: "Card left at school", checkInCard: null });
+    expect(manual).toMatchObject({ checkInMethod: "manual", manualReasonCode: "card_missing", manualReason: "Binder left at school", checkInCard: null });
     // VISIT-02: the record shows the same distance the check measured, and none yet for check-out.
     expect(Math.abs(manual.checkInMeters! - 380)).toBeLessThanOrEqual(1);
     expect(manual.checkOutMeters).toBeNull();
 
-    // VISIT-05: each check-in by hand for a missing card tells every active Operations person to reprint it, on the client's card page.
+    // VISIT-05: each check-in by hand for a missing binder tells every active Operations person to print the code again, on the client's visit code page.
     for (const [o, before] of opsBefore) {
       const notices = await reprints(o);
       expect(notices).toHaveLength(before + 1);
-      expect(notices[0]!.href).toBe(`/individuals/${manual.client.id}/card`);
+      expect(notices[0]!.href).toBe(`/individuals/${manual.client.id}/visit-code`);
       // CLIENT-01: Operations sees every client by full name.
       expect(notices[0]!.subject).toBe("Fixture, Visita");
     }
@@ -1910,9 +1909,9 @@ describe("visits (VISIT-01)", () => {
     expect(JSON.stringify(rows)).not.toContain("Lincoln");
   });
 
-  it("VISIT-02 flags a replaced card, a phone with no location and a wrong clock, and refuses a code that is not a card", async () => {
+  it("VISIT-02 flags a replaced visit code, a phone with no location and a wrong clock, and refuses any other code", async () => {
     const { id } = await bookNow();
-    expect(await error(await checkIn(id, { method: "qr", token: "ZZZZZZZZZZZZZZZZZZZZZZZZZZ", point: near(20) }))).toMatch(/isn't one of this agency's cards/);
+    expect(await error(await checkIn(id, { method: "qr", token: "ZZZZZZZZZZZZZZZZZZZZZZZZZZ", point: near(20) }))).toMatch(/isn't one of this agency's visit codes/);
     expect((await checkIn(id, { method: "qr", token: "not-a-token", point: near(20) })).status).toBe(400);
     const skewed = new Date(Date.now() + 10 * 60_000).toISOString();
     const v = await json<VisitDetail>(await checkIn(id, { method: "qr", token: OLD_TOKEN, point: null, deviceTime: skewed }));
@@ -2613,6 +2612,31 @@ describe("referrals (REF-03, REF-04, REF-05, REF-06, REF-07)", () => {
     const linked = await json<ReferralDetail>(await send(`/referrals/${again.id}/accept`, "POST", { services: ["training"] }));
     expect(linked.clientId).toBe(client.id);
     expect((await get<ClientDetail>(`/clients/${client.id}`)).services).toEqual(["crisis", "fbs", "training"]);
+  });
+
+  it("REF-06 CLIENT-04 an accepted referral gives the person a visit code: a new person, and a discharged one who comes back; a working code is kept", async () => {
+    const codeOf = async (clientId: string) => (await get<ClientCardSheet>(`/clients/${clientId}/card`)).card?.shortCode ?? null;
+    const accept = async (service: string) => {
+      const r = await json<ReferralDetail>(await refer({ firstName: "Codigo", lastName: "Nuevo", uci: "7700044", service }));
+      const res = await send(`/referrals/${r.id}/accept`, "POST", { services: [service] });
+      expect(res.status, await res.clone().text()).toBe(200);
+      return (await json<ReferralDetail>(res)).clientId!;
+    };
+    const id = await accept("crisis");
+    const first = await codeOf(id);
+    expect(first).toMatch(/^[A-Z]{2,4}-[A-Z2-7]{4}$/);
+
+    // Another referral for someone with a working code: the page in the binder still works.
+    expect(await accept("training")).toBe(id);
+    expect(await codeOf(id)).toBe(first);
+
+    // Discharge ends the code; the referral that brings them back makes a new one.
+    expect((await send(`/clients/${id}`, "PATCH", { status: "discharged" })).status).toBe(200);
+    expect(await codeOf(id)).toBeNull();
+    expect(await accept("fbs")).toBe(id);
+    const back = await codeOf(id);
+    expect(back).not.toBeNull();
+    expect(back).not.toBe(first);
   });
 
   it("REF-08 reads a referral PDF into the form's fields, checks each one, and saves nothing", async () => {

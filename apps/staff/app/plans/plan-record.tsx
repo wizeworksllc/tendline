@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Avatar, Badge, Breadcrumb, Card, CardBody, Heading, List, ListColGrow, ListRow, Step, Steps } from "@wizeworks/silicaui-react";
 import { isDialablePhone, type Branding, type ClientContact, type PlanContent, type PlanDetail, type PlanReviewers, type PlanRow, type PlanSectionTemplate, type PlanStep, type SearchIndex } from "@tendline/contracts";
-import { CircleCheck, CircleDashed, FileText, QrCode } from "@tendline/ui/icons";
+import { CircleCheck, CircleDashed, FileText } from "@tendline/ui/icons";
 import { initials } from "@tendline/ui";
 import { clientInitials, fullName, listName } from "@/lib/clients";
 import { changed, isEmpty, planState, planWhen, type PlanRights } from "@/lib/plans";
@@ -465,7 +465,7 @@ async function Signers({
   );
 }
 
-/** CLIENT-04: what the client's H.E.L.P. card prints from this plan. */
+/** CLIENT-04 (D-113): what the client's H.E.L.P. card, for police and emergency crews, prints from this plan. */
 export async function HelpCard({ plan, section, branding }: { plan: PlanDetail; section: PlanSectionTemplate; branding: Branding | null }) {
   const { t } = await getWords();
   const w = t.clients.plans;
@@ -483,7 +483,7 @@ export async function HelpCard({ plan, section, branding }: { plan: PlanDetail; 
                 <span className="flex items-center gap-1.5 font-semibold">
                   <Avatar size="xs" color="primary" aria-hidden>{mark}</Avatar>
                   {/* The printed card names no one (CLIENT-04). */}
-                  {t.clients.card.helpTitle}
+                  {t.clients.helpCard.helpTitle}
                 </span>
                 {steps.length ? (
                   <ol className="list-inside list-decimal">
@@ -497,7 +497,6 @@ export async function HelpCard({ plan, section, branding }: { plan: PlanDetail; 
                 {/* CLIENT-04: only a number people can dial; a placeholder never shows as the crisis line. */}
                 {branding?.crisisLineNumber && isDialablePhone(branding.crisisLineNumber) && <span className="font-semibold">{w.crisisLine(branding.crisisLineNumber)}</span>}
               </div>
-              <QrCode aria-hidden className="size-12 shrink-0 text-secondary" />
             </div>
           </Card>
           <p className="text-secondary">
@@ -506,9 +505,8 @@ export async function HelpCard({ plan, section, branding }: { plan: PlanDetail; 
               : plan.status === "superseded"
                 ? w.noLongerPrints
                 : w.untilSigned(plan.version)}
-            {plan.card ? w.keepsQr(plan.card.shortCode) : w.noCard}
           </p>
-          <Link href={`/individuals/${plan.client.id}/card`} className="link link-hover self-start">{plan.card ? w.printCard : w.openCard}</Link>
+          <Link href={`/individuals/${plan.client.id}/card`} className="link link-hover self-start">{w.openCard}</Link>
         </CardBody>
       </Card>
     </section>

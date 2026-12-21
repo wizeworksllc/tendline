@@ -25,7 +25,7 @@ import {
 } from "@tendline/db";
 import { monthStart, nextMonth, previousMonth, type HeldVisit } from "@tendline/domain";
 import { BILLING_ENTER_MONTHS, BILLING_GRID_MONTHS } from "@tendline/contracts";
-import type { BillingCenterMonth, BillingHome, BillingOverview, BillingState, HeldLine, InvoiceSummary, RegionalCenterBilling, Worksheet, WorksheetLineOut } from "@tendline/contracts";
+import type { BillingCenterMonth, BillingHome, BillingOverview, BillingState, HeldLine, InvoiceSummary, Worksheet, WorksheetLineOut } from "@tendline/contracts";
 import { worksheetPdf, xlsx, type XlsxCell, type AgencyArt } from "@tendline/documents";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
@@ -39,7 +39,7 @@ type Center = typeof regionalCenters.$inferSelect;
 type Invoice = typeof invoices.$inferSelect;
 
 /** The agency's today (D-26): the billing month is the agency's, wherever the reader is. */
-async function agencyToday(tx: Tx): Promise<string> {
+export async function agencyToday(tx: Tx): Promise<string> {
   const [t] = await tx.execute<{ today: string }>(sql`select current_date::text as today`);
   return t!.today;
 }
@@ -135,15 +135,26 @@ async function heldOut(tx: Tx, held: HeldVisit[], center: Center): Promise<HeldL
     .sort((a, b) => a.day.localeCompare(b.day));
 }
 
-/** One center's month so far and last month, as the Billing page shows them. For the center's settings page. */
-export async function centerBillingNow(tx: Tx, center: Center): Promise<RegionalCenterBilling> {
-  const today = await agencyToday(tx);
-  const month = today.slice(0, 7);
-  const lastMonth = previousMonth(month);
-  const [now, then] = await Promise.all([invoicesFor(tx, month), invoicesFor(tx, lastMonth)]);
-  const current = (await centerMonth(tx, center, month, now.get(center.id) ?? null, false)).summary;
-  const last = (await centerMonth(tx, center, lastMonth, then.get(center.id) ?? null, true)).summary;
-  return { month, current, lastMonth, last };
+/** The lines in the order the center's own invoice has them: by individual, or by service and then individual. */
+function lineOrder(l: WorksheetLineOut, grouping: Center["worksheetGrouping"]): string {
+  const who = `${l.client.lastName} ${l.client.firstName}`;
+  const code = `${l.service.serviceCode} ${l.service.subCode ?? ""}`;
+  return grouping === "service" ? `${code} ${who}` : `${who} ${code}`;
+}
+
+/** D-114: where these centers stand in each of the last months, newest first. The first is this month so far, unless skipped. */
+export async function centerMonths(tx: Tx, centers: Center[], count: number, skip = 0): Promise<{ month: string; centers: BillingCenterMonth[] }[]> {
+  const thisMonth = (await agencyToday(tx)).slice(0, 7);
+  let month = thisMonth;
+  for (let n = 0; n < skip; n++) month = previousMonth(month);
+  const out: { month: string; centers: BillingCenterMonth[] }[] = [];
+  for (; out.length < count; month = previousMonth(month)) {
+    const entered = await invoicesFor(tx, month);
+    const summaries: BillingCenterMonth[] = [];
+    for (const c of centers) summaries.push((await centerMonth(tx, c, month, entered.get(c.id) ?? null, month < thisMonth)).summary);
+    out.push({ month, centers: summaries });
+  }
+  return out;
 }
 
 export interface BillingOptions {
@@ -350,7 +361,7 @@ export function billingRoutes(db: Db, opts: BillingOptions) {
             duplicateDays: l.duplicateDays,
           };
         })
-        .sort((a, b) => `${a.client.lastName} ${a.client.firstName} ${a.service.serviceCode}`.localeCompare(`${b.client.lastName} ${b.client.firstName} ${b.service.serviceCode}`));
+        .sort((a, b) => lineOrder(a, center.worksheetGrouping).localeCompare(lineOrder(b, center.worksheetGrouping)));
 
       return {
         month,

@@ -7,7 +7,7 @@ const en = {
   titleInProgress: "Session in progress",
   backToToday: "Back to Today",
   booked: (range: string, checkedIn: string | null) => `Booked ${range}${checkedIn ? ` · checked in ${checkedIn}` : ""}`,
-  noCard: "No card needed. Your location is checked against the facility’s address.",
+  noCard: "No code needed. Your location is checked against the facility’s address.",
   /** The words in "You can still {act}, and {who} reviews the {what}." */
   place: { what: "session", who: "the office", checkIn: "check in", end: "end it" },
   locating: "Finding your location…",
@@ -30,7 +30,7 @@ const es: typeof en = {
   titleInProgress: "Sesión en curso",
   backToToday: "Volver a Hoy",
   booked: (range, checkedIn) => `Programada ${range}${checkedIn ? ` · llegada ${checkedIn}` : ""}`,
-  noCard: "No necesita tarjeta. Su ubicación se compara con la dirección del centro.",
+  noCard: "No necesita código. Su ubicación se compara con la dirección del centro.",
   place: { what: "sesión", who: "la oficina", checkIn: "registrar la llegada", end: "terminarla" },
   locating: "Buscando su ubicación…",
   checkingIn: "Registrando llegada…",

@@ -23,15 +23,15 @@ The script is `e2e`, not `test`, so the repository's checks do not need running 
 | `test/a11y.spec.ts` | Every main screen of the staff app, consultant app, portal, website and console passes axe's WCAG 2.1 AA rules at 1440 px and on a 390 px phone. A list also opens its first row |
 | `test/referral-file.spec.ts` | The referral form's file box opens the picker by mouse and by keyboard |
 | `test/speed.spec.ts` | PLAT-09: each main screen of the staff app, consultant app and portal shows its content in under 2 s on 4G. Skipped unless a production build is named (below) |
-| `test/check-in-speed.spec.ts` | PLAT-09: a card scan checks a visit in within 3 s on 4G. Checks in one of today's visits, then books it again. Local database only |
-| `test/flows/01-referral-to-first-visit.spec.ts` | Flow 1: a coordinator sends the website referral form with a file; the office finds it with its response clock, logs the contact, accepts it; the client record has the referral's file; an authorization, a BCBA and a consultant are added; the H.E.L.P. card is issued; the first visit is booked. Adds a referral and client "Flow Test <mark>" each run |
-| `test/flows/02-field-visit.spec.ts` | Flow 2: Nhia Vue opens Today, scans the card in and out, sees the miles filled in, writes and signs the note; the visit is flagged, so it waits in her BCBA's Approvals with the reason. Card missing: a check-in by hand with a reason is always flagged, and the Operations person's notice opens the client's card page to reprint it. Behavior data, on T&K (only T&K's seed has FBS plans with target behaviors): Harpreet Mann scans Tou Yang's card, counts the plan's behaviors, signs the note, and the counts are on the BCBA's visit record. Today shows the units left on the visit's authorization at phone, tablet and laptop widths (the visit is then cancelled). |
+| `test/check-in-speed.spec.ts` | PLAT-09: a visit code scan checks a visit in within 3 s on 4G. Checks in one of today's visits, then books it again. Local database only |
+| `test/flows/01-referral-to-first-visit.spec.ts` | Flow 1: a coordinator sends the website referral form with a file; the office finds it with its response clock, logs the contact, accepts it; the client record has the referral's file; an authorization, a BCBA and a consultant are added; the visit code page is ready to print, and the H.E.L.P. card has no QR code; the first visit is booked. Adds a referral and client "Flow Test <mark>" each run |
+| `test/flows/02-field-visit.spec.ts` | Flow 2: Nhia Vue opens Today, scans the visit code in and out, sees the miles filled in, writes and signs the note; the visit is flagged, so it waits in her BCBA's Approvals with the reason. Binder missing: a check-in by hand with a reason is always flagged, and the Operations person's notice opens the client's visit code page to print it again. Behavior data, on T&K (only T&K's seed has FBS plans with target behaviors): Harpreet Mann scans Tou Yang's visit code, counts the plan's behaviors, signs the note, and the counts are on the BCBA's visit record. Today shows the units left on the visit's authorization at phone, tablet and laptop widths (the visit is then cancelled). |
 | `test/flows/03-supervisor-review.spec.ts` | Flow 3: the BCBA finds a visit checked in by hand in Approvals with its reason, sends it back with a comment, Nhia fixes and signs the note again, the BCBA approves it. Then the Auto-approved tab, opened read-only |
 | `test/flows/04-month-end-billing.spec.ts` | Flow 4: a billing clerk, invited and signed in for the first time, opens October 2026 for a Regional Center the test makes, sees the line ($80.00) and the held visit with its reason, marks it entered and records the payment. The Owner sees the worksheet with its Mark entered button (D-57). Each run makes its own center, client, two staff members and two visits (written to the local database), then discharges the client and turns the center and staff off |
 | `test/flows/05-payroll.spec.ts` | Flow 5: the pay period that has ended is reviewed, exported and locked, and its CSV downloads. Exporting can't be undone, so it runs only on a freshly seeded stack of your own (`E2E_PAYROLL_EXPORT=1`, below). Skipped otherwise |
 | `test/flows/06-crisis-call.spec.ts` | Flow 6: Nhia takes a crisis call about one of their own clients with a signed plan: the plan's steps and the 911 line are on the screen, the call goes on while another page is open, then it is ended and saved; the call, its concerns and the step tried show on the client's record in the staff app |
 | `test/flows/07-authorization-running-out.spec.ts` | Flow 7: an authorization ending in 20 days shows as needing renewal; the renewal request is written, downloaded as a PDF and marked sent; Change terms adds version 2 and version 1 stays as it was. Adds a client "Flow Test <mark>" each run |
-| `test/flows/08-lost-card.spec.ts` | Flow 8: the office replaces a lost card in one action; a scan of the old card checks in flagged `CARD_INACTIVE`, a scan of the new one passes the card check |
+| `test/flows/08-lost-card.spec.ts` | Flow 8: the office replaces a lost visit code in one action; a scan of the old one checks in flagged `CARD_INACTIVE`, a scan of the new one passes the check |
 | `test/flows/09-family-signs-plan.spec.ts` | Flow 9 (T&K): Tomás Herrera starts a new version of Ashwin Alvarado's crisis plan, chooses Jasmine Alvarado from the contacts as a signer, signs and sends it; she signs in the portal, drawn once and typed once on the next version; the final version, its PDF and the portal's Documents hold the signed copy |
 | `test/flows/10-staff-member-leaves.spec.ts` | Flow 10: the Owner adds a BCBA and invites them; they set a password, turn on two-step and sign in; the Owner deactivates them; their session ends, signing in again is refused, and their client shows "No BCBA yet" until another BCBA is assigned. Adds an inactive staff member and a client each run |
 
@@ -77,7 +77,7 @@ SPEED_PORTAL_ORIGIN=http://portal.tk.localhost:3103 \
 node G:/code/@wizeworks/agent-queue/run.mjs pnpm --filter @tendline/tests-e2e e2e speed
 ```
 
-4G here is 9 Mbit/s down, 1.5 Mbit/s up and a 150 ms round trip, with an empty cache. On the phone the CPU also runs 4 times slower. "Content" is the largest contentful paint. The camera for the scan test is a canvas showing the client's card, so a real camera's start-up time is not counted.
+4G here is 9 Mbit/s down, 1.5 Mbit/s up and a 150 ms round trip, with an empty cache. On the phone the CPU also runs 4 times slower. "Content" is the largest contentful paint. The camera for the scan test is a canvas showing the client's visit code, so a real camera's start-up time is not counted.
 
 Results on 10 December 2026, local machine:
 
@@ -86,7 +86,7 @@ Results on 10 December 2026, local machine:
 | Staff app, 10 screens | 2 s | 0.7 to 0.9 s | 0.6 to 1.1 s |
 | Consultant app, 5 screens | 2 s | 0.5 to 0.6 s | 0.6 to 0.8 s |
 | Portal, 5 screens | 2 s | 0.5 to 0.8 s | 0.6 to 1.0 s |
-| Card scan to checked in | 3 s | 0.75 s | 0.8 s |
+| Code scan to checked in | 3 s | 0.75 s | 0.8 s |
 | Check-in screen opened to checked in | (none) | 1.7 s | 2.1 s |
 
 The local server is close to the database. Staging adds the distance to Azure, so run the same tests against staging before go-live.

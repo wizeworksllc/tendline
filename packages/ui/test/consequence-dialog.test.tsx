@@ -6,7 +6,7 @@ import { ConsequenceBody, type ConsequenceLine } from "../src/components/consequ
 
 const lines: ConsequenceLine[] = [
   { tone: "main", result: "The note locks", detail: "You can't change it after you sign." },
-  { tone: "resolve", result: "1 check is flagged", detail: "Card not scanned: manual check-in." },
+  { tone: "resolve", result: "1 check is flagged", detail: "Code not scanned: manual check-in." },
   { tone: "none", result: "Nothing else changes", detail: "The times stay as recorded." },
 ];
 

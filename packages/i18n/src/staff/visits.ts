@@ -126,7 +126,7 @@ const en = {
     location: "Location",
     facility: "Facility",
     chooseFacility: "Choose the facility",
-    facilityHint: "Checked in by the facility's address. No card needed.",
+    facilityHint: "Checked in by the facility's address. No visit code needed.",
     noHome: "No home address is on file, so the location check cannot run. Add it on the individual's Overview, under Profile.",
     noNoteForm: (service: string) => `${service} has no note template yet, so the consultant can't write this visit's note. Add one in Settings, under Note templates.`,
     client: "Individual",
@@ -310,7 +310,7 @@ const en = {
     reasonNeeded: "Write why it needs a second look.",
     status: "Approval status",
     autoMore: (n: number) =>
-      `${n} ${n === 1 ? "more visit was" : "more visits were"} approved automatically because the card, location and time all matched.`,
+      `${n} ${n === 1 ? "more visit was" : "more visits were"} approved automatically because the visit code, location and time all matched.`,
     viewThem: "View them",
     nothingForConsultant: "Nothing here for this consultant",
     caughtUp: "All caught up",
@@ -340,7 +340,7 @@ const en = {
     /** APPR-02: the reviewer delivered this visit, so they can't decide on it. */
     ownVisit: "This is your own visit, so someone else approves it: another BCBA or an Owner.",
     context: (card: string | null, accuracy: number | null) =>
-      `${[card ? `The scanned card was the individual's own (${card})` : null, accuracy !== null ? `GPS accuracy was ${accuracy} m` : null]
+      `${[card ? `The scanned code was the individual's own (${card})` : null, accuracy !== null ? `GPS accuracy was ${accuracy} m` : null]
         .filter(Boolean)
         .join(" and ")}.`,
     drawing: (meters: number, radius: number) => `Checked in ${meters} m from the address. The radius is ${radius} m.`,
@@ -646,7 +646,7 @@ const en = {
     noPlan: {
       one: (client: string): string => `${client} has no plan yet`,
       many: (n: number): string => `${n} of your individuals have no plan yet`,
-      text: "The plan guides every visit and puts its steps on the individual's card.",
+      text: "The plan guides every visit and puts its steps on the individual's H.E.L.P. card.",
       start: "Start a plan",
     },
     changeAsked: {
@@ -781,7 +781,7 @@ const en = {
   notices: {
     title: "Notices",
     loading: "Loading notices",
-    nothingUnread: "Nothing unread. Authorizations, credentials, referrals, visits and card scans that need you show here.",
+    nothingUnread: "Nothing unread. Authorizations, credentials, referrals, visits and code scans that need you show here.",
     unread: (n: number) => `${n} unread. Open a notice to go to the record it is about.`,
     markAll: "Mark all read",
     gone: "The record is no longer on file",
@@ -936,7 +936,7 @@ const es: Words = {
     location: "Lugar",
     facility: "Centro",
     chooseFacility: "Elija el centro",
-    facilityHint: "La llegada se mide con la dirección del centro. No se necesita tarjeta.",
+    facilityHint: "La llegada se mide con la dirección del centro. No se necesita código de visita.",
     noHome: "No hay dirección de casa registrada, así que no se puede comprobar la ubicación. Agréguela en el Resumen de la persona, en Perfil.",
     noNoteForm: (service) => `${service} aún no tiene plantilla de nota, así que el consultor no podrá escribir la nota de esta visita. Agréguela en Configuración, en Plantillas de notas.`,
     client: "Persona",
@@ -1101,7 +1101,7 @@ const es: Words = {
     reasonNeeded: "Escriba por qué necesita otra revisión.",
     status: "Estado de aprobación",
     autoMore: (n) =>
-      `${n} ${n === 1 ? "visita más se aprobó" : "visitas más se aprobaron"} automáticamente porque la tarjeta, la ubicación y la hora coincidieron.`,
+      `${n} ${n === 1 ? "visita más se aprobó" : "visitas más se aprobaron"} automáticamente porque el código de visita, la ubicación y la hora coincidieron.`,
     viewThem: "Verlas",
     nothingForConsultant: "Nada aquí para este consultor",
     caughtUp: "Todo al día",
@@ -1129,7 +1129,7 @@ const es: Words = {
     waitingFor: (staff) => `Esperando a que ${staff} corrija la visita y la envíe de nuevo.`,
     ownVisit: "Esta visita es suya, así que la aprueba otra persona: otro BCBA o un Dueño.",
     context: (card, accuracy) => {
-      const said = [card ? `la tarjeta escaneada era la de la persona (${card})` : null, accuracy !== null ? `la precisión del GPS fue de ${accuracy} m` : null]
+      const said = [card ? `el código escaneado era el de la persona (${card})` : null, accuracy !== null ? `la precisión del GPS fue de ${accuracy} m` : null]
         .filter(Boolean)
         .join(" y ");
       return `${said.charAt(0).toUpperCase()}${said.slice(1)}.`;
@@ -1423,7 +1423,7 @@ const es: Words = {
     noPlan: {
       one: (client) => `${client} aún no tiene plan`,
       many: (n) => `${n} de las personas a su cargo aún no tienen plan`,
-      text: "El plan guía cada visita y pone sus pasos en la tarjeta de la persona.",
+      text: "El plan guía cada visita y pone sus pasos en la tarjeta H.E.L.P. de la persona.",
       start: "Empezar un plan",
     },
     changeAsked: {
@@ -1552,7 +1552,7 @@ const es: Words = {
   notices: {
     title: "Avisos",
     loading: "Cargando los avisos",
-    nothingUnread: "Nada sin leer. Aquí aparecen las autorizaciones, credenciales, referidos, visitas y escaneos de tarjetas que necesitan su atención.",
+    nothingUnread: "Nada sin leer. Aquí aparecen las autorizaciones, credenciales, referidos, visitas y escaneos de códigos que necesitan su atención.",
     unread: (n) => `${n} sin leer. Abra un aviso para ir al expediente de que trata.`,
     markAll: "Marcar todo leído",
     gone: "El expediente ya no está en el archivo",

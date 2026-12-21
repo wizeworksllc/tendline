@@ -144,12 +144,12 @@ export interface Terms {
   /** Full, for sentences and forms: "Focus Based Services". */
   serviceLong: Record<ClientService, string>;
   unit: Record<ServiceUnit, string>;
+  /** After an amount: "$96.20 per hour". */
+  unitPer: Record<ServiceUnit, string>;
   /** How one unit of a service is counted, as a sentence. */
   unitRule: Record<ServiceUnit, string>;
   /** Short, for a choice: "Paper invoice". */
   invoiceMethod: Record<InvoiceMethod, string>;
-  /** Full, for a sentence: "Monthly paper invoice". */
-  invoiceMethodLong: Record<InvoiceMethod, string>;
   grouping: Record<WorksheetGrouping, string>;
   rounding: Record<UnitRounding, string>;
   language: Record<Language, string>;
@@ -182,7 +182,7 @@ export interface Terms {
   /** The checks on a visit record: "Card", "Location". */
   visitCheck: Record<VisitCheck, string>;
   checkInMethod: Record<CheckInMethod, string>;
-  /** Why a consultant checked in by hand, as a choice: "The card isn’t here". */
+  /** Why a consultant checked in by hand, as a choice: "The binder isn’t here". */
   manualReason: Record<ManualReason, string>;
   /** VISIT-01 (D-55): why a visit was missed, as a choice: "Client not home". */
   missedReason: Record<MissedReason, string>;
@@ -410,6 +410,7 @@ const en: Terms = {
     training: "Training",
   },
   unit: { "15min": "15 min", hour: "Hour", day: "Day", visit: "Visit" },
+  unitPer: { "15min": "per 15 minutes", hour: "per hour", day: "per day", visit: "per visit" },
   unitRule: {
     "15min": "One unit is 15 minutes of verified visit time.",
     hour: "One unit is an hour of verified visit time.",
@@ -417,9 +418,8 @@ const en: Terms = {
     visit: "One unit is one verified visit.",
   },
   invoiceMethod: { ebilling: "DDS eBilling", paper: "Paper invoice" },
-  invoiceMethodLong: { ebilling: "Monthly invoice through DDS eBilling", paper: "Monthly paper invoice" },
-  grouping: { client_authorization: "Individual, then authorization", client: "Individual", service: "Service, then individual" },
-  rounding: { per_visit: "Per visit, to the service unit", per_month: "Per month, to the service unit" },
+  grouping: { client_authorization: "Per authorization, by individual", client: "Per individual", service: "Per authorization, by service" },
+  rounding: { per_visit: "Each visit, to the unit", per_month: "The whole month, to the unit" },
   language: {
     en: "English",
     es: "Spanish",
@@ -475,9 +475,9 @@ const en: Terms = {
     referral_due_soon: () => "Referral needs an answer within 4 hours",
     referral_overdue: () => "Referral is past its answer time",
     visit_sent_back: () => "Visit sent back to you",
-    card_inactive_scan: () => "A turned-off card was scanned at check-in",
-    card_far_scans: () => "A card was scanned far from the individual’s home 3 times in 30 days",
-    card_reprint_needed: () => "A visit was checked in by hand without the card. Reprint the card",
+    card_inactive_scan: () => "A turned-off visit code was scanned at check-in",
+    card_far_scans: () => "A visit code was scanned far from the individual’s home 3 times in 30 days",
+    card_reprint_needed: () => "A visit was checked in by hand without the visit code. Print the code again",
     records_due: () => "A discharged individual’s records are past their keep-until date",
     content_reminder: () => "An item in News and library needs your confirmation",
     content_published: () => "New in News and library",
@@ -503,9 +503,9 @@ const en: Terms = {
     referral_due_soon: "Referral",
     referral_overdue: "Referral",
     visit_sent_back: "Visit",
-    card_inactive_scan: "Check-in card",
-    card_far_scans: "Check-in card",
-    card_reprint_needed: "Check-in card",
+    card_inactive_scan: "Visit code",
+    card_far_scans: "Visit code",
+    card_reprint_needed: "Visit code",
     records_due: "Records",
     content_reminder: "News",
     content_published: "News",
@@ -525,23 +525,23 @@ const en: Terms = {
     course_given: "Course",
   },
   visitFlag: {
-    CARD_MISMATCH: "Card belongs to another individual",
-    CARD_INACTIVE: "Card is no longer active",
+    CARD_MISMATCH: "Visit code belongs to another individual",
+    CARD_INACTIVE: "Visit code is no longer active",
     OUTSIDE_RADIUS: "Checked in away from the address",
     LOW_GPS_ACCURACY: "Location too rough to check",
     OUTSIDE_AUTH_DATES: "Outside the authorization dates",
     UNITS_EXCEEDED: "Goes past the authorized units",
     OFF_SCHEDULE: "Far from the scheduled time",
     DURATION_UNUSUAL: "Not the usual length",
-    MANUAL_CHECKIN: "Card not scanned: manual check-in",
+    MANUAL_CHECKIN: "Code not scanned: manual check-in",
     CLOCK_SKEW: "Phone clock was wrong",
     MILEAGE_EDITED: "Miles changed by hand",
     NO_LOCATION: "No location recorded",
     NO_ADDRESS_POINT: "Address not on the map",
   },
   visitFlagShort: {
-    CARD_MISMATCH: "Wrong card",
-    CARD_INACTIVE: "Card off",
+    CARD_MISMATCH: "Wrong code",
+    CARD_INACTIVE: "Code off",
     OUTSIDE_RADIUS: "Off site",
     LOW_GPS_ACCURACY: "Rough location",
     OUTSIDE_AUTH_DATES: "Outside dates",
@@ -554,11 +554,11 @@ const en: Terms = {
     NO_LOCATION: "No location",
     NO_ADDRESS_POINT: "Not mapped",
   },
-  visitCheck: { card: "Card", location: "Location", time: "Time", authorization: "Authorization" },
-  checkInMethod: { qr: "Card scan", manual: "Manual", nfc: "Card tap", site: "At the facility" },
+  visitCheck: { card: "Visit code", location: "Location", time: "Time", authorization: "Authorization" },
+  checkInMethod: { qr: "Code scan", manual: "Manual", nfc: "Card tap", site: "At the facility" },
   expenseCategory: { parking: "Parking", tolls: "Tolls", supplies: "Supplies", meal: "Meal", other: "Other" },
   manualReason: {
-    card_missing: "The card isn’t here",
+    card_missing: "The binder isn’t here",
     code_unreadable: "The code won’t scan",
     camera_broken: "My camera isn’t working",
     other: "Something else",
@@ -571,7 +571,7 @@ const en: Terms = {
     other: "Something else",
   },
   visitCheckAsks: {
-    card: "Was the individual's card scanned at the visit?",
+    card: "Was the individual's visit code scanned at the visit?",
     location: "Was the phone near the address on file?",
     time: "Did the visit start near its time and last a usual length?",
     authorization: "Is the day inside the authorization, with units left?",
@@ -899,7 +899,7 @@ const en: Terms = {
     field: "Consultant app",
     portal: "Family and facility portal",
     website: "Website and referral form",
-    card: "H.E.L.P. card page",
+    card: "Visit code page",
   },
   roleCapability: {
     referrals: "Referrals",
@@ -1020,7 +1020,7 @@ const en: Terms = {
     audit_log: "Audit log",
     tenant_data: "All agency data",
     support_access: "Tendline support access",
-    card: "Card",
+    card: "Visit code",
     content: "News and library item",
     site_image: "Website image",
     website_team: "Team on the website",
@@ -1139,6 +1139,7 @@ const es: Terms = {
     training: "Capacitación",
   },
   unit: { "15min": "15 min", hour: "Hora", day: "Día", visit: "Visita" },
+  unitPer: { "15min": "por 15 minutos", hour: "por hora", day: "por día", visit: "por visita" },
   unitRule: {
     "15min": "Una unidad son 15 minutos de visita verificada.",
     hour: "Una unidad es una hora de visita verificada.",
@@ -1146,9 +1147,8 @@ const es: Terms = {
     visit: "Una unidad es una visita verificada.",
   },
   invoiceMethod: { ebilling: "DDS eBilling", paper: "Factura en papel" },
-  invoiceMethodLong: { ebilling: "Factura mensual por DDS eBilling", paper: "Factura mensual en papel" },
-  grouping: { client_authorization: "Persona y luego autorización", client: "Persona", service: "Servicio y luego persona" },
-  rounding: { per_visit: "Por visita, a la unidad del servicio", per_month: "Por mes, a la unidad del servicio" },
+  grouping: { client_authorization: "Por autorización, por persona", client: "Por persona", service: "Por autorización, por servicio" },
+  rounding: { per_visit: "Cada visita, a la unidad", per_month: "Todo el mes, a la unidad" },
   language: {
     en: "Inglés",
     es: "Español",
@@ -1204,9 +1204,9 @@ const es: Terms = {
     referral_due_soon: () => "El referido necesita respuesta en menos de 4 horas",
     referral_overdue: () => "El referido pasó su hora de respuesta",
     visit_sent_back: () => "Le devolvieron una visita",
-    card_inactive_scan: () => "Se escaneó una tarjeta desactivada al registrar la llegada",
-    card_far_scans: () => "Una tarjeta se escaneó lejos del hogar de la persona 3 veces en 30 días",
-    card_reprint_needed: () => "Se registró una llegada a mano sin la tarjeta. Imprima la tarjeta de nuevo",
+    card_inactive_scan: () => "Se escaneó un código de visita desactivado al registrar la llegada",
+    card_far_scans: () => "Un código de visita se escaneó lejos del hogar de la persona 3 veces en 30 días",
+    card_reprint_needed: () => "Se registró una llegada a mano sin el código de visita. Imprima el código de nuevo",
     records_due: () => "Los registros de una persona dada de alta pasaron su fecha de conservación",
     content_reminder: () => "Un aviso de Noticias y biblioteca necesita su confirmación",
     content_published: () => "Nuevo en Noticias y biblioteca",
@@ -1232,9 +1232,9 @@ const es: Terms = {
     referral_due_soon: "Referido",
     referral_overdue: "Referido",
     visit_sent_back: "Visita",
-    card_inactive_scan: "Tarjeta",
-    card_far_scans: "Tarjeta",
-    card_reprint_needed: "Tarjeta",
+    card_inactive_scan: "Código de visita",
+    card_far_scans: "Código de visita",
+    card_reprint_needed: "Código de visita",
     records_due: "Registros",
     content_reminder: "Noticias",
     content_published: "Noticias",
@@ -1254,23 +1254,23 @@ const es: Terms = {
     course_given: "Curso",
   },
   visitFlag: {
-    CARD_MISMATCH: "La tarjeta es de otra persona",
-    CARD_INACTIVE: "La tarjeta ya no está activa",
+    CARD_MISMATCH: "El código de visita es de otra persona",
+    CARD_INACTIVE: "El código de visita ya no está activo",
     OUTSIDE_RADIUS: "Registro lejos de la dirección",
     LOW_GPS_ACCURACY: "Ubicación poco precisa",
     OUTSIDE_AUTH_DATES: "Fuera de las fechas de la autorización",
     UNITS_EXCEEDED: "Supera las unidades autorizadas",
     OFF_SCHEDULE: "Lejos de la hora programada",
     DURATION_UNUSUAL: "Duración fuera de lo normal",
-    MANUAL_CHECKIN: "Tarjeta no escaneada: registro manual",
+    MANUAL_CHECKIN: "Código no escaneado: registro manual",
     CLOCK_SKEW: "El reloj del teléfono estaba mal",
     MILEAGE_EDITED: "Millas cambiadas a mano",
     NO_LOCATION: "No se registró la ubicación",
     NO_ADDRESS_POINT: "La dirección no está en el mapa",
   },
   visitFlagShort: {
-    CARD_MISMATCH: "Otra tarjeta",
-    CARD_INACTIVE: "Tarjeta inactiva",
+    CARD_MISMATCH: "Otro código",
+    CARD_INACTIVE: "Código inactivo",
     OUTSIDE_RADIUS: "Otro lugar",
     LOW_GPS_ACCURACY: "Ubicación imprecisa",
     OUTSIDE_AUTH_DATES: "Sin cobertura",
@@ -1283,11 +1283,11 @@ const es: Terms = {
     NO_LOCATION: "Sin ubicación",
     NO_ADDRESS_POINT: "Sin mapa",
   },
-  visitCheck: { card: "Tarjeta", location: "Ubicación", time: "Hora", authorization: "Autorización" },
-  checkInMethod: { qr: "Tarjeta escaneada", manual: "Manual", nfc: "Tarjeta acercada", site: "En el centro" },
+  visitCheck: { card: "Código de visita", location: "Ubicación", time: "Hora", authorization: "Autorización" },
+  checkInMethod: { qr: "Código escaneado", manual: "Manual", nfc: "Tarjeta acercada", site: "En el centro" },
   expenseCategory: { parking: "Estacionamiento", tolls: "Peajes", supplies: "Materiales", meal: "Comida", other: "Otro" },
   manualReason: {
-    card_missing: "La tarjeta no está aquí",
+    card_missing: "La carpeta no está aquí",
     code_unreadable: "El código no se puede escanear",
     camera_broken: "Mi cámara no funciona",
     other: "Otra razón",
@@ -1300,7 +1300,7 @@ const es: Terms = {
     other: "Otra razón",
   },
   visitCheckAsks: {
-    card: "¿Se escaneó la tarjeta de la persona en la visita?",
+    card: "¿Se escaneó el código de visita de la persona en la visita?",
     location: "¿Estaba el teléfono cerca de la dirección registrada?",
     time: "¿Empezó la visita cerca de su hora y duró lo normal?",
     authorization: "¿Está el día dentro de la autorización, con unidades disponibles?",
@@ -1628,7 +1628,7 @@ const es: Terms = {
     field: "App de consultores",
     portal: "Portal para familias e instalaciones",
     website: "Sitio web y formulario de referidos",
-    card: "Página de la tarjeta H.E.L.P.",
+    card: "Página del código de visita",
   },
   roleCapability: {
     referrals: "Referidos",
@@ -1749,7 +1749,7 @@ const es: Terms = {
     audit_log: "Registro de auditoría",
     tenant_data: "Todos los datos de la agencia",
     support_access: "Acceso del soporte de Tendline",
-    card: "Tarjeta",
+    card: "Código de visita",
     content: "Aviso de noticias y biblioteca",
     site_image: "Imagen del sitio web",
     website_team: "Equipo en el sitio web",

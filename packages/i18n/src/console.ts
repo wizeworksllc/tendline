@@ -79,8 +79,8 @@ export const consoleWords = {
       { result: "Periods already sent stay sent", detail: "Nothing is taken back from the payroll service." },
     ],
     nfc_cards: [
-      { result: "Consultants can't tap a card", detail: "They scan the card's code instead." },
-      { result: "Cards stay as they are", detail: "Every card keeps its code." },
+      { result: "Consultants can't tap a card", detail: "They scan the visit code instead." },
+      { result: "Visit codes stay as they are", detail: "Every code in a binder keeps working." },
     ],
     facility_portal: [
       { result: "Every facility contact is signed out", detail: "Group home and day program staff lose the portal at their next click, and can't be invited." },

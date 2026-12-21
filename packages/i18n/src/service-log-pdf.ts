@@ -36,7 +36,7 @@ export interface ServiceLogPdfWords {
   approvedBy: (name: string, day: string) => string;
   approvedAuto: (day: string) => string;
   notApproved: string;
-  /** How a check-in or out was taken: "Card scan", or "Manual: Card missing". */
+  /** How a check-in or out was taken: "Code scan", or "Manual: The binder isn’t here". */
   how: (method: string, reason: string | null) => string;
   printed: (day: string) => string;
   page: (n: number, of: number) => string;
