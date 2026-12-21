@@ -6,7 +6,7 @@
 // Adds per run: one referral with one file, one client, one authorization,
 // one card, one visit a week ahead. All named "Flow Test <mark>".
 import { expect, test } from "@playwright/test";
-import { choose, dayFrom, fillDate, english, open, runMark, save, staffApi } from "../../src/flows.ts";
+import { choose, dayFrom, fillDate, english, open, openDialog, runMark, save, staffApi } from "../../src/flows.ts";
 import { ORIGINS, stateFile } from "../../src/places.ts";
 
 /** Seeded staff of the demo agency who are not test logins, so the flow adds nothing to a login's own day. A credential of theirs may lapse as the seed ages; the flow then acknowledges the warning, as staff would (STAFF-04). */
@@ -20,7 +20,7 @@ test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referra
   const mark = runMark();
   const first = "Flow Test";
   const last = mark;
-  const name = `${last}, ${first}`;
+  const name = `${first} ${last}`;
   const file = `referral-${mark.toLowerCase()}.pdf`;
   const today = new Date().toLocaleDateString("en-CA");
 
@@ -44,7 +44,7 @@ test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referra
   expect(reference).not.toBe("");
   await site.close();
 
-  // 2. Operations sees it on the clock (REF-04).
+  // 2. Operations sees it on the clock, and opens its page (REF-04).
   const office = await browser.newContext({ storageState: stateFile("owner") });
   await english(office);
   const page = await office.newPage();
@@ -54,25 +54,31 @@ test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referra
   await expect(row).toHaveCount(1);
   await expect(row).toContainText(/left/);
   await row.getByRole("link").click();
-  const panel = page.locator("section[aria-labelledby=referral-title]");
-  await expect(panel.getByRole("heading", { name, level: 2 })).toBeVisible();
-  await expect(panel).toContainText(reference);
-  await expect(panel.getByText(/^Respond by /)).toBeVisible();
-  await expect(panel.getByRole("link", { name: file })).toBeVisible();
+  await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
+  const main = page.getByRole("main");
+  await expect(main).toContainText(reference);
+  await expect(main.getByText(/^Answer by /)).toBeVisible();
+  await expect(main.getByRole("link", { name: file })).toBeVisible();
 
-  // 3. The coordinator was called: the outcome is recorded and the clock stops (REF-05).
-  await panel.getByRole("button", { name: "Log contact" }).click();
-  const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("What happened").fill("Spoke with the coordinator. The family wants to start next week.");
-  await save(page, "Log contact");
-  await expect(panel.getByText(/^Respond by /)).toBeHidden();
-  await expect(panel.getByText("Contacted", { exact: true }).first()).toBeVisible();
+  // 3. The coordinator was called: a talk stops the clock, and the next step has a day (REF-05).
+  await page.getByRole("button", { name: "Log contact" }).click();
+  const dialog = openDialog(page);
+  await dialog.getByRole("radio", { name: /^Yes, we talked/ }).check();
+  await dialog.getByLabel("What did you agree?").fill("The family wants to start next week.");
+  await dialog.getByLabel("What", { exact: true }).selectOption({ label: "Decide with the team" });
+  await save(page, "Save contact");
+  await expect(main.getByText(/^Answer by /)).toBeHidden();
+  await expect(main.getByText("Contacted", { exact: true }).first()).toBeVisible();
+  await expect(main.getByText(/^Next: Decide/)).toBeVisible();
 
-  // 4. Accepting makes the client, without typing anything again (REF-06).
-  await panel.getByRole("button", { name: /^Accept/ }).click();
+  // 4. Accepting makes the client, without typing anything again (REF-06). The coordinator gets the answer by email.
+  await page.getByRole("button", { name: /^Accept/ }).click();
   await save(page, "Accept referral");
-  await expect(page.getByText("Referral accepted")).toBeVisible();
+  await expect(main.getByText(/^Accepted on /)).toBeVisible();
+  await expect(main.getByText("Emailed the answer to the coordinator")).toBeVisible();
   await page.getByRole("link", { name: "Open record" }).click();
+  // Both pages have the person's name as their title.
+  await page.waitForURL(/\/individuals\//);
   await expect(page.getByRole("heading", { name: `${first} ${last}`, level: 1 })).toBeVisible();
   const clientUrl = page.url().replace(/\/$/, "");
 
@@ -148,7 +154,7 @@ test("VISIT-01 PLAT-08 a booking that meets a warning keeps every choice", async
   const page = await office.newPage();
   await open(page, `${ORIGINS.staffTk}/visits`);
   await page.getByRole("button", { name: "Schedule visit" }).click();
-  const dialog = page.getByRole("dialog");
+  const dialog = openDialog(page);
   await dialog.getByRole("combobox", { name: "Individual" }).fill(`${client.lastName}, ${client.firstName}`);
   await page.getByRole("option", { name: `${client.lastName}, ${client.firstName}` }).first().click();
   const authorization = dialog.getByLabel("Authorization");

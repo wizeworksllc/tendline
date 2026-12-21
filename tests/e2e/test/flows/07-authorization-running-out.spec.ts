@@ -7,7 +7,7 @@
 // versions and one renewal request.
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { dayFrom, fillDate, english, makeClient, open, runMark, save, staffApi } from "../../src/flows.ts";
+import { dayFrom, fillDate, english, makeClient, open, openDialog, runMark, save, staffApi } from "../../src/flows.ts";
 import { ORIGINS, stateFile } from "../../src/places.ts";
 
 test.use({ storageState: stateFile("owner") });
@@ -44,7 +44,7 @@ test("AUTH-04 AUTH-06 AUTH-07 an authorization ending within 30 days is renewed:
   const panel = page.locator(`[id^=renewal-]`).filter({ has: page.getByRole("heading", { name: `Renewal request for ${number}` }) });
   await expect(panel).toContainText("No renewal request written yet.");
   await panel.getByRole("button", { name: "Write renewal request" }).click();
-  const dialog = page.getByRole("dialog");
+  const dialog = openDialog(page);
   await dialog.getByLabel("Units asked for").fill("120");
   await fillDate(dialog.getByLabel("Start date"), dayFrom(endDate, 1));
   await fillDate(dialog.getByLabel("End date"), dayFrom(endDate, 182));
@@ -61,7 +61,7 @@ test("AUTH-04 AUTH-06 AUTH-07 an authorization ending within 30 days is renewed:
 
   // Mark it sent: the authorization then shows that renewal was asked for.
   await panel.getByRole("button", { name: "Mark as sent" }).click();
-  await expect(page.getByRole("dialog").getByLabel("Day sent").locator("input")).toHaveValue(today);
+  await expect(openDialog(page).getByLabel("Day sent").locator("input")).toHaveValue(today);
   await save(page, "Mark as sent");
   await expect(panel).toContainText(/Sent \w+ \d+ by /);
   await expect(page.getByRole("row").filter({ hasText: number })).toContainText("Renewal requested");
@@ -71,9 +71,9 @@ test("AUTH-04 AUTH-06 AUTH-07 an authorization ending within 30 days is renewed:
   // 4. The Regional Center renews the same authorization number: new terms go in as version 2 (AUTH-07).
   await open(page, `${record}/authorizations`);
   await page.getByRole("row").filter({ hasText: number }).getByRole("button", { name: "Change terms" }).click();
-  await expect(page.getByRole("dialog").getByRole("heading", { name: `Change authorization ${number}` })).toBeVisible();
-  await page.getByRole("dialog").getByLabel("Units authorized").fill("200");
-  await fillDate(page.getByRole("dialog").getByLabel("End date"), dayFrom(endDate, 182));
+  await expect(openDialog(page).getByRole("heading", { name: `Change authorization ${number}` })).toBeVisible();
+  await openDialog(page).getByLabel("Units authorized").fill("200");
+  await fillDate(openDialog(page).getByLabel("End date"), dayFrom(endDate, 182));
   await save(page, "Add version");
 
   // The old version stays as it was: its units and its end date. The new one carries the new terms.

@@ -1,93 +1,134 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import type { ReferralEvent, ReferralSummary, ReferralTodo } from "@tendline/contracts";
 import { staffWords, terms } from "@tendline/i18n";
+import { emailFailed, eventText, listTodo, nextLine, personBadge, standing } from "../app/referrals/referrals";
 
 const read = (path: string) => readFileSync(fileURLToPath(new URL(`../${path}`, import.meta.url)), "utf8");
+const TODAY = "2026-12-21";
 
-describe("referrals page", () => {
-  it("REF-04 puts the counts on one short line, as on Approvals", () => {
-    const en = staffWords("en").clients.referrals;
-    const es = staffWords("es").clients.referrals;
-    expect(en.summary(6, 4, "2 h 35 min")).toBe("6 open · 4 late · average answer 2 h 35 min this month.");
-    expect(en.summary(6, 0, null)).toBe("6 open · none answered yet this month.");
-    expect(en.summary(0, 0, "1 h")).toBe("None open · average answer 1 h this month.");
-    expect(es.summary(1, 1, "2 h")).toBe("1 abierto · 1 vencido · respuesta promedio de 2 h este mes.");
+const referral = (over: Partial<ReferralSummary> = {}): ReferralSummary => ({
+  id: "11111111-1111-4111-8111-111111111111",
+  receivedAt: { day: "2026-12-18", time: "13:52" },
+  respondBy: { day: TODAY, time: "13:52" },
+  respondedAt: null,
+  source: "email",
+  regionalCenter: { id: "c", name: "Eastside Regional Center", shortName: "ERC" },
+  coordinator: { name: "Yer Lee", email: null, phone: "(559) 555-0130" },
+  firstName: "Marco",
+  lastName: "Mendoza",
+  service: "crisis",
+  status: "new",
+  minutesLeft: 536,
+  answeredInMinutes: null,
+  answeredLateMinutes: null,
+  reviewAge: null,
+  lastNote: null,
+  dob: "2011-03-04",
+  age: 15,
+  risks: [],
+  next: null,
+  lastContactOn: null,
+  why: null,
+  decidedOn: null,
+  noAuthorization: false,
+  ...over,
+});
+
+const event = (over: Partial<ReferralEvent>): ReferralEvent => ({ kind: "status", status: "new", note: "", at: { day: TODAY, time: "09:00" }, by: null, how: null, who: null, reached: null, reason: null, ...over });
+
+describe("Referrals list (D-117)", () => {
+  it("REF-04 REF-05 says where each referral stands: the clock, the next step or the decision", () => {
+    const say = (over: Partial<ReferralSummary>) => {
+      const s = standing(referral(over), TODAY, "en");
+      // The clock keeps a number and its unit on one line with a no-break space.
+      return [s.text.replace(/\s/g, " "), s.sub && s.sub.replace(/\s/g, " "), s.tone];
+    };
+    expect(say({})).toEqual(["8 h left", "Answer by 1:52 PM today", null]);
+    expect(say({ minutesLeft: 90 })[2]).toBe("warning");
+    expect(say({ minutesLeft: -2 * 24 * 60 })).toEqual(["Late by 2 days", expect.stringMatching(/^Was due /), "error"]);
+    expect(say({ status: "contacted", minutesLeft: null, next: { step: "wait_ipp", on: TODAY, staff: { id: "s", name: "Daniela Ortiz" } } })).toEqual(["Get the IPP", "Today, Daniela Ortiz", null]);
+    expect(say({ status: "contacted", minutesLeft: null, next: { step: "wait_ipp", on: "2026-12-18", staff: null } })[2]).toBe("warning");
+    expect(say({ status: "contacted", minutesLeft: null, lastContactOn: "2026-12-17" })).toEqual(["Nothing planned", "Last contact Dec 17", "warning"]);
+    expect(say({ status: "waitlisted", minutesLeft: null, why: "no_language", next: { step: "look_again", on: "2027-01-04", staff: null } })).toEqual([expect.stringMatching(/^Look again /), terms("en").referralReason.no_language, null]);
+    expect(say({ status: "accepted", minutesLeft: null, decidedOn: "2026-12-10", noAuthorization: true })[2]).toBe("warning");
+    // An old decline has its reason in words only.
+    expect(say({ status: "declined", minutesLeft: null, decidedOn: "2026-12-10", lastNote: "Outside our area." })[1]).toBe("Outside our area.");
+  });
+
+  it("REF-02 REF-07 puts one short badge beside a name: the age first, then the worst of the last 90 days, and none once it is decided", () => {
+    expect(personBadge(referral({ reviewAge: 12, risks: ["police"] }), "en")).toBe("Under 12");
+    expect(personBadge(referral({ risks: ["property", "police", "hospital"] }), "en")).toBe(terms("en").referralRiskShort.hospital);
+    expect(personBadge(referral(), "en")).toBeNull();
+    expect(personBadge(referral({ status: "declined", risks: ["police"] }), "en")).toBeNull();
+  });
+
+  it("REF-04 AUTH-01 To do puts late answers first, and opens the form that ends the wait", () => {
+    const who = (id: string) => ({ id, firstName: "Marco", lastName: "Mendoza" });
+    const todo: ReferralTodo = {
+      late: [{ ...who("a"), coordinator: "Yer Lee", receivedAt: { day: "2026-12-17", time: "11:11" } }],
+      due: [{ ...who("b"), coordinator: "Yer Lee", next: { step: "wait_ipp", on: TODAY, staff: { id: "s", name: "Daniela Ortiz" } } }],
+      unplanned: [{ ...who("c"), lastContactOn: "2026-12-17" }],
+      noAuthorization: 2,
+    };
+    const lines = listTodo(todo, { intake: true }, "en");
+    expect(lines.map((l) => [l.key, l.href])).toEqual([
+      ["a", "/referrals/a?open=contact"],
+      ["accepted", "/referrals?view=accepted"],
+      ["b", "/referrals/b"],
+      ["c", "/referrals/c?open=contact"],
+    ]);
+    expect(lines[0]!.text).toBe("Marco Mendoza has waited since Thu, Dec 17. Talk with Yer Lee now.");
+    // A BCBA reads referrals and does not answer them, so nothing opens a form.
+    expect(listTodo(todo, { intake: false }, "en").every((l) => !l.href?.includes("open="))).toBe(true);
+    expect(listTodo({ late: [], due: [], unplanned: [], noAuthorization: 0 }, { intake: true }, "en")).toEqual([]);
+  });
+
+  it("REF-04 CLIENT-01 names the person in full, in one table that stacks on a phone, with a select for the tabs", () => {
+    const table = read("app/referrals/referrals-table.tsx");
+    expect(table).toContain("fullName(r)");
+    expect(table).not.toContain("shortName(");
+    expect(read("app/referrals/page.tsx")).toContain('phone="select"');
   });
 
   it("REF-05 D-62 shows every status as the same short badge", () => {
-    const table = read("app/referrals/referrals-table.tsx");
-    const colors = table.slice(table.indexOf("const STATUS_COLOR"), table.indexOf("export function ReferralStatusBadge"));
-    const badge = table.slice(table.indexOf("export function ReferralStatusBadge"), table.indexOf("/**", table.indexOf("export function ReferralStatusBadge")));
-    // One color per status, and one Badge for all of them: no status reads as plain text.
-    for (const status of ["new", "contacted", "accepted", "declined", "waitlisted"]) expect(colors).toContain(`  ${status}: `);
-    expect(badge).toContain("return <Badge color={STATUS_COLOR[status]}");
-    expect(badge).not.toContain("StateLabel");
-    // D-62: each status is one or two words.
     for (const lang of ["en", "es"] as const) {
       for (const word of Object.values(terms(lang).referralStatus)) expect(word.split(" ").length).toBeLessThanOrEqual(2);
     }
   });
+});
 
-  it("REF-04 CLIENT-01 names the person in full in the list, as in the panel", () => {
-    const table = read("app/referrals/referrals-table.tsx");
-    expect(table).toContain("{listName(r)}");
-    expect(table).not.toContain("shortName(r)");
-    expect(read("app/referrals/referral-panel.tsx")).toContain("title={listName(r)}");
+describe("one referral (D-117)", () => {
+  it("REF-05 says what happened in plain words, and never calls a message a talk", () => {
+    const w = staffWords("en").clients.referrals.event;
+    const say = (e: Partial<ReferralEvent>) => eventText(event(e), "form", "en");
+    expect(say({})).toBe(w.form);
+    expect(say({ kind: "contact", how: "phone", who: "coordinator", reached: true })).toBe(w.talked.coordinator);
+    expect(say({ kind: "contact", how: "phone", who: "coordinator", reached: false })).toBe(w.message.coordinator);
+    expect(say({ kind: "contact", how: "email", who: "coordinator", reached: true })).toBe(w.answered);
+    expect(say({ kind: "contact", how: "email", who: "guardian", reached: false })).toBe(w.wrote.guardian);
+    expect(say({ kind: "email", status: "declined", reached: false })).toBe(w.notTold);
+    // Before D-117 a contact was a status.
+    expect(say({ status: "contacted" })).toBe(w.contacted);
   });
 
-  it("REF-04 PLAT-08 wraps the clock words instead of cutting them", () => {
-    const table = read("app/referrals/referrals-table.tsx");
-    const clock = table.slice(table.indexOf("export function ReferralClock"), table.indexOf("const STATUS_COLOR"));
-    expect(clock).not.toContain("truncate");
-    expect(clock).toContain("items-start");
+  it("REF-05 keeps asking for a call until someone reaches the coordinator after an email that did not go out", () => {
+    const failed = event({ kind: "email", status: "declined", reached: false });
+    expect(emailFailed({ events: [event({}), failed] })).toBe(true);
+    expect(emailFailed({ events: [failed, event({ kind: "contact", how: "phone", who: "coordinator", reached: true })] })).toBe(false);
+    expect(emailFailed({ events: [event({ kind: "email", reached: true })] })).toBe(false);
   });
 
-  it("REF-05 PLAT-08 uses the same compact table and list-and-panel layout as Approvals", () => {
-    const table = read("app/referrals/referrals-table.tsx");
-    expect(table).toContain('<Table size="sm" stack="xl">');
-    expect(read("app/approvals/approvals-table.tsx")).toContain('<Table size="sm" stack="xl">');
-    for (const page of ["app/referrals/page.tsx", "app/approvals/page.tsx"]) expect(read(page)).toContain("<ListAndPanel");
-    for (const panel of ["app/referrals/referral-panel.tsx", "app/approvals/review-panel.tsx"]) {
-      const src = read(panel);
-      expect(src).toContain("<SidePanel");
-      expect(src).toContain("<SidePanelHeader");
-    }
+  it("REF-05 names the next step with its day, also when the day is past", () => {
+    const next = (on: string) => nextLine({ step: "call_back", on, staff: null }, TODAY, "en");
+    expect(next("2026-12-22")).toBe("Next: Call the coordinator, on Tue, Dec 22");
+    expect(new Set([next("2026-12-22"), next(TODAY), next("2026-12-18")]).size).toBe(3);
   });
 
-  it("REF-05 puts the decisions in the panel's pinned row, on one row", () => {
-    const panel = read("app/referrals/referral-panel.tsx");
-    const footer = panel.slice(panel.indexOf("footer={"), panel.indexOf("<SidePanelHeader"));
-    expect(footer).toContain("<ReferralDecisions");
-    const dialogs = read("app/referrals/dialogs.tsx");
-    const row = dialogs.slice(dialogs.indexOf("export function ReferralDecisions"));
-    for (const control of ["<AcceptDialog", 'status="contacted"', '"waitlisted"', '"declined"']) expect(row).toContain(control);
-    // Waitlist and Decline are buttons only where all four fit; otherwise they sit under More.
-    expect(row).toContain('className="hidden @2xl:contents"');
-    expect(row).toContain('className="contents @2xl:hidden"');
-    // "Accept" until the row has room for the whole label.
-    expect(dialogs).toMatch(/@lg:hidden">\{w\.acceptShort\}/);
-    for (const lang of ["en", "es"] as const) expect(staffWords(lang).clients.referrals.acceptShort.split(" ")).toHaveLength(1);
-  });
-
-  it("REF-05 PLAT-08 lets the panel reach the bottom of the window, however short the list", () => {
-    const layout = read("components/list-and-panel.tsx");
-    expect(layout).toContain("<FitPanel");
-    expect(layout).toContain("xl:h-[var(--panel-h,");
-    expect(layout).not.toContain("xl:max-h-");
-    expect(read("components/fit-panel.tsx")).toContain('setProperty("--panel-h"');
-  });
-
-  it("REF-04 makes the coordinator and guardian phones real links, and cuts a long email at its end", () => {
-    const panel = read("app/referrals/referral-panel.tsx");
-    expect(panel).not.toContain("[^d+]");
-    expect(panel.match(/replace\(\/\[\^\\d\+\]\/g, ""\)/g)?.length).toBe(2);
-    expect(panel).toMatch(/mailto:[^\n]*title=\{r\.coordinator\.email\}[^\n]*truncate/);
-    expect(panel).not.toContain("break-all");
-  });
-
-  it("REF-05 turns four tabs into one select on a phone", () => {
-    expect(read("app/referrals/page.tsx")).toContain('phone="select"');
-    expect(read("components/status-tabs.tsx")).toContain('className="w-full sm:hidden"');
+  it("CLIENT-01 PLAT-04 keeps the person's name out of the page title and the address", () => {
+    const page = read("app/referrals/[id]/page.tsx");
+    const title = page.slice(page.indexOf("export async function generateMetadata"), page.indexOf("/**", page.indexOf("export async function generateMetadata")));
+    expect(title).not.toMatch(/fullName|firstName|lastName/);
   });
 });

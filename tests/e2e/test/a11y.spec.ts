@@ -34,7 +34,7 @@ const GROUPS: Group[] = [
       { path: "/individuals", open: 'main a[href^="/individuals/"]:not([href^="/individuals/export"])' },
       { path: "/regional-centers", open: 'main a[href^="/regional-centers/"]' },
       { path: "/community-partners", open: 'main a[href^="/community-partners/"]' },
-      { path: "/referrals", open: 'main a[href*="referral="]' },
+      { path: "/referrals", open: 'main a[href^="/referrals/"]' },
       { path: "/visits" },
       { path: "/visits/list" },
       { path: "/visits/week" },

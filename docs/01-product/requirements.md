@@ -16,7 +16,7 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 | REF-02 | M | Referral fields match T&K's current crisis referral form | Field list confirmed against the PDF form in discovery. Built as a working list (D-48) |
 | REF-03 | M | Emailed referrals captured | Referrals sent to intake@ can be logged as a referral record with the attachment, in under a minute |
 | REF-04 | M | 24-business-hour response clock | Clock starts at receipt, skips weekends and T&K holidays, shows time left, turns amber under 4 hours, red when overdue |
-| REF-05 | M | Referral status | New → Contacted → Accepted / Declined / Waitlisted, with reason and timestamp per change |
+| REF-05 | M | Referral status | New → Contacted → Accepted / Declined / Waitlisted, with timestamp per change. Only a talk with the coordinator stops the clock. Every open referral has a next step with a day; a waitlist and a decline have a reason from a list (D-117) |
 | REF-06 | M | Accept creates a client | Accepting a referral creates the client record and links the referral documents, without retyping |
 | REF-07 | M | Eligibility notes | Age 10+ for crisis services; under 10 flagged "case-by-case review" |
 | REF-08 | A | AI referral reading | Uploaded PDF referral is converted to text and drafted into referral fields for staff to confirm (AI pack) |

@@ -6,6 +6,7 @@ export { TENDLINE_BRAND, mailLanguage, render, sendMail, wordsOf, type Audience,
 export { signInCode } from "./templates/sign-in-code.ts";
 export { portalInvite } from "./templates/portal-invite.ts";
 export { toSign } from "./templates/to-sign.ts";
+export { referralAnswer } from "./templates/referral-answer.ts";
 export { referralReceived } from "./templates/referral-received.ts";
 export { supportAccess, type SupportAccessData } from "./templates/support-access.ts";
 export { newReferral } from "./templates/new-referral.ts";

@@ -1,63 +1,117 @@
 "use server";
 
-import { redirect } from "next/navigation";
-import type { ReferralAcceptInput, ReferralDetail, ReferralInput, ReferralMove, ReferralMoveInput } from "@tendline/contracts";
+import type {
+  ReferralAcceptInput,
+  ReferralContactInput,
+  ReferralDeclineInput,
+  ReferralDetailsInput,
+  ReferralWaitlistInput,
+  SamePerson,
+  SamePersonInput,
+} from "@tendline/contracts";
+import { staffWords } from "@tendline/i18n";
+import { api } from "@/lib/api";
 import type { FormState } from "@/lib/form-state";
-import { acknowledged, submit } from "@/lib/submit";
+import { staffLang } from "@/lib/lang";
+import { acknowledged, fieldRefused, submit } from "@/lib/submit";
 
-const BASE = "/referrals";
+const PAGE = "/referrals";
+const referral = (id: string) => `/referrals/${encodeURIComponent(id)}`;
 const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 const orNull = (v: string) => v || null;
+const words = async () => staffWords(await staffLang()).clients.referrals;
 
-/** REF-03: a referral that came by email or phone. It opens in the panel once logged. */
-export async function addReferral(prev: FormState, form: FormData): Promise<FormState> {
-  const body: ReferralInput = {
-    source: text(form, "source") as ReferralInput["source"],
-    receivedAt: { day: text(form, "day"), time: text(form, "time") },
-    regionalCenterId: text(form, "regionalCenterId"),
-    coordinatorName: text(form, "coordinatorName"),
-    coordinatorEmail: orNull(text(form, "coordinatorEmail")),
-    coordinatorPhone: orNull(text(form, "coordinatorPhone")),
+const send = async (path: string, method: "POST" | "PATCH", body: unknown, prev: FormState, form: FormData) => (await submit(prev, form, { path, method, body, refresh: PAGE })).state;
+
+/** REF-05 (D-117): who was reached, what was agreed and what comes next. */
+export async function logContact(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  // An email to the family has no answer to give; every other contact says if they talked.
+  const asked = text(form, "who") === "coordinator" || text(form, "how") !== "email";
+  if (asked && !text(form, "reached")) return fieldRefused(prev, form, { reached: (await words()).contact.chooseTalked });
+  const body: ReferralContactInput = {
+    who: text(form, "who") as ReferralContactInput["who"],
+    how: text(form, "how") as ReferralContactInput["how"],
+    reached: text(form, "reached") === "yes",
+    note: text(form, "note"),
+    next: { step: text(form, "step") as ReferralContactInput["next"]["step"], on: text(form, "on"), staffId: orNull(text(form, "staffId")) },
+  };
+  return send(`${referral(id)}/contact`, "POST", body, prev, form);
+}
+
+/** REF-06: accept, which makes the individual from the referral, or adds to the record of someone already here. */
+export async function acceptReferral(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  const w = await words();
+  const same = text(form, "same");
+  if (form.has("askSame") && !same) return fieldRefused(prev, form, { same: w.accept.chooseSame });
+  const body: ReferralAcceptInput = {
+    bcbaId: orNull(text(form, "bcbaId")),
+    services: form.getAll("services").map(String) as ReferralAcceptInput["services"],
+    note: "",
+    sameAs: same === "no" ? null : orNull(same),
+    task: form.has("task") ? w.accept.taskTitle : null,
+    email: form.has("email"),
+    acknowledge: acknowledged(form),
+  };
+  return send(`${referral(id)}/accept`, "POST", body, prev, form);
+}
+
+/** REF-05 (D-117): the waitlist, with the reason and the day to look again. */
+export async function waitlistReferral(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  if (!text(form, "reason")) return fieldRefused(prev, form, { reason: (await words()).chooseReason });
+  const body: ReferralWaitlistInput = {
+    reason: text(form, "reason") as ReferralWaitlistInput["reason"],
+    note: text(form, "note"),
+    lookAgainOn: text(form, "lookAgainOn"),
+    staffId: orNull(text(form, "staffId")),
+    email: form.has("email"),
+  };
+  return send(`${referral(id)}/waitlist`, "POST", body, prev, form);
+}
+
+export async function declineReferral(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  if (!text(form, "reason")) return fieldRefused(prev, form, { reason: (await words()).chooseReason });
+  const body: ReferralDeclineInput = { reason: text(form, "reason") as ReferralDeclineInput["reason"], note: text(form, "note"), email: form.has("email") };
+  return send(`${referral(id)}/decline`, "POST", body, prev, form);
+}
+
+/** D-117: fix the details. How, when and why it came stay as they arrived. */
+export async function saveDetails(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  const body: ReferralDetailsInput = {
     firstName: text(form, "firstName"),
     lastName: text(form, "lastName"),
     dob: text(form, "dob"),
     uci: orNull(text(form, "uci")),
-    language: text(form, "language") as ReferralInput["language"],
-    service: text(form, "service") as ReferralInput["service"],
-    reason: text(form, "reason"),
-    // REF-02: the rest of the crisis referral form, all optional.
+    language: text(form, "language") as ReferralDetailsInput["language"],
+    service: text(form, "service") as ReferralDetailsInput["service"],
+    regionalCenterId: text(form, "regionalCenterId"),
+    coordinatorName: text(form, "coordinatorName"),
+    coordinatorEmail: orNull(text(form, "coordinatorEmail")),
+    coordinatorPhone: orNull(text(form, "coordinatorPhone")),
+    city: orNull(text(form, "city")),
     diagnosis: orNull(text(form, "diagnosis")),
     behaviors: orNull(text(form, "behaviors")),
-    risks: form.getAll("risks").map((v) => String(v)) as ReferralInput["risks"],
-    living: orNull(text(form, "living")) as ReferralInput["living"],
+    risks: form.getAll("risks").map(String) as ReferralDetailsInput["risks"],
+    living: orNull(text(form, "living")) as ReferralDetailsInput["living"],
     school: orNull(text(form, "school")),
     guardianName: orNull(text(form, "guardianName")),
-    guardianRole: orNull(text(form, "guardianRole")) as ReferralInput["guardianRole"],
+    guardianRole: orNull(text(form, "guardianRole")) as ReferralDetailsInput["guardianRole"],
     guardianPhone: orNull(text(form, "guardianPhone")),
-    interpreter: form.get("interpreter") === "yes",
+    interpreter: form.has("interpreter"),
   };
-  const { state, res } = await submit(prev, form, { path: "/referrals", method: "POST", body, refresh: BASE });
-  if (state.error || state.warning) return state;
-  const made = (await res.json()) as ReferralDetail;
-  redirect(`${BASE}?referral=${made.id}`);
+  return send(referral(id), "PATCH", body, prev, form);
 }
 
-/** REF-05: log a contact, waitlist or decline. A waitlist or a decline says why. */
-export async function moveReferral(id: string, status: ReferralMove, prev: FormState, form: FormData): Promise<FormState> {
-  const body: ReferralMoveInput = { status, note: text(form, "note") };
-  return (await submit(prev, form, { path: `/referrals/${encodeURIComponent(id)}/status`, method: "POST", body, refresh: BASE })).state;
+export async function saveUci(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  return send(referral(id), "PATCH", { uci: orNull(text(form, "uci")) } satisfies ReferralDetailsInput, prev, form);
 }
 
-/** REF-06: accept, which makes the client from the referral. Then the accepted referral opens, with its link to the client. */
-/** `linked`: the person was already a client, so the referral added to their record. It only picks the confirmation's words. */
-export async function acceptReferral(id: string, linked: boolean, prev: FormState, form: FormData): Promise<FormState> {
-  const body: ReferralAcceptInput = {
-    bcbaId: orNull(text(form, "bcbaId")),
-    services: form.getAll("services").map((v) => String(v)) as ReferralAcceptInput["services"],
-    note: text(form, "note"),
-    acknowledge: acknowledged(form),
-  };
-  const { state } = await submit(prev, form, { path: `/referrals/${encodeURIComponent(id)}/accept`, method: "POST", body, refresh: BASE });
-  if (state.error || state.warning) return state;
-  redirect(`${BASE}?view=accepted&referral=${id}&accepted=${linked ? "added" : "new"}`);
+/**
+ * D-117: is this person here already? Asked while a referral is typed. A half-typed
+ * date or UCI is no answer yet, so the form shows nothing.
+ */
+export async function findSamePerson(who: SamePersonInput): Promise<SamePerson | null> {
+  const res = await api("/referrals/same-person", { method: "POST", body: JSON.stringify(who) });
+  if (res.status === 400) return null;
+  if (!res.ok) throw new Error(`POST /referrals/same-person failed with ${res.status}`);
+  return (await res.json()) as SamePerson;
 }

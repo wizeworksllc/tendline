@@ -47,6 +47,13 @@ import {
   SPECIAL_REPORT_STATES,
   REFERRAL_SOURCES,
   REFERRAL_STATUSES,
+  REFERRAL_NEXT_STEPS,
+  REFERRAL_EVENT_KINDS,
+  REFERRAL_CONTACT_HOWS,
+  REFERRAL_CONTACT_WHO,
+  WAITLIST_REASONS,
+  DECLINE_REASONS,
+  type ReferralReason,
   REFERRAL_URGENCIES,
   REFERRAL_RISKS,
   LIVING_SITUATIONS,
@@ -959,8 +966,14 @@ export const referrals = app.table("referrals", {
   respondBy: timestamp("respond_by", { withTimezone: true }).notNull(),
   respondedAt: timestamp("responded_at", { withTimezone: true }),
   clientId: uuid("client_id"),
+  /** D-117 (0178): what comes next, on which day, and who does it. */
+  nextStep: text("next_step", { enum: REFERRAL_NEXT_STEPS }),
+  nextOn: date("next_on"),
+  nextStaffId: uuid("next_staff_id"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   createdBy: uuid("created_by"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by"),
 });
 
 /** REF-01: a file sent with a referral. The bytes are in object storage; IDs only in the key. */
@@ -974,6 +987,7 @@ export const referralFiles = app.table("referral_files", {
   sha256: text("sha256").notNull(),
   blobKey: text("blob_key").notNull(),
   uploadedAt: timestamp("uploaded_at", { withTimezone: true }).notNull().defaultNow(),
+  uploadedBy: uuid("uploaded_by"),
 });
 
 /** WEB-09: a person shown on the agency's website, with a public title (migration 0060). */
@@ -1092,7 +1106,13 @@ export const referralEvents = app.table("referral_events", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: tenantId(),
   referralId: uuid("referral_id").notNull(),
+  /** The status it had after this. */
   status: text("status", { enum: REFERRAL_STATUSES }).notNull(),
+  kind: text("kind", { enum: REFERRAL_EVENT_KINDS }).notNull().default("status"),
+  how: text("how", { enum: REFERRAL_CONTACT_HOWS }),
+  withWho: text("with_who", { enum: REFERRAL_CONTACT_WHO }),
+  reached: boolean("reached"),
+  reason: text("reason", { enum: [...new Set([...WAITLIST_REASONS, ...DECLINE_REASONS])] as [ReferralReason, ...ReferralReason[]] }),
   note: text("note").notNull().default(""),
   at: timestamp("at", { withTimezone: true }).notNull().defaultNow(),
   createdBy: uuid("created_by"),

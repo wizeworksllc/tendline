@@ -1,19 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
-import { REFERRAL_PAGE_SIZE, REFERRAL_VIEWS } from "@tendline/contracts";
-import { CircleCheck, Inbox } from "@tendline/ui/icons";
-import { ListAndPanel } from "@/components/list-and-panel";
+import { redirect } from "next/navigation";
+import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
+import { REFERRAL_PAGE_SIZE, REFERRAL_VIEWS, type ReferralView } from "@tendline/contracts";
+import { Inbox } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
+import { ActList } from "@/components/act-list";
 import { Pager } from "@/components/pager";
 import { StatusTabs } from "@/components/status-tabs";
 import { getAiAvailable } from "@/lib/api";
 import { getWords } from "@/lib/lang";
-import { listStaff } from "@/app/individuals/data";
+import { rights } from "@/lib/rights";
 import { listRegionalCenters } from "@/app/regional-centers/data";
-import { getReferral, listReferrals } from "./data";
-import { AddReferralDialog, ReferralFormLinkDialog } from "./dialogs";
-import { ReferralPanel } from "./referral-panel";
+import { AddReferralDialog } from "./add-dialog";
+import { listCoordinators, listReferrals } from "./data";
+import { ReferralFormLinkDialog } from "./form-link-dialog";
+import { listTodo, referralPage } from "./referrals";
 import { ReferralSearch, ReferralSearchBox, ReferralsTable } from "./referrals-table";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -21,57 +23,36 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.clients.referrals.title };
 }
 
-/** REF-03 to REF-07: the referral queue, with the 24-hour clock and one referral open beside it. */
+/** REF-03 to REF-07 (D-117): what to do first, then every referral with its next step. */
 export default async function ReferralsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
-  const { t, terms, f } = await getWords();
+  // Links from before D-117 (an old notice or a bookmark) named the referral here.
+  if (raw.referral) redirect(referralPage(encodeURIComponent(raw.referral)));
+  const { lang, t, terms, f } = await getWords();
   const w = t.clients.referrals;
   const view = REFERRAL_VIEWS.find((v) => v === raw.view) ?? "open";
   // DASH-02: Today links here with ?due=late to list only the open referrals past their answer time.
   const late = view === "open" && raw.due === "late";
-  const [list, centers, bcbas] = await Promise.all([listReferrals(view, raw.page, late ? "late" : undefined), listRegionalCenters(), listStaff("bcba")]);
-  const today = list.now.day;
-
-  const query = new URLSearchParams(Object.entries({ view: view === "open" ? undefined : view, due: late ? "late" : undefined, page: list.page > 1 ? String(list.page) : undefined }).filter(([, v]) => v) as [string, string][]).toString();
-  const href = (v: string) => `/referrals${v === "open" ? "" : `?view=${v}`}`;
-  const back = `/referrals${query ? `?${query}` : ""}`;
-
-  // The referral in the panel: the one chosen, or the first in the list. On a phone the panel shows only once one is chosen.
-  const chosen = raw.referral ? await getReferral(raw.referral) : null;
-  const detail = chosen ?? (list.items[0] ? await getReferral(list.items[0].id) : null);
-
-  // REF-04: one short line, as on Approvals: "6 open · 4 late · average answer 2 h 35 min this month."
-  const m = list.month;
-  const summary = w.summary(list.counts.open, list.overdue, m.answered ? f.duration(m.averageMinutes ?? 0) : null);
+  const [list, can] = await Promise.all([listReferrals(view, raw.page, late ? "late" : undefined), rights()]);
+  const { answered, averageMinutes } = list.month;
+  const href = (v: ReferralView) => (v === "open" ? "/referrals" : `/referrals?view=${v}`);
 
   return (
     <ReferralSearch>
       <div className="flex flex-col gap-6">
-        {/* Below xl a chosen referral fills the screen: the counts and tabs wait on the list. */}
         <PageHeader
           title={w.title}
-          description={<span className={chosen ? "max-xl:hidden" : undefined}>{summary}</span>}
+          description={w.lede(answered ? f.duration(averageMinutes ?? 0) : null)}
           actions={
-            <>
-              <ReferralFormLinkDialog url={list.formUrl} />
-              <AddReferralDialog centers={centers.filter((c) => c.active).map((c) => ({ id: c.id, label: c.shortName ?? c.name }))} now={list.now} ai={await getAiAvailable()} />
-            </>
+            can.intake && (
+              <>
+                <ReferralFormLinkDialog url={list.formUrl} />
+                <AddReferral now={list.now} />
+              </>
+            )
           }
         />
-
-        {raw.accepted && detail?.status === "accepted" && (
-          <Alert color="success" variant="soft">
-            <CircleCheck aria-hidden />
-            <AlertContent>
-              <AlertTitle>{w.acceptedTitle}</AlertTitle>
-              <AlertDescription>
-                {raw.accepted === "added"
-                  ? w.acceptedAdded(`${detail.firstName} ${detail.lastName}`)
-                  : w.acceptedNew(`${detail.firstName} ${detail.lastName}`)}
-              </AlertDescription>
-            </AlertContent>
-          </Alert>
-        )}
+        <ActList title={t.office.billing.home.todo.title} lines={listTodo(list.todo, can, lang)} />
 
         {list.late !== null && (
           <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
@@ -80,41 +61,33 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
           </p>
         )}
 
-        <div className={chosen ? "max-xl:hidden" : "contents"}>
-          {/* Four tabs do not fit a phone even when short: there they are one select. */}
-          <StatusTabs
-            label={w.statusTabs}
-            phone="select"
-            tabs={REFERRAL_VIEWS.map((v) => ({ label: terms.referralView[v], href: href(v), count: list.counts[v], current: v === view }))}
-          >
-            <ReferralSearchBox />
-          </StatusTabs>
-        </div>
+        {/* Four tabs do not fit a phone even when short: there they are one select. */}
+        <StatusTabs
+          label={w.statusTabs}
+          phone="select"
+          tabs={REFERRAL_VIEWS.map((v) => ({ label: terms.referralView[v], href: href(v), count: list.counts[v], current: v === view }))}
+        >
+          <ReferralSearchBox />
+        </StatusTabs>
 
-        {list.items.length && detail ? (
-          <ListAndPanel
-            chosen={!!chosen}
-            labelledBy="referral-title"
-            list={
-              <>
-                <ReferralsTable items={list.items} selected={detail.id} today={today} query={query} />
-                <Pager page={list.page} pageSize={REFERRAL_PAGE_SIZE} total={list.late ?? list.counts[view]} />
-              </>
-            }
-            panel={<ReferralPanel key={detail.id} referral={detail} bcbas={bcbas} today={today} back={back} />}
-          />
+        {list.items.length ? (
+          <div className="flex flex-col gap-3">
+            <ReferralsTable items={list.items} view={view} today={list.now.day} />
+            <Pager page={list.page} pageSize={REFERRAL_PAGE_SIZE} total={list.late ?? list.counts[view]} />
+          </div>
         ) : (
           <Card>
             <CardBody>
-              <EmptyState
-                icon={<Inbox aria-hidden />}
-                title={w.noneIn[view]}
-                description={terms.referralViewEmpty[view]}
-              />
+              <EmptyState icon={<Inbox aria-hidden />} title={w.noneIn[view]} description={terms.referralViewEmpty[view]} />
             </CardBody>
           </Card>
         )}
       </div>
     </ReferralSearch>
   );
+}
+
+async function AddReferral({ now }: { now: { day: string; time: string } }) {
+  const [centers, coordinators, ai] = await Promise.all([listRegionalCenters(), listCoordinators(), getAiAvailable()]);
+  return <AddReferralDialog centers={centers.filter((c) => c.active).map((c) => ({ id: c.id, name: c.name }))} coordinators={coordinators} now={now} ai={ai} />;
 }

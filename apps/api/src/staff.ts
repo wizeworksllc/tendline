@@ -547,11 +547,11 @@ export function staffRoutes(db: Db, releases: Releases, auth?: Auth) {
         out.approvals = waiting!.n;
       }
       if (can(roles, "referrals", "write")) {
-        // REF-04: new referrals with less than a day left on the clock, or overdue.
+        // REF-04: new referrals with less than a day left on the clock, or overdue. D-117: and next steps whose day has come.
         const [due] = await tx
           .select({ n: sql<number>`count(*)::int` })
           .from(referrals)
-          .where(and(eq(referrals.status, "new"), sql`${referrals.respondBy} < now() + interval '24 hours'`));
+          .where(sql`(${referrals.status} = 'new' and ${referrals.respondBy} < now() + interval '24 hours') or ${referrals.nextOn} <= app.viewer_today()`);
         out.referrals = due!.n;
         // WEB-16: messages from the website no one has marked done.
         const [waiting] = await tx.select({ n: sql<number>`count(*)::int` }).from(websiteMessages).where(isNull(websiteMessages.doneAt));

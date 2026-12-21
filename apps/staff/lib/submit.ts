@@ -3,21 +3,9 @@
 import { revalidatePath } from "next/cache";
 import type { ApiError } from "@tendline/contracts";
 import { api } from "./api";
-import type { FormState } from "./form-state";
+import { fieldRefused, refused, typed, type FormState } from "./form-state";
 
-/**
- * The form's fields as typed, without Next's internal ($-prefixed) entries. A name
- * sent more than once (ticked boxes) keeps every value, one a line; `picked` reads them.
- */
-export const typed = (form: FormData) =>
-  Object.fromEntries(
-    [...new Set(form.keys())].filter((k) => !k.startsWith("$")).map((k) => [k, form.getAll(k).map(String).join("\n")]),
-  );
-
-export const refused = (prev: FormState, form: FormData, error: string): FormState => ({ ...prev, error, values: typed(form), fieldErrors: undefined });
-
-/** A field left wrong: its error shows under it, and what was typed is put back. */
-export const fieldRefused = (prev: FormState, form: FormData, fieldErrors: Record<string, string>): FormState => ({ ...prev, error: null, warning: null, values: typed(form), fieldErrors });
+export { fieldRefused, refused, typed };
 
 /** AUTH-05: the "I understand" box the form shows with a warning was ticked. */
 export const acknowledged = (form: FormData) => form.get("acknowledge") === "yes";
