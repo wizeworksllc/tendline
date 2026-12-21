@@ -89,6 +89,8 @@ export interface TravelRow {
   /** Null while no mileage rate covers the day. */
   mileageCents: number | null;
   expenses: { id: string; category: ExpenseCategory; amountCents: number; note: string | null; receipt: boolean }[];
+  /** EXP-02 (D-103): miles changed from the worked-out distance, with the reason, and whether the visit's review still has to check it. */
+  edit?: { workedOutMiles: number | null; reason: string | null; toCheck: boolean } | null;
 }
 
 /** GET /api/v1/me/travel?month=YYYY-MM: the month's mileage and expenses, newest first. */

@@ -99,10 +99,11 @@ function parseEntry(raw: unknown): TimeEntryInput {
 }
 
 const decider = alias(staff, "decider");
+const boss = alias(staff, "boss");
 const supervisor = alias(staff, "supervisor");
 
 /** The entries matching `where`, shaped, newest first. */
-async function entries(tx: Tx, where: SQL | undefined, limit = 500): Promise<TimeEntry[]> {
+export async function entries(tx: Tx, where: SQL | undefined, limit = 500): Promise<TimeEntry[]> {
   const rows = await tx
     .select({
       e: timeEntries,
@@ -153,7 +154,7 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
  * their other work. `asked` is any day in the week; the week stays between
  * TIME_WEEKS_BACK weeks ago and this week.
  */
-async function weekOf(tx: Tx, me: string, today: string, asked: string | undefined): Promise<MyWeek> {
+export async function weekOf(tx: Tx, me: string, today: string, asked: string | undefined): Promise<MyWeek> {
   const current = mondayOf(today);
   const first = addDays(current, -7 * TIME_WEEKS_BACK);
   const wanted = asked && DAY.test(asked) && !Number.isNaN(Date.parse(asked)) ? mondayOf(asked) : current;
@@ -357,13 +358,19 @@ export function timeEntryRoutes(db: Db) {
         })
         .from(timeEntries)
         .where(scope);
-      const people = await tx
-        .selectDistinct({ id: staff.id, name: staff.name })
+      const rows = await tx
+        .selectDistinct({ id: staff.id, name: staff.name, bossId: boss.id, bossName: boss.name })
         .from(timeEntries)
         .innerJoin(staff, eq(staff.id, timeEntries.staffId))
+        .leftJoin(boss, eq(boss.id, staff.supervisorId))
         .where(and(scope, isNull(timeEntries.payPeriodId)))
         .orderBy(asc(staff.name));
-      return { items, counts: { waiting: n!.waiting, sent_back: n!.sent_back, approved: n!.approved }, people };
+      const people = rows.map((p) => ({ id: p.id, name: p.name, supervisor: p.bossId && p.bossName ? { id: p.bossId, name: p.bossName } : null }));
+      // D-103: the pay period open now, else the latest one still open.
+      const [period] = await tx.execute<{ starts_on: string; ends_on: string }>(sql`
+        select p.starts_on::text, p.ends_on::text from app.pay_periods p where p.status = 'open'
+        order by (current_date between p.starts_on and p.ends_on) desc, p.starts_on desc limit 1`);
+      return { items, counts: { waiting: n!.waiting, sent_back: n!.sent_back, approved: n!.approved }, people, period: period ? { startsOn: period.starts_on, endsOn: period.ends_on } : null };
     });
     return c.json(body);
   });

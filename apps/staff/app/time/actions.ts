@@ -41,7 +41,13 @@ export async function sendBackTime(id: string, prev: FormState, form: FormData):
   const body: TimeSendBack = { note: text(form, "note") };
   if (!body.note) {
     const { lang } = await getWords();
-    return fieldRefused(prev, form, { note: hoursWords(lang).time.reasonNeeded });
+    return fieldRefused(prev, form, { note: hoursWords(lang).office.whyNeeded });
   }
   return (await submit(prev, form, { path: `/time/${encodeURIComponent(id)}/send-back`, method: "POST", body, refresh: "/time" })).state;
+}
+
+/** TIME-03 (D-103): approve the ticked entries with one press. The form carries one "id" per entry. */
+export async function approveManyTime(prev: FormState, form: FormData): Promise<FormState> {
+  const ids = form.getAll("id").map(String).filter(Boolean);
+  return (await submit(prev, form, { path: "/time/approve", method: "POST", body: { ids }, refresh: "/time" })).state;
 }

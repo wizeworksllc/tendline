@@ -2,6 +2,7 @@
 
 import { useActionState } from "react";
 import { Alert, Button } from "@wizeworks/silicaui-react";
+import { Check, Plus, Undo2 } from "@tendline/ui/icons";
 import { TIME_NOTE_MAX, type TimeEntry, type TimeKind } from "@tendline/contracts";
 import { hoursWords, timeKindName } from "@tendline/i18n";
 import { guardAction } from "@tendline/ui/app-updated";
@@ -52,11 +53,11 @@ function EntryFields({ v, kinds, clients, entry, today }: { v: Record<string, st
 }
 
 /** TIME-01: log time outside visits. */
-export function LogTimeDialog({ kinds, clients, today }: { kinds: TimeKind[]; clients: Clients; today: string }) {
+export function LogTimeDialog({ kinds, clients, today, label }: { kinds: TimeKind[]; clients: Clients; today: string; label?: string }) {
   const { lang } = useWords();
   const w = hoursWords(lang).time;
   return (
-    <FormDialog trigger={<Button>{w.log}</Button>} title={w.logTitle} description={w.logText} action={logTime} submitLabel={w.log}>
+    <FormDialog trigger={<Button>{label ? <Plus aria-hidden /> : null}{label ?? w.log}</Button>} title={w.logTitle} description={w.logText} action={logTime} submitLabel={w.log}>
       {(v) => <EntryFields v={v} kinds={kinds} clients={clients} today={today} />}
     </FormDialog>
   );
@@ -97,14 +98,17 @@ export function RemoveTimeDialog({ entry, what }: { entry: TimeEntry; what: stri
   );
 }
 
-/** TIME-03: one press approves. */
-export function ApproveTimeButton({ id }: { id: string }) {
+/** TIME-03: one press approves. `panel`: the full-size button at the foot of the entry beside the list (D-103). */
+export function ApproveTimeButton({ id, panel = false }: { id: string; panel?: boolean }) {
   const { lang } = useWords();
   const w = hoursWords(lang).time;
   const [state, action, pending] = useActionState(guardAction(approveTime.bind(null, id)), initialFormState);
   return (
     <form action={action} className="contents">
-      <Button type="submit" size="sm" color="primary" loading={pending} className="max-sm:min-h-11">{w.approve}</Button>
+      <Button type="submit" size={panel ? undefined : "sm"} color="primary" loading={pending} className={panel ? undefined : "max-sm:min-h-11"}>
+        {panel && <Check aria-hidden />}
+        {w.approve}
+      </Button>
       {state.error && <Alert role="alert" color="error" variant="soft" className="basis-full">{state.error}</Alert>}
     </form>
   );
@@ -123,6 +127,28 @@ export function SendBackTimeDialog({ entry }: { entry: TimeEntry }) {
       submitLabel={w.sendBack}
     >
       {(v) => <TextAreaField label={w.reason} name="note" defaultValue={v?.note} maxLength={TIME_NOTE_MAX} required />}
+    </FormDialog>
+  );
+}
+
+/** TIME-03 (D-103): from the entry beside the list. Why is required; the person fixes it and it comes back. */
+export function SendBackEntryDialog({ entry }: { entry: TimeEntry }) {
+  const { lang } = useWords();
+  const w = hoursWords(lang);
+  const first = entry.staff.name.split(" ")[0] ?? entry.staff.name;
+  return (
+    <FormDialog
+      trigger={
+        <Button>
+          <Undo2 aria-hidden />
+          {w.time.sendBack}
+        </Button>
+      }
+      title={w.time.sendBackTitle(entry.staff.name)}
+      action={sendBackTime.bind(null, entry.id)}
+      submitLabel={w.time.sendBack}
+    >
+      {(v) => <TextAreaField label={w.office.why} name="note" defaultValue={v?.note} maxLength={TIME_NOTE_MAX} hint={w.office.sendBackText(first)} required />}
     </FormDialog>
   );
 }

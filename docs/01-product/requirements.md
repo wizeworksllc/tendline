@@ -61,7 +61,7 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 | EXP-02 | M | Edit with reason | Consultant can adjust miles with a reason; edits over a threshold flag the visit |
 | EXP-03 | M | Other expenses | Optional expense lines with category, amount and receipt photo |
 | EXP-04 | M | Reimbursement rate | Rate per mile set by T&K in settings, effective-dated |
-| EXP-05 | B | My mileage and expenses | In the consultant app a person sees a month of their own miles, what they pay, and their expenses with receipts, and the totals |
+| EXP-05 | B | My mileage and expenses | In the consultant app a person sees a month of their own miles, what they pay, and their expenses with receipts, and the totals. The office sees the same month for everyone whose time it approves, with changes still to check (D-103) |
 
 ## APPR: Approvals
 
@@ -274,7 +274,7 @@ Working answer to brief sections 9 and 15 ([D-70](../06-decisions/decision-log.m
 | --- | --- | --- | --- |
 | TIME-01 | B | Log other work | Staff log work that is not a visit or a facility session: day, start and end, kind (from the agency's list: program planning, report writing, admin, training, meeting at first), optionally the client it was for, and a note |
 | TIME-02 | B | No overlaps | A time entry may not overlap the person's visits, facility sessions or other entries; the refusal names the clashing item and its times |
-| TIME-03 | B | Approval | The person's supervisor (or Operations, or the Owner) approves or sends back; nobody approves their own |
+| TIME-03 | B | Approval | The person's supervisor (or Operations, or the Owner) approves or sends back; nobody approves their own. Several waiting entries approve at once (D-103) |
 | TIME-04 | B | Payroll | Approved entries go into the pay period under the kind's earning code; an exported period locks them (PAY-02) |
 
 ### TASK: Tasks

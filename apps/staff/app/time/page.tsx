@@ -1,169 +1,76 @@
 import type { Metadata } from "next";
-import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
-import { roleCan, TIME_REVIEW_VIEWS, type TimeEntry, type TimeEntryStatus, type TimeReviewView } from "@tendline/contracts";
-import { hoursWords, timeKindName } from "@tendline/i18n";
+import { roleCan, TIME_PAGE_TABS, TIME_REVIEW_VIEWS, type StaffRole, type TimePageTab, type TimeReviewView } from "@tendline/contracts";
+import { hoursWords } from "@tendline/i18n";
 import { PageHeader } from "@tendline/ui/page-header";
-import { Clock } from "@tendline/ui/icons";
-import { StateLabel, type Tone } from "@/components/state-label";
 import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
+import { ApproveTab } from "./approve-tab";
 import { getMyTime, getTimeReview } from "./data";
-import { ApproveTimeButton, EditTimeDialog, LogTimeDialog, RemoveTimeDialog, SendBackTimeDialog } from "./dialogs";
+import { LogTimeDialog } from "./dialogs";
+import { MilesTab } from "./miles-tab";
+import { MineTab } from "./mine-tab";
+import { TeamTab } from "./team-tab";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { lang } = await getWords();
-  return { title: hoursWords(lang).time.title };
+  return { title: hoursWords(lang).office.title };
 }
 
-const TONE: Record<TimeEntryStatus, Tone> = { submitted: "waiting", approved: "ok", sent_back: "warning" };
-type View = "mine" | TimeReviewView;
+type Params = { tab?: string; view?: string; open?: string; week?: string; team?: string; person?: string; month?: string; all?: string };
 
 /**
- * TIME-01 to TIME-03 (D-70): the person's own time outside visits, and for
- * those who approve it (Owner, Operations, a BCBA for their team) the time
- * waiting, sent back and approved. D-25: a full-width table; changes open in dialogs.
+ * TIME-01, TIME-03, EXP-05 (D-103): Time and mileage. Whoever approves time
+ * (Owner and Operations for everyone, a BCBA for their own team) has four
+ * tabs: the entries to approve, the team's week of hours, the month's mileage
+ * and expenses, and their own time. Everyone else sees their own time.
  */
-export default async function TimePage({ searchParams }: { searchParams: Promise<{ view?: string; staff?: string }> }) {
+export default async function TimePage({ searchParams }: { searchParams: Promise<Params> }) {
   const raw = await searchParams;
-  const [user, { lang, terms, f }] = await Promise.all([currentUser(), getWords()]);
-  const w = hoursWords(lang).time;
-  const approves = roleCan(user?.roles ?? [], "staff_time", "approve");
-  const view: View = approves && (TIME_REVIEW_VIEWS as readonly string[]).includes(raw.view ?? "") ? (raw.view as TimeReviewView) : "mine";
-  const [mine, review] = await Promise.all([getMyTime(), approves ? getTimeReview(view === "mine" ? "waiting" : view, raw.staff) : Promise.resolve(null)]);
-  const href = (v: View) => (v === "mine" ? "/time" : `/time?view=${v}`);
-  const range = (e: TimeEntry) => w.whenHow(f.clockRange(e.start, e.end), f.duration(e.minutes));
-  const decided = (e: TimeEntry) =>
-    e.decided ? (e.status === "sent_back" ? w.sentBackBy(e.decided.by?.name ?? null, f.dateShort(e.decided.on)) : w.approvedBy(e.decided.by?.name ?? null, f.dateShort(e.decided.on))) : null;
-  const status = (e: TimeEntry) => <StateLabel text={e.paid ? w.paid : terms.timeEntryStatus[e.status]} tone={e.paid ? "muted" : TONE[e.status]} />;
+  const [user, words] = await Promise.all([currentUser(), getWords()]);
+  const { lang, f } = words;
+  const o = hoursWords(lang).office;
+  const roles = (user?.roles ?? []) as StaffRole[];
+  const approves = roleCan(roles, "staff_time", "approve");
+  const tab: TimePageTab = approves ? (TIME_PAGE_TABS.find((t) => t === raw.tab) ?? "approve") : "mine";
+  const view: TimeReviewView = TIME_REVIEW_VIEWS.find((v) => v === raw.view) ?? "waiting";
+  const [mine, review] = await Promise.all([getMyTime(tab === "mine" ? raw.week : undefined), approves ? getTimeReview(tab === "approve" ? view : "waiting") : null]);
+  // On a phone an open record is the page: the header and tabs wait on the list.
+  const alone = !!(raw.open || (tab === "miles" && raw.person));
+
+  const description = review
+    ? [review.period ? o.period(f.monthDay(review.period.startsOn), f.monthDay(review.period.endsOn)) : null, o.toApproveN(review.counts.waiting)].filter(Boolean).join(" · ")
+    : undefined;
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader
-        title={w.title}
-        description={view === "mine" ? w.weekTotal(f.duration(mine.weekMinutes)) : undefined}
-        actions={mine.kinds.length ? <LogTimeDialog kinds={mine.kinds} clients={mine.clients} today={mine.today} /> : undefined}
-      />
-      <p className="max-w-prose text-secondary">{w.lede}</p>
-
-      {review && (
-        <StatusTabs phone="select"
-          label={w.tabs}
-          tabs={[
-            { label: w.tabMine, href: href("mine"), current: view === "mine" },
-            ...TIME_REVIEW_VIEWS.map((v) => ({ label: terms.timeReviewView[v], href: href(v), count: review.counts[v], current: v === view })),
-          ]}
+      <div className={alone ? "flex flex-col gap-6 max-xl:hidden" : "contents"}>
+        <PageHeader
+          title={o.title}
+          description={description}
+          actions={mine.kinds.length ? <LogTimeDialog kinds={mine.kinds} clients={mine.clients} today={mine.today} label={o.logMine} /> : undefined}
         />
-      )}
-
-      {view === "mine" ? (
-        mine.items.length ? (
-          <Card>
-            <Table size="sm" stack="xl">
-              <thead>
-                <tr>
-                  <th scope="col">{w.day}</th>
-                  <th scope="col">{w.kind}</th>
-                  <th scope="col">{w.time}</th>
-                  <th scope="col">{w.status}</th>
-                  <th scope="col" className="w-px"><span className="sr-only">{w.actions}</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {mine.items.map((e) => (
-                  <tr key={e.id}>
-                    <th scope="row" className="whitespace-nowrap font-semibold">{f.shortDay(e.day)}</th>
-                    <td data-label={w.kind}>
-                      <span className="flex flex-col">
-                        <span>{timeKindName(e.kind, lang)}</span>
-                        {e.client && <span className="text-sm">{e.client.name}</span>}
-                        {e.note && <span className="text-sm text-secondary">{e.note}</span>}
-                      </span>
-                    </td>
-                    <td data-label={w.time} className="whitespace-nowrap">{range(e)}</td>
-                    <td data-label={w.status}>
-                      <span className="flex flex-col items-start gap-1">
-                        {status(e)}
-                        {e.status === "sent_back" && e.decided?.note && <span className="text-sm">{e.decided.note}</span>}
-                        {decided(e) && <span className="text-sm text-secondary">{decided(e)}</span>}
-                      </span>
-                    </td>
-                    <td className="w-px whitespace-nowrap text-end">
-                      {e.status !== "approved" && (
-                        <span className="inline-flex gap-1">
-                          <EditTimeDialog entry={e} kinds={mine.kinds} clients={mine.clients} today={mine.today} />
-                          <RemoveTimeDialog entry={e} what={`${timeKindName(e.kind, lang)}, ${f.shortDay(e.day)}`} />
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          </Card>
-        ) : (
-          <Card>
-            <CardBody>
-              <EmptyState icon={<Clock aria-hidden />} title={w.noneMine} description={w.noneMineText} />
-            </CardBody>
-          </Card>
-        )
-      ) : review && review.items.length ? (
-        <Card>
-          <Table size="sm" stack="xl">
-            <thead>
-              <tr>
-                <th scope="col">{w.person}</th>
-                <th scope="col">{w.day}</th>
-                <th scope="col">{w.kind}</th>
-                <th scope="col">{w.time}</th>
-                <th scope="col">{w.status}</th>
-                <th scope="col" className="w-px"><span className="sr-only">{w.actions}</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {review.items.map((e) => (
-                <tr key={e.id}>
-                  <th scope="row" className="font-semibold">{e.staff.name}</th>
-                  <td data-label={w.day} className="whitespace-nowrap">{f.shortDay(e.day)}</td>
-                  <td data-label={w.kind}>
-                    <span className="flex flex-col">
-                      <span>{timeKindName(e.kind, lang)}</span>
-                      {e.client && <span className="text-sm">{e.client.name}</span>}
-                      {e.note && <span className="text-sm text-secondary">{e.note}</span>}
-                    </span>
-                  </td>
-                  <td data-label={w.time} className="whitespace-nowrap">{range(e)}</td>
-                  <td data-label={w.status}>
-                    <span className="flex flex-col items-start gap-1">
-                      {status(e)}
-                      {e.status === "sent_back" && e.decided?.note && <span className="text-sm">{e.decided.note}</span>}
-                      {decided(e) && <span className="text-sm text-secondary">{decided(e)}</span>}
-                    </span>
-                  </td>
-                  <td className="w-px whitespace-nowrap text-end">
-                    {!e.paid && e.status !== "sent_back" && (
-                      <span className="inline-flex flex-wrap justify-end gap-1">
-                        {e.status === "submitted" && <ApproveTimeButton id={e.id} />}
-                        <SendBackTimeDialog entry={e} />
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </Card>
+        {review && (
+          <StatusTabs
+            phone="select"
+            label={o.pages}
+            tabs={[
+              { label: o.tabApprove, short: o.shortApprove, href: "/time", count: review.counts.waiting, current: tab === "approve" },
+              { label: o.tabTeam, short: o.shortTeam, href: "/time?tab=team", current: tab === "team" },
+              { label: o.tabMiles, short: o.shortMiles, href: "/time?tab=miles", current: tab === "miles" },
+              { label: o.tabMine, short: o.shortMine, href: "/time?tab=mine", current: tab === "mine" },
+            ]}
+          />
+        )}
+      </div>
+      {tab === "approve" && review ? (
+        <ApproveTab review={review} view={view} open={raw.open} roles={roles} words={words} />
+      ) : tab === "team" ? (
+        <TeamTab q={{ week: raw.week, team: raw.team, person: raw.person, open: raw.open }} words={words} />
+      ) : tab === "miles" ? (
+        <MilesTab q={{ month: raw.month, person: raw.person, all: raw.all }} roles={roles} words={words} />
       ) : (
-        <Card>
-          <CardBody>
-            <EmptyState
-              icon={<Clock aria-hidden />}
-              title={view === "waiting" ? w.nothingWaiting : w.emptyView(terms.timeReviewView[view])}
-              description={view === "waiting" ? w.nothingWaitingText : undefined}
-            />
-          </CardBody>
-        </Card>
+        <MineTab mine={mine} open={raw.open} tab={approves} words={words} />
       )}
     </div>
   );
