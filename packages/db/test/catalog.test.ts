@@ -83,11 +83,15 @@ describe("the service role", () => {
 
   // D-32: the console reaches platform tables as the app role, but only these
   // grants exist, and each table's row-level security needs an operator.
-  it("D-32, TEN-06, TEN-10, TEN-11, MKT-07, REL-06 has only the console's and support access's grants on platform tables, each behind row-level security", async () => {
+  it("D-32, TEN-06, TEN-10, TEN-11, MKT-07, REL-06, LMS-10 has only the console's and support access's grants on platform tables, each behind row-level security", async () => {
     const r = await rows<{ grant: string }>(sql`
       select table_name || ':' || privilege_type as grant from information_schema.role_table_grants
       where table_schema = 'platform' and grantee = 'tendline_rw' order by 1`);
     expect(r.map((x) => x.grant)).toEqual([
+      // LMS-10: Tendline's own courses. A course is retired, never deleted.
+      "course_files:DELETE", "course_files:INSERT", "course_files:SELECT", "course_files:UPDATE",
+      "course_tenants:DELETE", "course_tenants:INSERT", "course_tenants:SELECT", "course_tenants:UPDATE",
+      "courses:INSERT", "courses:SELECT", "courses:UPDATE",
       "job_runs:SELECT",
       // TEN-06: the operator audit log is append-only: read and add, never change.
       "operator_events:INSERT", "operator_events:SELECT",
@@ -105,7 +109,7 @@ describe("the service role", () => {
     ]);
     const open = await rows<{ table: string }>(sql`
       select c.relname as table from pg_class c join pg_namespace n on n.oid = c.relnamespace
-      where n.nspname = 'platform' and c.relname in ('tenants', 'tenant_domains', 'tenant_branding', 'operators', 'operator_events', 'operator_requests', 'support_tickets', 'support_sessions', 'job_runs', 'release_note_sends', 'restore_tests', 'walkthrough_requests')
+      where n.nspname = 'platform' and c.relname in ('courses', 'course_tenants', 'course_files', 'tenants', 'tenant_domains', 'tenant_branding', 'operators', 'operator_events', 'operator_requests', 'support_tickets', 'support_sessions', 'job_runs', 'release_note_sends', 'restore_tests', 'walkthrough_requests')
         and not c.relrowsecurity`);
     expect(open).toEqual([]);
   });

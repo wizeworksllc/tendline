@@ -1,10 +1,10 @@
 # Adapter: Object storage
 
-`@tendline/adapter-storage` · Status: **Built** (S3-compatible). Azure Blob comes with Tendline's storage account.
+`@tendline/adapter-storage` · Status: **Built** (S3-compatible, and Azure Blob for Tendline's storage account).
 
 ## What it does
 
-`StorageAdapter`: `put` and `get` under `tenants/<tenant_id>/`. There are no signed URLs: the API reads each file and sends it on after its own tenant check, so every open is audited.
+`StorageAdapter`: `put` and `get` under `tenants/<tenant_id>/`; for files too large for memory, such as a lesson's video, `putFile` (from disk) and `open` (a range, as it arrives); and `remove`. Tendline's own courses are under `platform/courses/` (LMS-10). There are no signed URLs: the API reads each file and sends it on after its own tenant check, so every open is audited.
 
 - `s3Storage`: any S3 API (MinIO locally, S3 in AWS). It signs each request itself with AWS Signature Version 4, so no vendor SDK is needed, and makes the bucket on first use.
 - `memoryStorage`: for tests.

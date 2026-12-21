@@ -49,7 +49,7 @@ import { ArrowDown, ArrowUp, CircleAlert, Eye, FileText, Heading2, ImageIcon, Li
 import { DateField } from "@tendline/ui/date-field";
 import { useWords } from "@/components/lang";
 import { publishContent, reachOf, saveContent } from "./actions";
-import { BoldText } from "./bold-text";
+import { BoldText } from "@tendline/ui/bold-text";
 import { MediaDialog } from "./media-dialog";
 
 /** The upload an image or file block shows; the API fills in its stored facts on save. */

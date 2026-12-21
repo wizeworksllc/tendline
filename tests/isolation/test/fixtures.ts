@@ -60,7 +60,9 @@ import {
   clientDiagnoses,
   clientTeam,
   clients,
+  courseDrafts,
   courseEnrollments,
+  courseFiles,
   courseLessons,
   courses,
   documents,
@@ -761,6 +763,20 @@ export const fixtures: Record<string, Fixture> = {
       .insert(courses)
       .values({ key: `fixture-${randomUUID().slice(0, 8)}`, title: { en: "Fixture course" }, ...withTenantId(tenantId) })
       .returning({ id: courses.id });
+    return r!.id;
+  },
+  course_drafts: async (tx, tenantId) => {
+    const course = await fixtures.courses!(tx, tenantId);
+    const [r] = await tx.insert(courseDrafts).values({ courseId: course, doc: { title: { en: "Fixture course" }, summary: {}, lessons: [] }, ...withTenantId(tenantId) }).returning({ id: courseDrafts.id });
+    return r!.id;
+  },
+  course_files: async (tx, tenantId) => {
+    const course = await fixtures.courses!(tx, tenantId);
+    const owner = tenantId ?? (await tx.execute<{ t: string }>(sql`select app.current_tenant_id() as t`))[0]!.t;
+    const [r] = await tx
+      .insert(courseFiles)
+      .values({ courseId: course, kind: "document", state: "ready", contentType: "application/pdf", sizeBytes: 10, blobKey: `tenants/${owner}/courses/${course}/files/${randomUUID()}`, ...withTenantId(tenantId) })
+      .returning({ id: courseFiles.id });
     return r!.id;
   },
   course_lessons: async (tx, tenantId) => {

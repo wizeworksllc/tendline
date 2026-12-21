@@ -371,6 +371,12 @@ importers:
       '@tendline/adapter-email':
         specifier: workspace:*
         version: link:../../packages/adapters/email
+      '@tendline/adapter-storage':
+        specifier: workspace:*
+        version: link:../../packages/adapters/storage
+      '@tendline/adapter-video':
+        specifier: workspace:*
+        version: link:../../packages/adapters/video
       '@tendline/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
@@ -516,6 +522,8 @@ importers:
   packages/adapters/storage: {}
 
   packages/adapters/telephony: {}
+
+  packages/adapters/video: {}
 
   packages/auth:
     dependencies:

@@ -1,0 +1,14 @@
+{
+  "kind": "new",
+  "apps": {
+    "console": {}
+  },
+  "requirements": [
+    "LMS-10",
+    "LMS-11"
+  ],
+  "en": {
+    "title": "Training courses for every agency",
+    "text": "Build a course once and send it to every agency, or some. Choose which staff get it right away, and see how many finished."
+  }
+}

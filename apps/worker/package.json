@@ -14,6 +14,8 @@
   "dependencies": {
     "@tendline/adapter-calendar": "workspace:*",
     "@tendline/adapter-email": "workspace:*",
+    "@tendline/adapter-storage": "workspace:*",
+    "@tendline/adapter-video": "workspace:*",
     "@tendline/contracts": "workspace:*",
     "@tendline/db": "workspace:*",
     "@tendline/i18n": "workspace:*",

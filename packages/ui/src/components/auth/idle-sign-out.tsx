@@ -19,6 +19,7 @@ import {
 import { IDLE_OUT, SIGNED_OUT_IDLE } from "@tendline/contracts";
 import { authWords, type Lang } from "@tendline/i18n";
 import { lastUse, markUse, watchUse } from "./last-use";
+import { leaveWithoutAsking } from "./leave-guard";
 
 const WARN_MS = 60_000;
 /** The browser tells the server at most this often, and once more after the last use. */
@@ -39,6 +40,7 @@ async function signOutIdle(note: string | null, at: string, to: string): Promise
   const q = new URLSearchParams();
   if (note) q.set("out", note);
   if (to === SIGN_IN && here !== "/") q.set("next", here);
+  leaveWithoutAsking();
   location.assign(`${to}${q.size ? `?${q}` : ""}`);
 }
 

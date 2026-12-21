@@ -95,6 +95,11 @@ import {
   type PlanContent,
   type PlanSectionTemplate,
   LESSON_KINDS,
+  COURSE_FILE_ERRORS,
+  COURSE_FILE_KINDS,
+  COURSE_FILE_STATES,
+  type CourseDoc,
+  type LessonBody,
   type CaptionLanguage,
   type Localized,
   type QuizQuestion,
@@ -1191,6 +1196,8 @@ export const agencySettings = app.table("agency_settings", {
   mileageFacilitySessions: boolean("mileage_facility_sessions").notNull().default(true),
   /** 0058 (CONTENT-08): BCBAs may write and publish news and library items. */
   contentBcbaPublish: boolean("content_bcba_publish").notNull().default(false),
+  /** 0179 (LMS-05): BCBAs may build training courses. */
+  trainingBcbaBuild: boolean("training_bcba_build").notNull().default(false),
   /** 0059 (WEB-07): the website footer's own details. */
   publicEmail: text("public_email"),
   phoneHours: jsonb("phone_hours").$type<LocalText>(),
@@ -1588,11 +1595,56 @@ export const courses = app.table("courses", {
   key: text("key").notNull(),
   title: jsonb("title").$type<Localized>().notNull(),
   summary: jsonb("summary").$type<Partial<Localized>>().notNull().default({}),
+  /** When the lessons people see last changed: loaded from a folder, or published. */
   loadedAt: timestamp("loaded_at", { withTimezone: true }).notNull().defaultNow(),
+  /** Retired: nobody sees it. Put back by clearing it. */
   archivedAt: timestamp("archived_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+  /** 0179: null until first published. Only a published course can be given to anyone. */
+  publishedAt: timestamp("published_at", { withTimezone: true }),
+  publishedBy: uuid("published_by"),
+  /** 0179: the Tendline course this is a copy of, and which version (LMS-10). */
+  platformCourseId: uuid("platform_course_id"),
+  platformVersion: integer("platform_version"),
 });
 
-/** One lesson of a course: a video or a PDF, with captions and questions. */
+/** LMS-05 (0179): what is being written. Learners never see it. */
+export const courseDrafts = app.table("course_drafts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  courseId: uuid("course_id").notNull(),
+  doc: jsonb("doc").$type<CourseDoc>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by"),
+});
+
+/** LMS-06 (0179): a video, PDF, picture or captions file of a course, and how far an upload is. */
+export const courseFiles = app.table("course_files", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  courseId: uuid("course_id").notNull(),
+  kind: text("kind", { enum: COURSE_FILE_KINDS }).notNull(),
+  state: text("state", { enum: COURSE_FILE_STATES }).notNull(),
+  error: text("error", { enum: COURSE_FILE_ERRORS }),
+  contentType: text("content_type"),
+  sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
+  seconds: integer("seconds"),
+  width: integer("width"),
+  height: integer("height"),
+  blobKey: text("blob_key").notNull(),
+  parts: integer("parts"),
+  received: integer("received").array().notNull().default(sql`'{}'`),
+  replaces: uuid("replaces"),
+  consentAt: timestamp("consent_at", { withTimezone: true }),
+  claimedAt: timestamp("claimed_at", { withTimezone: true }),
+  attempts: integer("attempts").notNull().default(0),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+});
+
+/** One lesson of a course: a video, a PDF or a written page, with captions and questions. */
 export const courseLessons = app.table("course_lessons", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: tenantId(),
@@ -1603,10 +1655,15 @@ export const courseLessons = app.table("course_lessons", {
   title: jsonb("title").$type<Localized>().notNull(),
   summary: jsonb("summary").$type<Partial<Localized>>().notNull().default({}),
   minutes: integer("minutes"),
-  fileKey: text("file_key").notNull(),
-  contentType: text("content_type").notNull(),
-  sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
+  /** The video or PDF. All three are null for a written page (0179). */
+  fileKey: text("file_key"),
+  contentType: text("content_type"),
+  sizeBytes: bigint("size_bytes", { mode: "number" }),
   captions: text("captions").array().$type<CaptionLanguage[]>().notNull().default(sql`'{}'`),
+  /** 0179: where each captions file and each picture is stored, and a written page's blocks. */
+  captionKeys: jsonb("caption_keys").$type<Partial<Record<CaptionLanguage, string>>>().notNull().default({}),
+  mediaKeys: jsonb("media_keys").$type<Record<string, string>>().notNull().default({}),
+  body: jsonb("body").$type<LessonBody>(),
   quiz: jsonb("quiz").$type<QuizQuestion[]>().notNull().default([]),
   archivedAt: timestamp("archived_at", { withTimezone: true }),
 });

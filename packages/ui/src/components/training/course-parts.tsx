@@ -98,7 +98,7 @@ export function LessonList({
                 ? t.doneOn(day(l.doneOn!))
                 : l.state === "locked"
                   ? t.opensAfter(l.position - 1)
-                  : l.kind === "document"
+                  : l.kind !== "video"
                     ? l.questions.length
                       ? t.readThenQuestions(l.questions.length)
                       : t.readThen

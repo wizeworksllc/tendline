@@ -83,6 +83,9 @@ const en = {
     bcbaPublish: "BCBAs can publish",
     bcbaPublishText:
       "On, a BCBA can write, publish and take down announcements and library articles, like Owner and Operations. Off, BCBAs only read them.",
+    training: "Training",
+    bcbaBuild: "BCBAs can build courses",
+    bcbaBuildText: "On, a BCBA can make, change and publish training courses, like Owner and Operations. Off, BCBAs only give courses to people.",
   },
 
   /** TEN-03, TEN-04: how the agency looks. */
@@ -1073,6 +1076,9 @@ const es: Words = {
     bcbaPublish: "Los BCBA pueden publicar",
     bcbaPublishText:
       "Activado, un BCBA puede escribir, publicar y retirar anuncios y artículos de la biblioteca, como los Dueños y Operaciones. Desactivado, los BCBA solo los leen.",
+    training: "Capacitación",
+    bcbaBuild: "Los BCBA pueden crear cursos",
+    bcbaBuildText: "Activado, un BCBA puede crear, cambiar y publicar cursos, como los Dueños y Operaciones. Desactivado, los BCBA solo asignan cursos.",
   },
 
   branding: {

@@ -157,6 +157,13 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 | LMS-02 | M | Assign | Assign courses to staff, facilities or families; track completion |
 | LMS-03 | M | Certificates | Completion certificate PDF |
 | LMS-04 | M | Content | T&K supplies course content; the platform ships with the library ready to load |
+| LMS-05 | M | Build courses | Owner and Operations make a course in the office app, empty or as a copy of another: its name, what it is about, and up to 50 lessons they add, order, change and remove. An agency can let its BCBAs build too. A course is a draft nobody else sees until it is published |
+| LMS-06 | M | Videos | A lesson can be a video of up to 1 GB, as a phone films it. It is sent in parts, so a dropped connection does not start it again, and one copy is made that plays on every phone and computer. A tick says no client is in it, or that they agreed in writing. Captions in English and Spanish from a .vtt or .srt file |
+| LMS-07 | M | Written pages, PDFs and questions | A lesson can be a written page (headings, text, lists, pictures, links) or a PDF. Any lesson can have up to 10 questions with 2 to 5 choices and one right answer |
+| LMS-08 | M | Preview and publish | The builder says what must be done before publishing and what can wait. A preview shows the course as people see it. Changes to a published course stay a draft until they are published, and the publish step says who gets what. Someone who finished keeps their certificate. A course can be retired and put back |
+| LMS-09 | M | Both languages | Every part of a course can be written in English and Spanish. A lesson with no Spanish shows in English with a note, and the builder says so |
+| LMS-10 | M | Courses from Tendline | A platform admin builds courses in the console the same way and sends them to every agency, or to some. They show in the agency's Training page, kept up to date by Tendline; the agency can give them to people and cannot change them |
+| LMS-11 | M | Who takes a Tendline course | The admin picks the staff roles that get it right away, new staff included, or leaves it to the agency. The console shows how many finished in each agency, never a person's name or answers |
 
 ## CONTENT: Announcements and library
 

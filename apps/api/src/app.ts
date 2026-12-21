@@ -257,6 +257,7 @@ export function createApp(opts: AppOptions) {
     requireMfa: opts.requireMfa ?? true,
     idleMinutes,
     email: opts.email ?? memoryEmail(),
+    storage,
     staffOrigin: opts.staffOrigin,
     edgeHost: opts.edgeHost,
     dns: opts.dns ?? systemDns,
@@ -478,7 +479,7 @@ export function createApp(opts: AppOptions) {
     if (e instanceof CrisisLineSame) return fail(c, 400, "CRISIS_LINE_SAME", e.message);
     if (e instanceof Invalid) return fail(c, 400, "VALIDATION", e.message);
     if (e instanceof NeedsOk) return fail(c, 409, "NEEDS_OK", e.message);
-    if (e instanceof Forbidden) return fail(c, 403, "FORBIDDEN", "Only the people who publish news and library items can do this");
+    if (e instanceof Forbidden) return fail(c, 403, "FORBIDDEN", e.message || "Only the people who publish news and library items can do this");
     if (pgCode(e) === "23505") return fail(c, 400, "DUPLICATE", "That already exists for this agency");
     if (pgCode(e) === "23503") return fail(c, 400, "VALIDATION", "That Regional Center or staff member does not exist");
     // TEN-09: the agency's data is moving to another database, and changes wait until it is there.

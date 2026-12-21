@@ -7,8 +7,8 @@ import { keepUnlocked } from "../src/lock.ts";
 
 interface Screen {
   path: string;
-  /** A link on the page to open next, such as the first client. */
-  open?: string;
+  /** A link on the page to open next, such as the first client. A list is opened one after the other. */
+  open?: string | string[];
   /** After `open`, check every tab of that page too. Each tab is a link. */
   tabs?: boolean;
 }
@@ -48,7 +48,10 @@ const GROUPS: Group[] = [
       { path: "/time?tab=team", open: 'main a[href*="person="]' },
       { path: "/time?tab=miles", open: 'main a[href*="person="]' },
       { path: "/time?tab=mine" },
-      { path: "/training" },
+      { path: "/training", open: 'main table a[href^="/training/"]' },
+      // LMS-05, LMS-08: the course builder: a draft, one of its lessons, and the preview.
+      { path: "/training?view=drafts", open: ['main table a[href$="/edit"]', 'main a[href*="/edit/lessons/"]'] },
+      { path: "/training?view=drafts", open: ['main table a[href$="/edit"]', 'main a[href*="/preview"]'] },
       { path: "/my-training" },
       { path: "/library", open: 'main table a[href^="/library/"]' },
       { path: "/library/new" },
@@ -108,7 +111,7 @@ const GROUPS: Group[] = [
   {
     app: "console",
     login: "operator",
-    screens: [{ path: "/tenants" }, { path: "/tenants/demo" }, { path: "/usage" }, { path: "/break-glass" }, { path: "/releases" }],
+    screens: [{ path: "/tenants" }, { path: "/tenants/demo" }, { path: "/usage" }, { path: "/break-glass" }, { path: "/releases" }, { path: "/training", open: ['main table a[href^="/training/"]:not([href$="/edit"])'] }, { path: "/training", open: ['main a[href$="/edit"]', 'main a[href*="/edit/lessons/"]'] }],
   },
 ];
 
@@ -127,15 +130,16 @@ for (const group of GROUPS) {
     // PLAT-01: the consultant app opens unlocked, as on a phone in use.
     if (group.app === "field") test.beforeEach(({ context }) => keepUnlocked(context));
     for (const screen of group.screens) {
-      test(`PLAT-08 ${group.app} ${screen.path} meets WCAG 2.1 AA`, async ({ page }) => {
+      const opened = [screen.open ?? []].flat();
+      test(`PLAT-08 ${group.app} ${[screen.path, ...opened.slice(1)].join(" then ")} meets WCAG 2.1 AA`, async ({ page }) => {
         const res = await page.goto(ORIGINS[group.app] + screen.path);
         expect(res?.status(), "page loads").toBeLessThan(400);
         // A signed-in screen that bounced to sign-in is a broken test, not a pass.
         if (group.login) expect(new URL(page.url()).pathname).not.toMatch(/sign-in|two-step/);
         await settled(page);
         await expectAccessible(page);
-        if (screen.open) {
-          const row = page.locator(screen.open).first();
+        for (const link of opened) {
+          const row = page.locator(link).first();
           // An empty list has nothing to open: say so in the report rather than fail.
           if ((await row.count()) === 0) {
             test.info().annotations.push({ type: "nothing to open", description: screen.path });
@@ -146,12 +150,12 @@ for (const group of GROUPS) {
           await page.waitForURL((u) => u.href !== before);
           await settled(page);
           await expectAccessible(page);
-          if (screen.tabs) {
-            for (const href of await page.getByRole("tab").evaluateAll((tabs) => tabs.map((t) => t.getAttribute("href")!))) {
-              await page.goto(ORIGINS[group.app] + href);
-              await settled(page);
-              await expectAccessible(page);
-            }
+        }
+        if (screen.tabs) {
+          for (const href of await page.getByRole("tab").evaluateAll((tabs) => tabs.map((t) => t.getAttribute("href")!))) {
+            await page.goto(ORIGINS[group.app] + href);
+            await settled(page);
+            await expectAccessible(page);
           }
         }
       });

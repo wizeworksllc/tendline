@@ -24,7 +24,7 @@ import { basename, join } from "node:path";
 import { and, eq, isNull, notInArray, sql } from "drizzle-orm";
 import { CAPTION_LANGUAGES, type CaptionLanguage, type Localized, type QuizQuestion } from "@tendline/contracts";
 import type { Tx } from "./client.ts";
-import { courseLessons, courses } from "./schema.ts";
+import { courseDrafts, courseFiles, courseLessons, courses } from "./schema.ts";
 
 /** Stores bytes at a key: the storage adapter's put. */
 export type PutCourseFile = (key: string, bytes: Uint8Array, contentType: string) => Promise<void>;
@@ -128,6 +128,14 @@ function parseLesson(v: unknown, i: number): LessonFile {
   };
 }
 
+/** The stored files as rows of course_files (0179), so the course can be changed on the screens later. */
+async function recordFiles(tx: Tx, courseId: string, files: Array<Pick<typeof courseFiles.$inferInsert, "kind" | "contentType" | "sizeBytes" | "seconds" | "blobKey">>): Promise<void> {
+  for (const f of files) {
+    const had = await tx.update(courseFiles).set(f).where(eq(courseFiles.blobKey, f.blobKey)).returning({ id: courseFiles.id });
+    if (!had.length) await tx.insert(courseFiles).values({ courseId, state: "ready", ...f });
+  }
+}
+
 /**
  * Loads the course in `folder` into the agency `tx` runs as, with `key` its
  * name. Every file is read and checked before anything is written.
@@ -163,10 +171,12 @@ export async function loadCourse(tx: Tx, tenantId: string, key: string, folder: 
 
   const [course] = await tx
     .insert(courses)
-    .values({ key, title, summary: summary ?? {} })
-    .onConflictDoUpdate({ target: [courses.tenantId, courses.key], set: { title, summary: summary ?? {}, loadedAt: sql`now()`, archivedAt: null } })
+    .values({ key, title, summary: summary ?? {}, publishedAt: sql`now()` })
+    .onConflictDoUpdate({ target: [courses.tenantId, courses.key], set: { title, summary: summary ?? {}, loadedAt: sql`now()`, publishedAt: sql`coalesce(${courses.publishedAt}, now())`, archivedAt: null } })
     .returning({ id: courses.id });
   const courseId = course!.id;
+  // The folder is the course now: anything half written on the screens is dropped.
+  await tx.delete(courseDrafts).where(eq(courseDrafts.courseId, courseId));
   const existing = new Map((await tx.select({ id: courseLessons.id, key: courseLessons.key }).from(courseLessons).where(eq(courseLessons.courseId, courseId))).map((r) => [r.key, r.id]));
 
   for (const [i, l] of lessons.entries()) {
@@ -174,7 +184,8 @@ export async function loadCourse(tx: Tx, tenantId: string, key: string, folder: 
     const id = existing.get(l.key) ?? randomUUID();
     const fileKey = `tenants/${tenantId}/courses/${courseId}/lessons/${id}`;
     await put(fileKey, f.bytes, f.type);
-    for (const c of f.captions) await put(`${fileKey}.${c.lang}.vtt`, c.bytes, "text/vtt");
+    const captionKeys = Object.fromEntries(f.captions.map((c) => [c.lang, `${fileKey}.${c.lang}.vtt`]));
+    for (const c of f.captions) await put(captionKeys[c.lang]!, c.bytes, "text/vtt");
     const values = {
       position: i + 1,
       kind: f.type === "application/pdf" ? ("document" as const) : ("video" as const),
@@ -185,11 +196,18 @@ export async function loadCourse(tx: Tx, tenantId: string, key: string, folder: 
       contentType: f.type,
       sizeBytes: f.bytes.byteLength,
       captions: f.captions.map((c) => c.lang).sort(),
+      captionKeys,
+      mediaKeys: {},
+      body: null,
       quiz: l.quiz,
       archivedAt: null,
     };
     if (existing.has(l.key)) await tx.update(courseLessons).set(values).where(eq(courseLessons.id, id));
     else await tx.insert(courseLessons).values({ id, courseId, key: l.key, ...values });
+    await recordFiles(tx, courseId, [
+      { kind: values.kind, contentType: f.type, sizeBytes: f.bytes.byteLength, seconds: f.type === "video/mp4" && f.minutes ? f.minutes * 60 : null, blobKey: fileKey },
+      ...f.captions.map((c) => ({ kind: "captions" as const, contentType: "text/vtt", sizeBytes: c.bytes.byteLength, seconds: null, blobKey: captionKeys[c.lang]! })),
+    ]);
   }
   const archived = await tx
     .update(courseLessons)

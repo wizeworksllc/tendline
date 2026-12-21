@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { CONTENT_AUDIENCES, CONTENT_STAFF_AUDIENCES, type ContentAudience } from "@tendline/contracts";
 import { staffWords, terms } from "@tendline/i18n";
 import { audienceLine, audienceShort } from "../app/library/lines";
-import { fromRuns, toRuns } from "../app/library/bold-text";
+import { fromRuns, toRuns } from "@tendline/ui/bold-text";
 
 const t = staffWords("en");
 const names = terms("en");

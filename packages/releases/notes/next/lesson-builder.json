@@ -1,0 +1,28 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations"
+      ],
+      "place": "training"
+    }
+  },
+  "website": true,
+  "requirements": [
+    "LMS-05",
+    "LMS-06",
+    "LMS-07",
+    "LMS-08",
+    "LMS-09"
+  ],
+  "en": {
+    "title": "Build your own training courses",
+    "text": "Add a video from your phone, a written page or a PDF, then questions. Nobody sees it until you publish."
+  },
+  "es": {
+    "title": "Cree sus propios cursos de capacitación",
+    "text": "Agregue un video de su teléfono, una página escrita o un PDF, y luego preguntas. Nadie lo ve hasta que usted lo publica."
+  }
+}

@@ -2,7 +2,7 @@
 # minutes (D-31). One copy only: two would make each pass twice.
 #
 # Settings: the ConfigMap worker-settings. Secrets: the Secret worker-secrets
-# (DATABASE_URL), written by the deploy from the vault (REL-10).
+# (DATABASE_URL, AZURE_STORAGE_KEY), written by the deploy from the vault (REL-10).
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -48,9 +48,17 @@ spec:
             readOnlyRootFilesystem: true
             capabilities:
               drop: ["ALL"]
+          # LMS-06: a course video is joined and converted on disk: up to 1 GB in, and its copy.
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
           resources:
             requests:
               cpu: 10m
               memory: 128Mi
             limits:
-              memory: 384Mi
+              memory: 1Gi
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 4Gi

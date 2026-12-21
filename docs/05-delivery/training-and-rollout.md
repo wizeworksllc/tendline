@@ -26,7 +26,7 @@ The platform only pays off if consultants use it on every visit, so rollout is p
 | Owner | Walkthrough | 45 min | Dashboards, settings, audit, exports |
 | Families and facilities | One-page guide (English/Spanish) and short video | Self-serve | Sign-in, documents, signing |
 
-All training content lives in the platform's training module so new hires get the same material. T&K supplies the clinical and policy content; WizeWorks supplies the how-to-use-it content.
+All training content lives in the platform's training module so new hires get the same material. T&K supplies the clinical and policy content; WizeWorks supplies the how-to-use-it content. T&K builds and changes its own courses in the office app, under Training (LMS-05). WizeWorks builds the how-to courses once in the console and sends them to every agency (LMS-10).
 
 ## Adoption measures
 

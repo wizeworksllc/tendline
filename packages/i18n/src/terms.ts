@@ -505,6 +505,7 @@ const en: Terms = {
     time_off_approved: () => "Your time off was approved",
     time_off_declined: () => "Your time off was declined",
     message_received: () => "You have a new message",
+    course_given: () => "You have a new course",
   },
   notificationAbout: {
     authorization_ending: "Authorization",
@@ -533,6 +534,7 @@ const en: Terms = {
     time_off_approved: "Time off",
     time_off_declined: "Time off",
     message_received: "Message",
+    course_given: "Course",
   },
   visitFlag: {
     CARD_MISMATCH: "Visit code belongs to another individual",
@@ -1256,6 +1258,7 @@ const es: Terms = {
     time_off_approved: () => "Aprobaron su tiempo libre",
     time_off_declined: () => "Rechazaron su tiempo libre",
     message_received: () => "Tiene un mensaje nuevo",
+    course_given: () => "Tiene un curso nuevo",
   },
   notificationAbout: {
     authorization_ending: "Autorización",
@@ -1284,6 +1287,7 @@ const es: Terms = {
     time_off_approved: "Tiempo libre",
     time_off_declined: "Tiempo libre",
     message_received: "Mensaje",
+    course_given: "Curso",
   },
   visitFlag: {
     CARD_MISMATCH: "El código de visita es de otra persona",

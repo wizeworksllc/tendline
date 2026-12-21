@@ -14,6 +14,7 @@ const pdf = (questions: PortalLesson["questions"]): PortalLesson => ({
   summary: null,
   minutes: 1,
   captions: [],
+  body: null,
   questions,
   state: "open",
   doneOn: null,

@@ -8,7 +8,7 @@ import { SettingsPage } from "@/components/settings/settings-page";
 import { getBranding } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 import { getVerification } from "../visit-verification/data";
-import { setBcbaPublish } from "./actions";
+import { setBcbaBuild, setBcbaPublish } from "./actions";
 import { getGeneral } from "./data";
 import { EditProfileDialog, EditSetupDialog } from "./dialogs";
 
@@ -92,6 +92,17 @@ export default async function GeneralPage() {
         <Card>
           <CardBody>
             <RuleSwitch label={w.bcbaPublish} description={w.bcbaPublishText} on={rules.contentBcbaPublish} action={setBcbaPublish} />
+          </CardBody>
+        </Card>
+      </section>
+
+      <section aria-labelledby="training" className="flex flex-col gap-3">
+        <div className="flex min-h-10 items-center">
+          <Heading level={2} size={5} id="training">{w.training}</Heading>
+        </div>
+        <Card>
+          <CardBody>
+            <RuleSwitch label={w.bcbaBuild} description={w.bcbaBuildText} on={rules.trainingBcbaBuild} action={setBcbaBuild} />
           </CardBody>
         </Card>
       </section>

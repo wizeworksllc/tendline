@@ -11,6 +11,7 @@ import { FIELD_LOGIN, portalFacilityContact, portalHouseStaff, REVIEW_LOGIN, TRA
 import { seedHouse, seedPortal } from "../src/dev-seed/portal.ts";
 import { refreshFacilityGuides, seedFacilityGuides } from "../src/dev-seed/content.ts";
 import { seedFieldDay } from "../src/dev-seed/field.ts";
+import { changedOnScreens, seedCourseDraft } from "../src/dev-seed/built-courses.ts";
 import { seedStaffTraining } from "../src/dev-seed/training.ts";
 import { importTenants } from "../src/import-tenants.ts";
 import { clientContacts, tenants } from "../src/schema.ts";
@@ -53,6 +54,25 @@ describe("LMS-02 synthetic staff training", () => {
 
   it("LMS-02 gives nothing again on a second run, so progress made since is kept", async () => {
     expect(await withTenant(db.app.db, { tenantId: tk }, (tx) => seedStaffTraining(tx))).toBe(0);
+  });
+});
+
+describe("LMS-05 a course being written", () => {
+  it("LMS-05 the agency has one draft with things to finish, made once", async () => {
+    const rows = await withTenant(db.app.db, { tenantId: tk }, (tx) =>
+      tx.execute<{ title: string; lessons: number }>(sql`
+        select c.title ->> 'en' as title, jsonb_array_length(d.doc -> 'lessons') as lessons from app.course_drafts d join app.courses c on c.id = d.course_id where c.published_at is null`),
+    );
+    expect(rows.map((r) => ({ ...r }))).toEqual([{ title: "Morning routines at home", lessons: 3 }]);
+    expect(await withTenant(db.app.db, { tenantId: tk }, (tx) => seedCourseDraft(tx, tk))).toBe(0);
+  });
+
+  it("LMS-05 a course changed on the screens is not loaded over by the next seed", async () => {
+    const changed = () => withTenant(db.app.db, { tenantId: tk }, (tx) => changedOnScreens(tx, "home-visit-safety"));
+    expect(await changed()).toBe(false);
+    await withTenant(db.app.db, { tenantId: tk }, (tx) => tx.execute(sql`update app.courses set archived_at = now() where key = 'home-visit-safety'`));
+    expect(await changed()).toBe(true);
+    await withTenant(db.app.db, { tenantId: tk }, (tx) => tx.execute(sql`update app.courses set archived_at = null where key = 'home-visit-safety'`));
   });
 });
 

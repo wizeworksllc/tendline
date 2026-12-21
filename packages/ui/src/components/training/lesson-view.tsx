@@ -2,8 +2,9 @@
 import { useEffect, useRef, useState, useTransition, type ElementType } from "react";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Button, Card, CardBody, FieldStatus, Heading, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
 import type { PortalLesson, PortalLessonResult } from "@tendline/contracts";
-import { localize, portalWords, type Lang } from "@tendline/i18n";
+import { LOCALES, localize, portalWords, type Lang } from "@tendline/i18n";
 import { CircleCheck, Download, ExternalLink, FileText, Lock } from "../../icons";
+import { ContentBody } from "../content/content-body";
 
 /** A video watched to the end in this tab: its questions stay open on reload. */
 const watchedKey = (id: string) => `tendline.lesson-watched.${id}`;
@@ -23,19 +24,23 @@ export interface LessonViewProps {
   finish: (enrollmentId: string, lessonId: string, answers: number[]) => Promise<PortalLessonResult | { error: string }>;
   /** Moves to a page after a lesson is done, and loads it fresh. */
   go: (href: string, replace: boolean) => void;
+  /** LMS-08: someone looking at the lesson before people get it. Its questions are open at once, nothing is sent, and this is said when they are answered. */
+  preview?: string;
   children: React.ReactNode;
 }
 
 /**
  * PORTAL-04, LMS-02: one lesson, in the family portal or the staff app. A video
  * plays with captions in each language it has; its questions open when it
- * ends, and every answer must be right. A PDF opens in a new tab; then the
+ * ends, and every answer must be right. A written page (LMS-05) is on the screen
+ * with its pictures. A PDF opens in a new tab. After either, the
  * person answers its questions, or, when it has none, says they read it. A lesson already done shows when, and the way on.
  */
-export function LessonView({ lang, enrollmentId, lesson, next, doneOn, courseBase, lessonBase, linkAs, finish, go, children }: LessonViewProps) {
+export function LessonView({ lang, enrollmentId, lesson, next, doneOn, courseBase, lessonBase, linkAs, finish, go, preview, children }: LessonViewProps) {
   const Link: ElementType = linkAs ?? "a";
   const t = portalWords(lang);
-  const [watched, setWatched] = useState(false);
+  const [watched, setWatched] = useState(!!preview);
+  const [looked, setLooked] = useState(false);
   const [answers, setAnswers] = useState<(number | null)[]>(() => lesson.questions.map(() => null));
   const [errors, setErrors] = useState<Record<number, string>>({});
   const [wrongCount, setWrongCount] = useState(0);
@@ -54,7 +59,8 @@ export function LessonView({ lang, enrollmentId, lesson, next, doneOn, courseBas
     setWatched(true);
   };
 
-  const submit = (sent: number[]) =>
+  const submit = (sent: number[]) => {
+    if (preview) return setLooked(true);
     start(async () => {
       setFailure(null);
       const result = await finish(enrollmentId, lesson.id, sent);
@@ -72,6 +78,7 @@ export function LessonView({ lang, enrollmentId, lesson, next, doneOn, courseBas
       if (result.course.completedOn || !next) go(`${courseBase}/${enrollmentId}?lesson=${lesson.id}`, true);
       else go(`${courseBase}/${enrollmentId}?lesson=${next.id}&done=${lesson.id}`, false);
     });
+  };
 
   const check = () => {
     const missing = answers.flatMap((a, i) => (a === null ? [i] : []));
@@ -85,6 +92,8 @@ export function LessonView({ lang, enrollmentId, lesson, next, doneOn, courseBas
   };
 
   const fileUrl = `${lessonBase}/${lesson.id}/file`;
+  const pageBlocks = lesson.kind === "page" ? (lang === "es" && lesson.body?.es) || lesson.body?.en || [] : [];
+  const onlyEnglish = lang === "es" && (lesson.kind === "page" ? !lesson.body?.es : !lesson.title.es);
 
   return (
     <>
@@ -113,12 +122,32 @@ export function LessonView({ lang, enrollmentId, lesson, next, doneOn, courseBas
 
       {children}
 
+      {onlyEnglish && <p className="text-sm text-secondary">{t.onlyEnglish}</p>}
+
       {failure && (
         <Alert color="error" variant="soft" role="alert">
           <AlertContent>
             <AlertTitle>{failure}</AlertTitle>
           </AlertContent>
         </Alert>
+      )}
+
+      {lesson.kind === "page" && (
+        <Card>
+          <CardBody className="gap-4 px-4 py-4 md:px-6 md:py-5">
+            <div lang={onlyEnglish ? "en" : lang}>
+              <ContentBody blocks={pageBlocks} media={{ href: (id) => `${lessonBase}/${lesson.id}/media/${id}`, locale: LOCALES[lang] }} />
+            </div>
+            {open && !lesson.questions.length && (
+              <div className="flex flex-col gap-3 border-t border-base-300 pt-3">
+                <p className="text-sm text-secondary">{t.markPageReadLede}</p>
+                <Button type="button" color="primary" className="w-full max-sm:min-h-11 md:w-auto md:self-start" loading={pending} onClick={() => submit([])}>
+                  {t.markRead}
+                </Button>
+              </div>
+            )}
+          </CardBody>
+        </Card>
       )}
 
       {lesson.kind === "document" && (
@@ -164,7 +193,7 @@ export function LessonView({ lang, enrollmentId, lesson, next, doneOn, courseBas
         </Button>
       )}
 
-      {open && lesson.questions.length > 0 && (lesson.kind === "document" || watched) && (
+      {open && lesson.questions.length > 0 && (lesson.kind !== "video" || watched) && (
         <Card>
           <CardBody className="gap-4 px-4 py-4 md:gap-5 md:px-6 md:py-5">
             <div ref={quiz} className="contents">
@@ -178,7 +207,7 @@ export function LessonView({ lang, enrollmentId, lesson, next, doneOn, courseBas
               <Alert color="warning" variant="soft" role="alert">
                 <AlertContent>
                   <AlertTitle>{t.notQuite(wrongCount)}</AlertTitle>
-                  <AlertDescription>{t.tryWrong(lesson.questions.length)}</AlertDescription>
+                  <AlertDescription>{lesson.kind === "video" ? t.tryWrong(lesson.questions.length) : t.tryWrongRead(lesson.questions.length)}</AlertDescription>
                 </AlertContent>
               </Alert>
             )}
@@ -223,6 +252,20 @@ export function LessonView({ lang, enrollmentId, lesson, next, doneOn, courseBas
             </div>
           </CardBody>
         </Card>
+      )}
+
+      {looked && (
+        <div className="flex flex-col gap-3">
+          <p role="status" className="flex items-center gap-2 text-sm font-medium">
+            <CircleCheck aria-hidden className="size-4.5 shrink-0" />
+            {preview}
+          </p>
+          {next && (
+            <Link href={`${courseBase}/${enrollmentId}?lesson=${next.id}`} className="btn btn-primary w-full md:w-auto md:self-start">
+              {t.nextLesson}
+            </Link>
+          )}
+        </div>
       )}
 
       {lesson.state === "done" && (

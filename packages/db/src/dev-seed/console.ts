@@ -7,6 +7,7 @@
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { OperatorEventAction, OperatorEventDetail } from "@tendline/contracts";
 import type { Db } from "../client.ts";
+import { seedPlatformCourses } from "./built-courses.ts";
 import { operatorEvents, operatorRequests, operators, staff, tenantDomains, tenants, walkthroughRequests } from "../schema.ts";
 
 /** Made-up agencies asking for a walkthrough: who, where, and how many days ago. */
@@ -44,7 +45,7 @@ export async function seedConsole(db: Db): Promise<number> {
   if (admins.length < 2) return 0;
   const [a, b] = admins as [(typeof admins)[number], (typeof admins)[number]];
   const support = ops.find((o) => o.roles.includes("platform_support")) ?? b;
-  let made = 0;
+  let made = await seedPlatformCourses(db, a.id);
 
   const [asked] = await db.select({ id: walkthroughRequests.id }).from(walkthroughRequests).limit(1);
   if (!asked) {

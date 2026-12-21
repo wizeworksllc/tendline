@@ -5,13 +5,20 @@ import type { ReactNode } from "react";
  * is, a line under it, and the page's main actions on the right. One copy, so
  * both apps keep the same title size, line style and action slot.
  */
-export function PageHeader({ title, description, actions }: { title: string; description?: ReactNode; actions?: ReactNode }) {
+export function PageHeader({ title, badge, description, actions }: { title: string; /** The record's state, beside its name. */ badge?: ReactNode; description?: ReactNode; actions?: ReactNode }) {
   // From 768 px the actions keep their spot at the top right and the description wraps beside them;
   // between 640 and 768 px they may take the next row, still on the right.
   return (
     <header className="flex flex-wrap items-end justify-between gap-4 md:flex-nowrap">
       <div className="flex min-w-0 flex-col gap-1">
-        <h1>{title}</h1>
+        {badge ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <h1>{title}</h1>
+            {badge}
+          </div>
+        ) : (
+          <h1>{title}</h1>
+        )}
         {description && <p className="max-w-prose text-secondary">{description}</p>}
       </div>
       {/* On a phone the actions share the width, and each takes its own row when the words are too long to sit side by side (NAV-12: Spanish runs longer). */}

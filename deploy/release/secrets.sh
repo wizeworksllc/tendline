@@ -63,7 +63,7 @@ fetch caddy_password "CADDY-DB-PASSWORD"
 fetch wizelens "wizelens-otlp"
 
 api=(DATABASE_URL=db_url BETTER_AUTH_SECRET=auth_secret ACS_CONNECTION_STRING=acs AZURE_STORAGE_KEY=storage_key)
-worker=(DATABASE_URL=db_url ACS_CONNECTION_STRING=acs)
+worker=(DATABASE_URL=db_url ACS_CONNECTION_STRING=acs AZURE_STORAGE_KEY=storage_key)
 # Dev only: mail to a made-up person goes to a real inbox. DEV-MAIL-MAP holds
 # "made-up = real" pairs, one per tester (EMAIL_TEST_MAP); DEV-MAIL-TO is one
 # inbox for the rest (EMAIL_TEST_INBOX). Both can be left out.

@@ -1,6 +1,9 @@
 import { createHmac } from "node:crypto";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { azureBlobStorage, documentKey, memoryStorage, s3Storage, signAzureBlob, signS3, storageFromEnv, type Fetch } from "../src/index.ts";
+import { azureBlobStorage, courseFileKey, documentKey, memoryStorage, partKey, s3Storage, signAzureBlob, signS3, storageFromEnv, type Fetch } from "../src/index.ts";
 
 const EMPTY = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
@@ -50,6 +53,48 @@ describe("CLIENT-07 file storage", () => {
     expect(() => storageFromEnv({ STORAGE_DRIVER: "ftp" })).toThrow(/not a storage/);
     expect(() => storageFromEnv({ NODE_ENV: "production" })).toThrow(/not set/);
   });
+});
+
+describe("LMS-06 course videos in storage", () => {
+  type Sent = { method: string; url: string; range: string | null; bytes: string };
+  /** Answers 206 or 200 with "abc", 404 for a key that ends in "gone", and remembers what was asked. */
+  const fake = (sent: Sent[]): Fetch => async (url, init) => {
+    const headers = new Headers(init.headers);
+    sent.push({ method: init.method!, url, range: headers.get("range"), bytes: init.body ? await new Response(init.body).text() : "" });
+    return url.endsWith("/gone") ? new Response(null, { status: 404 }) : new Response(init.method === "GET" ? "abc" : null, { status: init.method === "DELETE" ? 204 : 200 });
+  };
+  const drivers = {
+    s3: (f: Fetch) => s3Storage({ endpoint: "http://minio:9000", bucket: "b", accessKey: "a", secretKey: "s", fetch: f }),
+    azure: (f: Fetch) => azureBlobStorage({ account: "sttest", key: AZURITE_KEY, container: "b", fetch: f }),
+  };
+
+  it("LMS-06 LMS-10 keeps an agency's course files in its folder, and Tendline's in the platform's", () => {
+    expect(courseFileKey("t1", "c1", "f1")).toBe("tenants/t1/courses/c1/files/f1");
+    expect(courseFileKey(null, "c1", "f1")).toBe("platform/courses/c1/files/f1");
+    expect(partKey("k", 3)).toBe("k.parts/3");
+  });
+
+  for (const [name, make] of Object.entries(drivers)) {
+    it(`LMS-06 ${name} reads part of a file, sends one from disk and deletes one, twice without harm`, async () => {
+      const sent: Sent[] = [];
+      const store = make(fake(sent));
+      expect(await new Response(await store.open("k", { start: 2, end: 9 })).text()).toBe("abc");
+      expect(await store.open("gone")).toBeNull();
+      const folder = await mkdtemp(join(tmpdir(), "storage-"));
+      await writeFile(join(folder, "v.mp4"), "video");
+      await store.putFile("k", join(folder, "v.mp4"), "video/mp4");
+      await rm(folder, { recursive: true });
+      await store.remove("k");
+      await store.remove("gone");
+      expect(sent.map((s) => [s.method, s.range, s.bytes])).toEqual([
+        ["GET", "bytes=2-9", ""],
+        ["GET", null, ""],
+        ["PUT", null, "video"],
+        ["DELETE", null, ""],
+        ["DELETE", null, ""],
+      ]);
+    });
+  }
 });
 
 // The well-known Azurite development key, published by Microsoft. Not a secret.

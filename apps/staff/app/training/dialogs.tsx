@@ -3,7 +3,7 @@
 import { useId } from "react";
 import { Button, Label, NativeSelect } from "@wizeworks/silicaui-react";
 import type { CourseAssignee, StaffAssignee } from "@tendline/contracts";
-import { Plus } from "@tendline/ui/icons";
+import { UserPlus } from "@tendline/ui/icons";
 import { ConfirmButton } from "@/components/confirm-button";
 import { FormDialog } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
@@ -23,7 +23,7 @@ export function AssignDialog({ courseId, title, people, staff }: { courseId: str
     <FormDialog
       trigger={
         <Button color="primary">
-          <Plus aria-hidden />
+          <UserPlus aria-hidden />
           {t.give}
         </Button>
       }
