@@ -46,7 +46,7 @@ export async function RosterFrame({
           <p className="max-w-prose text-sm text-secondary md:text-base">{t.rosterNote}</p>
           {onNow && <p className="max-w-prose text-sm text-secondary md:text-base">{roster.onNow.length === 0 ? t.noOneOnShift : t.onNowLine(who)}</p>}
         </div>
-        <ShiftsBar place={place} today={roster.today} period={period} t={t} />
+        <ShiftsBar place={place} roster={roster} period={period} lang={lang} t={t} />
         {children}
       </main>
     </>

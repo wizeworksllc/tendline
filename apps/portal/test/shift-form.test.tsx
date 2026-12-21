@@ -4,8 +4,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { ToastProvider } from "@wizeworks/silicaui-react";
 
 vi.mock("@/app/shifts/actions", () => ({ addShift: vi.fn(), changeShift: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }), usePathname: () => "/shifts", useSearchParams: () => new URLSearchParams() }));
 const { ShiftForm } = await import("@/app/shifts/new/shift-form");
+const { ShiftDialog } = await import("@/app/shifts/shift-dialog");
 
 const people = [
   { id: "p1", name: "Kou Xiong" },
@@ -47,5 +48,13 @@ describe("add or change a shift", () => {
     const shift = { id: "s1", personId: "p2", name: "Lia Moss", facilityId: "f1", start: { day: "2026-12-22", time: "23:00" }, end: { day: "2026-12-23", time: "07:00" } };
     const html = render(<ShiftForm lang="es" people={people} facilities={facilities} day="2026-12-14" shift={shift} view="day" today="2026-12-14" />);
     expect(html).toMatch(/Termina Mié, 23 de dic, 7:00\Wa\.\W?m\. \(día siguiente\)/);
+  });
+
+  it("PORTAL-04 D-105 Add shift is the roster's own button, which opens the form in a dialog; the form waits until it opens", () => {
+    const html = render(
+      <ShiftDialog lang="en" title="Add a shift" lede="Add a shift to the Sunrise Group Home roster." people={people} facilities={facilities} day="2026-12-20" view="week" today="2026-12-14" trigger={<button type="button">Add shift</button>} />,
+    );
+    expect(html).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*>Add shift<\/button>/);
+    expect(html).not.toContain("shift-person");
   });
 });

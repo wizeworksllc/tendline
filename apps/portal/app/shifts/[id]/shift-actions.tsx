@@ -1,15 +1,15 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button, useToast } from "@wizeworks/silicaui-react";
-import type { PortalShift } from "@tendline/contracts";
+import type { PortalShift, PortalShiftView } from "@tendline/contracts";
 import { portalWords, type Lang } from "@tendline/i18n";
 import { guardAppUpdated } from "@tendline/ui/app-updated";
 import { ConsequenceDialog } from "@tendline/ui/consequence-dialog";
 import { Pencil, Trash2 } from "@tendline/ui/icons";
 import { removeShift, restoreShift, type ShiftResult } from "../actions";
+import { ShiftDialog } from "../shift-dialog";
 import { removeWithUndo } from "./remove-flow";
 
 /** A failed call that is not a refusal: after a release the page says so and reloads; else the caller says it failed. */
@@ -19,8 +19,26 @@ const guarded = (call: Promise<ShiftResult>): Promise<ShiftResult> =>
     return { ok: false, message: null };
   });
 
-/** PORTAL-04: Change opens the form; Remove asks first, then the roster offers Undo. */
-export function ShiftActions({ lang, shift, named, changeHref, back }: { lang: Lang; shift: PortalShift; named: string; changeHref: string; back: string }) {
+/** PORTAL-04: Change opens the form in a dialog (D-105); Remove asks first, then the roster offers Undo. */
+export function ShiftActions({
+  lang,
+  shift,
+  named,
+  back,
+  people,
+  facilities,
+  view,
+  today,
+}: {
+  lang: Lang;
+  shift: PortalShift;
+  named: string;
+  back: string;
+  people: { id: string; name: string }[];
+  facilities: { id: string; name: string }[];
+  view: PortalShiftView;
+  today: string;
+}) {
   const t = portalWords(lang);
   const router = useRouter();
   const toast = useToast();
@@ -47,10 +65,23 @@ export function ShiftActions({ lang, shift, named, changeHref, back }: { lang: L
 
   return (
     <div className="flex flex-wrap gap-2">
-      <Link href={changeHref} className="btn">
-        <Pencil aria-hidden className="size-4" />
-        {t.changeShift}
-      </Link>
+      <ShiftDialog
+        lang={lang}
+        title={t.changeShiftTitle}
+        lede={t.changeShiftLede}
+        people={people}
+        facilities={facilities}
+        day={shift.start.day}
+        shift={shift}
+        view={view}
+        today={today}
+        trigger={
+          <Button>
+            <Pencil aria-hidden className="size-4" />
+            {t.changeShift}
+          </Button>
+        }
+      />
       <Button onClick={() => setAsking(true)}>
         <Trash2 aria-hidden className="size-4" />
         {t.removeShift}
