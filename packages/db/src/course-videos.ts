@@ -77,7 +77,7 @@ export async function clearUnusedCourseFiles(db: Db, tenantId: string | null): P
     return rows.map((r) => ({ blobKey: r.blob_key, parts: r.parts }));
   }
   return withTenant(db, { tenantId }, async (tx) => {
-    await tx.execute(sql`update app.course_files set state = 'failed', error = 'stopped' where state = 'uploading' and created_at < now() - interval '1 day'`);
+    await tx.execute(sql`update app.course_files set state = 'failed', error = 'stopped' where state = 'uploading' and touched_at < now() - interval '7 days'`);
     // Live and archived lessons both keep their files: progress and certificates point at them.
     const old = await tx.execute<{ id: string; course_id: string; blob_key: string; parts: number | null }>(sql`
       select f.id, f.course_id, f.blob_key, f.parts from app.course_files f

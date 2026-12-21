@@ -5,7 +5,7 @@ export { isDayOff, referralReference, respondBy } from "./referrals.ts";
 export { buildWorksheet, monthStart, nextMonth, previousMonth, rateOn } from "./billing.ts";
 export type { BillAuthorization, BillRate, BillVisit, HeldVisit, WorksheetLine } from "./billing.ts";
 export { copyHolidays } from "./holidays.ts";
-export { canonical, changesOf, copyOf, docOf, fileInfo, filesOf, gapsOf, lengthOf, lessonInSpanish, liveLessons, picturesOf, readinessOf, statusOf, type CourseFileFacts, type LiveLesson } from "./courses.ts";
+export { canonical, changesOf, copyOf, docOf, fileInfo, filesOf, gapsOf, keepUntil, lengthOf, lessonInSpanish, liveLessons, picturesOf, readinessOf, statusOf, type CourseFileFacts, type LiveLesson } from "./courses.ts";
 export { cleanNoteFields, sameNoteFields } from "./note-templates.ts";
 export { cleanPlanSections, cleanSignerRoles, samePlanTemplate, type PlanTemplateParts } from "./plan-templates.ts";
 export type { CopiedHoliday } from "./holidays.ts";

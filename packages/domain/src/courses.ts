@@ -3,6 +3,7 @@
 // published, and what is different from the version people have.
 import {
   CAPTION_LANGUAGES,
+  COURSE_LIMITS,
   readMinutesOf,
   type CaptionLanguage,
   type ContentBlock,
@@ -39,6 +40,10 @@ export interface CourseFileFacts {
   received: number[];
   /** The video this one takes the place of. */
   replaces: string | null;
+  /** When the last part of an upload arrived (0182). */
+  touchedAt?: Date | string | null;
+  /** SHA-256 of the video's first bytes, as the browser said when the upload started. */
+  fingerprint?: string | null;
 }
 
 /** A lesson as learners' pages read it: the course_lessons columns. */
@@ -70,9 +75,15 @@ export function filesOf(doc: CourseDoc): Set<string> {
   return new Set(doc.lessons.flatMap((l) => [...(l.file ? [l.file] : []), ...Object.values(l.captions), ...picturesOf(l.body)]));
 }
 
+/** LMS-06: when an unfinished upload is cleared away: COURSE_LIMITS.keepDays after its last part. */
+export function keepUntil(touched: Date | string | null | undefined): string | null {
+  if (!touched) return null;
+  return new Date(new Date(touched).getTime() + COURSE_LIMITS.keepDays * 86_400_000).toISOString();
+}
+
 export function fileInfo(f: CourseFileFacts): CourseFileInfo {
   const percent = f.state === "uploading" ? Math.floor((f.received.length / Math.max(1, f.parts ?? 1)) * 100) : 100;
-  return { id: f.id, kind: f.kind, state: f.state, error: f.error, bytes: f.bytes, seconds: f.seconds, percent, hasOld: !!f.replaces };
+  return { id: f.id, kind: f.kind, state: f.state, error: f.error, bytes: f.bytes, seconds: f.seconds, percent, hasOld: !!f.replaces, keepUntil: f.state === "uploading" ? keepUntil(f.touchedAt) : null };
 }
 
 /** A lesson's length in whole minutes: a video's own, a page's from its words, a PDF's as the person said. */

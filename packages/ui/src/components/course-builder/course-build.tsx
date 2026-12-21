@@ -12,7 +12,7 @@ import { CourseBadge, LessonBadge, LESSON_ICON } from "./badges";
 import { CourseMenu } from "./course-menu";
 import { gapLine, lessonLine, nameOf, sizeLine, type GapLine } from "./lines";
 import { RemoveLesson } from "./remove-lesson";
-import { useUploads, type Upload } from "./upload-manager";
+import { percentOf, useUploads, type Upload } from "./upload-manager";
 import { useWatchVideos } from "./watch-videos";
 
 interface BuildProps {
@@ -20,7 +20,8 @@ interface BuildProps {
   app: BuilderApp;
 }
 
-const percentOf = (u: Upload | undefined) => (u && !u.problem ? Math.min(99, Math.floor((u.sent / u.total) * 100)) : undefined);
+/** This tab's own upload for the lesson, when one is sending now. */
+const sending = (u: Upload | undefined) => (u && !u.problem ? percentOf(u) : undefined);
 
 /** One lesson: its kind, name and state, and its place in the order. The row opens it. */
 function LessonRow({ course, app, lesson, n, pending, move, remove }: BuildProps & { lesson: EditorLesson; n: number; pending: boolean; move: (by: 1 | -1) => void; remove: () => void }) {
@@ -146,7 +147,10 @@ function Gaps({ title, gaps, course, app, editAbout }: BuildProps & { title: str
 
 function BeforePublish({ course, app, uploads, editAbout }: BuildProps & { uploads: ReadonlyMap<string, Upload>; editAbout: () => void }) {
   const t = courseBuilderWords(app.lang).build;
-  const lines = course.gaps.map((g) => gapLine(g, app.lang, percentOf(uploads.get(g.lessonId ?? "")) ?? g.percent));
+  const lines = course.gaps.map((g) => {
+    const mine = sending(uploads.get(g.lessonId ?? ""));
+    return gapLine(g, app.lang, mine ?? g.percent, mine !== undefined);
+  });
   const must = lines.filter((g) => g.must);
   return (
     <Card className="overflow-hidden">

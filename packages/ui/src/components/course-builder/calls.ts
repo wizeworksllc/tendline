@@ -88,6 +88,12 @@ export async function sendDraftOn(req: Request, base: "/courses" | "/platform/co
   return onward(await send(`${base}/${to}`, init));
 }
 
+/** LMS-06: the person's own video uploads that stopped, for the note after sign-in. Empty for anyone who may not build. */
+export async function sendStoppedOn(base: "/courses" | "/platform/courses", send: Send): Promise<Response> {
+  const res = await send(`${base}/uploads/stopped`);
+  return Response.json(res.ok ? await res.json() : [], { headers: { "cache-control": "private, no-store" } });
+}
+
 /** LMS-08: a file of the preview: a video, a PDF, captions or a picture. */
 export async function sendPreviewOn(req: Request, base: "/courses" | "/platform/courses", send: Send, courseId: string, path: string[]): Promise<Response> {
   const to = previewPath(courseId, path);

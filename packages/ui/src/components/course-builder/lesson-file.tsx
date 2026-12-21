@@ -2,15 +2,17 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Button, Card, CardBody, Checkbox, Heading, Progress } from "@wizeworks/silicaui-react";
-import { CAPTION_LANGUAGES, COURSE_ACCEPT, COURSE_LIMITS as L, type CaptionLanguage, type CourseFileInfo, type EditorLesson } from "@tendline/contracts";
+import { CAPTION_LANGUAGES, COURSE_ACCEPT, COURSE_LIMITS as L, type CaptionLanguage, type CourseFileInfo, type EditorLesson, type Localized } from "@tendline/contracts";
 import { courseBuilderWords, type Lang } from "@tendline/i18n";
 import { AlertTriangle, Check, CircleAlert, CircleCheck, ExternalLink, FileType, Video } from "../../icons";
 import { FileDrop } from "../file-drop/file-drop";
-import { megabytes, runTime } from "./lines";
+import { keptUntil, megabytes, runTime } from "./lines";
 import { sendFile } from "./send-file";
-import { dropUpload, minutesLeft, startUpload, stopUpload, useUploads, type Upload } from "./upload-manager";
+import { dropUpload, minutesLeft, percentOf, startOver, startUpload, stopUpload, useUploads, type Upload, type UploadFor } from "./upload-manager";
 
 interface FileProps {
+  /** The course the lesson is in: the toast names it. */
+  course: { id: string; title: Localized };
   lesson: EditorLesson;
   lang: Lang;
   /** "/training/<course>/draft": where files go and come from. */
@@ -35,12 +37,14 @@ function Step({ n, state, title, text }: { n: number; state: "done" | "now" | "l
   );
 }
 
-function Steps({ now, upload, lang }: { now: 1 | 2; upload: Upload | undefined; lang: Lang }) {
+/** `stoppedAt`: the upload stopped at this percent and waits for the video again. */
+function Steps({ now, upload, lang, stoppedAt }: { now: 1 | 2; upload: Upload | undefined; lang: Lang; stoppedAt?: number }) {
   const s = courseBuilderWords(lang).file.steps;
   const left = upload ? minutesLeft(upload) : null;
+  const first = now === 2 ? s.done : stoppedAt !== undefined ? s.stopped(stoppedAt) : left === null ? s.working : left === 0 ? s.soon : s.left(left);
   return (
     <ol className="flex flex-col">
-      <Step n={1} state={now === 1 ? "now" : "done"} title={s.upload} text={now === 2 ? s.done : left === null ? s.working : left === 0 ? s.soon : s.left(left)} />
+      <Step n={1} state={now === 1 ? "now" : "done"} title={s.upload} text={first} />
       <Step n={2} state={now === 2 ? "now" : "later"} title={s.ready} text={s.readyText} />
       <Step n={3} state="later" title={s.watch} text={s.watchText} />
     </ol>
@@ -50,7 +54,7 @@ function Steps({ now, upload, lang }: { now: 1 | 2; upload: Upload | undefined; 
 /** A video on its way from this tab. */
 function Uploading({ upload, lang }: { upload: Upload; lang: Lang }) {
   const t = courseBuilderWords(lang).file;
-  const percent = Math.min(99, Math.floor((upload.sent / upload.total) * 100));
+  const percent = percentOf(upload);
   return (
     <Card className="bg-base-200">
       <CardBody className="gap-3 p-4">
@@ -74,15 +78,28 @@ function Uploading({ upload, lang }: { upload: Upload; lang: Lang }) {
   );
 }
 
-/** Choosing a video: the consent box first, then the file. */
-function ChooseVideo({ lesson, lang, draftBase }: Omit<FileProps, "refresh">) {
+const aboutOf = ({ course, lesson }: Pick<FileProps, "course" | "lesson">): UploadFor => ({ courseId: course.id, lessonId: lesson.id, course: course.title, lesson: lesson.title });
+
+/** The consent box: a video can't be chosen before it is ticked. */
+function Consent({ lang, checked, onChange }: { lang: Lang; checked: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <Checkbox color="primary" checked={checked} onChange={(e) => onChange(e.target.checked)}>
+      {courseBuilderWords(lang).file.consent}
+    </Checkbox>
+  );
+}
+
+/**
+ * Choosing a video: the consent box first, then the file. `goOn`: the upload that stopped, to go on
+ * with; that video was ticked for already, so the box is not asked again (a different one is, in GoOn).
+ */
+function ChooseVideo({ course, lesson, lang, draftBase, goOn = null }: Omit<FileProps, "refresh"> & { goOn?: string | null }) {
   const t = courseBuilderWords(lang).file;
-  const [consent, setConsent] = useState(false);
+  const [ticked, setTicked] = useState(false);
+  const consent = ticked || !!goOn;
   return (
     <div className="flex flex-col gap-3">
-      <Checkbox color="primary" checked={consent} onChange={(e) => setConsent(e.target.checked)}>
-        {t.consent}
-      </Checkbox>
+      {!goOn && <Consent lang={lang} checked={ticked} onChange={setTicked} />}
       <FileDrop
         lang={lang}
         accept={COURSE_ACCEPT.video}
@@ -92,9 +109,9 @@ function ChooseVideo({ lesson, lang, draftBase }: Omit<FileProps, "refresh">) {
         value={[]}
         onFilesChange={(files) => {
           const file = files[0];
-          if (file) void startUpload(draftBase, lesson.id, file);
+          if (file) void startUpload(draftBase, aboutOf({ course, lesson }), file, goOn);
         }}
-        title={t.chooseVideo}
+        title={goOn ? t.chooseSame : t.chooseVideo}
         hint={consent ? t.videoText : t.consentFirst}
       />
     </div>
@@ -116,8 +133,46 @@ function Problem({ title, text, action }: { title: string; text: string; action?
   );
 }
 
+/** LMS-06: an upload that stopped: what arrived, until when it is kept, and the same video again (OTrnUpResume). */
+function GoOn({ file, upload, lang, back, ...props }: Omit<FileProps, "refresh"> & { file: CourseFileInfo; upload: Upload | undefined; back: ReactNode }) {
+  const t = courseBuilderWords(lang).file;
+  const [consent, setConsent] = useState(false);
+  return (
+    <div className="flex flex-col gap-3">
+      <Alert color="warning" variant="soft">
+        <AlertTriangle aria-hidden />
+        <AlertContent className="min-w-0 flex-1">
+          <AlertTitle>{t.stoppedTitle(file.percent)}</AlertTitle>
+          <AlertDescription className="flex flex-col gap-3">
+            <span className="tabular-nums">{t.arrived(megabytes((file.bytes * file.percent) / 100, lang), megabytes(file.bytes, lang))}</span>
+            <Progress color="warning" size="sm" value={file.percent} aria-label={t.stoppedTitle(file.percent)} />
+            {file.keepUntil && <span>{t.stoppedText(keptUntil(file.keepUntil, lang))}</span>}
+            {back}
+          </AlertDescription>
+        </AlertContent>
+      </Alert>
+      {upload?.problem === "not_same" && (
+        <Problem
+          title={t.notSameTitle}
+          text={t.notSameText}
+          action={
+            <>
+              <Consent lang={lang} checked={consent} onChange={setConsent} />
+              <Button type="button" size="sm" className="max-sm:min-h-11" disabled={!consent} onClick={() => startOver(props.lesson.id)}>
+                {t.startOver}
+              </Button>
+            </>
+          }
+        />
+      )}
+      <ChooseVideo {...props} lang={lang} goOn={file.id} />
+      <p className="text-sm text-secondary">{t.otherVideo}</p>
+    </div>
+  );
+}
+
 /** LMS-06: a lesson's video: choose it, watch it arrive and be made ready, then play it (OTrnUpload, OTrnVideo). */
-export function VideoCard({ lesson, lang, draftBase, refresh }: FileProps) {
+export function VideoCard({ course, lesson, lang, draftBase, refresh }: FileProps) {
   const t = courseBuilderWords(lang).file;
   const upload = useUploads().get(lesson.id);
   const [replacing, setReplacing] = useState(false);
@@ -143,6 +198,8 @@ export function VideoCard({ lesson, lang, draftBase, refresh }: FileProps) {
       {t.goBack}
     </Button>
   ) : null;
+  // The server kept what arrived, and nothing sends it now: it waits for the same video.
+  const stopped = file?.state === "uploading" && !going && upload?.problem !== "not_a_video";
 
   const preparing = file?.state === "waiting" || file?.state === "processing";
   const ready = file?.state === "ready";
@@ -168,11 +225,27 @@ export function VideoCard({ lesson, lang, draftBase, refresh }: FileProps) {
           </>
         ) : preparing ? (
           <Steps now={2} upload={undefined} lang={lang} />
+        ) : stopped ? (
+          <>
+            <GoOn
+              file={file}
+              upload={upload}
+              course={course}
+              lesson={lesson}
+              lang={lang}
+              draftBase={draftBase}
+              back={
+                <Button type="button" size="sm" className="self-start max-sm:min-h-11" loading={dropping} onClick={() => void goBack()}>
+                  {file.hasOld ? t.goBack : t.cancelUpload}
+                </Button>
+              }
+            />
+            <Steps now={1} upload={undefined} lang={lang} stoppedAt={file.percent} />
+          </>
         ) : (
           <>
             {upload?.problem && <Problem title={t.failedTitle} text={upload.problem === "not_a_video" ? t.error.not_a_video : t.uploadFailed} />}
             {file?.state === "failed" && !upload && <Problem title={t.failedTitle} text={t.error[file.error ?? "broken"]} action={back} />}
-            {file?.state === "uploading" && !upload && <Problem title={t.stoppedTitle} text={t.stoppedText} action={back} />}
             {ready && !replacing && (
               <>
                 <video key={file.id} controls playsInline preload="metadata" className="aspect-video w-full rounded-box bg-neutral" aria-label={t.video} src={src}>
@@ -190,7 +263,7 @@ export function VideoCard({ lesson, lang, draftBase, refresh }: FileProps) {
                 </p>
               </>
             )}
-            {(!ready || replacing) && <ChooseVideo lesson={lesson} lang={lang} draftBase={draftBase} />}
+            {(!ready || replacing) && <ChooseVideo course={course} lesson={lesson} lang={lang} draftBase={draftBase} />}
           </>
         )}
       </CardBody>

@@ -9,6 +9,7 @@ const ALLOWED: readonly (readonly [RegExp, readonly string[]])[] = [
   [new RegExp(`^lessons/${ID}/captions/(en|es)$`), ["POST"]],
   [new RegExp(`^files/${ID}/parts/[1-9][0-9]{0,3}$`), ["POST"]],
   [new RegExp(`^files/${ID}/finish$`), ["POST"]],
+  [new RegExp(`^files/${ID}/resume$`), ["POST"]],
   [new RegExp(`^files/${ID}$`), ["DELETE"]],
   [new RegExp(`^files/${ID}/content$`), ["GET"]],
 ];

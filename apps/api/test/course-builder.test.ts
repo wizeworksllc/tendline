@@ -1,6 +1,6 @@
 // LMS-05 to LMS-09 (D-118): the office builds its own courses. Real Postgres, files in
 // memory, synthetic people and words only.
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -22,6 +22,7 @@ import {
   type LessonSaved,
   type MyTraining,
   type QuizQuestion,
+  type StoppedUpload,
   type VideoUpload,
 } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
@@ -56,6 +57,8 @@ const video = (size: number) => {
   b.set(new TextEncoder().encode("ftypisom"), 4);
   return b;
 };
+/** What the browser says about a video: SHA-256 of its first megabyte. */
+const fingerprint = (b: Uint8Array) => createHash("sha256").update(b.slice(0, COURSE_LIMITS.fingerprintBytes)).digest("hex");
 const PDF = "%PDF-1.7\n1 0 obj << >> endobj\n%%EOF\n";
 const VTT = "WEBVTT\n\n00:00.000 --> 00:02.000\nHello.\n";
 
@@ -80,7 +83,7 @@ async function addPage(course: string, over: Partial<LessonInput> = {}): Promise
   return id;
 }
 async function sendVideo(course: string, lesson: string, bytes: Uint8Array): Promise<string> {
-  const up = await json<VideoUpload>(await as("ops", `/courses/${course}/draft/lessons/${lesson}/video`, "POST", { bytes: bytes.length, consent: true }));
+  const up = await json<VideoUpload>(await as("ops", `/courses/${course}/draft/lessons/${lesson}/video`, "POST", { bytes: bytes.length, consent: true, fingerprint: fingerprint(bytes) }));
   for (let n = 1; n <= up.parts; n++) {
     const part = bytes.slice((n - 1) * up.partBytes, n * up.partBytes);
     expect((await as("ops", `/courses/${course}/draft/files/${up.id}/parts/${n}`, "POST", form(part, "part", "application/octet-stream"))).status).toBe(204);
@@ -211,11 +214,11 @@ describe("LMS-06 a video lesson", () => {
     const id = await newCourse("On video");
     const l = await addLesson(id, "video");
     const base = `/courses/${id}/draft`;
-    expect(await message(await as("ops", `${base}/lessons/${l}/video`, "POST", { bytes: 100, consent: false }))).toMatch(/written consent/);
-    expect(await message(await as("ops", `${base}/lessons/${l}/video`, "POST", { bytes: COURSE_LIMITS.videoBytes + 1, consent: true }))).toMatch(/1 GB or smaller/);
+    expect(await message(await as("ops", `${base}/lessons/${l}/video`, "POST", { bytes: 100, consent: false, fingerprint: "0".repeat(64) }))).toMatch(/written consent/);
+    expect(await message(await as("ops", `${base}/lessons/${l}/video`, "POST", { bytes: COURSE_LIMITS.videoBytes + 1, consent: true, fingerprint: "0".repeat(64) }))).toMatch(/1 GB or smaller/);
 
     const bytes = video(COURSE_LIMITS.partBytes + 700);
-    const up = await json<VideoUpload>(await as("ops", `${base}/lessons/${l}/video`, "POST", { bytes: bytes.length, consent: true }));
+    const up = await json<VideoUpload>(await as("ops", `${base}/lessons/${l}/video`, "POST", { bytes: bytes.length, consent: true, fingerprint: fingerprint(bytes) }));
     expect(up.parts).toBe(2);
     const part = (n: number, b: Uint8Array) => as("ops", `${base}/files/${up.id}/parts/${n}`, "POST", form(b, "part", "application/octet-stream"));
     expect(await message(await part(1, new Uint8Array(COURSE_LIMITS.partBytes)))).toMatch(/not an MP4, MOV or WebM/);
@@ -252,6 +255,62 @@ describe("LMS-06 a video lesson", () => {
     expect((await editor(id)).lessons[0]).toMatchObject({ file: second, readiness: "unfinished", fileInfo: { state: "failed", error: "not_a_video" } });
     expect((await as("ops", `/courses/${id}/draft/files/${second}`, "DELETE")).status).toBe(204);
     expect((await editor(id)).lessons[0]).toMatchObject({ file: first, fileInfo: { state: "ready" } });
+  });
+
+  it("LMS-06 an upload that stopped goes on from where it stopped, with the same video only", async () => {
+    const id = await newCourse("Long video");
+    const l = await addLesson(id, "video");
+    const base = `/courses/${id}/draft`;
+    const bytes = video(COURSE_LIMITS.partBytes * 2 + 300);
+    const up = await json<VideoUpload>(await as("ops", `${base}/lessons/${l}/video`, "POST", { bytes: bytes.length, consent: true, fingerprint: fingerprint(bytes) }));
+    expect(up).toMatchObject({ parts: 3, received: [] });
+    const part = (n: number) => as("ops", `${base}/files/${up.id}/parts/${n}`, "POST", form(bytes.slice((n - 1) * up.partBytes, n * up.partBytes), "part", "application/octet-stream"));
+    expect((await part(1)).status).toBe(204);
+    expect((await part(3)).status).toBe(204);
+    // The tab closed. The lesson keeps what arrived, and says until when.
+    const info = (await editor(id)).lessons[0]!.fileInfo!;
+    expect(info).toMatchObject({ id: up.id, state: "uploading", percent: 66 });
+    expect(new Date(info.keepUntil!).getTime()).toBeGreaterThan(Date.now() + 6.9 * 86_400_000);
+
+    // Another video is refused, and says so; nothing is lost.
+    const other = video(bytes.length);
+    other[100] = 1;
+    const wrong = await as("ops", `${base}/files/${up.id}/resume`, "POST", { bytes: other.length, fingerprint: fingerprint(other) });
+    expect(wrong.status).toBe(409);
+    expect(((await wrong.json()) as { error: { code: string } }).error.code).toBe("NOT_SAME_VIDEO");
+    expect((await as("ops", `${base}/files/${up.id}/resume`, "POST", { bytes: bytes.length + 1, fingerprint: fingerprint(bytes) })).status).toBe(409);
+
+    // The same video goes on: only part 2 is left.
+    const again = await json<VideoUpload>(await as("ops", `${base}/files/${up.id}/resume`, "POST", { bytes: bytes.length, fingerprint: fingerprint(bytes) }));
+    expect(again).toEqual({ id: up.id, parts: 3, partBytes: up.partBytes, received: [1, 3] });
+    expect((await part(2)).status).toBe(204);
+    expect(await json<CourseFileInfo>(await as("ops", `${base}/files/${up.id}/finish`, "POST"))).toMatchObject({ state: "waiting", keepUntil: null });
+    expect((await as("ops", `${base}/files/${up.id}/resume`, "POST", { bytes: bytes.length, fingerprint: fingerprint(bytes) })).status).toBe(409);
+    await makeReady(90);
+  });
+
+  it("LMS-06 the person sees their own stopped uploads after sign-in; a week without a part ends one", async () => {
+    const id = await newCourse("Stopped video");
+    const l = await addLesson(id, "video");
+    await as("ops", `/courses/${id}/draft/lessons/${l}`, "PUT", words({ title: { en: "Calm voice", es: "Voz tranquila" } }));
+    const bytes = video(COURSE_LIMITS.partBytes + 10);
+    const up = await json<VideoUpload>(await as("ops", `/courses/${id}/draft/lessons/${l}/video`, "POST", { bytes: bytes.length, consent: true, fingerprint: fingerprint(bytes) }));
+    expect((await as("ops", `/courses/${id}/draft/files/${up.id}/parts/1`, "POST", form(bytes.slice(0, up.partBytes), "part", "application/octet-stream"))).status).toBe(204);
+    const stopped = async (who: Who) => json<StoppedUpload[]>(await as(who, "/courses/uploads/stopped"));
+    // A part arrived a moment ago: it may still be on its way in another tab.
+    expect(await stopped("ops")).toEqual([]);
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.course_files set touched_at = now() - interval '10 minutes' where id = ${up.id}`));
+    expect(await stopped("ops")).toEqual([
+      { fileId: up.id, courseId: id, lessonId: l, course: { en: "Stopped video" }, lesson: { en: "Calm voice", es: "Voz tranquila" }, percent: 50, keepUntil: expect.any(String) },
+    ]);
+    // Only the person who sent it; someone who may not build gets a refusal.
+    expect(await stopped("owner")).toEqual([]);
+    expect((await as("consultant", "/courses/uploads/stopped")).status).toBe(403);
+
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.course_files set touched_at = now() - interval '8 days' where id = ${up.id}`));
+    await clearUnusedCourseFiles(t.app.db, tenantId);
+    expect((await editor(id)).lessons[0]!.fileInfo).toMatchObject({ state: "failed", error: "stopped" });
+    expect(await stopped("ops")).toEqual([]);
   });
 
   it("LMS-06 captions are taken as .vtt or .srt, in each language", async () => {

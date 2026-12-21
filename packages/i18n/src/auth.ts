@@ -38,6 +38,9 @@ export interface AuthWords {
   /** PLAT-01 automatic logoff: the warning a minute before. */
   idleTitle: string;
   idleBody: (seconds: number) => string;
+  /** LMS-06: a video upload is running in this tab. */
+  idleUploading: (percent: number) => string;
+  idleUploadingText: string;
   stayIn: string;
 
   /** PLAT-01 app lock on the consultant app. */
@@ -176,6 +179,8 @@ const en: AuthWords = {
 
   idleTitle: "Are you still there?",
   idleBody: (seconds) => `For privacy, you will be signed out in ${seconds} seconds.`,
+  idleUploading: (percent) => `Your video is still uploading (${percent}%).`,
+  idleUploadingText: "If you are signed out, it stops. You can finish it after you sign in again.",
   stayIn: "Stay signed in",
 
   lockSetTitle: "Choose a lock code",
@@ -305,6 +310,8 @@ const es: AuthWords = {
 
   idleTitle: "¿Sigue ahí?",
   idleBody: (seconds) => `Por privacidad, su sesión se cerrará en ${seconds} segundos.`,
+  idleUploading: (percent) => `Su video se sigue subiendo (${percent}%).`,
+  idleUploadingText: "Si se cierra su sesión, se detiene. Puede terminarlo cuando vuelva a entrar.",
   stayIn: "Seguir en la sesión",
 
   lockSetTitle: "Elija un código de bloqueo",

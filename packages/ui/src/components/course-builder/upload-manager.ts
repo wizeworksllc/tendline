@@ -1,14 +1,26 @@
 // LMS-06 (D-118): sending a video. It goes in parts, a few at once, and a part that
 // fails is sent again by itself. The upload lives here and not in a component, so the
-// person can work on other pages of the app while it runs. A reload or a closed tab ends it.
+// person can work on other pages of the app while it runs, and the toast on every page
+// shows it. A reload, a closed tab or a sign-out ends it; the server keeps the parts that
+// arrived, so choosing the same video again goes on from there (the fingerprint says
+// it is the same file).
 import { useSyncExternalStore } from "react";
-import type { VideoUpload } from "@tendline/contracts";
+import { COURSE_LIMITS, NOT_SAME_VIDEO, type ApiError, type Localized, type VideoUpload } from "@tendline/contracts";
 import { askBeforeLeaving } from "../auth/leave-guard";
+import { setUploading } from "../auth/uploading";
 
-export type UploadProblem = "not_a_video" | "failed";
+/** not_same: the video chosen to go on with is another file; `startOver` sends it from the beginning. */
+export type UploadProblem = "not_a_video" | "failed" | "not_same";
 
-export interface Upload {
+/** What the toast and the lesson say about the upload. */
+export interface UploadFor {
+  courseId: string;
   lessonId: string;
+  course: Localized;
+  lesson: Localized;
+}
+
+export interface Upload extends UploadFor {
   sent: number;
   total: number;
   /** Bytes a second since it started; null until there is enough to say. */
@@ -27,19 +39,46 @@ const SETTLED = 4;
 
 class Stopped extends Error {}
 class NotAVideo extends Error {}
+class NotSame extends Error {}
 /** Sending the part again will not help. */
 class Final extends Error {}
 
 let uploads: ReadonlyMap<string, Upload> = new Map();
 const running = new Map<string, AbortController>();
+/** A video that is not the one the upload started with, kept until the person says to start over. */
+const waiting = new Map<string, { draftBase: string; file: File }>();
 const listeners = new Set<() => void>();
+/** How an upload ended. refused: not a video, or not the same video; the lesson says which. */
+export type UploadEnd = "arrived" | "stopped" | "cancelled" | "refused";
+const endings = new Set<(u: Upload, how: UploadEnd) => void>();
+const ended = (lessonId: string, how: UploadEnd) => {
+  const u = uploads.get(lessonId);
+  if (u) for (const tell of endings) tell(u, how);
+};
+
+/** Calls `tell` each time an upload in this tab ends. Returns the way to stop. */
+export function onUploadEnd(tell: (u: Upload, how: UploadEnd) => void): () => void {
+  endings.add(tell);
+  return () => void endings.delete(tell);
+}
 let stopAsking: (() => void) | null = null;
+
+/** How much has arrived, 0 to 99. */
+export const percentOf = (u: Pick<Upload, "sent" | "total">): number => Math.min(99, Math.floor((u.sent / u.total) * 100));
+
+/** The progress of every running upload together, for "Are you still there?". */
+function sayProgress(): void {
+  const going = [...uploads.values()].filter((u) => !u.problem);
+  const total = going.reduce((a, u) => a + u.total, 0);
+  setUploading(total ? percentOf({ sent: going.reduce((a, u) => a + u.sent, 0), total }) : null);
+}
 
 function put(id: string, next: Upload | null): void {
   const all = new Map(uploads);
   if (next) all.set(id, next);
   else all.delete(id);
   uploads = all;
+  sayProgress();
   for (const tell of listeners) tell();
 }
 const patch = (id: string, change: Partial<Upload>) => {
@@ -61,6 +100,13 @@ const wait = (seconds: number, signal: AbortSignal) =>
     const timer = setTimeout(done, seconds * 1000);
     signal.addEventListener("abort", () => (clearTimeout(timer), stop(new Stopped())), { once: true });
   });
+
+/** SHA-256 of the video's first megabyte, in hex: the same file gives the same one. */
+async function fingerprintOf(file: File): Promise<string> {
+  const head = await file.slice(0, COURSE_LIMITS.fingerprintBytes).arrayBuffer();
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", head));
+  return Array.from(hash, (b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 /** Sends one part once. Resolves with the answer's status; 0 when there was no connection. */
 function sendOnce(url: string, part: Blob, signal: AbortSignal, progress: (bytes: number) => void): Promise<number> {
@@ -102,27 +148,32 @@ async function sendPart(lessonId: string, url: string, part: Blob, first: boolea
   throw new Final();
 }
 
-async function begin(url: string, bytes: number, signal: AbortSignal): Promise<VideoUpload> {
-  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ bytes, consent: true }), signal });
+/** Starts or goes on with an upload: where the parts go, and the ones already there. */
+async function ask(url: string, body: unknown, signal: AbortSignal): Promise<VideoUpload> {
+  const res = await fetch(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal });
+  if (res.status === 409 && ((await res.json().catch(() => null)) as ApiError | null)?.error.code === NOT_SAME_VIDEO) throw new NotSame();
   if (!res.ok) throw new Final();
   return (await res.json()) as VideoUpload;
 }
 
 async function send(draftBase: string, lessonId: string, file: File, up: VideoUpload, signal: AbortSignal): Promise<void> {
   const began = performance.now();
-  const arrived = new Array<number>(up.parts).fill(0);
+  const sizeOf = (n: number) => Math.min(up.partBytes, file.size - n * up.partBytes);
+  const arrived = Array.from({ length: up.parts }, (_, n) => (up.received.includes(n + 1) ? sizeOf(n) : 0));
+  const before = arrived.reduce((a, b) => a + b, 0);
   const progress = (n: number) => (bytes: number) => {
     arrived[n] = bytes;
     const sent = arrived.reduce((a, b) => a + b, 0);
     const seconds = (performance.now() - began) / 1000;
-    patch(lessonId, { sent, speed: seconds > SETTLED ? sent / seconds : null });
+    patch(lessonId, { sent, speed: seconds > SETTLED ? (sent - before) / seconds : null });
   };
+  patch(lessonId, { sent: before });
   const one = (n: number) => sendPart(lessonId, `${draftBase}/files/${up.id}/parts/${n + 1}`, file.slice(n * up.partBytes, (n + 1) * up.partBytes), n === 0, signal, progress(n));
+  const left = arrived.flatMap((bytes, n) => (bytes ? [] : [n]));
   // The first part alone: it says whether the file is a video at all.
-  await one(0);
-  let next = 1;
+  if (left[0] === 0) await one(left.shift()!);
   const line = async () => {
-    while (next < up.parts) await one(next++);
+    for (let n = left.shift(); n !== undefined; n = left.shift()) await one(n);
   };
   await Promise.all(Array.from({ length: AT_ONCE }, line));
   const res = await fetch(`${draftBase}/files/${up.id}/finish`, { method: "POST", signal });
@@ -135,35 +186,59 @@ export async function dropUpload(draftBase: string, fileId: string): Promise<boo
   return !!res?.ok;
 }
 
-/** Starts sending a video for a lesson. `draftBase` is "/training/<course>/draft". Ends when it has arrived, failed or been stopped. */
-export async function startUpload(draftBase: string, lessonId: string, file: File): Promise<void> {
+/**
+ * Sends a video for a lesson. `draftBase` is "/training/<course>/draft". With `goOn`, the
+ * ID of the lesson's upload that stopped, it goes on with it when this is the same video.
+ * Ends when it has arrived, failed or been stopped. A failure keeps what arrived.
+ */
+export async function startUpload(draftBase: string, about: UploadFor, file: File, goOn: string | null = null): Promise<void> {
+  const { lessonId } = about;
   running.get(lessonId)?.abort();
+  waiting.delete(lessonId);
   const stop = new AbortController();
   running.set(lessonId, stop);
-  put(lessonId, { lessonId, sent: 0, total: file.size, speed: null, slow: false, problem: null });
+  put(lessonId, { ...about, sent: 0, total: file.size, speed: null, slow: false, problem: null });
   watchPage();
   let up: VideoUpload | null = null;
   try {
-    up = await begin(`${draftBase}/lessons/${lessonId}/video`, file.size, stop.signal);
+    const fingerprint = await fingerprintOf(file);
+    up = goOn
+      ? await ask(`${draftBase}/files/${goOn}/resume`, { bytes: file.size, fingerprint }, stop.signal)
+      : await ask(`${draftBase}/lessons/${lessonId}/video`, { bytes: file.size, consent: true, fingerprint }, stop.signal);
     await send(draftBase, lessonId, file, up, stop.signal);
+    ended(lessonId, "arrived");
     put(lessonId, null);
   } catch (e) {
     const cancelled = stop.signal.aborted;
     stop.abort();
-    if (up) await dropUpload(draftBase, up.id);
     // Another video took this one's place.
     if (running.get(lessonId) !== stop) return;
-    // Anything that stops an upload ends here: the person sees why, and can choose the file again.
-    if (cancelled) put(lessonId, null);
-    else patch(lessonId, { problem: e instanceof NotAVideo ? "not_a_video" : "failed" });
+    // Cancelled, or not a video: nothing that arrived is worth keeping.
+    if (up && (cancelled || e instanceof NotAVideo)) await dropUpload(draftBase, up.id);
+    if (cancelled) {
+      ended(lessonId, "cancelled");
+      put(lessonId, null);
+    } else {
+      if (e instanceof NotSame) waiting.set(lessonId, { draftBase, file });
+      ended(lessonId, e instanceof NotAVideo || e instanceof NotSame ? "refused" : "stopped");
+      patch(lessonId, { problem: e instanceof NotAVideo ? "not_a_video" : e instanceof NotSame ? "not_same" : "failed" });
+    }
   } finally {
     if (running.get(lessonId) === stop) running.delete(lessonId);
     watchPage();
   }
 }
 
+/** After "not the video you started with": sends that video from the beginning, in place of the one that stopped. */
+export function startOver(lessonId: string): void {
+  const kept = waiting.get(lessonId);
+  const about = uploads.get(lessonId);
+  if (kept && about) void startUpload(kept.draftBase, about, kept.file);
+}
+
 /** Stops an upload, or clears one that failed. */
 export function stopUpload(lessonId: string): void {
+  waiting.delete(lessonId);
   const stop = running.get(lessonId);
   if (stop) stop.abort();
   else put(lessonId, null);

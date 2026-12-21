@@ -6,9 +6,14 @@
 // every 30 seconds, and once more after the last use, because the server ends
 // a session idle past its limit on its own as well (a laptop that slept, a
 // closed tab). This tab signs out 10 seconds before the server would, so the
-// server never ends a session the person believes is open.
+// server never ends a session the person believes is open. While a video uploads in
+// this tab (LMS-06), the dialog says that signing out stops it.
 import { useEffect, useRef, useState } from "react";
 import {
+  Alert,
+  AlertContent,
+  AlertDescription,
+  AlertTitle,
   AlertDialog,
   AlertDialogContent,
   AlertDialogDescription,
@@ -20,6 +25,8 @@ import { IDLE_OUT, SIGNED_OUT_IDLE } from "@tendline/contracts";
 import { authWords, type Lang } from "@tendline/i18n";
 import { lastUse, markUse, watchUse } from "./last-use";
 import { leaveWithoutAsking } from "./leave-guard";
+import { useUploading } from "./uploading";
+import { Upload } from "../../icons";
 
 const WARN_MS = 60_000;
 /** The browser tells the server at most this often, and once more after the last use. */
@@ -64,6 +71,7 @@ export function IdleSignOut({
   leaveTo?: string;
 }) {
   const t = authWords(lang);
+  const uploading = useUploading();
   const [left, setLeft] = useState<number | null>(null);
   const warning = useRef(false);
   const stay = useRef<HTMLButtonElement>(null);
@@ -142,6 +150,15 @@ export function IdleSignOut({
         <AlertDialogDescription className="mt-3">
           {t.idleBody(left ?? 60)}
         </AlertDialogDescription>
+        {uploading !== null && (
+          <Alert color="warning" variant="soft" className="mt-4">
+            <Upload aria-hidden />
+            <AlertContent>
+              <AlertTitle>{t.idleUploading(uploading)}</AlertTitle>
+              <AlertDescription>{t.idleUploadingText}</AlertDescription>
+            </AlertContent>
+          </Alert>
+        )}
         <AlertDialogFooter className="mt-5 flex-wrap">
           <Button onClick={() => void signOutIdle("1", leaveAt, leaveTo)}>{t.signOut}</Button>
           <Button ref={stay} color="primary" onClick={keep}>

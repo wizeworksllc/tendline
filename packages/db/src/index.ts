@@ -31,7 +31,7 @@ export { sessionInUse } from "./idle.ts";
 export { calendarEvent, calendarFingerprint, calendarItems, calendarLink, calendarMakerFor, disconnectCalendar, removeCalendarConnection, syncCalendarConnection, type CalendarEventMaker, type CalendarSyncResult } from "./calendar-sync.ts";
 export { monthEndBytes, recordStorage, storedBytes } from "./storage.ts";
 export { loadCourse, CourseError, type PutCourseFile } from "./courses.ts";
-export { agencyCourses, applyLessons, liveLessonOf, platformCourses, publishAgencyCourse, type CourseFileRow, type CourseStore, type NewCourseFile, type StoredCourse } from "./course-store.ts";
+export { agencyCourses, applyLessons, liveLessonOf, platformCourses, publishAgencyCourse, type CourseFileRow, type CourseStore, type NewCourseFile, type StoredCourse, type StoppedUploadRow } from "./course-store.ts";
 export { givenBySelf, syncPlatformCourses } from "./course-sync.ts";
 export { beatVideo, claimVideo, clearUnusedCourseFiles, finishVideo, type VideoJob, type VideoResult } from "./course-videos.ts";
 export { RETAINED_CLIENTS } from "./retention.ts";

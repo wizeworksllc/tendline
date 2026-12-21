@@ -6,8 +6,8 @@ import type { Context, Env as HonoEnv, Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import type { CourseFileRow } from "@tendline/db";
 import { courseFileKey, partKey } from "@tendline/adapter-storage";
-import { COURSE_LIMITS as L, CONTENT_MEDIA_LIMITS, type ContentMedia, type CourseDocLesson, type CourseFileKind, type LessonKind, type VideoUpload } from "@tendline/contracts";
-import { fileInfo } from "@tendline/domain";
+import { COURSE_LIMITS as L, CONTENT_MEDIA_LIMITS, NOT_SAME_VIDEO, type ContentMedia, type CourseDocLesson, type CourseFileKind, type LessonKind, type StoppedUpload, type VideoUpload } from "@tendline/contracts";
+import { fileInfo, keepUntil } from "@tendline/domain";
 import { prepareMedia } from "./content-media.ts";
 import { answer, captionsIn, courseOf, lessonIn, Missing, NO_FILE, param, Refused, saveLesson, toChange, type BuilderHost, type Desk } from "./course-desk.ts";
 import { looksLikeVideo, streamFile, toVtt } from "./course-files.ts";
@@ -26,14 +26,29 @@ function mustBe(l: CourseDocLesson, kind: LessonKind, message: string): void {
   if (l.kind !== kind) throw new Refused(message);
 }
 
-function videoAsked(raw: unknown): number {
-  const b = raw as { bytes?: unknown; consent?: unknown } | null;
+const FINGERPRINT = /^[0-9a-f]{64}$/;
+
+/** A video's size and fingerprint, as the browser says them. */
+function videoFacts(raw: unknown): { bytes: number; fingerprint: string } {
+  const b = raw as { bytes?: unknown; fingerprint?: unknown } | null;
   const bytes = b?.bytes;
   if (typeof bytes !== "number" || !Number.isInteger(bytes) || bytes < 1) throw new Invalid("Choose a video to upload");
   if (bytes > L.videoBytes) throw new Invalid("A video must be 1 GB or smaller");
-  if (b?.consent !== true) throw new Invalid("Say that no client is in this video, or that you have their written consent");
-  return bytes;
+  if (typeof b?.fingerprint !== "string" || !FINGERPRINT.test(b.fingerprint)) throw new Invalid("Choose the video again");
+  return { bytes, fingerprint: b.fingerprint };
 }
+
+function videoAsked(raw: unknown): { bytes: number; fingerprint: string } {
+  const facts = videoFacts(raw);
+  if ((raw as { consent?: unknown } | null)?.consent !== true) throw new Invalid("Say that no client is in this video, or that you have their written consent");
+  return facts;
+}
+
+/** The video chosen to go on with is another file. */
+class NotSame extends Error {}
+
+/** LMS-06: a video upload of the person's own has had no part for this long: it stopped. */
+const STOPPED_AFTER_SECONDS = 5 * 60;
 
 async function fileOf(desk: Desk, courseId: string, fileId: string): Promise<CourseFileRow> {
   const f = UUID.test(fileId) ? await desk.store.file(courseId, fileId) : null;
@@ -42,7 +57,7 @@ async function fileOf(desk: Desk, courseId: string, fileId: string): Promise<Cou
 }
 
 /** A video on its way: the row, and the lesson that names it. */
-async function startVideo(desk: Desk, courseId: string, lessonId: string, bytes: number): Promise<VideoUpload> {
+async function startVideo(desk: Desk, courseId: string, lessonId: string, { bytes, fingerprint }: { bytes: number; fingerprint: string }): Promise<VideoUpload> {
   const { course, doc } = await toChange(desk, courseId);
   const l = lessonIn(doc, lessonId);
   mustBe(l, "video", "This lesson does not take a video");
@@ -52,10 +67,42 @@ async function startVideo(desk: Desk, courseId: string, lessonId: string, bytes:
   const parts = Math.ceil(bytes / L.partBytes);
   // A video that never got here is not worth going back to: the one before it is.
   const replaces = old && old.state !== "ready" ? old.replaces : (old?.id ?? null);
-  await desk.store.addFile(course.id, { id, kind: "video", state: "uploading", contentType: null, bytes, parts, replaces, consent: true });
+  await desk.store.addFile(course.id, { id, kind: "video", state: "uploading", contentType: null, bytes, parts, replaces, consent: true, fingerprint });
   await saveLesson(desk, course, doc, { ...l, file: id });
   await desk.log(course.id, "update", { lesson: doc.lessons.indexOf(l) + 1, file: "video", sizeBytes: bytes, consent: true });
-  return { id, parts, partBytes: L.partBytes };
+  return { id, parts, partBytes: L.partBytes, received: [] };
+}
+
+/** LMS-06: goes on with an upload that stopped, when the person chose the same video again. */
+async function resumeVideo(desk: Desk, courseId: string, fileId: string, { bytes, fingerprint }: { bytes: number; fingerprint: string }): Promise<VideoUpload> {
+  const { course, doc } = await toChange(desk, courseId);
+  const f = await fileOf(desk, course.id, fileId);
+  if (f.kind !== "video" || f.state !== "uploading" || !f.parts || !doc.lessons.some((l) => l.file === f.id)) throw new Refused("This upload has ended. Start it again");
+  if (f.bytes !== bytes || f.fingerprint !== fingerprint) throw new NotSame();
+  await desk.store.touch(f.id);
+  await desk.log(course.id, "update", { lesson: doc.lessons.findIndex((l) => l.file === f.id) + 1, file: "video", resumed: true });
+  return { id: f.id, parts: f.parts, partBytes: L.partBytes, received: [...f.received].sort((a, b) => a - b) };
+}
+
+/** LMS-06: the person's own video uploads that stopped, with the lesson each is for. */
+async function stoppedOf(desk: Desk): Promise<StoppedUpload[]> {
+  const out: StoppedUpload[] = [];
+  for (const f of await desk.store.stoppedUploads(STOPPED_AFTER_SECONDS)) {
+    const course = await desk.store.load(f.courseId);
+    const doc = course?.draft;
+    const lesson = doc?.lessons.find((l) => l.file === f.id);
+    if (!course || course.retired || !doc || !lesson) continue;
+    out.push({
+      fileId: f.id,
+      courseId: course.id,
+      lessonId: lesson.id,
+      course: doc.title,
+      lesson: lesson.title,
+      percent: Math.min(99, Math.floor((f.received.length / f.parts) * 100)),
+      keepUntil: keepUntil(f.touchedAt)!,
+    });
+  }
+  return out;
 }
 
 /** Stops an upload, or clears one that failed. The lesson has the video it had before. */
@@ -133,10 +180,22 @@ export function uploadRoutes<E extends HonoEnv>(r: Hono<E>, host: BuilderHost<E>
 
   r.post("/:id/draft/lessons/:lessonId/video", (c) =>
     answer(c, async () => {
-      const bytes = videoAsked(await c.req.json().catch(() => null));
-      return c.json(await host.build(c, (desk) => startVideo(desk, param(c, "id"), param(c, "lessonId"), bytes)), 201);
+      const asked = videoAsked(await c.req.json().catch(() => null));
+      return c.json(await host.build(c, (desk) => startVideo(desk, param(c, "id"), param(c, "lessonId"), asked)), 201);
     }),
   );
+  r.post("/:id/draft/files/:fileId/resume", (c) =>
+    answer(c, async () => {
+      const asked = videoFacts(await c.req.json().catch(() => null));
+      try {
+        return c.json(await host.build(c, (desk) => resumeVideo(desk, param(c, "id"), param(c, "fileId"), asked)));
+      } catch (e) {
+        if (e instanceof NotSame) return fail(c, 409, NOT_SAME_VIDEO, "This is not the video you started with. Choose that video, or start again with this one");
+        throw e;
+      }
+    }),
+  );
+  r.get("/uploads/stopped", (c) => answer(c, async () => c.json(await host.build(c, stoppedOf))));
   const uploading = (c: Context<E>) =>
     host.build(c, async (desk) => {
       const f = await fileOf(desk, (await courseOf(desk, param(c, "id"))).id, param(c, "fileId"));

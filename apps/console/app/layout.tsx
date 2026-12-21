@@ -14,6 +14,7 @@ import { AppUpdatedDialog, UpdateReady } from "@tendline/ui/app-updated";
 import "./globals.css";
 import { idleMinutesFrom } from "@tendline/contracts";
 import { IdleSignOut } from "@tendline/ui/auth";
+import { AppUploadToasts } from "@/components/upload-toasts";
 
 export const metadata: Metadata = {
   title: { default: `Tendline ${consoleWords.product.toLowerCase()}`, template: `%s | Tendline console` },
@@ -48,9 +49,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         )}
         {/* REL-02 P07: "The app was updated" when a button on an old page fails after a release. */}
         <AppUpdatedDialog />
-        {/* REL-16: "A new version is ready" once a newer release is live. This app has no other toasts. */}
+        {/* REL-16: "A new version is ready" once a newer release is live. LMS-06: a video uploading in this tab, and a stopped one after sign-in. */}
         <ToastProvider>
           <UpdateReady />
+          {operator && <AppUploadToasts lang="en" />}
         </ToastProvider>
       </body>
     </html>

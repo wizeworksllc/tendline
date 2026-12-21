@@ -1642,6 +1642,10 @@ export const courseFiles = app.table("course_files", {
   attempts: integer("attempts").notNull().default(0),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   createdBy: uuid("created_by"),
+  /** When the last part of an upload arrived (0182). */
+  touchedAt: timestamp("touched_at", { withTimezone: true }).notNull().defaultNow(),
+  /** SHA-256 of a video's first megabyte, in hex: the same file when an upload goes on (0182). */
+  fingerprint: text("fingerprint"),
 });
 
 /** One lesson of a course: a video, a PDF or a written page, with captions and questions. */

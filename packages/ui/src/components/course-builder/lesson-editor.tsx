@@ -266,7 +266,7 @@ export function LessonEditor({ course, lessonId, app }: { course: CourseEditor; 
   const after = course.lessons[at + 1];
   const picture = (fileId: string) => `${draftBase(course.id)}/files/${fileId}/content`;
   const fields = { form, setForm, writing, lang, problems };
-  const file = { lesson, lang, draftBase: draftBase(course.id), refresh };
+  const file = { course: { id: course.id, title: course.title }, lesson, lang, draftBase: draftBase(course.id), refresh };
   const status = dirty ? t.unsaved : justSaved ? t.saved : null;
   const name = (writing === "es" && form.title.es.trim()) || form.title.en.trim() || nameOf(lesson, lang);
 
