@@ -1,4 +1,4 @@
-import type { CustomerDetail, CustomerList, PrivateInvoiceDetail, PrivateInvoiceView, PrivatePayOverview } from "@tendline/contracts";
+import type { CustomerDetail, CustomerList, PrivateInvoiceDetail, PrivateInvoiceView, PrivatePayOverview, PrivateReminderPreview } from "@tendline/contracts";
 import { PRIVATE_INVOICE_VIEWS } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
@@ -16,5 +16,7 @@ export async function getPrivatePay(view?: string): Promise<PrivatePayOverview> 
 }
 
 export const getInvoice = (id: string) => read<PrivateInvoiceDetail>(`/private-pay/invoices/${encodeURIComponent(id)}`);
+/** D-109: the words of the reminder for an overdue invoice, to read before sending it. */
+export const getReminder = async (id: string) => (await read<PrivateReminderPreview>(`/private-pay/invoices/${encodeURIComponent(id)}/reminder`))!;
 export const getCustomers = async () => (await read<CustomerList>("/private-pay/customers"))!;
 export const getCustomer = (id: string) => read<CustomerDetail>(`/private-pay/customers/${encodeURIComponent(id)}`);

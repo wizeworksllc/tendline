@@ -175,6 +175,12 @@ export interface RenderContext {
   asTendline?: boolean;
 }
 
+/** The subject and body words alone, for staff to read an email before they send it (D-109). */
+export function wordsOf<D>(template: Template<D>, data: D, ctx: RenderContext): { subject: string; text: string[] } {
+  const built = template.build(data, mailWords(ctx.language ?? ctx.brand.language), ctx.brand);
+  return { subject: built.subject, text: blockText(built.blocks).split("\n\n") };
+}
+
 export function render<D>(template: Template<D>, data: D, ctx: RenderContext): Rendered {
   const fromTendline = ctx.asTendline ?? template.fromTendline ?? false;
   const words = mailWords(ctx.language ?? ctx.brand.language);

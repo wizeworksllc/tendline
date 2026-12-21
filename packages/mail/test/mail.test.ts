@@ -10,6 +10,7 @@ import {
   courseStaff,
   domainSteps,
   invoice,
+  invoiceReminder,
   mailBrand,
   mailLanguage,
   newReferral,
@@ -19,6 +20,7 @@ import {
   referralReceived,
   render,
   sendMail,
+  wordsOf,
   setPassword,
   signInCode,
   supportAccess,
@@ -256,6 +258,21 @@ describe("BILL-07 a private-pay invoice", () => {
     const mail = memoryEmail();
     await sendMail(mail, invoice, data, { to: "payer@example.test", brand: tk, attachments: [{ filename: "invoice-1042.pdf", contentType: "application/pdf", content: new Uint8Array([37, 80]) }] });
     expect(mail.sent[0]!.attachments?.[0]?.filename).toBe("invoice-1042.pdf");
+  });
+});
+
+describe("BILL-07 a reminder for a late invoice (D-109)", () => {
+  const data = { number: "1042", dueOn: "2027-03-31", owedCents: 18000, phone: "(559) 555-0130" };
+
+  it("says what is owed and since when, in the reader's language, and the words to read first are the words sent", () => {
+    for (const language of ["en", "es"] as const) {
+      const sent = render(invoiceReminder, data, { brand: tk, language });
+      const words = wordsOf(invoiceReminder, data, { brand: tk, language });
+      expect(words.subject).toBe(sent.subject);
+      for (const p of words.text) expect(sent.text).toContain(p);
+      expect(sent.text).toContain("$180.00");
+    }
+    expect(render(invoiceReminder, data, { brand: tk, language: "en" }).text).toContain("Invoice 1042 was due on March 31, 2027. $180.00 is still owed.");
   });
 });
 

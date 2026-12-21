@@ -129,6 +129,15 @@ export interface MailWords {
     ask: (phone: string | null) => string;
     why: (agency: string) => string;
   };
+  /** BILL-07 (D-109): an invoice that is late. The number, the amounts and the due day only. */
+  invoiceReminder: {
+    subject: (number: string, agency: string) => string;
+    preheader: string;
+    heading: (number: string) => string;
+    lede: (number: string, due: string, owed: string) => string;
+    attached: string;
+    ignore: string;
+  };
   /** TEN-02: the steps to connect a web address, sent to whoever looks after the agency's DNS. Addresses and records only. */
   domainSteps: {
     subject: (agency: string) => string;
@@ -322,6 +331,14 @@ const en: MailWords = {
     balance: "Balance due",
     ask: (phone) => (phone ? `To ask about it, reply to this email or call ${phone}.` : "To ask about it, reply to this email."),
     why: (agency) => `Sent because you pay ${agency} directly for services.`,
+  },
+  invoiceReminder: {
+    subject: (number, agency) => `Reminder: invoice ${number} from ${agency}`,
+    preheader: "A payment is late. The invoice is attached.",
+    heading: (number) => `Reminder: invoice ${number}`,
+    lede: (number, due, owed) => `Invoice ${number} was due on ${due}. ${owed} is still owed.`,
+    attached: "The invoice is attached as a PDF.",
+    ignore: "If you have already paid, thank you. You can ignore this email.",
   },
   domainSteps: {
     subject: (agency) => `Connect a web address for ${agency}`,
@@ -547,6 +564,14 @@ const es: MailWords = {
     balance: "Saldo pendiente",
     ask: (phone) => (phone ? `Si tiene preguntas, responda a este correo o llame al ${phone}.` : "Si tiene preguntas, responda a este correo."),
     why: (agency) => `Se envía porque usted paga a ${agency} directamente por los servicios.`,
+  },
+  invoiceReminder: {
+    subject: (number, agency) => `Recordatorio: factura ${number} de ${agency}`,
+    preheader: "Hay un pago atrasado. La factura va adjunta.",
+    heading: (number) => `Recordatorio: factura ${number}`,
+    lede: (number, due, owed) => `La factura ${number} venció el ${due}. Aún se deben ${owed}.`,
+    attached: "La factura va adjunta en PDF.",
+    ignore: "Si ya pagó, gracias. Puede ignorar este correo.",
   },
   domainSteps: {
     subject: (agency) => `Conectar una dirección web de ${agency}`,

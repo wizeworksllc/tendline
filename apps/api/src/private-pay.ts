@@ -1,14 +1,15 @@
 // Private-pay invoices (BILL-07). Facility consulting and training are billed to
 // the facility or agency directly, at that customer's own rates. An invoice is
 // a draft until it is issued: then it is numbered, its lines lock, and it can be
-// emailed as a PDF, paid or voided. Lines describe the work and never name a
-// client; the email body carries only the number, amount and due date.
+// emailed as a PDF, paid or voided. Each payment is its own row, and the
+// database adds them up (0172, D-109). Lines describe the work and never name a
+// client; an email body carries only the number, the amounts and the due date.
 import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, sql } from "drizzle-orm";
-import { agencySettings, auditEvents, customerRates, customers, privateInvoiceLines, privateInvoices, staff, withTenant, type Db, type Tx } from "@tendline/db";
+import { agencySettings, auditEvents, customerRates, customers, privateInvoiceEmails, privateInvoiceLines, privateInvoicePayments, privateInvoices, staff, withTenant, type Db, type Tx } from "@tendline/db";
 import { invoicePdf, type AgencyArt } from "@tendline/documents";
 import type { EmailAdapter } from "@tendline/adapter-email";
-import { invoice, sendMail, type MailBrand } from "@tendline/mail";
+import { invoice, invoiceReminder, sendMail, wordsOf, type InvoiceReminderData, type MailBrand } from "@tendline/mail";
 import {
   PRIVATE_INVOICE_VIEWS,
   type CustomerDetail,
@@ -16,24 +17,28 @@ import {
   type CustomerOption,
   type CustomerRateOut,
   type PrivateInvoiceDetail,
+  type PrivateInvoiceEmailKind,
   type PrivateInvoiceSummary,
   type PrivateInvoiceView,
   type PrivatePayOverview,
+  type PrivatePayService,
+  type PrivateReminderPreview,
+  type UnbilledWork,
 } from "@tendline/contracts";
 import { terms } from "@tendline/i18n";
 import { audit, changedFields } from "./audit.ts";
 import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
 import { dayOf } from "./time.ts";
-import { billSessions, sessionsToBill } from "./facility-sessions.ts";
+import { billedQuantity, billSessions, sessionsToBill } from "./facility-sessions.ts";
 import {
   Invalid,
   parseCustomer,
   parseCustomerRate,
-  parsePayment,
   parsePrivateInvoice,
   parsePrivateInvoiceIssue,
   parsePrivateInvoiceLine,
   parsePrivateInvoiceVoid,
+  parsePrivatePayment,
 } from "./parse.ts";
 
 /** Numbers start here, so the first invoice is 1001. */
@@ -86,6 +91,58 @@ function ratesOut(rates: Rate[], today: string): CustomerRateOut[] {
     }));
 }
 
+/** The rate a day's work is billed at: the newest one of its service started by then. */
+const rateOn = (rates: Rate[], customerId: string, service: PrivatePayService, day: string): Rate | null =>
+  rates
+    .filter((r) => r.customerId === customerId && r.service === service && r.effectiveFrom <= day)
+    .sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom))[0] ?? null;
+
+/** Puts finished sessions on a draft, one line each, at the customer's rate on each day. */
+async function billOnto(tx: Tx, inv: { id: string; customerId: string }, ids: string[]): Promise<number> {
+  const rates = await tx.select().from(customerRates).where(eq(customerRates.customerId, inv.customerId));
+  return billSessions(tx, inv, ids, async (service, day) => {
+    const rate = rateOn(rates, inv.customerId, service, day);
+    if (!rate) throw new Invalid(`This customer has no ${en.service[service].toLowerCase()} rate on ${longDay(day)}. Add the rate to the customer first.`);
+    return rate;
+  });
+}
+
+/** D-109: finished sessions on no invoice, by customer, with what they come to at the customer's own rates. */
+async function unbilledWork(tx: Tx): Promise<UnbilledWork[]> {
+  const sessions = await sessionsToBill(tx);
+  if (!sessions.length) return [];
+  const rates = await tx.select().from(customerRates);
+  const list = await tx.select().from(customers);
+  const drafts = await tx.select({ id: privateInvoices.id, customerId: privateInvoices.customerId }).from(privateInvoices).where(eq(privateInvoices.status, "draft")).orderBy(desc(privateInvoices.createdAt));
+  return list
+    .flatMap((cu) => {
+      const own = sessions.filter((s) => s.customerId === cu.id);
+      if (!own.length) return [];
+      const priced = own.map((s) => {
+        const rate = rateOn(rates, cu.id, s.service, s.day);
+        // In hundredths, as the database rounds a line: quantity times rate, half a cent up.
+        return rate ? Math.round((Math.round(billedQuantity(rate.unit, s.minutes) * 100) * rate.rateCents) / 100) : null;
+      });
+      const services = [...new Set(own.map((s) => s.service))].map((service) => {
+        const of = own.filter((s) => s.service === service);
+        return { service, sessions: of.length, minutes: of.reduce((n, s) => n + s.minutes, 0) };
+      });
+      return [
+        {
+          customer: { id: cu.id, name: cu.name, active: cu.active },
+          sessionIds: own.map((s) => s.id),
+          services,
+          firstDay: own[0]!.day,
+          lastDay: own.at(-1)!.day,
+          amountCents: priced.reduce<number>((n, x) => n + (x ?? 0), 0),
+          unrated: priced.filter((x) => x === null).length,
+          draftId: drafts.find((d) => d.customerId === cu.id)?.id ?? null,
+        },
+      ];
+    })
+    .sort((a, b) => b.amountCents - a.amountCents || a.customer.name.localeCompare(b.customer.name));
+}
+
 const optionOf = (c: Customer): CustomerOption => ({ id: c.id, name: c.name, email: c.email, termsDays: c.termsDays });
 
 const amountOf = sql<number>`coalesce((select sum(l.amount_cents) from app.private_invoice_lines l where l.invoice_id = ${privateInvoices.id}), 0)`.mapWith(Number);
@@ -100,6 +157,7 @@ function invoiceQuery(tx: Tx) {
       lineCount: lineCountOf,
       emailedOn: dayOf(privateInvoices.emailedAt),
       voidedOn: dayOf(privateInvoices.voidedAt),
+      remindedOn: dayOf(sql`(select max(e.sent_at) from app.private_invoice_emails e where e.invoice_id = ${privateInvoices.id} and e.kind = 'reminder')`),
     })
     .from(privateInvoices)
     .innerJoin(customers, eq(customers.id, privateInvoices.customerId));
@@ -109,6 +167,7 @@ type InvoiceRow = Awaited<ReturnType<ReturnType<typeof invoiceQuery>["execute"]>
 function summaryOut(r: InvoiceRow, today: string): PrivateInvoiceSummary {
   const i = r.i;
   // A payment short of the amount leaves the rest owed: the invoice stays open until it is paid in full.
+  const overdue = (owed: number) => owed > 0 && i.dueOn !== null && i.dueOn < today;
   const owedCents = i.status === "issued" ? r.amountCents : i.status === "paid" ? Math.max(0, r.amountCents - (i.paidCents ?? 0)) : 0;
   return {
     id: i.id,
@@ -124,7 +183,9 @@ function summaryOut(r: InvoiceRow, today: string): PrivateInvoiceSummary {
     emailedTo: i.emailedTo,
     emailedOn: r.emailedOn,
     owedCents,
-    overdue: owedCents > 0 && i.dueOn !== null && i.dueOn < today,
+    overdue: overdue(owedCents),
+    daysLate: overdue(owedCents) ? Math.round((Date.parse(today) - Date.parse(i.dueOn!)) / 86_400_000) : 0,
+    remindedOn: r.remindedOn,
     lineCount: r.lineCount,
   };
 }
@@ -141,10 +202,10 @@ function balances(rows: PrivateInvoiceSummary[]): { openCents: number; overdueCe
 const inView = (view: PrivateInvoiceView) => (r: PrivateInvoiceSummary) =>
   view === "open" ? r.status === "draft" || r.owedCents > 0 : view === "paid" ? r.status === "paid" && r.owedCents === 0 : r.status === view;
 
-/** Drafts first, then what is due soonest; paid and void newest first. */
+/** What has been due the longest first, then drafts; paid and void newest first. */
 function ordered(rows: PrivateInvoiceSummary[]): PrivateInvoiceSummary[] {
   const key = (r: PrivateInvoiceSummary) =>
-    r.status === "draft" ? `0` : r.owedCents > 0 ? `1${r.dueOn}` : `2${String(99999999 - Number((r.paidOn ?? r.issuedOn ?? "").replaceAll("-", "")))}`;
+    r.status === "draft" ? `1` : r.owedCents > 0 ? `0${r.dueOn}` : `2${String(99999999 - Number((r.paidOn ?? r.issuedOn ?? "").replaceAll("-", "")))}`;
   return [...rows].sort((a, b) => key(a).localeCompare(key(b)) || (b.number ?? 0) - (a.number ?? 0));
 }
 
@@ -155,16 +216,29 @@ async function detailOf(tx: Tx, id: string): Promise<PrivateInvoiceDetail | null
   const [customer] = await tx.select().from(customers).where(eq(customers.id, row.i.customerId));
   const rates = await tx.select().from(customerRates).where(eq(customerRates.customerId, row.i.customerId));
   const lines = await tx.select().from(privateInvoiceLines).where(eq(privateInvoiceLines.invoiceId, id)).orderBy(asc(privateInvoiceLines.day), asc(privateInvoiceLines.createdAt));
+  const payments = await tx
+    .select({ id: privateInvoicePayments.id, amountCents: privateInvoicePayments.amountCents, paidOn: privateInvoicePayments.paidOn, note: privateInvoicePayments.note, recordedBy: staff.name })
+    .from(privateInvoicePayments)
+    .leftJoin(staff, eq(staff.id, privateInvoicePayments.createdBy))
+    .where(eq(privateInvoicePayments.invoiceId, id))
+    .orderBy(asc(privateInvoicePayments.paidOn), asc(privateInvoicePayments.createdAt));
+  const emails = await tx
+    .select({ id: privateInvoiceEmails.id, kind: privateInvoiceEmails.kind, to: privateInvoiceEmails.sentTo, on: dayOf(privateInvoiceEmails.sentAt), by: staff.name })
+    .from(privateInvoiceEmails)
+    .leftJoin(staff, eq(staff.id, privateInvoiceEmails.sentBy))
+    .where(eq(privateInvoiceEmails.invoiceId, id))
+    .orderBy(asc(privateInvoiceEmails.sentAt));
   const [issuer] = row.i.issuedBy ? await tx.select({ name: staff.name }).from(staff).where(eq(staff.id, row.i.issuedBy)) : [];
   const c = customer!;
   return {
     ...summaryOut(row, today),
     customer: { ...optionOf(c), contactName: c.contactName, addressLine: c.addressLine, city: c.city, state: c.state, zip: c.zip },
     lines: lines.map((l) => ({ id: l.id, day: l.day, service: l.service, unit: l.unit, description: l.description, quantity: l.quantity, rateCents: l.rateCents, amountCents: l.amountCents })),
+    payments,
+    emails: emails.map((e) => ({ ...e, on: e.on! })),
     rates: ratesOut(rates, today),
     sessions: row.i.status === "draft" ? await sessionsToBill(tx, row.i.customerId) : [],
     issuedBy: issuer?.name ?? null,
-    paymentNote: row.i.paymentNote,
     voidedOn: row.voidedOn,
     voidReason: row.i.voidReason,
     today,
@@ -191,8 +265,7 @@ async function pdfOf(d: PrivateInvoiceDetail, from: { name: string; phone: strin
       amountCents: l.amountCents,
     })),
     totalCents: d.amountCents,
-    paidCents: d.paidCents,
-    paidOn: d.paidOn,
+    payments: d.payments,
     void: d.status === "void",
     termsDays: d.customer.termsDays,
   });
@@ -221,30 +294,44 @@ export function privatePayRoutes(db: Db, opts: PrivatePayOptions) {
     return { name: s?.legalName ?? (await opts.agencyName(c)), phone: s?.mainPhone ?? null, email: me?.email ?? null, art: await opts.art(c, tx) };
   }
 
-  /** Sends the PDF to the customer's invoice email and records it. Returns why it failed, or null. */
-  async function emailInvoice(c: Context<Env>, id: string): Promise<string | null> {
+  /** The agency's look for an invoice email. From its legal name, as on the PDF. */
+  const brandOf = async (c: Context<Env>, agency: { name: string; phone: string | null }): Promise<MailBrand> => ({ ...(await opts.mailBrand(c)), name: agency.name, phone: agency.phone });
+
+  /** What a reminder says. Only a late invoice of a customer with an email gets one. */
+  function reminderOf(d: PrivateInvoiceDetail, phone: string | null): InvoiceReminderData {
+    if (!d.overdue) throw new Invalid("Only an overdue invoice gets a reminder");
+    if (!d.customer.email) throw new Invalid(`${d.customer.name} has no invoice email. Add one to the customer first.`);
+    return { number: String(d.number), dueOn: d.dueOn!, owedCents: d.owedCents, phone };
+  }
+
+  /** Sends the invoice, or a reminder that it is late, with the PDF, and records it. Returns why it failed, or null. */
+  async function emailInvoice(c: Context<Env>, id: string, kind: PrivateInvoiceEmailKind): Promise<string | null> {
     const prepared = await inTenant(c, async (tx) => {
       const d = await detailOf(tx, id);
       if (!d) return null;
       if (d.status === "draft" || d.status === "void") throw new Invalid("Only an issued invoice can be emailed");
       if (!d.customer.email) throw new Invalid(`${d.customer.name} has no invoice email. Add one to the customer first.`);
-      return { d, agency: await agencyOf(c, tx) };
+      const agency = await agencyOf(c, tx);
+      return { d, agency, reminder: kind === "reminder" ? reminderOf(d, agency.phone) : null };
     });
     if (!prepared) return "No invoice with that ID";
-    const { d, agency } = prepared;
+    const { d, agency, reminder } = prepared;
     const balance = d.amountCents - (d.paidCents ?? 0);
-    // From the agency's legal name, as on the PDF; a reply reaches the staff member who sent it.
-    const brand = { ...(await opts.mailBrand(c)), name: agency.name, phone: agency.phone };
-    const sent = await sendMail(
-      opts.email,
-      invoice,
-      { number: String(d.number), amountCents: d.amountCents, dueOn: d.paidCents === null ? d.dueOn : null, balanceCents: d.paidCents === null ? null : Math.max(0, balance), phone: agency.phone },
-      { to: d.customer.email!, brand, replyTo: agency.email ?? undefined, attachments: [{ filename: fileName(d), contentType: "application/pdf", content: await pdfOf(d, agency) }] },
-    );
+    // A reply reaches the staff member who sent it.
+    const to = { to: d.customer.email!, brand: await brandOf(c, agency), replyTo: agency.email ?? undefined, attachments: [{ filename: fileName(d), contentType: "application/pdf", content: await pdfOf(d, agency) }] };
+    const sent = reminder
+      ? await sendMail(opts.email, invoiceReminder, reminder, to)
+      : await sendMail(
+          opts.email,
+          invoice,
+          { number: String(d.number), amountCents: d.amountCents, dueOn: d.paidCents === null ? d.dueOn : null, balanceCents: d.paidCents === null ? null : Math.max(0, balance), phone: agency.phone },
+          to,
+        );
     if (!sent) return "The email could not be sent. Try again, or download the PDF and send it yourself.";
     await inTenant(c, async (tx) => {
-      await tx.update(privateInvoices).set({ emailedTo: d.customer.email, emailedAt: new Date() }).where(eq(privateInvoices.id, id));
-      await tx.insert(auditEvents).values(audit(c, "export", "private_invoice", id, null, { format: "email" }));
+      if (kind === "invoice") await tx.update(privateInvoices).set({ emailedTo: d.customer.email, emailedAt: new Date() }).where(eq(privateInvoices.id, id));
+      await tx.insert(privateInvoiceEmails).values({ invoiceId: id, kind, sentTo: d.customer.email!, sentBy: c.var.userId });
+      await tx.insert(auditEvents).values(audit(c, "export", "private_invoice", id, null, { format: "email", kind }));
     });
     return null;
   }
@@ -259,8 +346,13 @@ export function privatePayRoutes(db: Db, opts: PrivatePayOptions) {
       const active = await tx.select().from(customers).where(eq(customers.active, true)).orderBy(asc(customers.name));
       const counts = Object.fromEntries(PRIVATE_INVOICE_VIEWS.map((v) => [v, all.filter(inView(v)).length])) as Record<PrivateInvoiceView, number>;
       const invoices = ordered(all.filter(inView(view)));
+      const [paid] = await tx
+        .select({ cents: sql<number>`coalesce(sum(${privateInvoicePayments.amountCents}), 0)`.mapWith(Number), payments: sql<number>`count(*)`.mapWith(Number) })
+        .from(privateInvoicePayments)
+        .where(sql`${privateInvoicePayments.paidOn} >= date_trunc('month', ${today}::date) and ${privateInvoicePayments.paidOn} <= ${today}::date`);
+      const unbilled = await unbilledWork(tx);
       await tx.insert(auditEvents).values(audit(c, "view", "private_invoice", null, null, { list: view, count: invoices.length }));
-      return { view, invoices, counts, ...balances(all), drafts: all.filter((i) => i.status === "draft").length, customers: active.map(optionOf), today };
+      return { view, invoices, counts, ...balances(all), drafts: all.filter((i) => i.status === "draft").length, paidThisMonth: paid!, unbilled, customers: active.map(optionOf), today };
     });
     return c.json(body);
   });
@@ -400,7 +492,8 @@ export function privatePayRoutes(db: Db, opts: PrivatePayOptions) {
         .insert(privateInvoices)
         .values({ customerId: cu.id, memo: input.memo, createdBy: c.var.userId })
         .returning({ id: privateInvoices.id });
-      await tx.insert(auditEvents).values(audit(c, "create", "private_invoice", made!.id, null, { customer: cu.id }));
+      const sessionsBilled = input.sessionIds.length ? await billOnto(tx, { id: made!.id, customerId: cu.id }, input.sessionIds) : 0;
+      await tx.insert(auditEvents).values(audit(c, "create", "private_invoice", made!.id, null, { customer: cu.id, ...(sessionsBilled ? { sessionsBilled } : {}) }));
       return detailOf(tx, made!.id);
     });
     return c.json(body, 201);
@@ -486,16 +579,7 @@ export function privatePayRoutes(db: Db, opts: PrivatePayOptions) {
     const body = await inTenant(c, async (tx) => {
       const inv = await draft(tx, id);
       if (!inv) return null;
-      const count = await billSessions(tx, inv, [...new Set(ids)], async (service, day) => {
-        const [rate] = await tx
-          .select()
-          .from(customerRates)
-          .where(and(eq(customerRates.customerId, inv.customerId), eq(customerRates.service, service), sql`${customerRates.effectiveFrom} <= ${day}::date`))
-          .orderBy(desc(customerRates.effectiveFrom))
-          .limit(1);
-        if (!rate) throw new Invalid(`This customer has no ${en.service[service].toLowerCase()} rate on ${longDay(day)}. Add the rate to the customer first.`);
-        return rate;
-      });
+      const count = await billOnto(tx, inv, [...new Set(ids)]);
       await tx.insert(auditEvents).values(audit(c, "update", "private_invoice", id, null, { sessionsBilled: count }));
       return detailOf(tx, id);
     });
@@ -547,7 +631,7 @@ export function privatePayRoutes(db: Db, opts: PrivatePayOptions) {
       return next!.n;
     });
     if (issued === null) return noInvoice(c);
-    const emailError = input.email ? await emailInvoice(c, id) : null;
+    const emailError = input.email ? await emailInvoice(c, id, "invoice") : null;
     return c.json({ number: issued, emailError });
   });
 
@@ -555,7 +639,31 @@ export function privatePayRoutes(db: Db, opts: PrivatePayOptions) {
   r.post("/private-pay/invoices/:id/email", async (c) => {
     const id = c.req.param("id");
     if (!UUID.test(id)) return noInvoice(c);
-    const error = await emailInvoice(c, id);
+    const error = await emailInvoice(c, id, "invoice");
+    return error ? fail(c, 400, "EMAIL", error) : c.json({ ok: true });
+  });
+
+  // GET /private-pay/invoices/:id/reminder: the words a reminder sends, to read before sending (D-109).
+  r.get("/private-pay/invoices/:id/reminder", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return noInvoice(c);
+    const made = await inTenant(c, async (tx) => {
+      const d = await detailOf(tx, id);
+      if (!d) return null;
+      const agency = await agencyOf(c, tx);
+      await tx.insert(auditEvents).values(audit(c, "view", "private_invoice", id, null, { reminder: true }));
+      return { to: d.customer.email, agency, data: reminderOf(d, agency.phone) };
+    });
+    if (!made) return noInvoice(c);
+    const body: PrivateReminderPreview = { to: made.to!, ...wordsOf(invoiceReminder, made.data, { brand: await brandOf(c, made.agency) }) };
+    return c.json(body);
+  });
+
+  // POST /private-pay/invoices/:id/reminder: emails a reminder that an invoice is late, with the PDF.
+  r.post("/private-pay/invoices/:id/reminder", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return noInvoice(c);
+    const error = await emailInvoice(c, id, "reminder");
     return error ? fail(c, 400, "EMAIL", error) : c.json({ ok: true });
   });
 
@@ -577,22 +685,60 @@ export function privatePayRoutes(db: Db, opts: PrivatePayOptions) {
     });
   });
 
-  // POST /private-pay/invoices/:id/payment: records, or corrects, what the customer paid.
-  r.post("/private-pay/invoices/:id/payment", async (c) => {
+  /** The issued invoice a payment is for, locked for this change. Null when there is none. */
+  async function payable(tx: Tx, id: string, paidOn?: string): Promise<Invoice | null> {
+    const [inv] = await tx.select().from(privateInvoices).where(eq(privateInvoices.id, id)).for("update");
+    if (!inv) return null;
+    if (inv.status === "draft") throw new Invalid("Issue the invoice before recording a payment");
+    if (inv.status === "void") throw new Invalid("A void invoice takes no payment");
+    if (paidOn && (paidOn < inv.issuedOn! || paidOn > (await localToday(tx)))) throw new Invalid(`Choose a date paid from ${longDay(inv.issuedOn!)}, the invoice date, to today`);
+    return inv;
+  }
+  const noPayment = (c: Context<Env>) => fail(c, 404, "NOT_FOUND", "No payment with that ID on this invoice");
+
+  // POST /private-pay/invoices/:id/payments: one payment that arrived. Each is its own row (D-109).
+  r.post("/private-pay/invoices/:id/payments", async (c) => {
     const id = c.req.param("id");
     if (!UUID.test(id)) return noInvoice(c);
-    const input = parsePayment(await c.req.json().catch(() => ({})));
+    const input = parsePrivatePayment(await c.req.json().catch(() => null));
+    const made = await inTenant(c, async (tx) => {
+      if (!(await payable(tx, id, input.paidOn))) return null;
+      const [p] = await tx.insert(privateInvoicePayments).values({ invoiceId: id, ...input, createdBy: c.var.userId }).returning({ id: privateInvoicePayments.id });
+      await tx.insert(auditEvents).values(audit(c, "update", "private_invoice", id, null, { paymentRecorded: p!.id, amountCents: input.amountCents }));
+      return p!;
+    });
+    return made ? c.json(made, 201) : noInvoice(c);
+  });
+
+  // PATCH /private-pay/invoices/:id/payments/:paymentId: a payment typed wrong.
+  r.patch("/private-pay/invoices/:id/payments/:paymentId", async (c) => {
+    const { id, paymentId } = c.req.param();
+    if (!UUID.test(id) || !UUID.test(paymentId)) return noPayment(c);
+    const input = parsePrivatePayment(await c.req.json().catch(() => null));
     const ok = await inTenant(c, async (tx) => {
-      const [inv] = await tx.select().from(privateInvoices).where(eq(privateInvoices.id, id)).for("update");
-      if (!inv) return false;
-      if (inv.status === "draft") throw new Invalid("Issue the invoice before recording a payment");
-      if (inv.status === "void") throw new Invalid("A void invoice takes no payment");
-      if (input.paidOn < inv.issuedOn! || input.paidOn > (await localToday(tx))) throw new Invalid(`Choose a date paid from ${longDay(inv.issuedOn!)}, the invoice date, to today`);
-      await tx.update(privateInvoices).set({ status: "paid", paidCents: input.paidCents, paidOn: input.paidOn, paymentNote: input.note }).where(eq(privateInvoices.id, id));
-      await tx.insert(auditEvents).values(audit(c, "update", "private_invoice", id, null, { payment: true, corrected: inv.paidCents !== null }));
+      if (!(await payable(tx, id, input.paidOn))) return false;
+      const mine = and(eq(privateInvoicePayments.id, paymentId), eq(privateInvoicePayments.invoiceId, id));
+      const [was] = await tx.select().from(privateInvoicePayments).where(mine);
+      if (!was) return false;
+      await tx.update(privateInvoicePayments).set(input).where(mine);
+      await tx.insert(auditEvents).values(audit(c, "update", "private_invoice", id, null, { paymentCorrected: paymentId, fields: changedFields(was, input), wasCents: was.amountCents, amountCents: input.amountCents }));
       return true;
     });
-    return ok ? c.json({ ok }) : noInvoice(c);
+    return ok ? c.json({ ok }) : noPayment(c);
+  });
+
+  // DELETE /private-pay/invoices/:id/payments/:paymentId: a payment that is not this invoice's. The audit log keeps what it was.
+  r.delete("/private-pay/invoices/:id/payments/:paymentId", async (c) => {
+    const { id, paymentId } = c.req.param();
+    if (!UUID.test(id) || !UUID.test(paymentId)) return noPayment(c);
+    const ok = await inTenant(c, async (tx) => {
+      if (!(await payable(tx, id))) return false;
+      const [gone] = await tx.delete(privateInvoicePayments).where(and(eq(privateInvoicePayments.id, paymentId), eq(privateInvoicePayments.invoiceId, id))).returning();
+      if (!gone) return false;
+      await tx.insert(auditEvents).values(audit(c, "update", "private_invoice", id, null, { paymentRemoved: paymentId, wasCents: gone.amountCents, wasPaidOn: gone.paidOn }));
+      return true;
+    });
+    return ok ? c.body(null, 204) : noPayment(c);
   });
 
   // POST /private-pay/invoices/:id/void: an issued invoice sent in error. It keeps its number.
@@ -604,7 +750,7 @@ export function privatePayRoutes(db: Db, opts: PrivatePayOptions) {
       const [inv] = await tx.select().from(privateInvoices).where(eq(privateInvoices.id, id)).for("update");
       if (!inv) return false;
       if (inv.status === "draft") throw new Invalid("A draft is deleted, not voided");
-      if (inv.status === "paid") throw new Invalid("A paid invoice can't be voided");
+      if (inv.status === "paid") throw new Invalid("An invoice with a payment can't be voided. Remove the payment first if it is not for this invoice.");
       if (inv.status === "void") throw new Invalid("This invoice is already void");
       await tx.update(privateInvoices).set({ status: "void", voidedAt: new Date(), voidReason: input.reason }).where(eq(privateInvoices.id, id));
       await tx.insert(auditEvents).values(audit(c, "update", "private_invoice", id, null, { status: "void" }));

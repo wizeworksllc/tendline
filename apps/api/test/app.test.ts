@@ -3,7 +3,7 @@ import { importTenants, resolveTenant, withTenant, type Tx } from "@tendline/db"
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { fileURLToPath } from "node:url";
-import type { ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits } from "@tendline/contracts";
+import type { ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PrivateReminderPreview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits } from "@tendline/contracts";
 import { NOTE_OVERDUE_HOURS } from "@tendline/contracts";
 import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
@@ -3346,10 +3346,10 @@ describe("private-pay invoices (BILL-07)", () => {
     expect(n2.number).toBe(issued.number + 1);
 
     // Paid, and void, close an invoice; the list shows balances by view.
-    expect((await send(`/private-pay/invoices/${draft.id}/payment`, "POST", { paidCents: 108750, paidOn: today })).status).toBe(200);
+    expect((await send(`/private-pay/invoices/${draft.id}/payments`, "POST", { amountCents: 108750, paidOn: today })).status).toBe(201);
     expect((await send(`/private-pay/invoices/${draft.id}/void`, "POST", { reason: "Sent twice" })).status).toBe(400);
     expect((await send(`/private-pay/invoices/${second.id}/void`, "POST", { reason: "Billed in error" })).status).toBe(200);
-    expect((await send(`/private-pay/invoices/${second.id}/payment`, "POST", { paidCents: 100, paidOn: today })).status).toBe(400);
+    expect((await send(`/private-pay/invoices/${second.id}/payments`, "POST", { amountCents: 100, paidOn: today })).status).toBe(400);
     const paid = await get<PrivatePayOverview>("/private-pay?view=paid");
     expect(paid.invoices.map((i) => i.id)).toContain(draft.id);
     expect(paid.counts.void).toBeGreaterThanOrEqual(1);
@@ -3359,19 +3359,73 @@ describe("private-pay invoices (BILL-07)", () => {
     await send(`/private-pay/invoices/${part.id}/lines`, "POST", { day: "2026-03-02", service: "consulting", description: "Program review", quantity: 2.5 });
     await send(`/private-pay/invoices/${part.id}/issue`, "POST", { issuedOn: today, email: false });
     const before = await get<PrivatePayOverview>("/private-pay?view=open");
-    expect((await send(`/private-pay/invoices/${part.id}/payment`, "POST", { paidCents: 30000, paidOn: today })).status).toBe(200);
+    expect((await send(`/private-pay/invoices/${part.id}/payments`, "POST", { amountCents: 0, paidOn: today })).status).toBe(400);
+    expect((await send(`/private-pay/invoices/${part.id}/payments`, "POST", { amountCents: 30000, paidOn: "2026-01-01" })).status).toBe(400);
+    expect((await send(`/private-pay/invoices/${part.id}/payments`, "POST", { amountCents: 30000, paidOn: today, note: "Check 2291" })).status).toBe(201);
     const after = await get<PrivatePayOverview>("/private-pay?view=open");
     expect(after.invoices.find((i) => i.id === part.id)).toMatchObject({ status: "paid", amountCents: 37500, owedCents: 7500 });
     expect(before.openCents - after.openCents).toBe(30000);
+    expect([after.paidThisMonth.cents - before.paidThisMonth.cents, after.paidThisMonth.payments - before.paidThisMonth.payments]).toEqual([30000, 1]);
     expect((await get<PrivatePayOverview>("/private-pay?view=paid")).invoices.some((i) => i.id === part.id)).toBe(false);
-    expect((await send(`/private-pay/invoices/${part.id}/payment`, "POST", { paidCents: 37500, paidOn: today })).status).toBe(200);
+    // D-109: the second payment is its own line; the first one stays.
+    expect((await send(`/private-pay/invoices/${part.id}/payments`, "POST", { amountCents: 7500, paidOn: today })).status).toBe(201);
     expect((await get<PrivatePayOverview>("/private-pay?view=paid")).invoices.find((i) => i.id === part.id)?.owedCents).toBe(0);
+    const both = await get<PrivateInvoiceDetail>(`/private-pay/invoices/${part.id}`);
+    expect(both.payments.map((p) => [p.amountCents, p.note])).toEqual([[30000, "Check 2291"], [7500, null]]);
+    expect(both.paidCents).toBe(37500);
+
+    // A payment typed wrong is corrected, and one that is not this invoice's is removed: the total follows.
+    const [first, last] = both.payments;
+    expect((await send(`/private-pay/invoices/${part.id}/payments/${last!.id}`, "PATCH", { amountCents: 5000, paidOn: today })).status).toBe(200);
+    expect((await get<PrivateInvoiceDetail>(`/private-pay/invoices/${part.id}`)).owedCents).toBe(2500);
+    expect((await send(`/private-pay/invoices/${draft.id}/payments/${last!.id}`, "DELETE")).status).toBe(404);
+    expect((await send(`/private-pay/invoices/${part.id}/payments/${last!.id}`, "DELETE")).status).toBe(204);
+    expect((await send(`/private-pay/invoices/${part.id}/payments/${first!.id}`, "DELETE")).status).toBe(204);
+    // With no payment left it is issued again, and can be voided.
+    expect(await get<PrivateInvoiceDetail>(`/private-pay/invoices/${part.id}`)).toMatchObject({ status: "issued", paidCents: null, paidOn: null, owedCents: 37500, payments: [] });
+    expect((await send(`/private-pay/invoices/${part.id}/void`, "POST", { reason: "Billed in error" })).status).toBe(200);
 
     // A draft made by mistake is deleted, with its lines.
     const third = await json<PrivateInvoiceDetail>(await send("/private-pay/invoices", "POST", { customerId, memo: null }));
     await send(`/private-pay/invoices/${third.id}/lines`, "POST", { day: "2026-02-03", service: "consulting", description: "Wrong customer", quantity: 1 });
     expect((await send(`/private-pay/invoices/${third.id}`, "DELETE")).status).toBe(204);
     expect((await call(app(), `/private-pay/invoices/${third.id}`, host)).status).toBe(404);
+  });
+
+  it("BILL-07 emails a reminder for a late invoice only, word for word as it was read, with the PDF (D-109)", async () => {
+    const make = async (issuedOn: string) => {
+      const d = await json<PrivateInvoiceDetail>(await send("/private-pay/invoices", "POST", { customerId, memo: "Reminder test" }));
+      await send(`/private-pay/invoices/${d.id}/lines`, "POST", { day: "2026-03-02", service: "consulting", description: "Program review", quantity: 2 });
+      expect((await send(`/private-pay/invoices/${d.id}/issue`, "POST", { issuedOn, email: false })).status).toBe(200);
+      return d.id;
+    };
+    const fresh = await make(today);
+    expect((await send(`/private-pay/invoices/${fresh}/reminder`, "POST")).status).toBe(400);
+
+    const late = await make("2026-03-05");
+    await send(`/private-pay/invoices/${late}/payments`, "POST", { amountCents: 10000, paidOn: "2026-03-10" });
+    const list = await get<PrivatePayOverview>("/private-pay?view=open");
+    // The most overdue first; it is due 15 days after March 5.
+    expect(list.invoices.find((i) => i.id === late)).toMatchObject({ overdue: true, daysLate: Math.round((Date.parse(today) - Date.parse("2026-03-20")) / 86_400_000), owedCents: 20000, remindedOn: null });
+
+    const preview = await get<PrivateReminderPreview>(`/private-pay/invoices/${late}/reminder`);
+    expect(preview.to).toBe("ap@sunrise.example.test");
+    expect(preview.text.join(" ")).toContain("$200.00");
+    const before = mail.sent.length;
+    expect((await send(`/private-pay/invoices/${late}/reminder`, "POST")).status).toBe(200);
+    expect(mail.sent).toHaveLength(before + 1);
+    const sent = mail.sent.at(-1)!;
+    expect(sent.subject).toBe(preview.subject);
+    for (const p of preview.text) expect(sent.text).toContain(p);
+    // The number, the amount and the day only: never who it is for or what the work was.
+    expect(`${sent.subject} ${sent.text}`).not.toMatch(/Sunrise|Program review|Reminder test/);
+    expect(sent.attachments).toHaveLength(1);
+
+    const d = await get<PrivateInvoiceDetail>(`/private-pay/invoices/${late}`);
+    expect(d.emails).toMatchObject([{ kind: "reminder", to: "ap@sunrise.example.test" }]);
+    expect(d.remindedOn).not.toBeNull();
+    // A reminder is not the invoice's own email.
+    expect(d.emailedTo).toBeNull();
   });
 
   it("BILL-07 keeps private pay to Billing, Operations and the Owner, who may add an invoice herself (D-57)", async () => {

@@ -19,6 +19,7 @@ All mail goes through `EmailAdapter` (`@tendline/adapter-email`): memory in test
 | 7 | Referral received | Referring coordinator | `apps/api/src/public.ts` | Referral received |
 | 8 | New referral from the website | Agency referral inbox | `apps/api/src/public.ts` | None |
 | 9 | Private-pay invoice (PDF attached) | Private-pay customer | `apps/api/src/private-pay.ts` `emailInvoice` | None |
+| 9a | Reminder that a private-pay invoice is late (PDF attached; staff read it before they send it, D-109) | Private-pay customer | `apps/api/src/private-pay.ts` `emailInvoice` | None |
 | 10 | Tendline support has access | Agency Owners | `apps/api/src/platform.ts` `tellOwners` | Break-glass notice |
 | 11 | New notices | Staff | `apps/worker/src/digest.ts` | None |
 

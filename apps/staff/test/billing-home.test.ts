@@ -42,6 +42,8 @@ const invoice = (over: Partial<PrivateInvoiceSummary>): PrivateInvoiceSummary =>
   emailedOn: null,
   owedCents: 42000,
   overdue: true,
+  daysLate: 31,
+  remindedOn: null,
   lineCount: 1,
   ...over,
 });

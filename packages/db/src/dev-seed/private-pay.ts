@@ -5,7 +5,7 @@
 // next number, then paid or voided. Lines describe the work, never a client.
 import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import type { Tx } from "../client.ts";
-import { customerRates, customers, facilities, facilitySessions, privateInvoiceLines, privateInvoices, staff } from "../schema.ts";
+import { customerRates, customers, facilities, facilitySessions, privateInvoiceEmails, privateInvoiceLines, privateInvoicePayments, privateInvoices, staff } from "../schema.ts";
 
 type Service = "consulting" | "training";
 type Unit = "hour" | "session";
@@ -137,11 +137,12 @@ export async function seedPrivatePay(tx: Tx): Promise<number> {
         ...(next.emailed && c.email ? { emailedTo: c.email, emailedAt: sql`(current_date - ${next.issuedDaysAgo}::int + time '14:11')::timestamptz` } : {}),
       })
       .where(eq(privateInvoices.id, inv!.id));
+    if (next.emailed && c.email) {
+      await tx.insert(privateInvoiceEmails).values({ invoiceId: inv!.id, kind: "invoice", sentTo: c.email, sentBy: who, sentAt: sql`(current_date - ${next.issuedDaysAgo}::int + time '14:11')::timestamptz` });
+    }
+    // The database works out the invoice's total paid and its status from the payments (0172).
     if (next.paid) {
-      await tx
-        .update(privateInvoices)
-        .set({ status: "paid", paidCents: total - (next.paid.short ?? 0), paidOn: day(next.paid.daysAgo), paymentNote: next.paid.note })
-        .where(eq(privateInvoices.id, inv!.id));
+      await tx.insert(privateInvoicePayments).values({ invoiceId: inv!.id, amountCents: total - (next.paid.short ?? 0), paidOn: day(next.paid.daysAgo), note: next.paid.note, createdBy: who });
     }
     if (next.voided) {
       await tx.update(privateInvoices).set({ status: "void", voidedAt: sql`(current_date - ${next.issuedDaysAgo - 1}::int + time '09:20')::timestamptz`, voidReason: next.voided }).where(eq(privateInvoices.id, inv!.id));

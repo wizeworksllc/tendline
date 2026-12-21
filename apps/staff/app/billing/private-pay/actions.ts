@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { ApiError, CustomerInput, CustomerRateInput, PrivateInvoiceDetail, PrivateInvoiceLineInput, PrivatePayService, PrivatePayUnit } from "@tendline/contracts";
+import type { ApiError, CustomerInput, CustomerRateInput, PrivateInvoiceDetail, PrivateInvoiceLineInput, PrivatePaymentInput, PrivatePayService, PrivatePayUnit } from "@tendline/contracts";
 import { api } from "@/lib/api";
 import { centsFrom } from "@/lib/format";
 import type { FormState } from "@/lib/form-state";
@@ -85,6 +85,18 @@ export async function createInvoice(prev: FormState, form: FormData): Promise<Fo
   redirect(`${BASE}/${((await res.json()) as PrivateInvoiceDetail).id}`);
 }
 
+/** VISIT-10 (D-109): a customer's finished sessions on their draft, or on a new one, then that draft to check and issue. */
+export async function billSessions(customerId: string, draftId: string | null, ids: string[]): Promise<string | null> {
+  const res = await api(draftId ? `${inv(draftId)}/sessions` : "/private-pay/invoices", {
+    method: "POST",
+    body: JSON.stringify(draftId ? { ids } : { customerId, memo: null, sessionIds: ids }),
+  });
+  if (res.status === 400) return ((await res.json()) as ApiError).error.message;
+  if (!res.ok) throw new Error(`Billing sessions failed with ${res.status}`);
+  revalidatePath(BASE, "layout");
+  redirect(`${BASE}/${((await res.json()) as PrivateInvoiceDetail).id}`);
+}
+
 export async function updateMemo(id: string, prev: FormState, form: FormData): Promise<FormState> {
   return (await submit(prev, form, { path: inv(id), method: "PATCH", body: { memo: orNull(form, "memo") }, refresh: BASE })).state;
 }
@@ -129,14 +141,27 @@ export async function emailInvoice(id: string): Promise<string | null> {
   redirect(`${BASE}/${id}?emailed=1`);
 }
 
-export async function recordPayment(id: string, prev: FormState, form: FormData): Promise<FormState> {
-  const paidCents = centsFrom(text(form, "paid"));
-  if (paidCents === null) return refused(prev, form, (await words()).badPaid);
-  const body = { paidCents, paidOn: text(form, "paidOn"), note: orNull(form, "note") };
-  const { state } = await submit(prev, form, { path: `${inv(id)}/payment`, method: "POST", body, refresh: BASE });
+/** D-109: a reminder that an invoice is late, word for word as the dialog showed it. */
+export async function sendReminder(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  const { state } = await submit(prev, form, { path: `${inv(id)}/reminder`, method: "POST", refresh: BASE });
   if (state.error || state.warning) return state;
+  redirect(`${BASE}/${id}?reminded=1`);
+}
+
+/** BILL-07 (D-109): one payment that arrived, or a correction to one. On the list the reader stays there. */
+export async function savePayment(id: string, paymentId: string | null, onList: boolean, prev: FormState, form: FormData): Promise<FormState> {
+  const amountCents = centsFrom(text(form, "paid"));
+  if (amountCents === null) return refused(prev, form, (await words()).badPaid);
+  const body: PrivatePaymentInput = { amountCents, paidOn: text(form, "paidOn"), note: orNull(form, "note") };
+  const path = `${inv(id)}/payments${paymentId ? `/${encodeURIComponent(paymentId)}` : ""}`;
+  const { state } = await submit(prev, form, { path, method: paymentId ? "PATCH" : "POST", body, refresh: BASE });
+  if (state.error || state.warning || onList) return state;
   // A clean address, so a message from issuing does not stay on screen.
   redirect(`${BASE}/${id}`);
+}
+
+export async function removePayment(id: string, paymentId: string): Promise<string | null> {
+  return send(`${inv(id)}/payments/${encodeURIComponent(paymentId)}`, "DELETE");
 }
 
 export async function voidInvoice(id: string, prev: FormState, form: FormData): Promise<FormState> {

@@ -54,7 +54,7 @@ const GROUPS: Group[] = [
       { path: "/library/new" },
       { path: "/billing" },
       { path: "/billing/payroll", open: 'main a[href^="/billing/payroll/"]:not([href$="/file"])' },
-      { path: "/billing/private-pay" },
+      { path: "/billing/private-pay", open: 'main table a.row-link[href^="/billing/private-pay/"]' },
       { path: "/reports" },
       { path: "/notifications" },
       { path: "/settings" },

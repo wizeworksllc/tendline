@@ -4937,6 +4937,9 @@ export type PrivateInvoiceStatus = (typeof PRIVATE_INVOICE_STATUSES)[number];
 /** The tabs of the private-pay list. Open is drafts and issued invoices not paid yet. */
 export const PRIVATE_INVOICE_VIEWS = ["open", "paid", "void"] as const;
 export type PrivateInvoiceView = (typeof PRIVATE_INVOICE_VIEWS)[number];
+/** What an email about an invoice was: the invoice itself, or a reminder that it is late (D-109). */
+export const PRIVATE_INVOICE_EMAILS = ["invoice", "reminder"] as const;
+export type PrivateInvoiceEmailKind = (typeof PRIVATE_INVOICE_EMAILS)[number];
 
 /** A customer as a choice in a form. */
 export interface CustomerOption {
@@ -5020,6 +5023,7 @@ export interface PrivateInvoiceSummary {
   issuedOn: string | null;
   dueOn: string | null;
   amountCents: number;
+  /** All payments together, and the last day paid. Null with no payment. */
   paidCents: number | null;
   paidOn: string | null;
   emailedTo: string | null;
@@ -5028,6 +5032,10 @@ export interface PrivateInvoiceSummary {
   owedCents: number;
   /** Something is still owed and the due date has passed. */
   overdue: boolean;
+  /** Days past the due date; 0 when not overdue. */
+  daysLate: number;
+  /** The last day a reminder was emailed. */
+  remindedOn: string | null;
   lineCount: number;
 }
 
@@ -5042,19 +5050,63 @@ export interface PrivateInvoiceLineOut {
   amountCents: number;
 }
 
+/** One payment on an invoice. */
+export interface PrivatePaymentOut {
+  id: string;
+  amountCents: number;
+  paidOn: string;
+  note: string | null;
+  recordedBy: string | null;
+}
+
+/** One email sent about an invoice. */
+export interface PrivateInvoiceEmailOut {
+  id: string;
+  kind: PrivateInvoiceEmailKind;
+  to: string;
+  on: string;
+  by: string | null;
+}
+
 /** GET /api/v1/private-pay/invoices/:id. */
 export interface PrivateInvoiceDetail extends PrivateInvoiceSummary {
   lines: PrivateInvoiceLineOut[];
+  /** Oldest first. */
+  payments: PrivatePaymentOut[];
+  /** Oldest first. */
+  emails: PrivateInvoiceEmailOut[];
   customer: CustomerOption & { contactName: string | null; addressLine: string | null; city: string | null; state: string | null; zip: string | null };
   /** The customer's rates, for adding a line: the one in effect on its day is used. */
   rates: CustomerRateOut[];
   /** VISIT-10: done facility sessions at this customer's facilities not billed yet. Empty once issued. */
   sessions: SessionToBill[];
   issuedBy: string | null;
-  paymentNote: string | null;
   voidedOn: string | null;
   voidReason: string | null;
   today: string;
+}
+
+/** GET /api/v1/private-pay/invoices/:id/reminder: the email a reminder sends, word for word, to read first. */
+export interface PrivateReminderPreview {
+  to: string;
+  subject: string;
+  /** Its body, a paragraph each. */
+  text: string[];
+}
+
+/** Finished facility sessions of one customer that are on no invoice (D-109). */
+export interface UnbilledWork {
+  customer: { id: string; name: string; active: boolean };
+  sessionIds: string[];
+  services: { service: PrivatePayService; sessions: number; minutes: number }[];
+  firstDay: string;
+  lastDay: string;
+  /** At the customer's rate on each session's day; the unrated ones are left out. */
+  amountCents: number;
+  /** Sessions with no rate on their day. They can't be billed until the customer has one. */
+  unrated: number;
+  /** The customer's newest draft, to add them to. */
+  draftId: string | null;
 }
 
 /** GET /api/v1/private-pay?view=. */
@@ -5066,6 +5118,10 @@ export interface PrivatePayOverview {
   overdueCents: number;
   /** Drafts not issued yet, whatever the view. */
   drafts: number;
+  /** Payments dated this month, on the agency's calendar. */
+  paidThisMonth: { cents: number; payments: number };
+  /** Finished work on no invoice, the most money first. */
+  unbilled: UnbilledWork[];
   /** Active customers, for a new invoice. */
   customers: CustomerOption[];
   today: string;
@@ -5075,6 +5131,15 @@ export interface PrivatePayOverview {
 export interface PrivateInvoiceInput {
   customerId: string;
   memo: string | null;
+  /** Finished facility sessions to put on it, one line each (D-109). */
+  sessionIds?: string[];
+}
+
+/** POST /api/v1/private-pay/invoices/:id/payments, and PATCH .../payments/:paymentId to correct one. */
+export interface PrivatePaymentInput {
+  amountCents: number;
+  paidOn: string;
+  note: string | null;
 }
 
 /** POST /api/v1/private-pay/invoices/:id/lines. The rate comes from the customer's rate on that day. */

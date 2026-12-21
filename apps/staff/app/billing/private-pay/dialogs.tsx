@@ -1,8 +1,17 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Button, Checkbox } from "@wizeworks/silicaui-react";
-import type { CustomerDetail, CustomerOption, CustomerRateOut, PrivateInvoiceDetail } from "@tendline/contracts";
+import { Button, Checkbox, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
+import type {
+  CustomerDetail,
+  CustomerOption,
+  CustomerRateOut,
+  PrivateInvoiceDetail,
+  PrivateInvoiceSummary,
+  PrivatePaymentOut,
+  PrivateReminderPreview,
+  UnbilledWork,
+} from "@tendline/contracts";
 import { Mail, Pencil, Plus, Send, Trash2 } from "@tendline/ui/icons";
 import { ConfirmButton } from "@/components/confirm-button";
 import { MoreMenu } from "@tendline/ui/more-menu";
@@ -14,14 +23,17 @@ import {
   addLine,
   addSessions,
   addRate,
+  billSessions,
   createCustomer,
   createInvoice,
   deleteInvoice,
   emailInvoice,
   issueInvoice,
-  recordPayment,
   removeLine,
+  removePayment,
   removeRate,
+  savePayment,
+  sendReminder,
   setCustomerActive,
   updateCustomer,
   updateMemo,
@@ -312,23 +324,25 @@ export function RemoveLineButton({ invoiceId, lineId, label }: { invoiceId: stri
 
 /**
  * The invoice header's rare and dangerous actions, behind More: "Delete draft"
- * for a draft, "Void" once issued. Each keeps its confirm dialog.
+ * for a draft; once issued, the PDF and the invoice's email when their own
+ * buttons do not show, and "Void". Each keeps its confirm dialog.
  */
-export function InvoiceMore({ invoice }: { invoice: PrivateInvoiceDetail }) {
+export function InvoiceMore({ invoice, email, pdf }: { invoice: PrivateInvoiceDetail; email: boolean; pdf?: string }) {
   const { t } = useWords();
   const w = t.office.ppDialog;
-  const [open, setOpen] = useState<"delete" | "void" | null>(null);
-  const items =
-    invoice.status === "draft"
-      ? [{ label: w.deleteDraft, onSelect: () => setOpen("delete") }]
-      : invoice.status === "issued"
-        ? [{ label: w.void, onSelect: () => setOpen("void") }]
-        : [];
+  const [open, setOpen] = useState<"delete" | "void" | "email" | null>(null);
+  const items = [
+    ...(pdf ? [{ label: "PDF", onSelect: () => void window.open(pdf, "_blank", "noopener") }] : []),
+    ...(email ? [{ label: invoice.emailedTo ? w.emailAgain : w.emailInvoice, onSelect: () => setOpen("email") }] : []),
+    ...(invoice.status === "draft" ? [{ label: w.deleteDraft, onSelect: () => setOpen("delete") }] : []),
+    ...(invoice.status === "issued" ? [{ label: w.void, onSelect: () => setOpen("void") }] : []),
+  ];
   if (!items.length) return null;
   const change = (next: boolean) => !next && setOpen(null);
   return (
     <>
       <MoreMenu label={t.common.more} items={items} />
+      {email && <EmailDialog invoice={invoice} open={open === "email"} onOpenChange={change} />}
       {invoice.status === "draft" && <DeleteDraftDialog invoice={invoice} open={open === "delete"} onOpenChange={change} />}
       {invoice.status === "issued" && <VoidDialog invoice={invoice} open={open === "void"} onOpenChange={change} />}
     </>
@@ -388,17 +402,24 @@ export function IssueDialog({ invoice }: { invoice: PrivateInvoiceDetail }) {
   );
 }
 
-export function EmailAgainButton({ invoice }: { invoice: PrivateInvoiceDetail }) {
+/** Email the invoice: a button while it has not gone out, else opened from More. */
+export function EmailDialog({ invoice, open, onOpenChange }: { invoice: PrivateInvoiceDetail; open?: boolean; onOpenChange?: (open: boolean) => void }) {
   const { lang, t } = useWords();
   const w = t.office.ppDialog;
   return (
     <ConfirmButton
-      trigger={(open) => (
-        <Button onClick={open}>
-          <Mail aria-hidden />
-          {invoice.emailedTo ? w.emailAgain : w.emailInvoice}
-        </Button>
-      )}
+      open={open}
+      onOpenChange={onOpenChange}
+      trigger={
+        onOpenChange
+          ? undefined
+          : (show) => (
+              <Button onClick={show}>
+                <Mail aria-hidden />
+                {w.emailInvoice}
+              </Button>
+            )
+      }
       title={w.emailTitle(invoiceName(invoice, lang).toLowerCase(), invoice.customer.email!)}
       lines={[
         { tone: "main", result: w.pdfEmailed, detail: w.pdfEmailedText(invoice.customer.email!) },
@@ -412,34 +433,155 @@ export function EmailAgainButton({ invoice }: { invoice: PrivateInvoiceDetail })
   );
 }
 
-/** BILL-07: what the customer paid. A second save corrects it. */
-export function PaymentDialog({ invoice }: { invoice: PrivateInvoiceDetail }) {
+/** BILL-07 (D-109): the reminder as it will read, then Send. startOpen: the reader came from "Send reminder" in To do. */
+export function ReminderDialog({ invoice, preview, startOpen }: { invoice: PrivateInvoiceDetail; preview: PrivateReminderPreview; startOpen: boolean }) {
+  const { lang, t, f } = useWords();
+  const w = t.office.ppDialog;
+  const [open, setOpen] = useState(startOpen);
+  return (
+    <FormDialog
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
+        <Button>
+          {/* No icon on a phone, so the three actions share one row in Spanish too. */}
+          <Mail aria-hidden className="max-sm:hidden" />
+          {w.remind}
+        </Button>
+      }
+      title={w.remindTitle(invoiceName(invoice, lang).toLowerCase())}
+      description={`${w.remindText}${invoice.remindedOn ? ` ${w.remindedLast(f.date(invoice.remindedOn))}` : ""}`}
+      action={sendReminder.bind(null, invoice.id)}
+      submitLabel={w.remind}
+      closeLabel={w.notYet}
+      size="md"
+    >
+      {() => (
+        <MetadataList layout="stack">
+          <MetadataItem label={w.to}>{preview.to}</MetadataItem>
+          <MetadataItem label={w.subject}>{preview.subject}</MetadataItem>
+          <MetadataItem label={w.message}>
+            <span className="flex flex-col gap-2">
+              {preview.text.map((p) => (
+                <span key={p}>{p}</span>
+              ))}
+            </span>
+          </MetadataItem>
+        </MetadataList>
+      )}
+    </FormDialog>
+  );
+}
+
+/**
+ * BILL-07 (D-109): one payment. It starts at what is still owed; a payment
+ * given corrects that one. onList: opened from a row of the list, which stays.
+ */
+export function PaymentDialog({
+  invoice,
+  today,
+  payment,
+  onList = false,
+  ...control
+}: {
+  invoice: PrivateInvoiceSummary;
+  today: string;
+  payment?: PrivatePaymentOut;
+  onList?: boolean;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}) {
   const { lang, t } = useWords();
   const w = t.office.ppDialog;
   const pay = t.office.billing.payment;
-  const corrected = invoice.paidCents !== null;
-  // Paid in part: the usual next step is the rest arriving, so the form asks for the total paid and starts at the full amount.
-  const rest = corrected && invoice.owedCents > 0;
   const name = invoiceName(invoice, lang);
   return (
     <FormDialog
-      trigger={<Button color={corrected && !rest ? undefined : "primary"}>{rest ? pay.record : corrected ? pay.correct : pay.record}</Button>}
-      title={rest ? w.restTitle : corrected ? pay.correctTitle : pay.recordTitle}
-      description={rest ? w.paidSoFar(name, dollars(invoice.amountCents), dollars(invoice.paidCents!), dollars(invoice.owedCents)) : w.paymentText(name, dollars(invoice.amountCents))}
-      action={recordPayment.bind(null, invoice.id)}
+      {...control}
+      trigger={
+        control.onOpenChange ? undefined : (
+          <Button size={onList ? "sm" : undefined} color={onList ? undefined : "primary"} className={onList ? "row-link-over whitespace-nowrap" : undefined}>
+            {pay.record}
+          </Button>
+        )
+      }
+      title={payment ? pay.correctTitle : pay.recordTitle}
+      description={
+        invoice.paidCents !== null && !payment
+          ? w.paidSoFar(name, dollars(invoice.amountCents), dollars(invoice.paidCents), dollars(invoice.owedCents))
+          : w.paymentText(name, dollars(invoice.amountCents))
+      }
+      action={savePayment.bind(null, invoice.id, payment?.id ?? null, onList)}
       submitLabel={pay.save}
       size="sm"
     >
       {(v) => (
         <>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <TextField label={rest ? w.totalPaid : pay.amount} name="paid" inputMode="decimal" defaultValue={v?.paid ?? ((rest ? invoice.amountCents : (invoice.paidCents ?? invoice.amountCents)) / 100).toFixed(2)} required />
-            <DateTextField mode="type" label={pay.date} name="paidOn" defaultValue={v?.paidOn ?? (rest ? invoice.today : (invoice.paidOn ?? invoice.today))} required />
+            <TextField label={pay.amount} name="paid" inputMode="decimal" defaultValue={v?.paid ?? ((payment?.amountCents ?? invoice.owedCents) / 100).toFixed(2)} required />
+            <DateTextField mode="type" label={pay.date} name="paidOn" defaultValue={v?.paidOn ?? payment?.paidOn ?? today} required />
           </div>
-          <TextAreaField label={pay.note} name="note" defaultValue={v?.note ?? invoice.paymentNote} maxLength={500} rows={2} hint={w.paymentHint} />
+          <TextAreaField label={pay.note} name="note" defaultValue={v?.note ?? payment?.note} maxLength={500} rows={2} hint={w.paymentHint} />
         </>
       )}
     </FormDialog>
+  );
+}
+
+/** Correct or remove one payment, from its row. */
+export function PaymentMore({ invoice, payment }: { invoice: PrivateInvoiceDetail; payment: PrivatePaymentOut }) {
+  const { t, f } = useWords();
+  const w = t.office.ppDialog;
+  const [open, setOpen] = useState<"correct" | "remove" | null>(null);
+  const change = (next: boolean) => !next && setOpen(null);
+  const amount = dollars(payment.amountCents);
+  const left = Math.max(0, invoice.amountCents - (invoice.paidCents! - payment.amountCents));
+  return (
+    <>
+      <MoreMenu
+        label={t.office.invoice.paymentMore(amount, f.dateShort(payment.paidOn))}
+        items={[
+          { label: w.correct, onSelect: () => setOpen("correct") },
+          { label: w.remove, onSelect: () => setOpen("remove"), danger: true },
+        ]}
+      />
+      <PaymentDialog invoice={invoice} today={invoice.today} payment={payment} open={open === "correct"} onOpenChange={change} />
+      <ConfirmButton
+        open={open === "remove"}
+        onOpenChange={change}
+        title={w.removePaymentTitle(amount, f.date(payment.paidOn))}
+        lines={[
+          { tone: "main", result: w.paymentGone, detail: w.paymentGoneText(dollars(left)) },
+          { tone: "none", result: w.invoiceStays, detail: w.invoiceStaysText },
+        ]}
+        confirmLabel={w.removePayment}
+        pendingLabel={w.removing}
+        cancelLabel={w.keepIt}
+        run={() => removePayment(invoice.id, payment.id)}
+      />
+    </>
+  );
+}
+
+/** VISIT-10 (D-109): puts a customer's finished sessions on their draft, or on a new one, and opens it. */
+export function BillSessionsButton({ work }: { work: UnbilledWork }) {
+  const w = useWords().t.office.privatePay.unbilled;
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const act = work.draftId ? w.add : w.start;
+  return (
+    <span className="flex flex-col items-end gap-1">
+      <Button
+        size="sm"
+        className="max-sm:min-h-11 whitespace-nowrap"
+        aria-label={w.forCustomer(act, work.customer.name)}
+        disabled={pending}
+        onClick={() => start(async () => setError(await billSessions(work.customer.id, work.draftId, work.sessionIds)))}
+      >
+        {pending ? w.working : act}
+      </Button>
+      {error && <span role="alert" className="text-sm text-error">{error}</span>}
+    </span>
   );
 }
 
