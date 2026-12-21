@@ -80,7 +80,8 @@ function Bar({ p, place, lang, t }: { p: DayPart; place: Place; lang: Lang; t: P
   const times = `${short.from} – ${short.to}`;
   const from = p.carried ? t.fromDay(dayOfWeek(s.start.day, lang)) : null;
   const arrow = p.continues && <ArrowRight aria-hidden className="size-4 shrink-0" />;
-  // A short bar in the evening has its times before it, one in the morning after it.
+  // A short bar in the evening has its times before it, one in the morning after it. They sit over the red line
+  // of the time now, on the page colour, so the line never runs through the words.
   const beside = p.from >= 12 * 60 ? "right-full me-1.5 items-end" : "left-full ms-1.5 items-start";
   const edges = `${p.carried ? "rounded-s-none" : ""} ${p.continues ? "rounded-e-none" : ""}`;
   return (
@@ -104,7 +105,7 @@ function Bar({ p, place, lang, t }: { p: DayPart; place: Place; lang: Lang; t: P
       ) : (
         <>
           {arrow}
-          <span className={`absolute top-1/2 flex -translate-y-1/2 flex-col rounded-field bg-base-100 px-1 text-sm whitespace-nowrap tabular-nums ${beside}`}>
+          <span className={`absolute top-1/2 z-10 flex -translate-y-1/2 flex-col rounded-field bg-base-100 px-1 text-sm whitespace-nowrap tabular-nums ${beside}`}>
             <span>{times}</span>
             {from && <span className="text-secondary">{from}</span>}
           </span>
