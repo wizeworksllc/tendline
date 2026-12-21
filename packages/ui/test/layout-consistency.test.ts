@@ -207,6 +207,7 @@ const FIXED_TABLES: Record<string, string> = {
   "apps/staff/app/settings/payroll-file/page.tsx": "payroll file columns: one name per row",
   "apps/staff/app/settings/visit-verification/page.tsx": "the checks and their limits, two columns",
   "apps/staff/app/regional-centers/dialogs.tsx": "a service's rate history, in a dialog",
+  "apps/staff/app/reports/home/graphs.tsx": "a graph's numbers as a table: months down, the series across (D-106)",
 };
 
 describe("lists on a phone (D-65)", () => {

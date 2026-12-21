@@ -77,14 +77,14 @@ import { dayOf, local, split, viewerToday } from "./time.ts";
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const round1 = (n: number) => Math.round(n * 10) / 10;
 /** Visits that took place: sent for review, approved, sent back to fix, or billed. */
-const HAPPENED = [...new Set([...VISIT_DELIVERED_STATUSES, ...VISIT_DONE_STATUSES])];
+export const HAPPENED = [...new Set([...VISIT_DELIVERED_STATUSES, ...VISIT_DONE_STATUSES])];
 /** The day a visit counts on: when it started, or when it was booked to. */
-const serviceAt = sql`coalesce(${visits.checkInAt}, ${visits.scheduledStart})`;
+export const serviceAt = sql`coalesce(${visits.checkInAt}, ${visits.scheduledStart})`;
 /** Hours from check-in to check-out; the booked length when a time is missing. */
-const visitHours = sql<number>`extract(epoch from coalesce(${visits.checkOutAt} - ${visits.checkInAt}, ${visits.scheduledEnd} - ${visits.scheduledStart})) / 3600`;
+export const visitHours = sql<number>`extract(epoch from coalesce(${visits.checkOutAt} - ${visits.checkInAt}, ${visits.scheduledEnd} - ${visits.scheduledStart})) / 3600`;
 /** VISIT-10: a done facility session counts on the day it started, by its checked hours. */
-const sessionAt = sql`coalesce(${facilitySessions.checkInAt}, ${facilitySessions.scheduledStart})`;
-const sessionHours = sql<number>`extract(epoch from coalesce(${facilitySessions.checkOutAt} - ${facilitySessions.checkInAt}, ${facilitySessions.scheduledEnd} - ${facilitySessions.scheduledStart})) / 3600`;
+export const sessionAt = sql`coalesce(${facilitySessions.checkInAt}, ${facilitySessions.scheduledStart})`;
+export const sessionHours = sql<number>`extract(epoch from coalesce(${facilitySessions.checkOutAt} - ${facilitySessions.checkInAt}, ${facilitySessions.scheduledEnd} - ${facilitySessions.scheduledStart})) / 3600`;
 const sessionsInMonth = (month: string, extra?: SQL) =>
   and(eq(facilitySessions.status, "done"), sql`${sessionAt} >= ${monthAt(month)}`, sql`${sessionAt} < ${monthAt(nextMonth(month))}`, extra);
 
@@ -95,7 +95,7 @@ export const initialsOf = (first: string, last: string) => `${first.charAt(0)}.$
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
 /** The agency's today (D-26): report months, hour targets and authorization end dates are on the agency's calendar. */
-async function localToday(tx: Tx): Promise<string> {
+export async function localToday(tx: Tx): Promise<string> {
   const [t] = await tx.execute<{ today: string }>(sql`select current_date::text as today`);
   return t!.today;
 }

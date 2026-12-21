@@ -11,6 +11,8 @@ import type {
   ReportDeadlinesReport,
   SupervisionReport,
   ReportName,
+  ReportTrends,
+  TrendRange,
   TrainingReport,
   VerificationReport,
 } from "@tendline/contracts";
@@ -75,4 +77,11 @@ export async function overdueNotes(team: boolean): Promise<NotesOverdueReport> {
   const res = await api(`/reports/notes-overdue${team ? "?team=me" : ""}`);
   if (!res.ok) throw new Error(`GET /reports/notes-overdue failed with ${res.status}`);
   return (await res.json()) as NotesOverdueReport;
+}
+
+/** DASH-01 (D-106): the Reports home's months of numbers. The API audits the read. */
+export async function getTrends(months: TrendRange): Promise<ReportTrends> {
+  const res = await api(`/reports/trends?months=${months}`);
+  if (!res.ok) throw new Error(`GET /reports/trends failed with ${res.status}`);
+  return (await res.json()) as ReportTrends;
 }
