@@ -62,6 +62,7 @@ import { supervisionRoutes } from "./supervision.ts";
 import { visitRoutes } from "./visits.ts";
 import { seriesRoutes } from "./visit-series.ts";
 import { timeEntryRoutes } from "./time-entries.ts";
+import { teamTimeRoutes } from "./team-time.ts";
 import { timeOffRoutes } from "./time-off.ts";
 import { availabilityRoutes } from "./availability.ts";
 import { sessionNoteRoutes } from "./session-notes.ts";
@@ -403,6 +404,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", availabilityRoutes(db));
   app.route("/", seriesRoutes(db));
   app.route("/", timeEntryRoutes(db));
+  app.route("/", teamTimeRoutes(db));
   app.route("/", timeOffRoutes(db));
   app.route("/", visitRoutes(db));
   app.route("/", sessionNoteRoutes(db, opts.model ?? null));

@@ -161,6 +161,10 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
 
   // TIME-03 (D-70): time outside visits to approve. Logging one's own is under /me.
   [READ, p("/time"), need("staff_time", "approve")],
+  // D-103: the office's week, one person's week or entry, and their mileage. Approving several at once.
+  [READ, p("/time/(team|people/:id|:id)"), need("staff_time", "approve")],
+  [["POST"], p("/time/approve"), need("staff_time", "approve")],
+  [READ, p("/travel/(team|people/:id)"), need("staff_time", "approve")],
   // PTO: the company calendar reads who is off (names only); deciding needs approve.
   [READ, p("/time-off/who-is-off"), "signed_in"],
   [READ, p("/time-off(/calendar)?"), need("staff_time", "approve")],

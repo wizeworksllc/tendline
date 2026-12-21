@@ -1989,6 +1989,9 @@ export const TIME_ENTRY_STATUSES = ["submitted", "approved", "sent_back"] as con
 export type TimeEntryStatus = (typeof TIME_ENTRY_STATUSES)[number];
 /** TIME-03: the review list's views. */
 export const TIME_REVIEW_VIEWS = ["waiting", "sent_back", "approved"] as const;
+/** D-103: the tabs of the office's Time and mileage. */
+export const TIME_PAGE_TABS = ["approve", "team", "miles", "mine"] as const;
+export type TimePageTab = (typeof TIME_PAGE_TABS)[number];
 export type TimeReviewView = (typeof TIME_REVIEW_VIEWS)[number];
 /** TIME-01: an entry lasts at most this long. */
 export const TIME_ENTRY_MAX_HOURS = 16;
@@ -2103,13 +2106,109 @@ export const TIME_WEEKS_BACK = 52;
 export interface TimeReview {
   items: TimeEntry[];
   counts: Record<TimeReviewView, number>;
-  /** The people whose time the reader reviews, for the filter. */
-  people: Array<{ id: string; name: string }>;
+  /** D-103: the pay period open now; null when there is none. */
+  period: OpenPayPeriod | null;
+  /** The people whose time the reader reviews, for the filter, with who approves for them (D-103). */
+  people: Array<{ id: string; name: string; supervisor: { id: string; name: string } | null }>;
 }
 
 /** POST /api/v1/time/:id/send-back. */
 export interface TimeSendBack {
   note: string;
+}
+
+/** TIME-03 (D-103): POST /api/v1/time/approve, several entries at once. */
+export interface TimeApproveMany {
+  ids: string[];
+}
+
+/** TIME-03 (D-103): the most entries one press approves. */
+export const TIME_APPROVE_MAX = 100;
+
+/** The pay period open now, for "the pay period closes ...". */
+export interface OpenPayPeriod {
+  startsOn: string;
+  endsOn: string;
+}
+
+/** A person whose time the reader approves, with their supervisor. */
+export interface TimePerson {
+  id: string;
+  name: string;
+  roles: StaffRole[];
+  supervisor: { id: string; name: string } | null;
+}
+
+/** TIME-01, TIME-03 (D-103): one person's row in the office's week. */
+export interface TeamWeekRow extends TimePerson {
+  /** Monday to Sunday: minutes of visits, sessions and other work (not sent back), and whether approved time off covers the whole day. */
+  days: Array<{ minutes: number; off: boolean }>;
+  visitMinutes: number;
+  otherMinutes: number;
+  /** Their entries in the week waiting for approval, and those sent back. */
+  waiting: number;
+  sentBack: number;
+}
+
+/** GET /api/v1/time/team: the week of everyone whose time the reader approves. */
+export interface TeamWeek {
+  monday: string;
+  first: string;
+  current: string;
+  today: string;
+  people: TeamWeekRow[];
+  /** The supervisors with someone in the list, for the team filter. */
+  teams: Array<{ id: string; name: string }>;
+}
+
+/** GET /api/v1/time/people/:id: one person's week, as the consultant app shows their own. */
+export interface PersonWeek {
+  person: TimePerson;
+  week: MyWeek;
+  today: string;
+}
+
+/** GET /api/v1/time/:id: one entry, with the rest of that person's day around it. */
+export interface TimeEntryView {
+  entry: TimeEntry;
+  supervisor: { id: string; name: string } | null;
+  /** The day's visits and sessions. */
+  visits: WeekVisit[];
+  /** The day's entries of other work, this one too. */
+  entries: TimeEntry[];
+}
+
+/** EXP-05 (D-103): one person's month of mileage and expenses in the office's list. */
+export interface TeamTravelRow {
+  id: string;
+  name: string;
+  roles: StaffRole[];
+  trips: number;
+  miles: number;
+  mileageCents: number;
+  expensesCents: number;
+  /** Visits whose changed miles their review has still to check (EXP-02). */
+  toCheck: number;
+  /** No start place on the staff record, so a first trip from home can't be worked out (EXP-01). */
+  noStart: boolean;
+}
+
+/** GET /api/v1/travel/team. */
+export interface TeamTravel {
+  month: string;
+  today: string;
+  people: TeamTravelRow[];
+  totals: { trips: number; miles: number; mileageCents: number; expensesCents: number };
+  rateMills: number | null;
+  /** The day today's rate took effect. */
+  rateSince: string | null;
+}
+
+/** GET /api/v1/travel/people/:id: one person's month, as the consultant app shows their own. */
+export interface PersonTravel extends MyTravel {
+  person: TimePerson & { noStart: boolean };
+  /** EXP-02: how far over the worked-out miles a change goes before the visit's review checks it. */
+  flagPercent: number;
 }
 
 // PTO-01 to PTO-05 (D-74, D-83): time off. Requests and decisions, no balances.
@@ -3792,6 +3891,7 @@ export * from "./team-notes.ts";
 export * from "./visit-context.ts";
 export * from "./my-client.ts";
 import type { VisitGoal } from "./clinical.ts";
+import type { MyTravel } from "./my-work.ts";
 import type { MyVisitContext, PlaceCheck } from "./visit-context.ts";
 export * from "./incidents.ts";
 
