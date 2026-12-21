@@ -67,16 +67,16 @@ test("BILL-01 BILL-02 BILL-05 BILL-06 last month's worksheet shows its lines and
       }
     });
 
-    // The Owner reads the worksheet but does not enter it: no button that can only fail (PLAT-01).
+    // The Owner reads the worksheet and may enter it too (D-57), so the button shows. The clerk presses it below.
     const owner = await browser.newContext({ storageState: stateFile("owner") });
     await english(owner);
     const reader = await owner.newPage();
     await open(reader, `${ORIGINS.staff}/billing/${center.id}?month=${MONTH}`);
     await expect(reader.getByRole("heading", { level: 1, name: `Flow Test RC ${mark}` })).toBeVisible();
-    await expect(reader.getByRole("button", { name: "Mark entered" })).toHaveCount(0);
+    await expect(reader.getByRole("button", { name: "Mark entered" })).toBeVisible();
     await owner.close();
 
-    // The billing clerk is invited and signs in for the first time (PLAT-01). Only Billing and Operations enter a month.
+    // The billing clerk is invited and signs in for the first time (PLAT-01).
     const clerkEmail = `flow.billing.${mark.toLowerCase()}@example.test`;
     clerkId = (await api.post<{ id: string }>("/staff", { name: `Flow Test Billing ${mark}`, email: clerkEmail, title: "Billing clerk", roles: ["billing"], startDate: "2026-01-05" })).id;
     await api.post(`/staff/${clerkId}/invite`, {});
@@ -104,7 +104,7 @@ test("BILL-01 BILL-02 BILL-05 BILL-06 last month's worksheet shows its lines and
     await page.waitForLoadState("networkidle");
     const held = page.locator("#held");
     await expect(held.getByRole("heading", { name: "Held visits (1)" })).toBeVisible();
-    await expect(held).toContainText(`Flow Test ${mark}`);
+    await expect(held).toContainText(`${mark}, Flow Test`);
     await expect(held).toContainText("Waiting for review. It bills once it is approved.");
 
     // 3. Mark the month entered in eBilling. The approved visit locks.
