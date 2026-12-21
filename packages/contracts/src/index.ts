@@ -1272,6 +1272,8 @@ export interface NavCounts {
   incidents?: number;
   /** MSG-03: messages from colleagues the signed-in person has not read. */
   staffMessages?: number;
+  /** REL-18: changes on What's new the signed-in person has not read. Missing when there are none. */
+  whatsNew?: WhatsNewCount;
 }
 
 // Facilities (VISIT-10, CLIENT-01): places clients live or spend the day.
@@ -6040,7 +6042,7 @@ export const OPERATOR_EVENT_ACTIONS = [
   "owner_invited",
   "request_made", "request_approved", "request_declined", "request_withdrawn", "request_expired", "access_ended",
   "restore_test_logged", "walkthrough_answered",
-  "usage_downloaded",
+  "usage_downloaded", "release_notes_sent",
 ] as const;
 export type OperatorEventAction = (typeof OPERATOR_EVENT_ACTIONS)[number];
 /** Rows on one page of the operator audit log. */
@@ -6073,6 +6075,8 @@ export interface OperatorEventDetail {
   passed?: boolean;
   /** usage_downloaded: the month, YYYY-MM. */
   month?: string;
+  /** release_notes_sent: the release, such as 0.2.0. The address is under email. */
+  version?: string;
   /** owner_invited: who was invited. Operator-side contact data, never a client's. */
   name?: string;
   email?: string;
@@ -6429,4 +6433,139 @@ export interface ContentPage {
 /** POST /api/v1/portal/content/{id}/confirm (CONTENT-04): the family member or facility contact confirms the live version. */
 export interface PortalContentConfirmed {
   confirmedOn: string;
+}
+
+// ---------------------------------------------------------------------------
+// Release notes (REL-17, REL-18, D-115): what changed in each release, kept
+// beside the code in @tendline/releases. A note never names an agency, a
+// person or a security problem (REL-11).
+
+/** internal: only operators see it, in the console. */
+export const RELEASE_NOTE_KINDS = ["new", "changed", "fixed", "internal"] as const;
+export type ReleaseNoteKind = (typeof RELEASE_NOTE_KINDS)[number];
+
+/** The apps a note can be about. The portal has no What's new page: the office reads its notes. */
+export const RELEASE_APPS = ["staff", "field", "portal", "console"] as const;
+export type ReleaseApp = (typeof RELEASE_APPS)[number];
+
+/** The apps with a What's new page of their own. */
+export const WHATS_NEW_APPS = ["staff", "field"] as const;
+export type WhatsNewApp = (typeof WHATS_NEW_APPS)[number];
+
+/** The page a note opens, by app. A place missing from an app has no link there. */
+export const RELEASE_PLACES = {
+  billing: { staff: "/billing" },
+  clients: { staff: "/individuals", field: "/individuals" },
+  communityPartners: { staff: "/community-partners", field: "/community-partners" },
+  crisis: { staff: "/crisis", field: "/crisis" },
+  customers: { staff: "/billing/private-pay/customers" },
+  incidents: { staff: "/incidents", field: "/incidents" },
+  payroll: { staff: "/billing/payroll" },
+  privatePay: { staff: "/billing/private-pay" },
+  regionalCenters: { staff: "/regional-centers", field: "/regional-centers" },
+  reports: { staff: "/reports" },
+  sessionNotes: { field: "/notes" },
+  settings: { staff: "/settings" },
+  tasks: { staff: "/tasks", field: "/tasks" },
+  time: { staff: "/time", field: "/time" },
+  timeOff: { staff: "/time-off", field: "/time-off" },
+  today: { staff: "/today", field: "/" },
+  training: { staff: "/training", field: "/training" },
+  visits: { staff: "/visits/week", field: "/schedule" },
+} as const satisfies Record<string, Partial<Record<WhatsNewApp, string>>>;
+export type ReleasePlace = keyof typeof RELEASE_PLACES;
+
+export interface ReleaseNoteWords {
+  title: string;
+  text: string;
+}
+
+/** Who a note is for in one app: these roles, or everyone in it (null), and the page it opens. */
+export interface ReleaseNoteFor {
+  roles: StaffRole[] | null;
+  place: ReleasePlace | null;
+}
+
+export interface ReleaseNote {
+  /** The note's file name, without .json. */
+  id: string;
+  kind: ReleaseNoteKind;
+  apps: Partial<Record<ReleaseApp, ReleaseNoteFor>>;
+  /** Also on tendline.app/whats-new. */
+  website: boolean;
+  requirements: string[];
+  /** The pull request, once the release is cut. */
+  pull: number | null;
+  en: ReleaseNoteWords;
+  /** Null for an internal note, or one only about the console: operators read English. */
+  es: ReleaseNoteWords | null;
+}
+
+export interface Release {
+  version: string;
+  /** The day the release was cut, YYYY-MM-DD. */
+  date: string;
+  notes: ReleaseNote[];
+}
+
+/** One change on What's new. */
+export interface WhatsNewItem {
+  id: string;
+  kind: Exclude<ReleaseNoteKind, "internal">;
+  words: { en: ReleaseNoteWords; es: ReleaseNoteWords };
+  /** It changes something this person uses in this app. */
+  forYou: boolean;
+  /** Where it opens, only when it is for this person. */
+  place: { id: ReleasePlace; href: string } | null;
+  /** The app it is about: this one when the note covers it. */
+  app: ReleaseApp;
+  /** The roles it is for in that app; null for everyone. */
+  roles: StaffRole[] | null;
+}
+
+/** GET /api/v1/me/whats-new?app=staff|field (REL-18): newest release first. */
+export interface WhatsNew {
+  releases: Array<{ version: string; date: string; unread: boolean; items: WhatsNewItem[] }>;
+}
+
+/** What waits on What's new: how many changes for this person, and the newest release they are in. */
+export interface WhatsNewCount {
+  count: number;
+  version: string;
+}
+
+/** Where the release notes were sent (REL-06). */
+export interface ReleaseNotesSent {
+  tenant: TenantRef;
+  email: string;
+  at: string;
+  by: string;
+}
+
+/** Where Tendline runs, as TENDLINE_ENV names it. */
+export const TENDLINE_ENVIRONMENTS = ["dev", "staging", "prod"] as const;
+export type TendlineEnvironment = (typeof TENDLINE_ENVIRONMENTS)[number];
+
+/** One line in the console's Releases. version and date are null for the changes not in a release yet. */
+export interface PlatformRelease {
+  version: string | null;
+  date: string | null;
+  /** True for the newest code this console runs. */
+  running: boolean;
+  notes: ReleaseNote[];
+  /** Newest first. */
+  sent: ReleaseNotesSent[];
+}
+
+/** GET /api/v1/platform/releases: newest first. */
+export interface PlatformReleases {
+  /** The environment this console runs in; null on a laptop. */
+  environment: TendlineEnvironment | null;
+  items: PlatformRelease[];
+}
+
+/** POST /api/v1/platform/releases/{version}/send (REL-06). */
+export interface ReleaseNotesSendInput {
+  tenantId: string;
+  email: string;
 }

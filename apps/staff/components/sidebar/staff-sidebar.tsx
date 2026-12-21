@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { authWords, navText, terms } from "@tendline/i18n";
+import { authWords, navText, terms, whatsNewWords } from "@tendline/i18n";
 import type { Branding } from "@tendline/contracts";
 import { getNavCounts, getPins, getPreferences, getSwitchedOn } from "@/lib/api";
 import { at } from "@/lib/crisis";
@@ -38,6 +38,10 @@ export async function StaffSidebar({ branding, user }: { branding: Branding; use
   const sw = words.shared.settingsNav;
   const agency = settingsFor(user.roles, switchedOn);
   const mine = youPagesFor(switchedOn).map((e) => ({ id: e.slug, label: sw.pages[e.slug].label, href: `/settings/${e.slug}` }));
+  // REL-18: under the pages about the person, with the changes they have not read.
+  const wn = whatsNewWords(lang);
+  const news = counts.whatsNew ?? null;
+  const whatsNew = { id: "whatsNew", label: wn.title, href: "/whats-new", divided: true, ...(news ? { count: news.count, countLabel: wn.countLabel } : {}) };
   // NAV-05: the cookie paints this device; the account's choice fills in on a device that has none yet.
   const stored = prefs?.sidebarCollapsed ?? null;
   const collapsed = saved === "1" ? true : saved === "0" ? false : stored;
@@ -73,7 +77,9 @@ export async function StaffSidebar({ branding, user }: { branding: Branding; use
       href: "/today",
     },
     sections,
-    user: { name: user.name, role, initials: initials(null, user.name), ...(agency.length ? { settingsHref: "/settings" } : {}), menu: mine },
+    user: { name: user.name, role, initials: initials(null, user.name), ...(agency.length ? { settingsHref: "/settings" } : {}), menu: [...mine, whatsNew] },
+    news,
+    lang,
     collapsed,
     syncCookie: saved === undefined && stored !== null,
     // NAV-08: initials and services only.
@@ -113,6 +119,7 @@ export async function StaffSidebar({ branding, user }: { branding: Branding; use
           g.entries.map((e) => ({ id: e.slug, label: sw.pages[e.slug].label, href: `/settings/${e.slug}`, description: sw.groups[g.id], keywords: [sw.pages[e.slug].summary, sw.find[e.slug] ?? ""] })),
         ),
         ...mine.map((m) => ({ ...m, description: words.shared.you.title, keywords: [sw.pages[m.id as keyof typeof sw.pages].summary] })),
+        { id: whatsNew.id, label: wn.title, href: whatsNew.href, description: wn.lede, keywords: [] },
       ],
     },
   };

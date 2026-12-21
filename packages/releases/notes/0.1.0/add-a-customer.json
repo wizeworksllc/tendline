@@ -1,0 +1,27 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations",
+        "billing"
+      ],
+      "place": "customers"
+    }
+  },
+  "website": true,
+  "requirements": [
+    "BILL-07",
+    "VISIT-10"
+  ],
+  "pull": 355,
+  "en": {
+    "title": "Add a customer in one step",
+    "text": "Pick the place, type the first rates and save. The list says what each customer still needs before you can bill them."
+  },
+  "es": {
+    "title": "Agregue un cliente de pago en un paso",
+    "text": "Elija el lugar, escriba las primeras tarifas y guarde. La lista dice qué le falta a cada cliente antes de poder facturarle."
+  }
+}

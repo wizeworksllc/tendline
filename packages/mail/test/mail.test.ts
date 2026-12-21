@@ -9,6 +9,7 @@ import {
   courseFamily,
   courseStaff,
   domainSteps,
+  releaseNotes,
   invoice,
   invoiceReminder,
   mailBrand,
@@ -298,6 +299,25 @@ describe("MKT-07 the walkthrough request", () => {
     expect(m.text).toContain("Open Walkthroughs:\nhttps://console.tendline.example.test/walkthroughs");
     expect(m.html).toContain('href="https://console.tendline.example.test/walkthroughs"');
     expect(render(walkthroughRequest, { ...data, link: null }, { brand: TENDLINE_BRAND, language: "en" }).text).not.toContain("Open Walkthroughs");
+  });
+});
+
+describe("REL-06 the release notes sent before a release", () => {
+  const data = {
+    agency: "T&K Innovators",
+    version: "0.2.0",
+    notes: [{ en: { title: "Add a customer in one step", text: "Pick the place and save." }, es: { title: "Agregue un cliente en un paso", text: "Elija el lugar y guarde." } }],
+  };
+
+  it("REL-06 comes from Tendline, lists each change with its sentence in the reader's language, and has no link", () => {
+    const en = render(releaseNotes, data, { brand: TENDLINE_BRAND, language: "en" });
+    expect(en.text).toContain("Add a customer in one step\nPick the place and save.");
+    expect(en.text).toContain("before release 0.2.0");
+    expect(releaseNotes.fromTendline).toBe(true);
+    expect(en.text).not.toMatch(/https?:/);
+    const es = render(releaseNotes, data, { brand: TENDLINE_BRAND, language: "es" });
+    expect(es.text).toContain("Agregue un cliente en un paso\nElija el lugar y guarde.");
+    expect(es.text).not.toContain("Add a customer");
   });
 });
 

@@ -1,0 +1,21 @@
+{
+  "kind": "changed",
+  "apps": {
+    "field": {
+      "place": "sessionNotes"
+    }
+  },
+  "requirements": [
+    "VISIT-16",
+    "VISIT-19"
+  ],
+  "pull": 331,
+  "en": {
+    "title": "Every note you owe is in one list",
+    "text": "Session notes shows notes sent back, late notes and notes to finish together."
+  },
+  "es": {
+    "title": "Todas las notas pendientes están en una lista",
+    "text": "Notas de sesión muestra juntas las notas devueltas, las atrasadas y las que faltan por terminar."
+  }
+}

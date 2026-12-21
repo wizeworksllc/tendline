@@ -1,0 +1,26 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations",
+        "billing"
+      ],
+      "place": "settings"
+    }
+  },
+  "requirements": [
+    "PLAT-07",
+    "PLAT-05"
+  ],
+  "pull": 339,
+  "en": {
+    "title": "Find a setting by typing",
+    "text": "Settings has a home page with a find box. Your own profile, language and calendar are now under your name."
+  },
+  "es": {
+    "title": "Encuentre un ajuste escribiendo",
+    "text": "Configuración tiene una página de inicio con un buscador. Su perfil, idioma y calendario ahora están en su nombre."
+  }
+}

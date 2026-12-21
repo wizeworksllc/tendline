@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authWords, certificateWords, mailWords, planPdfWords, portalWords, siteWords, type Lang } from "../src/index.ts";
+import { authWords, certificateWords, mailWords, planPdfWords, portalWords, siteWords, whatsNewWords, type Lang } from "../src/index.ts";
 import { strings } from "./strings.ts";
 
 // PLAT-02, PORTAL-05, D-40: what families read is in English and Spanish. The
@@ -11,6 +11,7 @@ const BOOKS: Record<string, (lang: Lang) => unknown> = {
   "family emails": mailWords,
   certificates: certificateWords,
   "plan PDFs": planPdfWords,
+  "what's new": whatsNewWords,
 };
 
 describe("family-facing words (PLAT-02, PORTAL-05)", () => {

@@ -5,8 +5,10 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppSidebar, type SidebarProps } from "@tendline/ui/app-sidebar";
 import { signOut } from "@tendline/ui/auth";
-import { Building2, CalendarCheck, Clock, IdCard, Landmark, Languages, Settings2, ShieldCheck, type LucideIcon } from "@tendline/ui/icons";
+import { Building2, CalendarCheck, Clock, IdCard, Landmark, Languages, Megaphone, Settings2, ShieldCheck, type LucideIcon } from "@tendline/ui/icons";
 import { SearchPalette, type PalettePlace, type PaletteRecord, type SearchPaletteProps } from "@tendline/ui/search-palette";
+import { WhatsNewToast } from "@tendline/ui/whats-new";
+import { whatsNewWords } from "@tendline/i18n";
 import { searchRecords, type FoundRecord } from "@/app/search-actions";
 import type { FieldLive } from "@/lib/live";
 import { DOCK, dockShows, isCurrent, PLACES, SIDEBAR_COOKIE, type PlaceCount, type PlaceSection } from "@/lib/places";
@@ -18,7 +20,7 @@ const ONE_YEAR = 60 * 60 * 24 * 365;
 const MINUTE = 60_000;
 
 /** D-104: the icons of the pages about the person, by id. */
-const YOU_ICONS: Record<string, LucideIcon> = { profile: IdCard, hours: Clock, language: Languages, security: ShieldCheck, calendar: CalendarCheck };
+const YOU_ICONS: Record<string, LucideIcon> = { profile: IdCard, hours: Clock, language: Languages, security: ShieldCheck, calendar: CalendarCheck, whatsNew: Megaphone };
 
 /** What the server sends: the words, the agency and the person. Icons and handlers stay on this side. */
 export interface FieldSidebarData {
@@ -86,7 +88,7 @@ function useLive(first: FieldLive, path: string): FieldLive & { minutes: number 
 export function FieldSidebar({ data }: { data: FieldSidebarData }) {
   const path = usePathname();
   const router = useRouter();
-  const { f } = useWords();
+  const { f, lang } = useWords();
   const sync = useSyncStatus();
   const search = useSearch();
   const live = useLive(data.live, path);
@@ -126,7 +128,14 @@ export function FieldSidebar({ data }: { data: FieldSidebarData }) {
   }));
 
   // D-104: the pages about the person, in the menu on their name and found by typing.
-  const menu = data.user.menu.map((m) => ({ ...m, icon: YOU_ICONS[m.id] ?? Settings2, current: path === m.href }));
+  // REL-18: What's new is last, under a line, with the changes the person has not read.
+  const news = live.whatsNew;
+  const menu = data.user.menu.map((m) => ({
+    ...m,
+    icon: YOU_ICONS[m.id] ?? Settings2,
+    current: path === m.href,
+    ...(m.id === "whatsNew" ? { divided: true, ...(news ? { count: news.count, countLabel: whatsNewWords(lang).countLabel } : {}) } : {}),
+  }));
   const pages = useMemo(() => ({ label: data.labels.you ?? data.labels.settings, items: data.user.menu.map((m) => ({ ...m, icon: YOU_ICONS[m.id] ?? Settings2 })) }), [data]);
   // The palette opens on the sidebar's places, in its order, then Settings.
   const places = useMemo<PalettePlace[]>(
@@ -142,9 +151,12 @@ export function FieldSidebar({ data }: { data: FieldSidebarData }) {
     [data],
   );
   const go = useCallback((href: string) => router.push(href), [router]);
+  const seeChanges = useCallback(() => go("/whats-new"), [go]);
 
   return (
     <>
+      {/* Never over a crisis call or a visit under way. */}
+      <WhatsNewToast news={news} lang={lang} quiet={!dockShows(path) || path === "/whats-new"} onSee={seeChanges} />
       <SearchPalette open={search.open} onOpenChange={search.setOpen} places={places} pages={pages} loadRecords={loadRecords} onGo={go} labels={data.palette} />
       <AppSidebar
         tenant={data.tenant}

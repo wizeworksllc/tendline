@@ -207,6 +207,7 @@ Tendline's site for agencies thinking of using it (`apps/www`): `tendline.app` i
 | MKT-05 | M | Nonprod never indexed | Outside prod, every response, photos included, carries `X-Robots-Tag: noindex`. robots.txt disallows nothing and names no sitemap, so crawlers fetch a page and read that header (a disallowed page can still be listed as a bare address); decided per request from `TENDLINE_ENV`, so one image serves every environment |
 | MKT-06 | M | Fast and accessible | WCAG 2.1 AA; fonts and images served from the site (no third-party requests, no cookies, no analytics); images sized per screen |
 | MKT-07 | M | Walkthrough requests | /contact asks for name, work email and agency, with phone and a message optional, and no client information. The site passes it server-side to the API, which saves it in `platform.walkthrough_requests` (no tenant), emails `WALKTHROUGH_EMAIL` with reply-to set to the sender and without the message, and shows it in the console under Walkthroughs, where an operator marks it answered once. A filled hidden field is answered as sent and nothing is kept; 5 sends per address per hour. The form sends a key made once per visit, so the same request sent twice (a double click, or a retry after a lost answer) is kept and emailed once |
+| MKT-08 | S | What's new | /whats-new lists what changed in each release, newest first, from the same notes as the apps (REL-17): only those marked for the website, never an internal one. The footer links to it, and `llms-full.txt` carries the same words |
 
 ## PLAT: Platform-wide
 

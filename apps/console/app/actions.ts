@@ -38,6 +38,12 @@ export async function sendDomainSteps(domainId: string, email: string): Promise<
   return act(`/platform/domains/${domainId}/send`, "POST", { email });
 }
 
+/** REL-06: a release's notes, emailed to the agency's project lead. */
+export async function sendReleaseNotes(version: string, prev: FormState, form: FormData): Promise<FormState> {
+  const body = { tenantId: field(form, "tenantId"), email: field(form, "email").toLowerCase() };
+  return (await submit(prev, form, { path: `/platform/releases/${version}/send`, method: "POST", body })).state;
+}
+
 /** TEN-07: the agency's first Owner, who gets an email to set a password. */
 export async function inviteOwner(tenantId: string, prev: FormState, form: FormData): Promise<FormState> {
   const body = { name: field(form, "name"), email: field(form, "email").toLowerCase() };

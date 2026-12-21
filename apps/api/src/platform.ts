@@ -29,8 +29,9 @@ import {
   storedBytes,
 } from "@tendline/db";
 import { addMember, type Auth } from "@tendline/auth";
+import type { Releases } from "@tendline/releases";
 import type { EmailAdapter } from "@tendline/adapter-email";
-import { domainSteps, mailBrand, mailLanguage, sendMail, supportAccess, type SupportAccessData } from "@tendline/mail";
+import { TENDLINE_BRAND, domainSteps, mailBrand, mailLanguage, releaseNotes, sendMail, supportAccess, type SupportAccessData } from "@tendline/mail";
 import {
   BREAK_GLASS_ACCESS,
   BREAK_GLASS_HOURS,
@@ -76,6 +77,7 @@ import {
 import { fail, pgCode, UUID } from "./http.ts";
 import { Invalid } from "./parse.ts";
 import { newToken, TICKET_MS, tokenHash } from "./support.ts";
+import { platformReleases } from "./releases.ts";
 import { checkDns, cleanHost, edgeOf, HOST, setupRow, type CheckResult, type DnsLookup } from "./domains.ts";
 
 type PlatformEnv = { Variables: { operator: Operator } };
@@ -99,6 +101,10 @@ export interface PlatformOptions {
   dns: DnsLookup;
   /** TEN-08: which paid add-ons have a provider on this server (a model, a phone system, a payroll service). */
   providers?: Partial<Record<TenantFlag, boolean>>;
+  /** REL-17: what changed in each release. */
+  releases: Releases;
+  /** TENDLINE_ENV, for "where it runs" on Releases. */
+  environment?: string | undefined;
 }
 
 const SLUG = /^[a-z0-9][a-z0-9-]{1,30}$/;
@@ -755,6 +761,37 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       return rows;
     });
     if (!done.length) return fail(c, 409, "ALREADY_ANSWERED", "Someone already marked this request answered, or it is gone");
+    return c.body(null, 204);
+  });
+
+  // REL-17: every release and what changed in it, with what only operators see.
+  r.get("/releases", async (c) => c.json(await asOperator(c, (tx) => platformReleases(tx, opts.releases, opts.environment))));
+
+  // REL-06: the agency's project lead gets the notes before the release. At most 5 an hour for one agency.
+  r.post("/releases/:version/send", async (c) => {
+    if (!admin(c)) return fail(c, 403, "FORBIDDEN", "Only a platform admin can send release notes");
+    const release = opts.releases.released.find((x) => x.version === c.req.param("version"));
+    if (!release) return fail(c, 404, "NOT_FOUND", "Not found");
+    const raw = (await c.req.json().catch(() => ({}))) as { tenantId?: unknown; email?: unknown };
+    const tenantId = text(raw.tenantId);
+    if (!UUID.test(tenantId)) throw new Invalid("Choose the agency the notes go to");
+    const to = text(raw.email).toLowerCase();
+    if (!EMAIL.test(to) || to.length > 254) throw new Invalid("Type their email address, like name@agency.org");
+    const found = await asOperator(c, async (tx) => {
+      const [agency] = await tx.select({ name: tenants.name, language: tenants.defaultLanguage }).from(tenants).where(and(eq(tenants.id, tenantId), ne(tenants.status, "closed")));
+      const [sent] = await tx.execute<{ n: number }>(sql`select count(*)::int as n from platform.release_note_sends where tenant_id = ${tenantId}::uuid and sent_at > now() - interval '1 hour'`);
+      return { agency, sent: sent!.n };
+    });
+    if (!found.agency) throw new Invalid("Choose the agency the notes go to");
+    if (found.sent >= 5) return fail(c, 429, "TOO_MANY", "This agency was sent notes 5 times in the last hour. Try again later");
+    const notes = release.notes.flatMap((n) => (n.kind !== "internal" && n.es && Object.keys(n.apps).some((a) => a !== "console") ? [{ en: n.en, es: n.es }] : []));
+    if (!notes.length) throw new Invalid("Nothing in this release is for an agency");
+    const gone = await sendMail(opts.email, releaseNotes, { agency: found.agency.name, version: release.version, notes }, { to, brand: TENDLINE_BRAND, language: mailLanguage(found.agency.language) });
+    if (!gone) return fail(c, 503, "NOT_SENT", "The email was not sent. Try again in a minute");
+    await asOperator(c, async (tx) => {
+      await tx.execute(sql`insert into platform.release_note_sends (version, tenant_id, email, sent_by) values (${release.version}, ${tenantId}::uuid, ${to}, ${c.var.operator.id}::uuid)`);
+      await logEvent(tx, c, "release_notes_sent", tenantId, { version: release.version, email: to });
+    });
     return c.body(null, 204);
   });
 

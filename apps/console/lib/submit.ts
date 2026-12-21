@@ -11,8 +11,8 @@ export const typed = (form: FormData) =>
 
 export const refused = (prev: FormState, form: FormData, error: string): FormState => ({ ...prev, error, values: typed(form) });
 
-/** The API's own words for a refusal: a rule broken (400), a role missing (403), a record gone (404), or too many tries (429). */
-const SAYS = new Set([400, 403, 404, 409, 429]);
+/** The API's own words for a refusal: a rule broken (400), a role missing (403), a record gone (404), too many tries (429), or an email that did not go (503). */
+const SAYS = new Set([400, 403, 404, 409, 429, 503]);
 
 /**
  * Sends one change. A refusal comes back as the form's error with what was

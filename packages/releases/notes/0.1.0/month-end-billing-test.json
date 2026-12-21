@@ -1,0 +1,11 @@
+{
+  "kind": "internal",
+  "requirements": [
+    "BILL-05",
+    "BILL-06"
+  ],
+  "pull": 354,
+  "en": {
+    "title": "The month-end billing test follows the new rules"
+  }
+}

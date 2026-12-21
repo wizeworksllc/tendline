@@ -22,6 +22,7 @@ All mail goes through `EmailAdapter` (`@tendline/adapter-email`): memory in test
 | 9a | Reminder that a private-pay invoice is late (PDF attached; staff read it before they send it, D-109) | Private-pay customer | `apps/api/src/private-pay.ts` `emailInvoice` | None |
 | 10 | Tendline support has access | Agency Owners | `apps/api/src/platform.ts` `tellOwners` | Break-glass notice |
 | 11 | New notices | Staff | `apps/worker/src/digest.ts` | None |
+| 12 | What changes in a release (REL-06) | The agency's project lead | `apps/api/src/platform.ts`, from Releases in the console | None |
 
 What is wrong with it:
 
@@ -49,6 +50,7 @@ Ten boards. Two groups: families and facilities (invite, sign-in code, something
 | Callout with a due chip ("by Mar 5") | Something to sign (info), announcement (warning) | |
 | Detail rows (label, value) | Referral received, break-glass | |
 | Record: "Record 1 of 2", then Type, Name, Full name and Value, each label above its value | Send to IT (domain steps) | Something to copy into another system. Values are monospace, left-aligned, on their own full-width line and break anywhere (`word-break: break-all`), so a TXT value copies as one string. The plain-text twin puts each label and each value on its own line |
+| Items: a title in bold, then its sentence | Release notes | A list to read, with nothing to press |
 | Date tile and time | Visit reminder | |
 | Count tiles and a small bar chart | Monday summary | |
 | Footer: crisis line box, why you got this, agency · address · phone, "Powered by Tendline" | Every agency email; the crisis box only on family mail | An email that tells a reader what to do if it was not for them says it one way: "Didn’t expect this email? …" ("¿No esperaba este correo? …") |

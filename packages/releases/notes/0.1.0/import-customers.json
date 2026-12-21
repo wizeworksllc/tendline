@@ -1,0 +1,24 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations"
+      ],
+      "place": "customers"
+    }
+  },
+  "requirements": [
+    "PLAT-13"
+  ],
+  "pull": 355,
+  "en": {
+    "title": "Import your customers from a file",
+    "text": "Bring in private-pay customers from a CSV. You see every row and its problems before anything is saved."
+  },
+  "es": {
+    "title": "Importe sus clientes de pago desde un archivo",
+    "text": "Traiga los clientes de pago privado desde un CSV. Ve cada fila y sus problemas antes de guardar."
+  }
+}

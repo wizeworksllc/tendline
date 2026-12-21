@@ -14,7 +14,7 @@ import { BARE_HEADER } from "@/lib/bare";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
 import { initials } from "@tendline/ui";
-import { authWords, calendarSyncWords, hoursWords, navText, terms } from "@tendline/i18n";
+import { authWords, calendarSyncWords, hoursWords, navText, terms, whatsNewWords } from "@tendline/i18n";
 import { getMyCalendar } from "./settings/calendar/data";
 import type { Branding } from "@tendline/contracts";
 import { LangProvider } from "@/components/lang";
@@ -158,6 +158,7 @@ async function sidebarData(branding: Branding, lang: "en" | "es"): Promise<Field
             { id: "language", label: t.settings.language, href: "/settings/language" },
             { id: "security", label: t.settings.security, href: "/settings/security" },
             ...(calendar ? [{ id: "calendar", label: calendarSyncWords(lang).mine.title, href: "/settings/calendar" }] : []),
+            { id: "whatsNew", label: whatsNewWords(lang).title, href: "/whats-new" },
           ]
         : [],
     },

@@ -1,0 +1,23 @@
+{
+  "kind": "new",
+  "apps": {
+    "field": {
+      "place": "crisis"
+    }
+  },
+  "website": true,
+  "requirements": [
+    "CRISIS-01",
+    "CRISIS-02",
+    "CRISIS-03"
+  ],
+  "pull": 329,
+  "en": {
+    "title": "The plan and phone numbers stay on the crisis call screen",
+    "text": "The steps of the signed plan, the address and who to call show while you are on the call."
+  },
+  "es": {
+    "title": "El plan y los teléfonos quedan en la pantalla de crisis",
+    "text": "Los pasos del plan firmado, la dirección y a quién llamar se ven durante la llamada."
+  }
+}

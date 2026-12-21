@@ -1,0 +1,26 @@
+{
+  "kind": "fixed",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations",
+        "bcba"
+      ],
+      "place": "visits"
+    }
+  },
+  "requirements": [
+    "VISIT-01",
+    "PLAT-08"
+  ],
+  "pull": 327,
+  "en": {
+    "title": "A form keeps your choices when it can’t save",
+    "text": "Nothing you picked is lost. Fix the problem and save again."
+  },
+  "es": {
+    "title": "Un formulario guarda sus opciones cuando no puede guardar",
+    "text": "No se pierde nada de lo que eligió. Corrija el problema y guarde de nuevo."
+  }
+}

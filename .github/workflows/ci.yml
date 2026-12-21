@@ -23,7 +23,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      # Two commits: a pull request is checked as its merge, and the release note check reads what it changes.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -36,6 +39,10 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm check:slop
+      # REL-17: a change to an app or a package says what changed.
+      - name: Release note
+        if: github.event_name == 'pull_request'
+        run: node tooling/checks/src/release-note.mjs HEAD^1 HEAD
 
   # No secret in the repository (REL-10). Synthetic test keys are listed in
   # .gitleaksignore.

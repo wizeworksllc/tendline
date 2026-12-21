@@ -1,0 +1,26 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations"
+      ],
+      "place": "incidents"
+    }
+  },
+  "website": true,
+  "requirements": [
+    "QA-05",
+    "QA-06"
+  ],
+  "pull": 335,
+  "en": {
+    "title": "Report a special incident to a Regional Center",
+    "text": "Confirm the incident, follow the deadlines and write the report. Save it as a PDF, or copy the answers into an online form."
+  },
+  "es": {
+    "title": "Informe un incidente especial a un Centro Regional",
+    "text": "Confirme el incidente, siga los plazos y escriba el informe. Guárdelo en PDF o copie las respuestas en un formulario en línea."
+  }
+}

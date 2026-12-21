@@ -40,6 +40,20 @@ Next.js 16 answers a server action from the old page with 409 (and the `x-nextjs
 
 An open page also learns when a newer version is live, before anything fails. Each app answers `/release.json` with its commit. Every 5 minutes, and when the tab comes back into view, the page compares that with its own and, if they differ, shows a toast that stays: "A new version is ready. Finish what you are typing, then reload." with one Reload button (`UpdateReady` in `@tendline/ui/app-updated`, REL-16). The consultant app adds that work waiting to send stays on the device. The person picks the moment, so nothing typed is lost to a reload they did not choose.
 
+### Release notes
+
+Every pull request that changes what runs carries a note in `packages/releases/notes/next/`: what changed, who it is for, and the words in English and Spanish (REL-17, D-115). `ci.yml` stops one without it. How to write a note is in the [package's README](../../packages/releases/README.md).
+
+To release:
+
+1. `pnpm release:cut minor` moves the waiting notes into `notes/<version>/` with the day's date. Merge that pull request.
+2. Wait for dev, then tag that commit `v<version>`. `release.yml` refuses a tag with no notes of its own, or with notes still waiting.
+3. Before production, open Releases in the console and send the notes to the agency's project lead (REL-06).
+
+People see a change once the version with it runs where they work. Notes still in `next/` show nowhere, so on dev a new page can be live before its note is.
+
+Release 0.1.0 holds the changes from before this existed. It was never tagged or deployed as a release of its own.
+
 ## Requirements
 
 | ID | Requirement | Done when |
@@ -49,17 +63,19 @@ An open page also learns when a newer version is live, before anything fails. Ea
 | REL-03 | **Build gates on every pull request:** lint, typecheck, unit tests, database and row-level security tests, the tenant isolation suite, the PHI-in-logs test, the cloud-SDK ban, workspace boundaries and `check:slop`. All run on Docker Compose with no cloud | A pull request with any failing gate cannot merge |
 | REL-04 | **Staging gates on every release tag:** the ten user flows end to end, the white-label check with a second tenant, and a smoke test of every tenant domain | A tag whose staging checks fail cannot be promoted |
 | REL-05 | **Production needs a person.** The `prod` environment in GitHub has required reviewers. Only an image that passed REL-04 on staging can be offered | A promotion of an untested digest is refused |
-| REL-06 | **Release window.** Production releases go out outside business hours (Pacific): weekly during hypercare, then every two weeks. T&K's project lead gets the release notes before each one | Release notes sent; deploy time in the window |
+| REL-06 | **Release window.** Production releases go out outside business hours (Pacific): weekly during hypercare, then every two weeks. T&K's project lead gets the release notes before each one, sent from Releases in the console, which keeps when they went and who sent them (REL-17) | Release notes sent; deploy time in the window |
 | REL-07 | **Migrations are safe to roll back over.** Every migration is backward-compatible with the previous release (add first, remove in a later release). They run as a Job with the owner role before the rollout starts; the rollout waits for the Job and stops if it fails. Production never runs a down migration; a fix rolls forward | The previous image runs correctly against the new schema in staging |
 | REL-08 | **Rollback in 15 minutes.** Redeploying the previous digest is one pipeline run, with no rebuild and no migration | Rehearsed on staging before the pilot |
 | REL-09 | **Health decides the rollout.** Every app has readiness and liveness probes. A rollout that is not ready in 10 minutes stops and keeps the old pods. After a rollout the pipeline checks: each tenant domain answers, an unknown domain gets 404, and the certificate `ask` check answers yes only for a known domain | A broken image never takes over from a working one |
 | REL-10 | **Secrets only from the vault.** The deploy reads secrets from the environment's Key Vault and writes them into the namespace. No secret in the repository, an image, a workflow file or a log | The secret scan in `ci.yml` passes; images hold no `.env` |
-| REL-11 | **No client data in release material.** Release notes, pipeline logs, test fixtures and seed data are synthetic and carry no PHI | Covered by REL-03 and the PR checklist in [Do not do](../07-standards/do-not-do.md) |
+| REL-11 | **No client data in release material.** Release notes, pipeline logs, test fixtures and seed data are synthetic and carry no PHI. A release note names no agency and no person, and does not describe a security problem | Covered by REL-03 and the PR checklist in [Do not do](../07-standards/do-not-do.md) |
 | REL-12 | **Every production release is recorded:** version, image digests, migrations run, who approved, start and end time. Kept as the GitHub deployment record and in the monthly report to T&K | The record exists for every production deploy (HIPAA change control) |
 | REL-13 | **Emergency fixes** branch from the production tag, pass the same gates, may ship outside the window, and T&K's project lead is told the same day | Same as REL-03 to REL-05 |
 | REL-14 | **A new agency is not a release.** Adding a tenant or a tenant domain is done in the console; Caddy gets the certificate on first visit after the `ask` check | A new tenant domain serves over HTTPS with no deploy |
 | REL-15 | **Patching is automatic.** AKS applies patch versions and node images itself, in a maintenance window outside business hours. A minor Kubernetes upgrade is an OpenTofu change that goes through REL-01 | Checked monthly ([Operations](operations.md)) |
 | REL-16 | **A release never breaks an open page.** A page drawn before a release keeps working on its own version, server actions included, until the next release: the previous release runs beside the new one and Caddy sends each page's requests to the version that drew it | `version-test.sh` passes in CI; on dev, a note typed before a release saves after it |
+| REL-17 | **Every change has its words.** A pull request that changes an app or a package carries a release note; a change people cannot notice carries an internal one. A release is numbered in the code before it is tagged. The console lists every version, its changes, which one runs here and when its notes were sent | A pull request with no note fails; a tag that does not match its notes stops; the console shows the running version |
+| REL-18 | **People see what changed.** The staff and consultant apps have What's new, in the person's language: the changes to pages they use, each opening its page. The office also sees every change, the family portal's included. The menu on their name shows how many are unread, and one toast a release says it. Someone added after a release has nothing unread from before | A consultant sees only the consultant app's changes; opening the page clears the count on every device |
 
 Requirement IDs go in commit messages, test names and PR titles, as for every other requirement.
 

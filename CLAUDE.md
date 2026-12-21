@@ -24,6 +24,7 @@ Database tests need the local stack: `pnpm stack:up`. Each test file makes and d
 - Requirement IDs (REF-01, TEN-02, ...) go in commit messages, test names and PR titles.
 - **No AI slop.** Read [docs/07-standards/do-not-do.md](docs/07-standards/do-not-do.md) before any UI, copy, data, code, test, commit or PR work, and run its PR checklist before opening a PR.
 - **Components.** Before building any dialog, toast, alert, form field or table, read [docs/07-standards/components.md](docs/07-standards/components.md) and use the Silica component it names.
+- **Release notes.** Every pull request that changes an app or a package adds one in `packages/releases/notes/next/` ([how](packages/releases/README.md)); CI fails without it.
 
 ## Infrastructure
 

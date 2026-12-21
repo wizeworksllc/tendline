@@ -156,6 +156,16 @@ export interface MailWords {
     after: (count: number) => string;
     why: (agency: string) => string;
   };
+  /** REL-06: what changes in a release, sent before it. language: which words of each note to use. */
+  releaseNotes: {
+    language: Lang;
+    subject: string;
+    preheader: (count: number) => string;
+    heading: string;
+    lede: (agency: string) => string;
+    after: string;
+    why: (agency: string, version: string) => string;
+  };
   reportReady: {
     subject: (report: ReportName) => string;
     preheader: string;
@@ -357,6 +367,15 @@ const en: MailWords = {
     value: "Value",
     after: (count) => `Tendline checks by itself and connects the address once ${count === 1 ? "the record is" : "the records are"} there. Nothing else to do.`,
     why: (agency) => `Sent because someone at ${agency} asked Tendline to send you these steps. It holds no client details.`,
+  },
+  releaseNotes: {
+    language: "en",
+    subject: "What changes in the next Tendline release",
+    preheader: (n) => (n === 1 ? "1 change." : `${n} changes.`),
+    heading: "What changes in Tendline",
+    lede: (agency) => `These changes are on their way to ${agency}. Nobody has to install anything.`,
+    after: "Once they are live, the same list is in the app: open the menu on your name, then What’s new.",
+    why: (agency, version) => `Sent by Tendline to ${agency}’s project lead before release ${version}.`,
   },
   reportReady: {
     subject: (report) => `${terms("en").report[report]}: your report is ready`,
@@ -590,6 +609,15 @@ const es: MailWords = {
     value: "Valor",
     after: (count) => `Tendline revisa por su cuenta y conecta la dirección cuando ${count === 1 ? "el registro esté listo" : "los registros estén listos"}. No hay que hacer nada más.`,
     why: (agency) => `Se envía porque alguien de ${agency} pidió a Tendline que le enviara estos pasos. No incluye datos de clientes.`,
+  },
+  releaseNotes: {
+    language: "es",
+    subject: "Qué cambia en la próxima versión de Tendline",
+    preheader: (n) => (n === 1 ? "1 cambio." : `${n} cambios.`),
+    heading: "Qué cambia en Tendline",
+    lede: (agency) => `Estos cambios van a llegar a ${agency}. Nadie tiene que instalar nada.`,
+    after: "Cuando estén disponibles, la misma lista estará en la aplicación: abra el menú en su nombre y elija Novedades.",
+    why: (agency, version) => `Tendline lo envía a quien dirige el proyecto en ${agency} antes de la versión ${version}.`,
   },
   reportReady: {
     subject: (report) => `${terms("es").report[report]}: su informe está listo`,

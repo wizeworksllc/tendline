@@ -15,6 +15,7 @@ import { invoiceReminder } from "./templates/invoice-reminder.ts";
 import { notices } from "./templates/notices.ts";
 import { reportReady } from "./templates/report-ready.ts";
 import { walkthroughRequest } from "./templates/walkthrough-request.ts";
+import { releaseNotes } from "./templates/release-notes.ts";
 import { domainSteps } from "./templates/domain-steps.ts";
 import type { Template } from "./render.ts";
 
@@ -79,6 +80,17 @@ export const SAMPLES: Array<{ template: Template<never>; data: unknown }> = [
   { template: invoiceReminder as Template<never>, data: { number: "1042", dueOn: "2027-03-31", owedCents: 18000, phone: "(559) 555-0130" } },
   { template: notices as Template<never>, data: { items: [{ kind: "visit_sent_back", days: null }], open: "https://app.tk.example.test/notifications/0c5e6f1a-2b3c-4d5e-8f90-1a2b3c4d5e6f", link: "https://app.tk.example.test/notifications" } },
   { template: reportReady as Template<never>, data: { report: "hours", every: "week", link: "https://app.tk.example.test/reports/hours" } },
+  {
+    template: releaseNotes as Template<never>,
+    data: {
+      agency: "T&K Innovators",
+      version: "0.2.0",
+      notes: [
+        { en: { title: "Add a customer in one step", text: "Pick the place, type the first rates and save." }, es: { title: "Agregue un cliente de pago en un paso", text: "Elija el lugar, escriba las primeras tarifas y guarde." } },
+        { en: { title: "A day off pays the hours you are scheduled to work", text: "It used to pay a fixed 8 hours." }, es: { title: "Un día libre paga las horas que tiene programadas", text: "Antes pagaba 8 horas fijas." } },
+      ],
+    },
+  },
   {
     template: domainSteps as Template<never>,
     data: {

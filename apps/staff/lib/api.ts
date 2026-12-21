@@ -119,7 +119,7 @@ export const getPaused = cache(async (): Promise<{ displayName: string; defaultL
 /** The sidebar badges. A failure shows no badges rather than breaking every page. */
 export async function getNavCounts(): Promise<NavCounts> {
   try {
-    const res = await apiRaw("/me/nav-counts");
+    const res = await apiRaw("/me/nav-counts?app=staff");
     return res.ok ? ((await res.json()) as NavCounts) : {};
     // slop-ok: the badges are a hint; every page must still load when the API is down.
   } catch {

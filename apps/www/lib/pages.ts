@@ -129,7 +129,18 @@ export const contact: Page = {
   footer: true,
 };
 
-export const pages: Page[] = [home, howItWorks, forAgencies, security, apps, questions, privacy, accessibility, photoCredits, contact];
+/** MKT-08: what changed in each release, for agencies that follow Tendline. */
+export const whatsNew: Page = {
+  path: "/whats-new",
+  title: "What’s new",
+  description: "What changed in Tendline for agencies, consultants and families, release by release, newest first.",
+  label: "What’s new",
+  photo: photos.workingOnALaptop,
+  indexed: true,
+  footer: true,
+};
+
+export const pages: Page[] = [home, howItWorks, forAgencies, security, apps, questions, whatsNew, privacy, accessibility, photoCredits, contact];
 export const navPages = pages.filter((p) => p.nav);
 export const footerPages = pages.filter((p) => p.footer);
 export const indexedPages = pages.filter((p) => p.indexed);
