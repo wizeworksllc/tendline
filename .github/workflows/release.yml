@@ -63,6 +63,10 @@ jobs:
           if ! [[ "$commit" =~ ^[0-9a-f]{40}$ ]]; then echo "Give the full 40-character commit SHA" >&2; exit 1; fi
           # Only what main built can go anywhere (REL-02).
           git merge-base --is-ancestor "$commit" origin/main || { echo "$commit is not on main" >&2; exit 1; }
+          # A tag is a release that was cut: numbered, with its notes (REL-17).
+          case "$REF" in
+            refs/tags/v*) node tooling/checks/src/release-note.mjs --tag "${REF#refs/tags/}" ;;
+          esac
           {
             echo "environment=$environment"
             echo "commit=$commit"

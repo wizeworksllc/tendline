@@ -52,7 +52,8 @@ function Uploading({ upload, lang }: { upload: Upload; lang: Lang }) {
   const t = courseBuilderWords(lang).file;
   const percent = Math.min(99, Math.floor((upload.sent / upload.total) * 100));
   return (
-    <div className="flex flex-col gap-3 rounded-box border border-base-300 bg-base-200 p-4">
+    <Card className="bg-base-200">
+      <CardBody className="gap-3 p-4">
       <div className="flex items-center gap-3">
         <Video aria-hidden className="size-6 shrink-0 text-primary" />
         <span className="flex min-w-0 flex-1 flex-col">
@@ -68,7 +69,8 @@ function Uploading({ upload, lang }: { upload: Upload; lang: Lang }) {
           {t.cancelUpload}
         </Button>
       </div>
-    </div>
+      </CardBody>
+    </Card>
   );
 }
 
@@ -233,7 +235,8 @@ export function DocumentCard({ lesson, lang, draftBase, refresh }: FileProps) {
           )}
         </div>
         {file && !replacing && (
-          <div className="flex flex-wrap items-center gap-3 rounded-box border border-base-300 p-3">
+          <Card>
+            <CardBody className="flex-row flex-wrap items-center gap-3 p-3">
             <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-field bg-primary/10 text-primary">
               <FileType className="size-5" />
             </span>
@@ -242,7 +245,8 @@ export function DocumentCard({ lesson, lang, draftBase, refresh }: FileProps) {
               <ExternalLink aria-hidden />
               {t.open}
             </a>
-          </div>
+            </CardBody>
+          </Card>
         )}
         {(!file || replacing) &&
           (up.percent === null ? (

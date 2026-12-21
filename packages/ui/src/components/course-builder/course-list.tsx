@@ -29,7 +29,7 @@ export interface CourseListRow {
 }
 
 const PER_PAGE = 25;
-const TODO = 3;
+const SHOWN = 3;
 
 const inView = (c: CourseListRow, view: CourseView) => (view === "retired" ? c.status === "retired" : view === "drafts" ? c.status === "draft" : c.status !== "retired");
 /** A course nobody has yet opens on its builder, for someone who may write it; any other on its own page. */
@@ -46,7 +46,7 @@ function ToDo({ rows, lang, Link }: { rows: CourseListRow[]; lang: Lang; Link: E
       <AlertContent>
         <AlertTitle>{t.toDo}</AlertTitle>
         <ul className="flex flex-col gap-1">
-          {(all ? waiting : waiting.slice(0, TODO)).map((c) => {
+          {(all ? waiting : waiting.slice(0, SHOWN)).map((c) => {
             const title = localize(c.title, lang);
             const act = c.status === "changed" ? t.review : c.unfinished ? t.finish : t.publish;
             return (
@@ -60,7 +60,7 @@ function ToDo({ rows, lang, Link }: { rows: CourseListRow[]; lang: Lang; Link: E
             );
           })}
         </ul>
-        {!all && waiting.length > TODO && (
+        {!all && waiting.length > SHOWN && (
           <Button type="button" size="sm" variant="link" className="self-start px-0" onClick={() => setAll(true)}>
             {t.seeMore}
           </Button>

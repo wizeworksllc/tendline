@@ -1,0 +1,24 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "place": "timeOff"
+    },
+    "field": {
+      "place": "timeOff"
+    }
+  },
+  "requirements": [
+    "PTO-05",
+    "SCHED-03"
+  ],
+  "pull": 357,
+  "en": {
+    "title": "A day off pays the hours you are scheduled to work",
+    "text": "It used to pay a fixed 8 hours. With no weekly hours set, it still pays 8 hours, Monday to Friday."
+  },
+  "es": {
+    "title": "Un día libre paga las horas que tiene programadas",
+    "text": "Antes pagaba 8 horas fijas. Sin horas semanales registradas, sigue pagando 8 horas, de lunes a viernes."
+  }
+}

@@ -1332,6 +1332,9 @@ export const userPreferences = app.table(
     sidebarCollapsed: boolean("sidebar_collapsed"),
     showPinned: boolean("show_pinned").notNull().default(true),
     language: text("language", { enum: ["en", "es"] }),
+    /** REL-18: the newest release this person has read on What's new, in each app. */
+    readReleaseStaff: text("read_release_staff"),
+    readReleaseField: text("read_release_field"),
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.tenantId, t.staffId] })],

@@ -73,7 +73,7 @@ function Question({ q, n, last, form, setForm, writing, lang, problems }: Props 
     <Card>
       <CardBody className="@container gap-3 p-4" role="group" aria-labelledby={heading}>
         <div className="flex min-h-8 items-center justify-between gap-2">
-          <h3 id={heading} className="text-base font-semibold">{t.question(n)}</h3>
+          <Heading level={3} size={6} id={heading}>{t.question(n)}</Heading>
           {writing === "en" && (
             <MoveButtons
               lang={lang}

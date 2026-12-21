@@ -156,11 +156,15 @@ REVOKE ALL ON FUNCTION platform.courses_for(uuid), platform.claim_course_video(i
 GRANT EXECUTE ON FUNCTION platform.courses_for(uuid), platform.claim_course_video(interval), platform.course_video_beat(uuid),
   platform.course_video_done(uuid, text, text, bigint, integer, integer, integer), platform.drop_unused_course_files(), platform.stop_stale_course_uploads() TO tendline_rw;
 
-ALTER TABLE platform.operator_events DROP CONSTRAINT operator_events_action_check;
-ALTER TABLE platform.operator_events ADD CONSTRAINT operator_events_action_check CHECK (action IN (
-  'tenant_created', 'tenant_renamed', 'plan_changed', 'flag_changed', 'went_live',
-  'domain_added', 'domain_verified', 'domain_checked', 'domain_steps_sent', 'domain_made_main', 'domain_removed',
-  'owner_invited',
-  'request_made', 'request_approved', 'request_declined', 'request_withdrawn', 'request_expired', 'access_ended',
-  'restore_test_logged', 'walkthrough_answered', 'usage_downloaded',
-  'course_published', 'course_sent', 'course_taken_back', 'course_retired', 'course_restored'));
+-- Added to the actions there are, whichever migration ran before this one.
+DO $$
+DECLARE kinds text[];
+BEGIN
+  SELECT array_agg(m[1]) INTO kinds
+    FROM pg_constraint c, regexp_matches(pg_get_constraintdef(c.oid), '''([a-z_]+)''', 'g') m
+   WHERE c.conrelid = 'platform.operator_events'::regclass AND c.conname = 'operator_events_action_check';
+  kinds := kinds || ARRAY['course_published', 'course_sent', 'course_taken_back', 'course_retired', 'course_restored'];
+  ALTER TABLE platform.operator_events DROP CONSTRAINT operator_events_action_check;
+  EXECUTE format('ALTER TABLE platform.operator_events ADD CONSTRAINT operator_events_action_check CHECK (action IN (%s))',
+    (SELECT string_agg(DISTINCT quote_literal(k), ', ') FROM unnest(kinds) k));
+END $$;

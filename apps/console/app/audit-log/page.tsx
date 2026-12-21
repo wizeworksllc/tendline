@@ -89,6 +89,13 @@ function detail(e: OperatorEvent): ReactNode {
       return <>Test of {d.testedOn ? plainDay(d.testedOn) : "an unknown day"}: {d.passed ? t.restoreResult.passed.toLowerCase() : t.restoreResult.failed.toLowerCase()}</>;
     case "walkthrough_answered":
       return d.agency ? <>{d.agency}</> : null;
+    case "release_notes_sent":
+      return (
+        <span className="flex flex-col gap-0.5">
+          <span>{d.version}</span>
+          {d.email && <span className="text-sm text-secondary break-all">{d.email}</span>}
+        </span>
+      );
     case "usage_downloaded":
       return d.month ? <>{monthName(d.month)}</> : null;
     case "course_published":

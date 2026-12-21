@@ -1,0 +1,26 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations",
+        "billing"
+      ],
+      "place": "payroll"
+    }
+  },
+  "requirements": [
+    "PAY-01",
+    "PAY-02"
+  ],
+  "pull": 352,
+  "en": {
+    "title": "Payroll opens on the period to export",
+    "text": "It lists what to check before you export. The next period is made for you."
+  },
+  "es": {
+    "title": "Nómina abre en el período por exportar",
+    "text": "Muestra qué revisar antes de exportar. El próximo período se crea solo."
+  }
+}

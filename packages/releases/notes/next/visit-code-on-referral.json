@@ -1,0 +1,26 @@
+{
+  "kind": "fixed",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations"
+      ],
+      "place": "clients"
+    }
+  },
+  "requirements": [
+    "REF-06",
+    "CLIENT-04",
+    "VISIT-02"
+  ],
+  "pull": 360,
+  "en": {
+    "title": "An accepted referral gets a visit code",
+    "text": "You no longer make the code by hand before the first visit."
+  },
+  "es": {
+    "title": "Una referencia aceptada recibe su código de visita",
+    "text": "Ya no tiene que crear el código a mano antes de la primera visita."
+  }
+}

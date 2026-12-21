@@ -152,6 +152,7 @@ Tendline is a HIPAA platform used by consultants in the field, supervisors, bill
 - [ ] Diff touches only what the requirement needs; no new `utils`, no one-implementation abstractions.
 - [ ] No `any`, `ts-ignore`, `eslint-disable`, swallowed errors, silent defaults or `console.log`.
 - [ ] Tests named by requirement ID and hit real boundaries.
+- [ ] A release note in `packages/releases/notes/next/`, in the reader's words, in English and Spanish ([how](../../packages/releases/README.md)).
 - [ ] Works at 390 px wide, by keyboard, and with Spanish strings (they run ~25% longer).
 
 These rules are enforced in the build: `pnpm check:slop` (also part of `pnpm lint`) runs [`tooling/checks/src/no-slop.mjs`](../../tooling/checks/src/no-slop.mjs) over `apps/`, `packages/` and `tenants/` and fails on any finding. A genuine exception is suppressed for one line only, with a reason a reviewer can judge:

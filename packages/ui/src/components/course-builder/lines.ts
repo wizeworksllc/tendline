@@ -1,6 +1,6 @@
 // LMS-05, LMS-08 (D-117): the sentences the builder's pages put together, in the
 // reader's language. No screens here, so a server page and a test can read them too.
-import type { CourseEditor, CourseGap, CoursePublishPreview, EditorLesson, LessonKind } from "@tendline/contracts";
+import type { CourseEditor, CourseGap, CoursePublishPreview, EditorLesson } from "@tendline/contracts";
 import { courseBuilderWords, localize, type Lang } from "@tendline/i18n";
 import type { ConsequenceLine } from "../consequence-dialog/consequence-dialog";
 
@@ -93,5 +93,3 @@ export function runTime(seconds: number, lang: Lang): string {
   const whole = Math.round(seconds);
   return [whole >= 60 ? unit(Math.floor(whole / 60), "minute") : null, whole % 60 || whole < 60 ? unit(whole % 60, "second") : null].filter(Boolean).join(" ");
 }
-
-export const KINDS: readonly LessonKind[] = ["video", "page", "document"];

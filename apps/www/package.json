@@ -15,6 +15,7 @@
   "dependencies": {
     "@tendline/contracts": "workspace:*",
     "@tendline/i18n": "workspace:*",
+    "@tendline/releases": "workspace:*",
     "@tendline/telemetry": "workspace:*",
     "@tendline/ui": "workspace:*",
     "@wizeworks/silicaui": "^0.62.0",

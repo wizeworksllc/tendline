@@ -68,6 +68,7 @@ const app = createApp({
   fieldOrigin: process.env.FIELD_APP_ORIGIN,
   siteOrigin: process.env.SITE_ORIGIN,
   walkthroughEmail: process.env.WALKTHROUGH_EMAIL ?? null,
+  environment: process.env.TENDLINE_ENV ?? (process.env.NODE_ENV === "production" ? "prod" : undefined),
   requireMfa: process.env.AUTH_REQUIRE_MFA !== "0" || process.env.NODE_ENV === "production",
   // PLAT-01, D-61: 15 minutes unless IDLE_MINUTES says otherwise; over 15 only on dev. A wrong value stops the API here.
   idleMinutes: idleMinutesFrom(process.env),

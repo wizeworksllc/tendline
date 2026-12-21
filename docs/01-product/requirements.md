@@ -157,6 +157,13 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 | LMS-02 | M | Assign | Assign courses to staff, facilities or families; track completion |
 | LMS-03 | M | Certificates | Completion certificate PDF |
 | LMS-04 | M | Content | T&K supplies course content; the platform ships with the library ready to load |
+| LMS-05 | M | Build courses | Owner and Operations make a course in the office app, empty or as a copy of another: its name, what it is about, and up to 50 lessons they add, order, change and remove. An agency can let its BCBAs build too. A course is a draft nobody else sees until it is published |
+| LMS-06 | M | Videos | A lesson can be a video of up to 1 GB, as a phone films it. It is sent in parts, so a dropped connection does not start it again, and one copy is made that plays on every phone and computer. A tick says no client is in it, or that they agreed in writing. Captions in English and Spanish from a .vtt or .srt file |
+| LMS-07 | M | Written pages, PDFs and questions | A lesson can be a written page (headings, text, lists, pictures, links) or a PDF. Any lesson can have up to 10 questions with 2 to 5 choices and one right answer |
+| LMS-08 | M | Preview and publish | The builder says what must be done before publishing and what can wait. A preview shows the course as people see it. Changes to a published course stay a draft until they are published, and the publish step says who gets what. Someone who finished keeps their certificate. A course can be retired and put back |
+| LMS-09 | M | Both languages | Every part of a course can be written in English and Spanish. A lesson with no Spanish shows in English with a note, and the builder says so |
+| LMS-10 | M | Courses from Tendline | A platform admin builds courses in the console the same way and sends them to every agency, or to some. They show in the agency's Training page, kept up to date by Tendline; the agency can give them to people and cannot change them |
+| LMS-11 | M | Who takes a Tendline course | The admin picks the staff roles that get it right away, new staff included, or leaves it to the agency. The console shows how many finished in each agency, never a person's name or answers |
 
 ## CONTENT: Announcements and library
 
@@ -207,6 +214,7 @@ Tendline's site for agencies thinking of using it (`apps/www`): `tendline.app` i
 | MKT-05 | M | Nonprod never indexed | Outside prod, every response, photos included, carries `X-Robots-Tag: noindex`. robots.txt disallows nothing and names no sitemap, so crawlers fetch a page and read that header (a disallowed page can still be listed as a bare address); decided per request from `TENDLINE_ENV`, so one image serves every environment |
 | MKT-06 | M | Fast and accessible | WCAG 2.1 AA; fonts and images served from the site (no third-party requests, no cookies, no analytics); images sized per screen |
 | MKT-07 | M | Walkthrough requests | /contact asks for name, work email and agency, with phone and a message optional, and no client information. The site passes it server-side to the API, which saves it in `platform.walkthrough_requests` (no tenant), emails `WALKTHROUGH_EMAIL` with reply-to set to the sender and without the message, and shows it in the console under Walkthroughs, where an operator marks it answered once. A filled hidden field is answered as sent and nothing is kept; 5 sends per address per hour. The form sends a key made once per visit, so the same request sent twice (a double click, or a retry after a lost answer) is kept and emailed once |
+| MKT-08 | S | What's new | /whats-new lists what changed in each release, newest first, from the same notes as the apps (REL-17): only those marked for the website, never an internal one. The footer links to it, and `llms-full.txt` carries the same words |
 
 ## PLAT: Platform-wide
 

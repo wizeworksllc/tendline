@@ -36,6 +36,23 @@ const base: SidebarProps = {
 
 const html = (over: Partial<SidebarProps> = {}) => renderToStaticMarkup(<AppSidebar {...base} {...over} />);
 
+describe("REL-18 What's new in the menu on the person's name", () => {
+  const menu = [
+    { id: "profile", label: "Profile", href: "/settings/profile", icon: IdCard },
+    { id: "whatsNew", label: "What’s new", href: "/whats-new", icon: Languages, divided: true, count: 4, countLabel: "not read" },
+  ];
+
+  it("REL-18 says there is something new on the person's button, and nothing once it is read", () => {
+    expect(html({ user: { ...base.user, menu } })).toContain("What’s new 4 not read");
+    expect(html({ user: { ...base.user, menu: [menu[0]!, { ...menu[1]!, count: 0 }] } })).not.toContain("not read");
+  });
+
+  it("REL-18 the phone's More has the item with its count", () => {
+    const out = renderToStaticMarkup(<SheetBody {...base} user={{ ...base.user, menu }} rest={[]} close={() => {}} />);
+    expect(out).toMatch(/href="\/whats-new"[^]*What’s new<span class="sr-only">, 4 not read<\/span>/);
+  });
+});
+
 describe("AppSidebar", () => {
   it("NAV-01 renders sections in order and hides an empty one", () => {
     const out = html();

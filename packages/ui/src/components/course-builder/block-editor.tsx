@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Card, CardBody, Field, FieldControl, FieldDescription, FieldLabel, FieldStatus, Textarea } from "@wizeworks/silicaui-react";
+import { Button, Card, CardBody, Field, FieldControl, FieldDescription, FieldLabel, FieldStatus, Heading, Textarea } from "@wizeworks/silicaui-react";
 import { CONTENT_LIMITS, LESSON_BLOCK_KINDS, type CaptionLanguage, type ContentMedia, type LessonBlockKind } from "@tendline/contracts";
 import { courseBuilderWords, type Lang } from "@tendline/i18n";
 import { ArrowDown, ArrowUp, Heading2, ImageIcon, Link as LinkIcon, List, Pilcrow, Trash2, type LucideIcon } from "../../icons";
@@ -155,7 +155,7 @@ export function BlockEditor({
 
   return (
     <div className="flex flex-col gap-3">
-      <h3 id="page-words" className="text-sm font-semibold">{t.words}</h3>
+      <Heading level={3} size={6} id="page-words">{t.words}</Heading>
       <ol className="flex flex-col gap-3" aria-labelledby="page-words">
         {blocks.map((b, n) => {
           const Icon = ICON[b.kind];

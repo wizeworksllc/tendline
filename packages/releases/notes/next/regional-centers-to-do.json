@@ -1,0 +1,30 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations",
+        "billing"
+      ],
+      "place": "regionalCenters"
+    }
+  },
+  "website": true,
+  "requirements": [
+    "PLAT-07",
+    "BILL-01",
+    "BILL-02",
+    "BILL-03",
+    "AUTH-04"
+  ],
+  "pull": 359,
+  "en": {
+    "title": "Regional Centers shows what to act on",
+    "text": "Missing rates and forms are at the top. Each center has its own page with its services, invoices and who to call."
+  },
+  "es": {
+    "title": "Centros Regionales muestra qué hay que atender",
+    "text": "Las tarifas y los formularios que faltan están arriba. Cada centro tiene su página con sus servicios, facturas y a quién llamar."
+  }
+}

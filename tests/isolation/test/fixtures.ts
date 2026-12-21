@@ -772,9 +772,10 @@ export const fixtures: Record<string, Fixture> = {
   },
   course_files: async (tx, tenantId) => {
     const course = await fixtures.courses!(tx, tenantId);
+    const owner = tenantId ?? (await tx.execute<{ t: string }>(sql`select app.current_tenant_id() as t`))[0]!.t;
     const [r] = await tx
       .insert(courseFiles)
-      .values({ courseId: course, kind: "document", state: "ready", contentType: "application/pdf", sizeBytes: 10, blobKey: `fixture/${randomUUID()}`, ...withTenantId(tenantId) })
+      .values({ courseId: course, kind: "document", state: "ready", contentType: "application/pdf", sizeBytes: 10, blobKey: `tenants/${owner}/courses/${course}/files/${randomUUID()}`, ...withTenantId(tenantId) })
       .returning({ id: courseFiles.id });
     return r!.id;
   },

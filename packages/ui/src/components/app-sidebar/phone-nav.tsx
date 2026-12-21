@@ -26,7 +26,7 @@ import {
 } from "@wizeworks/silicaui-react";
 import { Ellipsis, LogOut, Search, Settings2, X } from "../../icons";
 import { extraText, shownCount, Tenant } from "./parts";
-import type { SidebarItem, SidebarProps } from "./types";
+import type { SidebarItem, SidebarProps, YouItem } from "./types";
 
 /** How many places the dock holds before More (navigation.md §11). */
 const DOCK_SIZE = 4;
@@ -62,7 +62,7 @@ export function PhoneNav(props: SidebarProps) {
         {docked.map((item) => (
           <DockLink key={item.id} item={item} Link={props.linkAs ?? "a"} />
         ))}
-        <MoreButton label={labels.more} open={open} rest={rest} />
+        <MoreButton label={labels.more} open={open} rest={rest} menu={props.user.menu ?? []} />
       </Dock>}
 
       <DrawerContent side="bottom" data-app-sheet aria-label={labels.more}>
@@ -108,9 +108,9 @@ function DockLink({ item, Link }: { item: SidebarItem; Link: ElementType }) {
 }
 
 /** Current when the page lives behind it; a dot when a place behind it has something waiting. */
-function MoreButton({ label, open, rest }: { label: string; open: boolean; rest: SidebarItem[] }) {
-  const current = rest.some((i) => i.current);
-  const waiting = rest.filter((i) => shownCount(i));
+function MoreButton({ label, open, rest, menu }: { label: string; open: boolean; rest: SidebarItem[]; menu: YouItem[] }) {
+  const current = rest.some((i) => i.current) || menu.some((i) => i.current && i.divided);
+  const waiting = [...rest, ...menu].filter((i) => shownCount(i));
   return (
     <DrawerTrigger>
       <DockItem active={current || open}>
@@ -226,14 +226,22 @@ export function SheetBody({
           </span>
         </MenuItem>
         {/* D-104: the pages about the person, then the agency's settings. */}
-        {user.menu?.map(({ id, label, href, icon: Icon, current }) => (
-          <MenuItem key={id}>
-            <Link href={href} onClick={close} aria-current={current ? "page" : undefined}>
-              <Icon aria-hidden />
-              {label}
-            </Link>
-          </MenuItem>
-        ))}
+        {user.menu?.map((item) => {
+          const { id, label, href, icon: Icon, current } = item;
+          const count = shownCount(item);
+          return (
+            <MenuItem key={id}>
+              <Link href={href} onClick={close} aria-current={current ? "page" : undefined}>
+                <Icon aria-hidden />
+                <span className="min-w-0 flex-1">
+                  {label}
+                  {count && <span className="sr-only">, {extraText(item, count)}</span>}
+                </span>
+                {count && <Badge color="primary" size="sm" aria-hidden>{count}</Badge>}
+              </Link>
+            </MenuItem>
+          );
+        })}
         {user.settingsHref && (
           <MenuItem>
             <Link href={user.settingsHref} onClick={close} aria-current={user.settingsCurrent ? "page" : undefined}>

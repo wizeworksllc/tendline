@@ -2,7 +2,7 @@
 
 import { useState, useTransition, type ReactNode } from "react";
 import { Alert, AlertContent, AlertTitle, Breadcrumb, Button, Card, CardBody, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, Heading } from "@wizeworks/silicaui-react";
-import { COURSE_LIMITS as L, type CourseEditor, type EditorLesson, type LessonKind } from "@tendline/contracts";
+import { COURSE_LIMITS as L, LESSON_KINDS, type CourseEditor, type EditorLesson, type LessonKind } from "@tendline/contracts";
 import { courseBuilderWords, localize } from "@tendline/i18n";
 import { AlertTriangle, ArrowDown, ArrowUp, ChevronRight, CircleAlert, CircleCheck, Ellipsis, Eye, GraduationCap } from "../../icons";
 import { PageHeader } from "../page-header/page-header";
@@ -10,7 +10,7 @@ import { AboutDialog } from "./about-dialog";
 import { lessonHref, previewHref, type BuilderApp } from "./app";
 import { CourseBadge, LessonBadge, LESSON_ICON } from "./badges";
 import { CourseMenu } from "./course-menu";
-import { gapLine, KINDS, lessonLine, nameOf, sizeLine, type GapLine } from "./lines";
+import { gapLine, lessonLine, nameOf, sizeLine, type GapLine } from "./lines";
 import { RemoveLesson } from "./remove-lesson";
 import { useUploads, type Upload } from "./upload-manager";
 import { useWatchVideos } from "./watch-videos";
@@ -92,7 +92,7 @@ function AddLesson({ course, app, pending, add }: BuildProps & { pending: boolea
     <div role="group" aria-labelledby="add-lesson" className="flex flex-col gap-2 border-t border-base-300 px-4 py-3.5 sm:px-5 @xl:flex-row @xl:items-center @xl:gap-3">
       <span id="add-lesson" className="text-sm text-secondary">{t.add}</span>
       <div className="flex gap-2 max-sm:*:min-h-11 max-sm:*:flex-1">
-        {KINDS.map((k) => {
+        {LESSON_KINDS.map((k) => {
           const Icon = LESSON_ICON[k];
           return (
             <Button key={k} type="button" size="sm" disabled={pending || course.lessons.length >= L.lessons} aria-label={t.addKind[k]} onClick={() => add(k)}>
@@ -118,7 +118,7 @@ function Gaps({ title, gaps, course, app, editAbout }: BuildProps & { title: str
   if (!gaps.length) return null;
   return (
     <section aria-label={title}>
-      <h3 className="border-t border-base-300 bg-base-200 px-5 py-2 text-sm font-semibold">{title}</h3>
+      <div className="border-t border-base-300 bg-base-200 px-5 py-2"><Heading level={3} size={6}>{title}</Heading></div>
       <ul>
         {gaps.map((g) => (
           <li key={g.key} className="flex items-start gap-2.5 border-t border-base-300 px-5 py-2.5">

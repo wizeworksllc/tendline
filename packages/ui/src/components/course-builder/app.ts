@@ -1,5 +1,5 @@
 import type { ElementType } from "react";
-import type { CourseEditor, CourseInput, CoursePublishPreview, CourseWordsInput, LessonInput, LessonKind, LessonSaved } from "@tendline/contracts";
+import type { CourseInput, CoursePublishPreview, CourseWordsInput, LessonInput, LessonKind, LessonSaved } from "@tendline/contracts";
 import type { Lang } from "@tendline/i18n";
 
 /** A server action's answer: what it gives back, or why it was refused. */

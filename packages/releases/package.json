@@ -1,0 +1,21 @@
+{
+  "name": "@tendline/releases",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "What changed in each release: the notes, and the tools that check and number them",
+  "scripts": {
+    "build": "echo \"nothing to build: apps compile the sources\"",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "cut": "node src/cut-cli.ts"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./dir": "./src/dir.ts"
+  },
+  "dependencies": {
+    "@tendline/contracts": "workspace:*"
+  }
+}

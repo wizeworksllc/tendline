@@ -1,0 +1,29 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations",
+        "bcba"
+      ],
+      "place": "clients"
+    },
+    "field": {
+      "place": "clients"
+    }
+  },
+  "requirements": [
+    "VISIT-02",
+    "CLIENT-04"
+  ],
+  "pull": 358,
+  "en": {
+    "title": "The QR code is now a page for the home binder",
+    "text": "It is called the visit code. The H.E.L.P. card is for police and emergency crews and has no QR code. Codes you printed before still work."
+  },
+  "es": {
+    "title": "El código QR ahora es una página para la carpeta de la casa",
+    "text": "Se llama código de visita. La tarjeta H.E.L.P. es para la policía y emergencias, y no tiene código QR. Los códigos ya impresos todavía sirven."
+  }
+}

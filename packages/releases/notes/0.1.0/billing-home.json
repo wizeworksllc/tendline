@@ -1,0 +1,26 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations",
+        "billing"
+      ],
+      "place": "billing"
+    }
+  },
+  "requirements": [
+    "BILL-05",
+    "BILL-06"
+  ],
+  "pull": 351,
+  "en": {
+    "title": "Billing opens on the month’s work",
+    "text": "What to do is at the top, then what is owed. Every Regional Center is in one table, month by month."
+  },
+  "es": {
+    "title": "Facturación abre en el trabajo del mes",
+    "text": "Lo que hay que hacer está arriba, y luego lo que se debe. Todos los Centros Regionales están en una tabla, mes por mes."
+  }
+}

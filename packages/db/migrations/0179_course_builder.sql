@@ -122,12 +122,15 @@ SELECT l.tenant_id, l.course_id, 'captions', 'ready', 'text/vtt', 0, k.value FRO
 ALTER TABLE app.agency_settings ADD COLUMN training_bcba_build boolean NOT NULL DEFAULT false;
 
 -- LMS-10: a course given by itself (a Tendline course for this role) shows as a notice in the person's own app.
-ALTER TABLE app.notifications DROP CONSTRAINT notifications_kind_check;
-ALTER TABLE app.notifications ADD CONSTRAINT notifications_kind_check CHECK (kind IN (
-  'authorization_ending', 'authorization_units_low', 'credential_expiring',
-  'referral_due_soon', 'referral_overdue', 'visit_sent_back', 'card_inactive_scan',
-  'card_far_scans', 'records_due', 'content_reminder', 'content_published',
-  'card_reprint_needed', 'task_assigned', 'task_overdue', 'task_moved',
-  'report_due', 'report_late', 'question_asked', 'question_answered', 'time_sent_back',
-  'incident_reported', 'incident_reviewed', 'time_off_approved', 'time_off_declined',
-  'message_received', 'course_given'));
+-- Added to the kinds there are, whichever migration ran before this one.
+DO $$
+DECLARE kinds text[];
+BEGIN
+  SELECT array_agg(m[1]) INTO kinds
+    FROM pg_constraint c, regexp_matches(pg_get_constraintdef(c.oid), '''([a-z_]+)''', 'g') m
+   WHERE c.conrelid = 'app.notifications'::regclass AND c.conname = 'notifications_kind_check';
+  kinds := kinds || ARRAY['course_given'];
+  ALTER TABLE app.notifications DROP CONSTRAINT notifications_kind_check;
+  EXECUTE format('ALTER TABLE app.notifications ADD CONSTRAINT notifications_kind_check CHECK (kind IN (%s))',
+    (SELECT string_agg(DISTINCT quote_literal(k), ', ') FROM unnest(kinds) k));
+END $$;
