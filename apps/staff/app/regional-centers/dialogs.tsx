@@ -1,293 +1,272 @@
 "use client";
 
-import { useActionState } from "react";
-import { Alert, Button, Card, Fieldset, FieldsetLegend, List, ListRow, Table } from "@wizeworks/silicaui-react";
-import type { RegionalCenter, RegionalCenterDetail, VendorService } from "@tendline/contracts";
-import {
-  addRate,
-  addVendorService,
-  createRegionalCenter,
-  removeRate,
-  updateRegionalCenter,
-} from "./actions";
-import { ChoiceField, FormDialog, TextAreaField, DateTextField, TextField, ViewDialog } from "@/components/form-dialog";
+import { useState, useTransition } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Alert, Button, Fieldset, FieldsetLegend, List, ListRow } from "@wizeworks/silicaui-react";
+import { worksheetFits, type CenterPage, type RegionalCenter, type UnitRounding, type WorksheetGrouping } from "@tendline/contracts";
+import { AlertTriangle, ChevronRight, Contact, Plus } from "@tendline/ui/icons";
+import { MoreMenu } from "@tendline/ui/more-menu";
+import { ConfirmButton } from "@/components/confirm-button";
+import { ChoiceField, FormDialog, TextAreaField, TextField, ViewDialog } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
-import { dollars, today } from "@/lib/format";
-import { initialFormState } from "@/lib/form-state";
-import { guardAction } from "@tendline/ui/app-updated";
+import { useOpenLink } from "@/lib/use-open-link";
+import { confirmLayout, createRegionalCenter, saveContacts, saveDetails, saveInvoicing, setCenterActive } from "./actions";
+import { OPEN, shortOf } from "./centers";
+import { NewServiceFields } from "./service-dialogs";
 
+type Sent = Record<string, string> | null;
 
-/** The page's one primary action. */
-export function AddCenterDialog() {
-  const { t, terms } = useWords();
-  const s = t.settings;
-  const w = s.centers;
+function NameFields({ v, c }: { v: Sent; c?: RegionalCenter }) {
+  const w = useWords().t.office.centers.form;
   return (
-    <FormDialog
-      trigger={<Button color="primary">{w.add}</Button>}
-      title={w.addTitle}
-      description={w.addText}
-      action={createRegionalCenter}
-      submitLabel={w.add}
-    >
-      {(v) => (
-        <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
-            <TextField label={s.name} name="name" defaultValue={v?.name} required maxLength={200} />
-            <TextField label={w.shortName} name="shortName" defaultValue={v?.shortName} mono maxLength={20} />
-          </div>
-          <TextField label={w.counties} name="counties" defaultValue={v?.counties} hint={w.countiesHint} />
-          <ChoiceField label={w.invoice} name="invoiceMethod" options={terms.invoiceMethod} defaultValue={v?.invoiceMethod ?? "ebilling"} />
-        </>
-      )}
-    </FormDialog>
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
+      <TextField label={w.name} name="name" defaultValue={v?.name ?? c?.name} required maxLength={200} />
+      <TextField label={w.shortName} name="shortName" defaultValue={v?.shortName ?? c?.shortName} maxLength={20} />
+    </div>
   );
 }
 
-export function EditDetailsDialog({ center }: { center: RegionalCenter }) {
+/** PLAT-07 (D-114): a center and the first service it pays for, in one step. */
+export function AddCenterDialog() {
   const { t, terms } = useWords();
-  const s = t.settings;
-  const w = s.centers;
+  const w = t.office.centers.form;
   return (
     <FormDialog
-      trigger={<Button>{w.editDetails}</Button>}
-      title={w.editDetails}
-      description={center.name}
-      action={updateRegionalCenter.bind(null, center.id)}
-      submitLabel={w.saveDetails}
+      trigger={
+        <Button color="primary">
+          <Plus aria-hidden />
+          {w.add}
+        </Button>
+      }
+      title={w.add}
+      description={w.addText}
+      action={createRegionalCenter}
+      submitLabel={w.add}
       size="lg"
     >
       {(v) => (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_9rem]">
-            <TextField label={s.name} name="name" defaultValue={v?.name ?? center.name} required maxLength={200} />
-            <TextField label={w.shortName} name="shortName" defaultValue={v?.shortName ?? center.shortName} mono maxLength={20} />
+          <NameFields v={v} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]">
+            <TextField label={w.counties} name="counties" defaultValue={v?.counties} hint={w.countiesHint} />
+            <ChoiceField label={w.method} name="invoiceMethod" options={terms.invoiceMethod} defaultValue={v?.invoiceMethod ?? "ebilling"} />
           </div>
-          <TextField label={w.counties} name="counties" defaultValue={v?.counties ?? center.counties.join(", ")} hint={w.countiesHintShort} />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <ChoiceField label={w.invoice} name="invoiceMethod" options={terms.invoiceMethod} defaultValue={v?.invoiceMethod ?? center.invoiceMethod} />
-            <ChoiceField label={w.groupedByLabel} name="worksheetGrouping" options={terms.grouping} defaultValue={v?.worksheetGrouping ?? center.worksheetGrouping} />
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <ChoiceField label={w.unitRounding} name="unitRounding" options={terms.rounding} defaultValue={v?.unitRounding ?? center.unitRounding} />
-            <DateTextField mode="type"
-              label={w.layoutCheckedOn}
-              name="layoutCheckedOn"
-              defaultValue={v?.layoutCheckedOn ?? center.layoutCheckedOn}
-              hint={w.layoutCheckedHint}
-            />
-          </div>
+          <Fieldset className="flex flex-col gap-4 border-t border-base-200 pt-4">
+            <FieldsetLegend className="float-left">{w.firstService}</FieldsetLegend>
+            <p className="-mt-3 text-sm text-secondary">{w.firstServiceText}</p>
+            <NewServiceFields v={v} at="first-" optional />
+          </Fieldset>
         </>
       )}
     </FormDialog>
   );
 }
 
-export function ContactsDialog({ center }: { center: RegionalCenter }) {
+/** The header's rare actions: its name and counties, and whether it is used at all. */
+export function CenterMenu({ center: c }: { center: CenterPage }) {
   const { t } = useWords();
-  const s = t.settings;
-  const w = s.centers;
+  const w = t.office.centers;
+  const [editing, setEditing] = useState(false);
+  const [stopping, setStopping] = useState(false);
+  const [, start] = useTransition();
+  const router = useRouter();
   return (
-    <FormDialog
-      trigger={<Button>{t.common.edit}</Button>}
-      title={w.editContacts}
-      description={w.contactsText(center.shortName ?? center.name)}
-      action={updateRegionalCenter.bind(null, center.id)}
-      submitLabel={w.saveContacts}
-      size="sm"
-    >
+    <>
+      <MoreMenu
+        label={t.common.more}
+        items={[
+          { label: w.editDetails, onSelect: () => setEditing(true) },
+          c.active
+            ? { label: w.stop.item, onSelect: () => setStopping(true), danger: true }
+            : { label: w.stop.again, onSelect: () => start(async () => { await setCenterActive(c.id, true); router.refresh(); }) },
+        ]}
+      />
+      <FormDialog open={editing} onOpenChange={setEditing} title={w.editDetails} action={saveDetails.bind(null, c.id)} submitLabel={w.form.saveDetails}>
+        {(v) => (
+          <>
+            <NameFields v={v} c={c} />
+            <TextField label={w.form.counties} name="counties" defaultValue={v?.counties ?? c.counties.join(", ")} hint={w.form.countiesHint} />
+          </>
+        )}
+      </FormDialog>
+      <ConfirmButton
+        open={stopping}
+        onOpenChange={setStopping}
+        title={w.stop.title(shortOf(c))}
+        lines={[
+          { tone: "main", result: w.stop.noNew, detail: w.stop.noNewText },
+          { tone: "none", result: w.stop.kept, detail: w.stop.keptText },
+        ]}
+        confirmLabel={w.stop.confirm}
+        pendingLabel={w.stop.pending}
+        cancelLabel={w.stop.keep}
+        run={() => setCenterActive(c.id, false)}
+      />
+    </>
+  );
+}
+
+/** A card's Edit. The dialog puts its own click on the button, so this hands back the button itself, not a component around it. */
+const editButton = (edit: string, of: string) => <Button size="sm" className="max-sm:min-h-11" aria-label={`${edit}: ${of}`}>{edit}</Button>;
+
+/** PLAT-07, D-102: the vendor services contact and where special incident reports go. "?open=contacts" opens it. */
+export function ContactsDialog({ center: c }: { center: RegionalCenter }) {
+  const { t } = useWords();
+  const w = t.office.centers.form;
+  const [open, setOpen] = useOpenLink(OPEN.contacts);
+  return (
+    <FormDialog open={open} onOpenChange={setOpen} trigger={editButton(t.common.edit, w.contacts)} title={w.contacts} description={w.contactsText(shortOf(c))} action={saveContacts.bind(null, c.id)} submitLabel={w.saveContacts}>
       {(v) => (
         <>
-          <TextField label={s.name} name="vendorContactName" defaultValue={v?.vendorContactName ?? center.vendorContactName} maxLength={120} />
-          <TextField label={s.phone} name="vendorContactPhone" type="tel" defaultValue={v?.vendorContactPhone ?? center.vendorContactPhone} maxLength={40} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <TextField label={w.vendorName} name="vendorContactName" defaultValue={v?.vendorContactName ?? c.vendorContactName} maxLength={120} />
+            <TextField label={w.phone} name="vendorContactPhone" type="tel" defaultValue={v?.vendorContactPhone ?? c.vendorContactPhone} maxLength={40} />
+          </div>
+          <Fieldset className="flex flex-col gap-4 border-t border-base-200 pt-4">
+            <FieldsetLegend className="float-left">{w.incidents}</FieldsetLegend>
+            <p className="-mt-3 text-sm text-secondary">{w.incidentsText}</p>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <TextField label={w.phone} name="sirPhone" type="tel" defaultValue={v?.sirPhone ?? c.sirPhone} maxLength={40} />
+              <TextField label={w.faxLabel} name="sirFax" type="tel" defaultValue={v?.sirFax ?? c.sirFax} maxLength={40} />
+            </div>
+            <TextField label={w.formUrl} name="sirFormUrl" defaultValue={v?.sirFormUrl ?? c.sirFormUrl} hint={w.formUrlHint} maxLength={500} />
+          </Fieldset>
         </>
       )}
     </FormDialog>
   );
 }
 
-/** D-102: where the center takes special incident reports. */
-export function SirContactsDialog({ center }: { center: RegionalCenter }) {
-  const { t } = useWords();
-  const w = t.settings.centers;
-  return (
-    <FormDialog
-      trigger={<Button>{t.common.edit}</Button>}
-      title={w.editSir}
-      description={w.sirText(center.shortName ?? center.name)}
-      action={updateRegionalCenter.bind(null, center.id)}
-      submitLabel={t.common.save}
-      size="sm"
-    >
-      {(v) => (
-        <>
-          <TextField label={w.sirPhone} name="sirPhone" type="tel" defaultValue={v?.sirPhone ?? center.sirPhone} maxLength={40} />
-          <TextField label={w.sirFax} name="sirFax" type="tel" defaultValue={v?.sirFax ?? center.sirFax} maxLength={40} />
-          <TextField label={w.sirFormUrl} name="sirFormUrl" defaultValue={v?.sirFormUrl ?? center.sirFormUrl} hint={w.sirFormHint} maxLength={500} />
-        </>
-      )}
-    </FormDialog>
-  );
-}
-
-export function AddServiceDialog({ center }: { center: RegionalCenter }) {
+/** BILL-01: how the center is invoiced, with the notes billing sees on its worksheet. */
+export function InvoicingDialog({ center: c }: { center: RegionalCenter }) {
   const { t, terms } = useWords();
-  const s = t.settings;
-  const w = s.centers;
+  const w = t.office.centers;
+  const was = { invoiceMethod: c.invoiceMethod, worksheetGrouping: c.worksheetGrouping, unitRounding: c.unitRounding };
   return (
-    <FormDialog
-      trigger={<Button>{w.addService}</Button>}
-      title={w.addServiceTitle}
-      description={w.addServiceText(center.shortName ?? center.name)}
-      action={addVendorService.bind(null, center.id)}
-      submitLabel={w.addService}
-    >
+    <FormDialog trigger={editButton(t.common.edit, w.invoicing)} title={w.form.invoicing} description={w.form.invoicingText} action={saveInvoicing.bind(null, c.id, was)} submitLabel={w.form.saveInvoicing}>
       {(v) => (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <TextField label={s.service} name="name" defaultValue={v?.name} required maxLength={120} />
-            <ChoiceField label={w.kind} name="kind" options={terms.serviceLong} defaultValue={v?.kind ?? "fbs"} hint={w.kindHint} />
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <TextField label={w.vendorNo} name="vendorNumber" defaultValue={v?.vendorNumber} required mono maxLength={20} />
-            <TextField label={w.serviceCode} name="serviceCode" defaultValue={v?.serviceCode} required mono maxLength={20} />
-            <TextField label={w.subCode} name="subCode" defaultValue={v?.subCode} mono maxLength={10} />
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <ChoiceField label={w.unit} name="unit" options={terms.unit} defaultValue={v?.unit ?? "hour"} />
-            <TextField label={w.rateDollars} name="rate" defaultValue={v?.rate} required mono inputMode="decimal" />
-            <DateTextField mode="pick" label={s.startsOn} name="effectiveFrom" defaultValue={v?.effectiveFrom ?? today()} required />
-          </div>
+          <ChoiceField label={w.form.method} name="invoiceMethod" options={terms.invoiceMethod} defaultValue={v?.invoiceMethod ?? c.invoiceMethod} />
+          <ChoiceField label={w.lines} name="worksheetGrouping" options={terms.grouping} defaultValue={v?.worksheetGrouping ?? c.worksheetGrouping} />
+          <ChoiceField label={w.rounding} name="unitRounding" options={terms.rounding} defaultValue={v?.unitRounding ?? c.unitRounding} />
+          <TextAreaField label={w.notes} name="ebillingNotes" defaultValue={v?.ebillingNotes ?? c.ebillingNotes} maxLength={2000} rows={4} hint={w.form.notesHint} />
         </>
       )}
     </FormDialog>
   );
 }
 
-/** A service's rates: every rate it has had and, for those who change settings, a form for the next one. Opened from the service name. */
-export function RatesDialog({ service, canEdit }: { service: VendorService; canEdit: boolean }) {
+/** One thing to compare, with its number. */
+function Step({ n, title, children }: { n: number; title: string; children?: React.ReactNode }) {
+  return (
+    <li className="flex gap-3 border-t border-base-200 pt-4 first:border-0 first:pt-0">
+      <span aria-hidden className="grid size-7 flex-none place-items-center rounded-full bg-base-200 text-sm font-semibold">{n}</span>
+      <div className="flex min-w-0 flex-1 flex-col gap-3 pt-0.5">
+        <span className="font-semibold">{title}</span>
+        {children}
+      </div>
+    </li>
+  );
+}
+
+/** The three things to compare. Mounted each time the form opens, so it starts from what is saved now. */
+function Compare({ v, c }: { v: Sent; c: CenterPage }) {
   const { t, terms } = useWords();
-  const s = t.settings;
-  const w = s.centers;
-  const codes = [w.codeVendor(service.vendorNumber), w.codeService(service.serviceCode)];
-  if (service.subCode) codes.push(w.codeSub(service.subCode));
-  const frame = {
-    // A link at rest, not only on hover: on a phone there is no hover to find it by.
-    trigger: <button type="button" className="link text-left">{service.name}</button>,
-    title: w.ratesTitle(service.name),
-    description: w.ratesText(terms.unit[service.unit], codes.join(", ")),
-  };
-  if (!canEdit) return <ViewDialog {...frame}><RateHistory service={service} canEdit={false} /></ViewDialog>;
+  const w = t.office.centers;
+  const [grouping, setGrouping] = useState((v?.worksheetGrouping as WorksheetGrouping | undefined) ?? c.worksheetGrouping);
+  const [rounding, setRounding] = useState((v?.unitRounding as UnitRounding | undefined) ?? c.unitRounding);
+  const cannot = (
+    <Alert color="warning" variant="soft" role="status">
+      <AlertTriangle aria-hidden />
+      <span>{w.check.cannot}</span>
+    </Alert>
+  );
+  return (
+    <ol className="flex flex-col gap-4">
+      <Step n={1} title={w.check.columns} />
+      <Step n={2} title={w.check.lines}>
+        <ChoiceField label={w.lines} name="worksheetGrouping" options={terms.grouping} defaultValue={v?.worksheetGrouping ?? c.worksheetGrouping} onChange={(x) => setGrouping(x as WorksheetGrouping)} />
+        {!worksheetFits({ worksheetGrouping: grouping, unitRounding: "per_visit" }) && cannot}
+      </Step>
+      <Step n={3} title={w.check.rounding}>
+        <ChoiceField label={w.rounding} name="unitRounding" options={terms.rounding} defaultValue={v?.unitRounding ?? c.unitRounding} onChange={(x) => setRounding(x as UnitRounding)} />
+        {!worksheetFits({ worksheetGrouping: "client_authorization", unitRounding: rounding }) && cannot}
+      </Step>
+    </ol>
+  );
+}
+
+/**
+ * BILL-01 (D-114): put the worksheet beside a real invoice. "?open=layout"
+ * opens it. What the worksheet can't do yet is said at once, and the API
+ * refuses it too, so nobody marks a layout checked that does not match.
+ */
+export function LayoutDialog({ center: c, month, sheet }: { center: CenterPage; month: string; sheet: string }) {
+  const { t, terms } = useWords();
+  const w = t.office.centers;
+  const [open, setOpen] = useOpenLink(OPEN.layout);
   return (
     <FormDialog
-      {...frame}
-      action={addRate.bind(null, service.id)}
-      submitLabel={w.addRate}
-      before={<RateHistory service={service} canEdit />}
+      open={open}
+      onOpenChange={setOpen}
+      title={w.check.title}
+      description={c.invoiceMethod === "paper" ? w.check.paperText(shortOf(c), month) : w.check.text(shortOf(c), terms.invoiceMethod[c.invoiceMethod], month)}
+      action={confirmLayout.bind(null, c.id, c.today)}
+      submitLabel={w.check.matches}
+      aside={<a href={sheet} target="_blank" rel="noopener" className="btn max-sm:w-full">{w.openWorksheet}</a>}
     >
       {(v) => (
-        <Fieldset className="flex flex-col gap-4">
-          <FieldsetLegend>{w.addARate}</FieldsetLegend>
-          <p className="text-secondary">{w.addRateText}</p>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <TextField label={w.newRate} name="rate" defaultValue={v?.rate} required mono inputMode="decimal" />
-            <DateTextField mode="pick" label={s.startsOn} name="effectiveFrom" defaultValue={v?.effectiveFrom} required />
-          </div>
-        </Fieldset>
+        <>
+          <Compare v={v} c={c} />
+          <p className="text-sm text-secondary">{w.check.different}</p>
+        </>
       )}
     </FormDialog>
   );
 }
 
-function RateHistory({ service, canEdit }: { service: VendorService; canEdit: boolean }) {
-  const { t, f } = useWords();
-  const s = t.settings;
-  const states = t.shared.authorization;
-  return (
-    <Card>
-      <Table size="sm">
-        <thead>
-          <tr>
-            <th scope="col">{s.starts}</th>
-            <th scope="col" className="text-right">{s.rate}</th>
-            <th scope="col">{s.status}</th>
-            <th scope="col"><span className="sr-only">{s.actions}</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          {service.rates.map((r) => {
-            const current = service.currentRate;
-            const state = r.id === current?.id ? "inEffect" : !current || r.effectiveFrom > current.effectiveFrom ? "notStarted" : "ended";
-            return (
-              <tr key={r.id}>
-                <td>{f.date(r.effectiveFrom)}</td>
-                <td className="text-right font-mono">{dollars(r.rateCents)}</td>
-                <td className="text-secondary">{states[state]}</td>
-                <td className="text-right">
-                  {/* Until a month is invoiced at it, a rate is a typing mistake waiting to be fixed. */}
-                  {canEdit && !r.invoiced && <RemoveRate serviceId={service.id} rateId={r.id} />}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </Table>
-    </Card>
-  );
-}
-
-function RemoveRate({ serviceId, rateId }: { serviceId: string; rateId: string }) {
+/** The Service Coordinators named on this center's active individuals, behind one row of "Who to call". */
+export function CoordinatorsRow({ people }: { people: CenterPage["coordinators"] }) {
   const { t } = useWords();
-  const [state, action, pending] = useActionState(guardAction(removeRate.bind(null, serviceId, rateId)), initialFormState);
-  return (
-    <form action={action}>
-      <Button type="submit" size="sm" className="max-sm:min-h-11" loading={pending}>{t.common.remove}</Button>
-      {state.error && <Alert role="alert" color="error" variant="soft" className="basis-full">{state.error}</Alert>}
-    </form>
-  );
-}
-
-
-/** Notes for billing, shown on this center's worksheet. Edited in a dialog like every other field. */
-export function NotesDialog({ center }: { center: RegionalCenter }) {
-  const { t } = useWords();
-  const w = t.settings.centers;
-  return (
-    <FormDialog
-      trigger={<Button aria-label={w.editNotes}>{t.common.edit}</Button>}
-      title={w.notes}
-      description={w.notesText(center.shortName ?? center.name)}
-      action={updateRegionalCenter.bind(null, center.id)}
-      submitLabel={w.saveNotes}
-    >
-      {(v) => <TextAreaField label={w.notesLabel} name="ebillingNotes" defaultValue={v?.ebillingNotes ?? center.ebillingNotes} maxLength={2000} />}
-    </FormDialog>
-  );
-}
-
-/** The Service Coordinators named on this center's active clients. They change in each client's record. */
-export function CoordinatorsDialog({ center }: { center: RegionalCenterDetail }) {
-  const { t } = useWords();
-  const w = t.settings.centers;
-  const n = center.coordinators.length;
+  const w = t.office.centers;
   return (
     <ViewDialog
-      trigger={<button type="button" className="link link-primary">{w.onFile(n)}</button>}
-      title={w.coordinatorsTitle(center.shortName ?? center.name)}
-      description={w.coordinatorsText}
+      trigger={
+        <button type="button" className="flex w-full items-center gap-3 rounded-field text-start">
+          <Contact aria-hidden className="flex-none" />
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="font-semibold">{w.coordinatorsN(people.length)}</span>
+            <span className="text-sm text-secondary">{w.coordinatorsText}</span>
+          </span>
+          <ChevronRight aria-hidden className="flex-none" />
+        </button>
+      }
+      title={w.coordinatorsN(people.length)}
+      description={w.coordinatorsFrom}
     >
-      <List>
-        {center.coordinators.map((c) => (
-          <ListRow key={c.name} className="flex-wrap items-start justify-between gap-x-4 gap-y-1 px-0 py-2.5">
+      <List className="max-h-[60dvh] overflow-y-auto">
+        {people.map((p) => (
+          <ListRow key={p.name} className="flex-wrap items-start justify-between gap-x-4 gap-y-1 px-0 py-2.5">
             <span className="flex min-w-0 flex-col gap-0.5">
-              <span className="font-semibold">{c.name}</span>
-              {c.email && <a href={`mailto:${c.email}`} className="link link-primary break-all">{c.email}</a>}
-              {c.phone && <a href={`tel:${c.phone.replace(/[^\d+]/g, "")}`} className="link link-primary whitespace-nowrap">{c.phone}</a>}
+              <span className="font-semibold">{p.name}</span>
+              {p.email && <a href={`mailto:${p.email}`} className="link link-primary break-all">{p.email}</a>}
+              {p.phone && <a href={`tel:${p.phone.replace(/[^\d+]/g, "")}`} className="link link-primary whitespace-nowrap">{p.phone}</a>}
             </span>
-            <span className="text-secondary tabular-nums">{w.clients(c.clients)}</span>
+            <span className="text-secondary tabular-nums">{w.individualsN(p.clients)}</span>
           </ListRow>
         ))}
       </List>
     </ViewDialog>
+  );
+}
+
+/** "Check layout", or "Check again", in "How you invoice". */
+export function CheckLayoutLink({ id, checked }: { id: string; checked: boolean }) {
+  const w = useWords().t.office.centers;
+  return (
+    <Link href={`/regional-centers/${id}?open=${OPEN.layout}`} scroll={false} className="link link-primary whitespace-nowrap">
+      {checked ? w.checkAgain : w.badge.layout}
+    </Link>
   );
 }

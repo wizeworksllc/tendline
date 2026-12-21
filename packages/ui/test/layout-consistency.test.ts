@@ -206,7 +206,6 @@ const FIXED_TABLES: Record<string, string> = {
   "apps/staff/app/settings/mileage/page.tsx": "mileage rates: start date, rate, remove",
   "apps/staff/app/settings/payroll-file/page.tsx": "payroll file columns: one name per row",
   "apps/staff/app/settings/visit-verification/page.tsx": "the checks and their limits, two columns",
-  "apps/staff/app/regional-centers/dialogs.tsx": "a service's rate history, in a dialog",
   "apps/staff/app/billing/page.tsx": "Regional Centers by month: centers down, months across, shown only from 56rem; narrower is one month as a list (D-107)",
   "apps/staff/app/reports/home/graphs.tsx": "a graph's numbers as a table: months down, the series across (D-106)",
 };

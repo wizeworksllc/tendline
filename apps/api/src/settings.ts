@@ -3,7 +3,6 @@ import { Hono, type Context } from "hono";
 import { and, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import {
   auditEvents,
-  clients,
   regionalCenters,
   vendorServiceRates,
   vendorServices,
@@ -11,10 +10,10 @@ import {
   type Db,
   type Tx,
 } from "@tendline/db";
-import type { ClientService, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, VendorRate, VendorService } from "@tendline/contracts";
-import { centerBillingNow } from "./billing.ts";
+import { worksheetFits, type ClientService, type RegionalCenter, type RegionalCenterDetail, type RegionalCenterSummary, type VendorRate, type VendorService } from "@tendline/contracts";
+import { changedFields } from "./audit.ts";
 import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
-import { Invalid, parseCenter, parseRate, parseService } from "./parse.ts";
+import { Invalid, parseCenter, parseRate, parseService, parseServiceChange } from "./parse.ts";
 
 type Entity = "regional_center" | "vendor_service";
 
@@ -27,7 +26,7 @@ const audit = (c: Context<Env>, action: "create" | "update", entity: Entity, ent
   detail,
 });
 
-const centerOut = (r: typeof regionalCenters.$inferSelect): RegionalCenter => ({
+export const centerOut = (r: typeof regionalCenters.$inferSelect): RegionalCenter => ({
   id: r.id,
   name: r.name,
   shortName: r.shortName,
@@ -55,7 +54,7 @@ const rateOut = (r: typeof vendorServiceRates.$inferSelect & { invoiced: boolean
 });
 
 /** Visits bill at the rate in effect on the visit date: the latest start date on or before it. */
-function serviceOut(s: typeof vendorServices.$inferSelect, rates: VendorRate[], today: string): VendorService {
+function serviceOut(s: typeof vendorServices.$inferSelect & Pick<VendorService, "invoiced" | "authorized" | "openFor">, rates: VendorRate[], today: string): VendorService {
   const sorted = [...rates].sort((a, b) => b.effectiveFrom.localeCompare(a.effectiveFrom));
   const started = sorted.filter((r) => r.effectiveFrom <= today);
   const upcoming = sorted.filter((r) => r.effectiveFrom > today);
@@ -72,11 +71,14 @@ function serviceOut(s: typeof vendorServices.$inferSelect, rates: VendorRate[], 
     currentRate: started[0] ?? null,
     nextRate: upcoming.at(-1) ?? null,
     rates: sorted,
+    invoiced: s.invoiced,
+    authorized: s.authorized,
+    openFor: s.openFor,
   };
 }
 
 /** Clients with an authorization under one of this center's services that has not ended. */
-async function clientsWithOpenAuthorizations(tx: Tx, id: string): Promise<number> {
+export async function clientsWithOpenAuthorizations(tx: Tx, id: string): Promise<number> {
   const [r] = await tx.execute<{ n: number }>(sql`
     select count(distinct a.client_id)::int as n
     from app.authorizations a join app.vendor_services s on s.id = a.vendor_service_id
@@ -84,11 +86,19 @@ async function clientsWithOpenAuthorizations(tx: Tx, id: string): Promise<number
   return r!.n;
 }
 
-async function loadDetail(tx: Tx, id: string): Promise<RegionalCenterDetail | null> {
+/** What already uses a service: an invoiced month, an authorization, and how many individuals have one still open. */
+const uses = {
+  invoiced: sql<boolean>`app.rate_invoiced(vendor_services.id, '-infinity')`,
+  // vendor_services.id by hand: inside a subquery the column alone would be the authorization's.
+  authorized: sql<boolean>`exists (select 1 from app.authorizations a where a.vendor_service_id = vendor_services.id)`,
+  openFor: sql<number>`(select count(distinct a.client_id)::int from app.authorizations a where a.vendor_service_id = vendor_services.id and a.status <> 'ended')`,
+};
+
+export async function loadDetail(tx: Tx, id: string): Promise<RegionalCenterDetail | null> {
   const [center] = await tx.select().from(regionalCenters).where(eq(regionalCenters.id, id));
   if (!center) return null;
   const services = await tx
-    .select()
+    .select({ ...getTableColumns(vendorServices), ...uses })
     .from(vendorServices)
     .where(eq(vendorServices.regionalCenterId, id))
     .orderBy(desc(vendorServices.active), vendorServices.name);
@@ -101,34 +111,15 @@ async function loadDetail(tx: Tx, id: string): Promise<RegionalCenterDetail | nu
         .from(vendorServiceRates)
         .where(inArray(vendorServiceRates.vendorServiceId, services.map((s) => s.id)))
     : [];
-  const [facts] = await tx.execute<{ today: string; active_clients: number; ending: number }>(sql`
+  const [facts] = await tx.execute<{ today: string; active_clients: number }>(sql`
     select current_date::text as today,
-      (select count(*)::int from app.clients k where k.regional_center_id = ${id} and k.status = 'active') as active_clients,
-      (select count(*)::int from app.authorizations a join app.clients k on k.id = a.client_id
-        where k.regional_center_id = ${id} and a.status <> 'ended'
-          and a.end_date between current_date and current_date + 30) as ending`);
+      (select count(*)::int from app.clients k where k.regional_center_id = ${id} and k.status = 'active') as active_clients`);
   const today = facts!.today;
-  // Service Coordinators named on active clients. The name joins them; the first email and phone on file go with it.
-  const coordinators = await tx
-    .select({
-      name: clients.coordinatorName,
-      email: sql<string | null>`min(${clients.coordinatorEmail})`,
-      phone: sql<string | null>`min(${clients.coordinatorPhone})`,
-      clients: sql<number>`count(*)::int`,
-    })
-    .from(clients)
-    .where(and(eq(clients.regionalCenterId, id), eq(clients.status, "active"), sql`${clients.coordinatorName} is not null`))
-    .groupBy(clients.coordinatorName)
-    .orderBy(clients.coordinatorName);
   return {
     ...centerOut(center),
     serviceCount: services.filter((s) => s.active).length,
     serviceKinds: [...new Set(services.filter((s) => s.active && s.kind).map((s) => s.kind!))].sort(),
     activeClients: facts!.active_clients,
-    authorizationsEnding: facts!.ending,
-    clientsWithOpenAuthorizations: await clientsWithOpenAuthorizations(tx, id),
-    coordinators: coordinators.map((x) => ({ name: x.name!, email: x.email, phone: x.phone, clients: x.clients })),
-    billing: await centerBillingNow(tx, center),
     services: services.map((s) =>
       serviceOut(s, rates.filter((r) => r.vendorServiceId === s.id).map(rateOut), today),
     ),
@@ -136,7 +127,45 @@ async function loadDetail(tx: Tx, id: string): Promise<RegionalCenterDetail | nu
 }
 
 const NOT_FOUND = "No Regional Center with that ID";
+const DOES_NOT_FIT = "The worksheet can't be laid out that way yet, so it does not match. Tell Tendline support first";
+const NO_SERVICE = "No service with that ID";
+const CODES_TAKEN = "This Regional Center already has a service with that vendor number, service code and sub-code";
+const CODES_INVOICED = "A month was invoiced with this service's vendor number and codes, so they are kept. End this service and add a new one";
+const UNIT_USED = "An authorization counts its units this way, so the unit is kept. End this service and add a new one";
 const RATE_SAME_DAY = "This service already has a rate that starts on that date. Remove that rate first, or choose another date.";
+
+async function addService(tx: Tx, c: Context<Env>, centerId: string, { service, rate }: ReturnType<typeof parseService>) {
+  const [row] = await tx
+    .insert(vendorServices)
+    .values({ ...service, regionalCenterId: centerId, createdBy: c.var.userId })
+    .returning();
+  await tx.insert(vendorServiceRates).values({ ...rate, vendorServiceId: row!.id, createdBy: c.var.userId });
+  await tx.insert(auditEvents).values(audit(c, "create", "vendor_service", row!.id));
+}
+
+async function addRate(tx: Tx, c: Context<Env>, serviceId: string, rate: ReturnType<typeof parseRate>) {
+  const [same] = await tx
+    .select({ id: vendorServiceRates.id })
+    .from(vendorServiceRates)
+    .where(and(eq(vendorServiceRates.vendorServiceId, serviceId), eq(vendorServiceRates.effectiveFrom, rate.effectiveFrom)));
+  if (same) throw new Invalid(RATE_SAME_DAY);
+  await tx.insert(vendorServiceRates).values({ ...rate, vendorServiceId: serviceId, createdBy: c.var.userId });
+}
+
+/** What an invoice or an authorization already uses is kept. The database holds the same line (0175); this says why. */
+async function refuseUsed(tx: Tx, id: string, fields: string[]) {
+  const [used] = await tx.select(uses).from(vendorServices).where(eq(vendorServices.id, id));
+  if (used!.invoiced && ["vendorNumber", "serviceCode", "subCode"].some((f) => fields.includes(f))) throw new Invalid(CODES_INVOICED);
+  if (used!.authorized && fields.includes("unit")) throw new Invalid(UNIT_USED);
+}
+
+/** A service, like a center, ends only when nobody has an open authorization for it. */
+async function refuseOpen(tx: Tx, id: string) {
+  const [{ openFor } = { openFor: 0 }] = await tx.select({ openFor: uses.openFor }).from(vendorServices).where(eq(vendorServices.id, id));
+  if (openFor) {
+    throw new Invalid(`${openFor === 1 ? "1 individual still has" : `${openFor} individuals still have`} an open authorization for this service. End those authorizations first`);
+  }
+}
 
 export function settingsRoutes(db: Db) {
   const r = new Hono<Env>();
@@ -174,14 +203,18 @@ export function settingsRoutes(db: Db) {
     return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   });
 
+  // D-114: with the first service it pays for, when that is known.
   r.post("/regional-centers", async (c) => {
-    const changes = parseCenter(await c.req.json().catch(() => null), true);
+    const body = await c.req.json().catch(() => null);
+    const changes = parseCenter(body, true);
+    const first = body.service === undefined ? null : parseService(body.service);
     const created = await inTenant(c, async (tx) => {
       const [row] = await tx
         .insert(regionalCenters)
         .values({ ...changes, name: changes.name ?? "", createdBy: c.var.userId })
         .returning();
       await tx.insert(auditEvents).values(audit(c, "create", "regional_center", row!.id));
+      if (first) await addService(tx, c, row!.id, first);
       return row!;
     });
     return c.json(centerOut(created), 201);
@@ -206,6 +239,8 @@ export function settingsRoutes(db: Db) {
         .set({ ...changes, updatedAt: new Date(), updatedBy: c.var.userId })
         .where(eq(regionalCenters.id, id))
         .returning();
+      // Thrown inside the transaction, so none of the change stays.
+      if (row && changes.layoutCheckedOn && !worksheetFits(row)) throw new Invalid(DOES_NOT_FIT);
       if (row) await tx.insert(auditEvents).values(audit(c, "update", "regional_center", row.id, { fields: Object.keys(changes) }));
       return row;
     });
@@ -216,39 +251,53 @@ export function settingsRoutes(db: Db) {
   r.post("/regional-centers/:id/services", async (c) => {
     const id = c.req.param("id");
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
-    const { service, rate } = parseService(await c.req.json().catch(() => null));
+    const input = parseService(await c.req.json().catch(() => null));
     const created = await inTenant(c, async (tx) => {
       const [center] = await tx.select({ id: regionalCenters.id }).from(regionalCenters).where(eq(regionalCenters.id, id));
       if (!center) return null;
-      const [row] = await tx
-        .insert(vendorServices)
-        .values({ ...service, regionalCenterId: id, createdBy: c.var.userId })
-        .returning();
-      await tx.insert(vendorServiceRates).values({ ...rate, vendorServiceId: row!.id, createdBy: c.var.userId });
-      await tx.insert(auditEvents).values(audit(c, "create", "vendor_service", row!.id));
+      await addService(tx, c, id, input);
       return loadDetail(tx, id);
     });
     return created ? c.json(created, 201) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   });
 
+  // D-114: fix a service, end it or use it again, and give it a new rate. Only the fields sent change.
+  r.patch("/vendor-services/:id", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NO_SERVICE);
+    const { service, rate } = parseServiceChange(await c.req.json().catch(() => null));
+    try {
+      const detail = await inTenant(c, async (tx) => {
+        const [was] = await tx.select().from(vendorServices).where(eq(vendorServices.id, id)).for("update");
+        if (!was) return null;
+        const fields = changedFields(was, service);
+        await refuseUsed(tx, id, fields);
+        if (service.active === false) await refuseOpen(tx, id);
+        if (fields.length) await tx.update(vendorServices).set({ ...service, updatedAt: new Date(), updatedBy: c.var.userId }).where(eq(vendorServices.id, id));
+        if (rate) await addRate(tx, c, id, rate);
+        if (fields.length || rate) await tx.insert(auditEvents).values(audit(c, "update", "vendor_service", id, { fields, ...(rate && { addedRateFrom: rate.effectiveFrom }) }));
+        return loadDetail(tx, was.regionalCenterId);
+      });
+      return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", NO_SERVICE);
+    } catch (e) {
+      if (pgCode(e) === "23505") return fail(c, 400, "DUPLICATE", CODES_TAKEN);
+      throw e;
+    }
+  });
+
   // A new rate with its start date. Earlier rates stay for corrections and audits.
   r.post("/vendor-services/:id/rates", async (c) => {
     const id = c.req.param("id");
-    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "No service with that ID");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NO_SERVICE);
     const rate = parseRate(await c.req.json().catch(() => null));
     const detail = await inTenant(c, async (tx) => {
-      const [same] = await tx
-        .select({ id: vendorServiceRates.id })
-        .from(vendorServiceRates)
-        .where(and(eq(vendorServiceRates.vendorServiceId, id), eq(vendorServiceRates.effectiveFrom, rate.effectiveFrom)));
-      if (same) throw new Invalid(RATE_SAME_DAY);
       const [svc] = await tx.select().from(vendorServices).where(eq(vendorServices.id, id));
       if (!svc) return null;
-      await tx.insert(vendorServiceRates).values({ ...rate, vendorServiceId: id, createdBy: c.var.userId });
+      await addRate(tx, c, id, rate);
       await tx.insert(auditEvents).values(audit(c, "update", "vendor_service", id, { addedRateFrom: rate.effectiveFrom }));
       return loadDetail(tx, svc.regionalCenterId);
     });
-    return detail ? c.json(detail, 201) : fail(c, 404, "NOT_FOUND", "No service with that ID");
+    return detail ? c.json(detail, 201) : fail(c, 404, "NOT_FOUND", NO_SERVICE);
   });
 
   // A rate can be removed until a month is invoiced at it; the database enforces it.

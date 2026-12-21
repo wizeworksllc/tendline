@@ -74,6 +74,13 @@ export const WORKSHEET_GROUPINGS = ["client_authorization", "client", "service"]
 export type WorksheetGrouping = (typeof WORKSHEET_GROUPINGS)[number];
 export const UNIT_ROUNDINGS = ["per_visit", "per_month"] as const;
 export type UnitRounding = (typeof UNIT_ROUNDINGS)[number];
+/**
+ * D-114: can the worksheet be laid out the way this center invoices? It bills a
+ * line for each authorization, and each visit's units are rounded as it is
+ * checked out. A center that wants one line for each individual, or a month
+ * rounded once, can't be marked as checked.
+ */
+export const worksheetFits = (c: { worksheetGrouping: WorksheetGrouping; unitRounding: UnitRounding }): boolean => c.worksheetGrouping !== "client" && c.unitRounding === "per_visit";
 export const SERVICE_UNITS = ["15min", "hour", "day", "visit"] as const;
 export type ServiceUnit = (typeof SERVICE_UNITS)[number];
 
@@ -153,31 +160,20 @@ export interface VendorService {
   nextRate: VendorRate | null;
   /** Every rate, newest start date first. */
   rates: VendorRate[];
+  /** A month was invoiced with its codes: they are on that invoice, so they no longer change. */
+  invoiced: boolean;
+  /** An authorization counts its units, so the unit no longer changes. */
+  authorized: boolean;
+  /** Individuals with an authorization for it that has not ended. It can be ended only when this is 0. */
+  openFor: number;
 }
 
 /** GET /api/v1/settings/regional-centers/:id */
 export interface RegionalCenterDetail extends RegionalCenterSummary {
   services: VendorService[];
-  /** Authorizations not yet ended whose end date is within 30 days (AUTH-04). */
-  authorizationsEnding: number;
-  /** Clients with an authorization here that has not ended. The center can be deactivated only when this is 0. */
-  clientsWithOpenAuthorizations: number;
-  /** Service Coordinators named on this center's active clients, by name. */
-  coordinators: { name: string; email: string | null; phone: string | null; clients: number }[];
-  /** BILL-01, BILL-05: this month's worksheet so far and last month's invoice. */
-  billing: RegionalCenterBilling;
 }
 
-/** A center's billing now: this month's worksheet so far, and last month's. */
-export interface RegionalCenterBilling {
-  /** YYYY-MM */
-  month: string;
-  current: BillingCenterMonth;
-  lastMonth: string;
-  last: BillingCenterMonth;
-}
-
-/** POST and PATCH /api/v1/settings/regional-centers. PATCH changes only the fields sent. */
+/** PATCH /api/v1/settings/regional-centers/:id: only the fields sent change. POST: NewRegionalCenterInput. */
 export type RegionalCenterInput = Partial<Omit<RegionalCenter, "id" | "createdAt" | "updatedAt">>;
 
 /** POST /api/v1/settings/regional-centers/:id/services: the service and its first rate. */
@@ -3967,6 +3963,7 @@ export * from "./clinical.ts";
 export * from "./questions.ts";
 export * from "./messages.ts";
 export * from "./places.ts";
+export * from "./centers.ts";
 export * from "./my-work.ts";
 export * from "./team-notes.ts";
 export * from "./visit-context.ts";

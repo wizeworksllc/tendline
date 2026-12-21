@@ -186,7 +186,7 @@ export default async function WebsitePage() {
               ],
               [w.intakePhone, <From key="p" value={general.profile.mainPhone ?? notSet} link={w.changeIn(pages.general.label)} href="/settings/general" />],
               [w.officeAddress, <From key="a" value={general.profile.mailingAddress ?? notSet} link={w.changeIn(pages.general.label)} href="/settings/general" />],
-              [w.centers, <From key="r" value={w.everyCenter} link={w.changeIn(t.settings.centers.title)} href="/regional-centers" />],
+              [w.centers, <From key="r" value={w.everyCenter} link={w.changeIn(t.office.centers.title)} href="/regional-centers" />],
             ]}
           />
           <p className="text-secondary">{w.alwaysOn}</p>

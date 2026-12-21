@@ -1,5 +1,5 @@
 import { cache } from "react";
-import type { RegionalCenterDetail, RegionalCenterSummary } from "@tendline/contracts";
+import type { CenterPage, CenterWorkList, RegionalCenterDetail, RegionalCenterSummary } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
 /** Every Regional Center of this agency. Fetched once per request. */
@@ -16,3 +16,18 @@ export const getRegionalCenter = cache(async (id: string): Promise<RegionalCente
   if (!res.ok) throw new Error(`GET /settings/regional-centers/:id failed with ${res.status}`);
   return (await res.json()) as RegionalCenterDetail;
 });
+
+/** D-114: the centers with what each still needs, for the Regional Centers page. */
+export async function getCenters(): Promise<CenterWorkList> {
+  const res = await api("/centers");
+  if (!res.ok) throw new Error(`GET /centers failed with ${res.status}`);
+  return (await res.json()) as CenterWorkList;
+}
+
+/** D-114: one center for its own page, or null when this agency has none with that ID. */
+export async function getCenterPage(id: string): Promise<CenterPage | null> {
+  const res = await api(`/centers/${encodeURIComponent(id)}`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`GET /centers/:id failed with ${res.status}`);
+  return (await res.json()) as CenterPage;
+}

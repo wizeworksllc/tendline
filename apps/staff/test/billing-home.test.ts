@@ -57,14 +57,14 @@ describe("Billing home (BILL-05, BILL-06, D-107)", () => {
     const lines = todoLines(home(), pay, payroll, { settings: true }, "en");
     expect(lines.map((l) => [l.label, l.act, l.href])).toEqual([
       ["ERC November", "Open worksheet", "/billing/erc?month=2026-11"],
-      ["FRC November", "Set up", "/regional-centers/frc"],
+      ["FRC November", "Check layout", "/regional-centers/frc?open=layout"],
       ["Held visits", "See them", "/billing?held=all#held"],
       ["Invoice 1004", "Open invoice", "/billing/private-pay/i1"],
       ["Payroll", "Review and export", "/billing/payroll/p1"],
       ["Draft invoice", "Finish draft", "/billing/private-pay/d1"],
     ]);
     expect(lines[0]!.text).toBe("Ready to enter in DDS eBilling: 1 line, $1,164.00.");
-    expect(lines[1]!.text).toBe("Needs a sample invoice before you can enter it: $224.80.");
+    expect(lines[1]!.text).toBe("Nobody has checked its invoice layout. Check it before you enter $224.80.");
     expect(lines[2]!.text).toBe("2 visits stay off the worksheets until they are fixed. 1 is from last month.");
     expect(lines[3]!.text).toBe("Cedar Grove Day Program is $420.00 overdue since Nov 17.");
   });

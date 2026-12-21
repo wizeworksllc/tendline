@@ -218,7 +218,7 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
             <AlertTitle>{s.notChecked(w.center.shortName ?? w.center.name)}</AlertTitle>
             <AlertDescription>
               {s.compare}{" "}
-              <Link href={`/regional-centers/${w.center.id}`} className="link font-semibold">{s.centerSettings}</Link>.
+              <Link href={`/regional-centers/${w.center.id}?open=layout`} className="link font-semibold">{s.checkLayout}</Link>
             </AlertDescription>
           </AlertContent>
         </Alert>

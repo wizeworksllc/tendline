@@ -144,12 +144,12 @@ export interface Terms {
   /** Full, for sentences and forms: "Focus Based Services". */
   serviceLong: Record<ClientService, string>;
   unit: Record<ServiceUnit, string>;
+  /** After an amount: "$96.20 per hour". */
+  unitPer: Record<ServiceUnit, string>;
   /** How one unit of a service is counted, as a sentence. */
   unitRule: Record<ServiceUnit, string>;
   /** Short, for a choice: "Paper invoice". */
   invoiceMethod: Record<InvoiceMethod, string>;
-  /** Full, for a sentence: "Monthly paper invoice". */
-  invoiceMethodLong: Record<InvoiceMethod, string>;
   grouping: Record<WorksheetGrouping, string>;
   rounding: Record<UnitRounding, string>;
   language: Record<Language, string>;
@@ -410,6 +410,7 @@ const en: Terms = {
     training: "Training",
   },
   unit: { "15min": "15 min", hour: "Hour", day: "Day", visit: "Visit" },
+  unitPer: { "15min": "per 15 minutes", hour: "per hour", day: "per day", visit: "per visit" },
   unitRule: {
     "15min": "One unit is 15 minutes of verified visit time.",
     hour: "One unit is an hour of verified visit time.",
@@ -417,9 +418,8 @@ const en: Terms = {
     visit: "One unit is one verified visit.",
   },
   invoiceMethod: { ebilling: "DDS eBilling", paper: "Paper invoice" },
-  invoiceMethodLong: { ebilling: "Monthly invoice through DDS eBilling", paper: "Monthly paper invoice" },
-  grouping: { client_authorization: "Individual, then authorization", client: "Individual", service: "Service, then individual" },
-  rounding: { per_visit: "Per visit, to the service unit", per_month: "Per month, to the service unit" },
+  grouping: { client_authorization: "Per authorization, by individual", client: "Per individual", service: "Per authorization, by service" },
+  rounding: { per_visit: "Each visit, to the unit", per_month: "The whole month, to the unit" },
   language: {
     en: "English",
     es: "Spanish",
@@ -1137,6 +1137,7 @@ const es: Terms = {
     training: "Capacitación",
   },
   unit: { "15min": "15 min", hour: "Hora", day: "Día", visit: "Visita" },
+  unitPer: { "15min": "por 15 minutos", hour: "por hora", day: "por día", visit: "por visita" },
   unitRule: {
     "15min": "Una unidad son 15 minutos de visita verificada.",
     hour: "Una unidad es una hora de visita verificada.",
@@ -1144,9 +1145,8 @@ const es: Terms = {
     visit: "Una unidad es una visita verificada.",
   },
   invoiceMethod: { ebilling: "DDS eBilling", paper: "Factura en papel" },
-  invoiceMethodLong: { ebilling: "Factura mensual por DDS eBilling", paper: "Factura mensual en papel" },
-  grouping: { client_authorization: "Persona y luego autorización", client: "Persona", service: "Servicio y luego persona" },
-  rounding: { per_visit: "Por visita, a la unidad del servicio", per_month: "Por mes, a la unidad del servicio" },
+  grouping: { client_authorization: "Por autorización, por persona", client: "Por persona", service: "Por autorización, por servicio" },
+  rounding: { per_visit: "Cada visita, a la unidad", per_month: "Todo el mes, a la unidad" },
   language: {
     en: "Inglés",
     es: "Español",

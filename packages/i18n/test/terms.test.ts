@@ -90,7 +90,7 @@ const LISTS = {
   serviceLong: CLIENT_SERVICES,
   unit: SERVICE_UNITS,
   invoiceMethod: INVOICE_METHODS,
-  invoiceMethodLong: INVOICE_METHODS,
+  unitPer: SERVICE_UNITS,
   grouping: WORKSHEET_GROUPINGS,
   rounding: UNIT_ROUNDINGS,
   language: LANGUAGES,

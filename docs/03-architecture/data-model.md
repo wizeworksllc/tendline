@@ -77,7 +77,9 @@ Built in migration 0048 (TEN-10): `platform.support_tickets` (`request_id`, `tok
 ## Core entities (all tenant-owned)
 
 ### RegionalCenter
-`name`, `short_name`, `counties[]`, `invoice_method` (eBilling, Paper), `worksheet_grouping` (Client then authorization, Client, Service then client), `unit_rounding` (Per visit, Per month), `layout_checked_on` (the day the worksheet was checked against a sample invoice; empty until then), `vendor_contact_name`, `vendor_contact_phone`, `ebilling_notes` (notes for billing staff, no client details), `active`. Never deleted: past worksheets and invoices name it. It can be deactivated only when no client has an authorization with it that has not ended (active or on-hold clients alike).
+`name`, `short_name`, `counties[]`, `invoice_method` (eBilling, Paper), `worksheet_grouping` (Client then authorization, Client, Service then client), `unit_rounding` (Per visit, Per month), `layout_checked_on` (the day the worksheet was checked against a sample invoice; empty until then), `vendor_contact_name`, `vendor_contact_phone`, `ebilling_notes` (notes for billing staff, no client details), `active`. Never deleted: past worksheets and invoices name it. It can be deactivated only when no client has an authorization with it that has not ended (active or on-hold clients alike). `worksheet_grouping` sets the order of the worksheet's lines. The worksheet can't make one line per client or round a month once yet, so a center set to either can't have `layout_checked_on` (D-114).
+
+A vendor service keeps its vendor number, service code and sub-code once a month was invoiced with them, and its unit once an authorization uses it (database trigger, migration 0175).
 
 ### VendorService
 `regional_center_id`, `name`, `kind` (crisis, fbs, consulting or training; migration 0021), `vendor_number`, `service_code`, `sub_code`, `unit` (15 min, hour, day, visit), `active`. Unique per center by vendor number, service code and sub-code. The kind picks the session note template a visit on this service uses; it is required in `tenants/` and when a service is added, and nullable only for rows from before 0021 (those visits show "no note").

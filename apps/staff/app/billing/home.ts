@@ -37,7 +37,7 @@ export function todoLines(
       label,
       text: sample ? w.sample(f.money(m.amountCents)) : w.enter(m.lines, f.money(m.amountCents)),
       act: sample && may.settings ? w.setUp : w.open,
-      href: sample && may.settings ? `/regional-centers/${m.center.id}` : sheetHref(m.center.id, m.month, home.today),
+      href: sample && may.settings ? `/regional-centers/${m.center.id}?open=layout` : sheetHref(m.center.id, m.month, home.today),
     });
   }
   if (home.held.length) {

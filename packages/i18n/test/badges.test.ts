@@ -38,7 +38,7 @@ function badges(lang: Lang): Record<string, string> {
   add("plan", { draftReview: s.shared.plan.draftReview, readyForYou: s.shared.plan.readyForYou, changesBy: s.shared.plan.changesBy, reviewOverdue: s.shared.plan.reviewOverdue });
   add("billing", {
     awaitingPayment: s.shared.billing.awaitingPayment,
-    needsSample: s.shared.billing.needsSample,
+    checkLayout: s.shared.billing.checkLayout,
     nothingToBill: s.shared.billing.nothingToBill,
     someHeld: s.shared.billing.someHeld,
     partPaid: s.shared.billing.partPaid,
@@ -48,6 +48,8 @@ function badges(lang: Lang): Record<string, string> {
     draftNotIssued: s.shared.billing.draftNotIssued,
     void: s.shared.billing.void,
   });
+  const rc = s.office.centers;
+  add("centers", { ...rc.badge, inactive: rc.inactive, asked: rc.asked, checked: rc.checked, ended: rc.ended });
   const cu = s.office.customers;
   add("customer", { noRates: cu.noRatesBadge, noEmail: cu.noEmailBadge, inactive: cu.inactive, upcoming: cu.upcoming });
   add("payroll", { exported: s.shared.payroll.exported, ready: s.shared.payroll.ready, open: s.shared.payroll.open });
