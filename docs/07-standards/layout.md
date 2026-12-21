@@ -162,5 +162,5 @@ The test allows these, and only these, arbitrary values in app code:
 - Printed card sizes in `mm` (the client card).
 - Fixed heights of a map, a skeleton or a chart (`h-[420px]` and the like), and `calc(100dvh-…)` heights.
 - Safe-area padding: `pb-[calc(…env(safe-area-inset-bottom))]`.
-- Widths: dialog `max-w-[460px]`, `max-w-[680px]` (settings forms), `w-[200px]` (settings nav), `max-w-[80rem]` / `max-w-[60rem]` (portal reading width), `min-w-[56rem]` (day timeline).
+- Widths: dialog `max-w-[460px]`, `max-w-[680px]` (settings forms), `w-[200px]` (settings nav), `max-w-[80rem]` (portal reading width), `min-w-[56rem]` (day timeline).
 - Grid templates (`grid-cols-[…]`) and container query sizes (`@[56rem]:`).

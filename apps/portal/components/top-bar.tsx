@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Heading, Navbar } from "@wizeworks/silicaui-react";
 import { ChevronLeft, Languages } from "@tendline/ui/icons";
 
-export { ARTICLE, PAGE, READING } from "@/lib/page";
+export { PAGE, READING } from "@/lib/page";
 
 /**
  * What this screen is. Under 1024 px, a sticky top bar with the agency's mark
