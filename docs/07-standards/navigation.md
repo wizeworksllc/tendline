@@ -69,7 +69,7 @@ type PinnedClient = { id: string; initials: string; detail: string; href: string
 4. **Caseload**: Referrals, Messages, Individuals, Regional Centers, Community partners, Visits, Plans, Training.
 5. **Operations**: Crisis line, Staff, Directory, Calendar, Billing, Time, Time off, Reports.
 6. **Pinned clients** (staff app only, §9).
-7. **Footer**, pinned to the bottom: in the consultant app the sync card (`status`, §5); the user's avatar (initials on tenant tint), name and role, which open a menu of the person's own pages (D-104), and a settings button for someone who may open agency settings; under a Stone divider, the "Powered by Tendline" credit.
+7. **Footer**, pinned to the bottom: in the consultant app the sync card (`status`, §5); the user's avatar (initials on tenant tint), name and role, which open a menu of the person's own pages (D-104) and, under a divider, What's new (REL-18): with something unread the item has a count and the avatar a dot, and on a phone More has the dot; then a settings button for someone who may open agency settings; under a Stone divider, the "Powered by Tendline" credit.
 
 Section headings are sentence case, 13 px, weight 600, Slate. Never uppercase, never tracked (see [Do not do](do-not-do.md) §2).
 

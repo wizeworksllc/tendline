@@ -1,8 +1,8 @@
 // D-32: the console's places. Every operator sees all of them; what each may do
 // on them depends on their role, and the API decides that.
-import { Building2, ChartColumn, Inbox, Lock, ScrollText, type LucideIcon } from "@tendline/ui/icons";
+import { Building2, ChartColumn, Inbox, Lock, Megaphone, ScrollText, type LucideIcon } from "@tendline/ui/icons";
 
-export type NavId = "tenants" | "walkthroughs" | "usage" | "breakGlass" | "auditLog";
+export type NavId = "tenants" | "walkthroughs" | "usage" | "breakGlass" | "releases" | "auditLog";
 
 export interface NavEntry {
   id: NavId;
@@ -16,6 +16,7 @@ export const NAV: readonly NavEntry[] = [
   { id: "walkthroughs", href: "/walkthroughs", icon: Inbox, req: "MKT-07" },
   { id: "usage", href: "/usage", icon: ChartColumn, req: "TEN-11" },
   { id: "breakGlass", href: "/break-glass", icon: Lock, req: "TEN-10" },
+  { id: "releases", href: "/releases", icon: Megaphone, req: "REL-17" },
   { id: "auditLog", href: "/audit-log", icon: ScrollText, req: "TEN-06" },
 ];
 

@@ -35,6 +35,7 @@ const ROWS: [string, string][] = [
   ["CLIENT-01 a client's visits", "apps/staff/app/individuals/[id]/visits-table.tsx"],
   ["VISIT-17 community partners", "apps/staff/app/community-partners/partners-table.tsx"],
   ["TEN-06 console tenants", "apps/console/app/tenants/page.tsx"],
+  ["REL-17 console releases", "apps/console/app/releases/page.tsx"],
   ["PORTAL-03 portal home", "apps/portal/app/page.tsx"],
 ];
 

@@ -92,6 +92,9 @@ import { facilitySessionRoutes } from "./facility-sessions.ts";
 import { expenseRoutes } from "./expenses.ts";
 import { dataExportRoutes } from "./data-export.ts";
 import { notificationRoutes } from "./notifications.ts";
+import { whatsNewRoutes } from "./whats-new.ts";
+import { loadReleases, type Releases } from "@tendline/releases";
+import { NOTES_DIR } from "@tendline/releases/dir";
 import { memoryStorage, type StorageAdapter } from "@tendline/adapter-storage";
 import { memoryEmail, type EmailAdapter } from "@tendline/adapter-email";
 import type { SmsAdapter } from "@tendline/adapter-sms";
@@ -165,6 +168,10 @@ export interface AppOptions {
   siteOrigin?: string | undefined;
   /** MKT-07: where a walkthrough request is announced by email. Without it requests are saved and only the console shows them. */
   walkthroughEmail?: string | null;
+  /** REL-17: the release notes. Tests give their own; default the ones in packages/releases. */
+  releases?: Releases;
+  /** The environment this runs in (TENDLINE_ENV), for the console's Releases. */
+  environment?: string | undefined;
 }
 
 /** The route template that answers this request, such as /api/v1/clients/:id. Middleware (method ALL) is skipped. */
@@ -184,6 +191,7 @@ export function createApp(opts: AppOptions) {
   const idleMinutes = opts.idleMinutes ?? IDLE_MINUTES;
   const app = new Hono<Env>().basePath("/api/v1");
   const secret = replaySecret();
+  const releases = opts.releases ?? loadReleases(NOTES_DIR);
 
   const hostOf = (c: Context) =>
     (opts.trustForwardedHost ? c.req.header("x-forwarded-host") : undefined) ?? c.req.header("host") ?? "";
@@ -253,6 +261,8 @@ export function createApp(opts: AppOptions) {
     edgeHost: opts.edgeHost,
     dns: opts.dns ?? systemDns,
     providers: { ai_pack: Boolean(opts.model), phone_integration: Boolean(opts.telephony), payroll_direct: Boolean(opts.payroll), calendar_sync: Boolean(opts.calendar) },
+    releases,
+    environment: opts.environment,
   }));
 
   // PORTAL-01: the family and facility portal. Its own sign-in check, before the staff one below.
@@ -367,6 +377,7 @@ export function createApp(opts: AppOptions) {
   app.route("/settings", retentionRoutes(db));
   app.route("/settings", payrollFileRoutes(db));
   app.route("/", notificationRoutes(db));
+  app.route("/", whatsNewRoutes(db, releases));
   // RPT-01 to RPT-04: ahead of the reports, whose own routes end in a 404 for an unknown name.
   app.route("/", reportDeadlineRoutes(db));
   app.route("/", reportTrendRoutes(db));
@@ -405,7 +416,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", directoryRoutes(db));
   app.route("/", calendarRoutes(db));
   app.route("/", expenseRoutes(db, storage));
-  app.route("/", staffRoutes(db, auth));
+  app.route("/", staffRoutes(db, releases, auth));
   app.route("/", searchRoutes(db));
   app.route("/", availabilityRoutes(db));
   app.route("/", seriesRoutes(db));

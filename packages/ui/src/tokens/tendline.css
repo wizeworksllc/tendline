@@ -672,6 +672,13 @@
   color: var(--color-secondary);
 }
 
+/* Toasts sit at the top on a phone (components.md): at the bottom they cover the dock. */
+@media (width < 64rem) {
+  .toast-viewport {
+    inset-block: calc(env(safe-area-inset-top) + 4.5rem) auto;
+  }
+}
+
 /* The row whose record is open beside a list (Approvals mockup): a primary tint, kept under hover. */
 .table tbody tr[aria-current="true"] {
   background: color-mix(in oklab, var(--color-primary) 9%, var(--color-base-100));

@@ -1,0 +1,26 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations"
+      ],
+      "place": "communityPartners"
+    }
+  },
+  "website": true,
+  "requirements": [
+    "VISIT-10",
+    "VISIT-17"
+  ],
+  "pull": 356,
+  "en": {
+    "title": "Fix a session nobody checked in to",
+    "text": "Community partners lists sessions whose day passed with no check-in or check-out. Say if it took place, did not, or moved to another day."
+  },
+  "es": {
+    "title": "Corrija una sesión sin registro de entrada",
+    "text": "Socios comunitarios muestra las sesiones cuyo día pasó sin entrada o salida. Diga si se hizo, no se hizo o pasó a otro día."
+  }
+}

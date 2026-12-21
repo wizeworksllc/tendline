@@ -1,0 +1,14 @@
+{
+  "kind": "new",
+  "apps": {
+    "console": {}
+  },
+  "requirements": [
+    "REL-17",
+    "REL-06"
+  ],
+  "en": {
+    "title": "Releases in the console",
+    "text": "Every version, its changes and where it runs. Send the notes to an agency before a release."
+  }
+}

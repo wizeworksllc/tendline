@@ -1,6 +1,7 @@
 // MKT-04: llms.txt (https://llmstxt.org) and llms-full.txt. A short map of the
 // site for language models, and the whole site as Markdown. Both are made from
 // the same content files the pages draw, so they always say the same thing.
+import { whatsNewWords } from "@tendline/i18n";
 import { appsContent } from "@/content/apps";
 import { contactContent } from "@/content/contact";
 import { forAgenciesContent } from "@/content/for-agencies";
@@ -10,8 +11,10 @@ import { accessibilityContent, privacyContent } from "@/content/policies";
 import { questionsContent } from "@/content/questions";
 import { securityContent } from "@/content/security";
 import type { PageContent, Section } from "@/content/types";
+import { whatsNewContent } from "@/content/whats-new";
 import type { Page } from "@/lib/pages";
-import { accessibility, apps, contact, forAgencies, home, howItWorks, indexedPages, privacy, questions, security } from "@/lib/pages";
+import { accessibility, apps, contact, forAgencies, home, howItWorks, indexedPages, privacy, questions, security, whatsNew } from "@/lib/pages";
+import { appsOf, siteReleases } from "@/lib/releases";
 import { absolute, site } from "@/lib/site";
 
 const facts = [
@@ -66,6 +69,25 @@ function page(p: Page, content: PageContent): string[] {
   return [`## ${content.h1}`, "", `Source: ${absolute(p.path)}`, "", content.lead, "", ...Object.values(content.sections).flatMap((s) => section(s))];
 }
 
+/** MKT-08: the releases, each change on one line. */
+function releases(): string[] {
+  const { kind, version } = whatsNewWords("en");
+  return [
+    `## ${whatsNewContent.h1}`,
+    "",
+    `Source: ${absolute(whatsNew.path)}`,
+    "",
+    whatsNewContent.lead,
+    "",
+    ...siteReleases().flatMap((r) => [
+      `### ${version(r.version)}, ${r.date}`,
+      "",
+      ...r.notes.flatMap((n) => (n.kind === "internal" ? [] : [`- **${n.en.title}** (${kind[n.kind]}, ${appsOf(n)}): ${n.en.text}`])),
+      "",
+    ]),
+  ];
+}
+
 export function llmsFullTxt(): string {
   return [
     `# ${site.name}`,
@@ -80,6 +102,7 @@ export function llmsFullTxt(): string {
     ...page(security, securityContent),
     ...page(apps, appsContent),
     ...page(questions, questionsContent),
+    ...releases(),
     ...page(contact, contactContent),
     ...page(privacy, privacyContent),
     ...page(accessibility, accessibilityContent),

@@ -60,6 +60,8 @@ const GROUPS: Group[] = [
       { path: "/settings/import?kind=customers" },
       { path: "/reports" },
       { path: "/notifications" },
+      { path: "/whats-new" },
+      { path: "/whats-new?show=all" },
       { path: "/settings" },
       { path: "/settings/general" },
       { path: "/settings/users" },
@@ -81,7 +83,7 @@ const GROUPS: Group[] = [
   {
     app: "field",
     login: "consultant",
-    screens: [{ path: "/" }, { path: "/individuals", open: 'main a[href^="/individuals/"]', tabs: true }, { path: "/schedule", open: 'main a[href^="/visits/"]' }, { path: "/schedule?view=month" }, { path: "/schedule?view=list" }, { path: "/tasks", open: 'main a[href^="/tasks/"]' }, { path: "/notifications?tab=all" }, { path: "/regional-centers", open: 'main a[href^="/regional-centers/"]' }, { path: "/community-partners", open: 'main a[href^="/community-partners/"]' }, { path: "/notes", open: 'main a[href^="/notes?open="]' }, { path: "/directory" }, { path: "/time" }, { path: "/time?log=new" }, { path: "/time/mileage" }, { path: "/time-off" }, { path: "/supervision" }, { path: "/settings" }, { path: "/settings/profile" }, { path: "/settings/language" }, { path: "/settings/security" }, { path: "/outbox" }, { path: "/training" }, { path: "/crisis", open: 'main a[href^="/crisis/new"]' }, { path: "/crisis/calls" }, { path: "/library", open: 'main a[href^="/library/"]' }],
+    screens: [{ path: "/" }, { path: "/individuals", open: 'main a[href^="/individuals/"]', tabs: true }, { path: "/schedule", open: 'main a[href^="/visits/"]' }, { path: "/schedule?view=month" }, { path: "/schedule?view=list" }, { path: "/tasks", open: 'main a[href^="/tasks/"]' }, { path: "/notifications?tab=all" }, { path: "/whats-new" }, { path: "/regional-centers", open: 'main a[href^="/regional-centers/"]' }, { path: "/community-partners", open: 'main a[href^="/community-partners/"]' }, { path: "/notes", open: 'main a[href^="/notes?open="]' }, { path: "/directory" }, { path: "/time" }, { path: "/time?log=new" }, { path: "/time/mileage" }, { path: "/time-off" }, { path: "/supervision" }, { path: "/settings" }, { path: "/settings/profile" }, { path: "/settings/language" }, { path: "/settings/security" }, { path: "/outbox" }, { path: "/training" }, { path: "/crisis", open: 'main a[href^="/crisis/new"]' }, { path: "/crisis/calls" }, { path: "/library", open: 'main a[href^="/library/"]' }],
   },
   {
     app: "portal",
@@ -106,7 +108,7 @@ const GROUPS: Group[] = [
   {
     app: "console",
     login: "operator",
-    screens: [{ path: "/tenants" }, { path: "/tenants/demo" }, { path: "/usage" }, { path: "/break-glass" }],
+    screens: [{ path: "/tenants" }, { path: "/tenants/demo" }, { path: "/usage" }, { path: "/break-glass" }, { path: "/releases" }],
   },
 ];
 

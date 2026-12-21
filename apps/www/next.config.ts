@@ -10,7 +10,7 @@ if (existsSync(rootEnv)) process.loadEnvFile(rootEnv);
 const config: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
-  transpilePackages: ["@tendline/telemetry", "@tendline/contracts", "@tendline/i18n", "@tendline/ui"],
+  transpilePackages: ["@tendline/telemetry", "@tendline/contracts", "@tendline/i18n", "@tendline/releases", "@tendline/ui"],
   // MKT-06: photos are served as AVIF or WebP at the size the screen needs.
   // WebP only: encoding AVIF took the pod past its memory limit on dev (OOMKilled).
   images: { formats: ["image/webp"] },

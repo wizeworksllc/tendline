@@ -10,11 +10,11 @@ import type { SidebarItem, SidebarProps } from "./types";
 export const countText = (n: number) => (n > 99 ? "99+" : String(n));
 
 /** What a screen reader hears after an item's name: its count and on-call status. */
-export const extraText = (item: SidebarItem, count: string | null) =>
+export const extraText = (item: Pick<SidebarItem, "countLabel" | "status">, count: string | null) =>
   [count && (item.countLabel ? `${count} ${item.countLabel}` : count), item.status?.text].filter(Boolean).join(", ");
 
 /** The item's count as shown, or null when there is nothing waiting. */
-export const shownCount = (item: SidebarItem) => (item.count && item.count > 0 ? countText(item.count) : null);
+export const shownCount = (item: Pick<SidebarItem, "count">) => (item.count && item.count > 0 ? countText(item.count) : null);
 
 export function Tenant({ tenant, labels, linkAs, isRail }: SidebarProps & { isRail: boolean }) {
   const Link: ElementType = linkAs ?? "a";

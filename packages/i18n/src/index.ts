@@ -11,6 +11,7 @@ export { fileDropWords, type FileDropWords } from "./file-drop.ts";
 export { domainSetupWords, type DomainSetupWords } from "./domain-setup.ts";
 export { pausedAgencyWords, type PausedAgencyWords } from "./paused-agency.ts";
 export { appUpdatedWords, type AppUpdatedWords } from "./app-updated.ts";
+export { releasePlaceName, whatsNewWords, type WhatsNewWords } from "./whats-new.ts";
 export { aiPackWords, type AiPackWords } from "./ai-pack.ts";
 export { signImpactWords, type SignImpactWords } from "./sign-impact.ts";
 export { callForHelpWords, planVersion, type CallForHelpWords } from "./call-for-help.ts";

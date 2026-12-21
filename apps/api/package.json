@@ -29,6 +29,7 @@
     "@tendline/domain": "workspace:*",
     "@tendline/i18n": "workspace:*",
     "@tendline/mail": "workspace:*",
+    "@tendline/releases": "workspace:*",
     "@tendline/telemetry": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "hono": "^4.13.24",

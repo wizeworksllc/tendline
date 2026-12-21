@@ -1,0 +1,23 @@
+{
+  "kind": "changed",
+  "apps": {
+    "field": {
+      "place": "today"
+    }
+  },
+  "website": true,
+  "requirements": [
+    "VISIT-02",
+    "VISIT-03",
+    "VISIT-22"
+  ],
+  "pull": 326,
+  "en": {
+    "title": "See each check before you check in",
+    "text": "The place, the time and the units left show first, so you can fix a problem before the visit starts."
+  },
+  "es": {
+    "title": "Vea cada revisión antes de registrar la entrada",
+    "text": "El lugar, la hora y las unidades que quedan se ven primero, para corregir un problema antes de empezar."
+  }
+}

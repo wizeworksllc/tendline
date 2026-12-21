@@ -30,6 +30,8 @@ import { newsWaiting } from "./content.ts";
 import { myTaskCounts } from "./tasks.ts";
 import { incidentCounts, reviewsAll } from "./incidents.ts";
 import { unreadMessages } from "./messages.ts";
+import { appOf, whatsNewWaiting } from "./whats-new.ts";
+import type { Releases } from "@tendline/releases";
 import { hoursThisMonth } from "./reports.ts";
 import { photosOf } from "./photos.ts";
 import { giveChecklist, takeBackOffboarding } from "./checklists.ts";
@@ -239,7 +241,7 @@ export function staffCsv(items: StaffSummary[], month: string): string {
   return `\uFEFF${[head.join(","), ...lines].join("\r\n")}\r\n`;
 }
 
-export function staffRoutes(db: Db, auth?: Auth) {
+export function staffRoutes(db: Db, releases: Releases, auth?: Auth) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
   const supervisors = alias(staff, "supervisor");
@@ -594,6 +596,9 @@ export function staffRoutes(db: Db, auth?: Auth) {
         if (inc.reviews) out.incidents = inc.waiting;
         // MSG-03: messages from colleagues not read yet.
         out.staffMessages = await unreadMessages(tx, c.var.userId);
+        // REL-18: changes in releases they have not read, in the app that asks.
+        const news = c.var.support ? null : await whatsNewWaiting(tx, releases, c.var.userId, appOf(c) ?? "staff", roles);
+        if (news) out.whatsNew = news;
       }
       return out;
     });

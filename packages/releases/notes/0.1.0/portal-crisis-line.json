@@ -1,0 +1,19 @@
+{
+  "kind": "changed",
+  "apps": {
+    "portal": {}
+  },
+  "website": true,
+  "requirements": [
+    "PORTAL-01"
+  ],
+  "pull": 340,
+  "en": {
+    "title": "The crisis line is on every page of the family portal",
+    "text": "On a computer, families see its number in the sidebar."
+  },
+  "es": {
+    "title": "La línea de crisis está en cada página del portal familiar",
+    "text": "En una computadora, las familias ven el número en la barra lateral."
+  }
+}

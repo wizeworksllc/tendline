@@ -12,6 +12,7 @@
     "stack:up": "docker compose -f deploy/compose/compose.yaml up -d",
     "stack:down": "docker compose -f deploy/compose/compose.yaml down",
     "lint:root": "eslint .",
+    "release:cut": "pnpm --filter @tendline/releases cut",
     "check:slop": "node tooling/checks/src/no-slop.mjs .",
     "dev:setup": "node scripts/dev-setup.mjs",
     "dev:reset": "node scripts/dev-setup.mjs --reset"

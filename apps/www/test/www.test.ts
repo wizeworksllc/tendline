@@ -54,6 +54,23 @@ describe("MKT-07 walkthrough requests", () => {
   });
 });
 
+describe("MKT-08 what's new", () => {
+  it("MKT-08 is linked from the footer, and shows only released notes marked for the website", async () => {
+    const { siteReleases } = await import("@/lib/releases");
+    expect(footerPages.map((p) => p.path)).toContain("/whats-new");
+    const notes = siteReleases().flatMap((r) => r.notes);
+    expect(notes.length).toBeGreaterThan(0);
+    for (const n of notes) expect(n.website && n.kind !== "internal", n.id).toBe(true);
+  });
+
+  it("MKT-08 gives answer engines the same changes", async () => {
+    const { siteReleases } = await import("@/lib/releases");
+    const text = llmsFullTxt();
+    expect(text).toContain("## What’s new in Tendline");
+    for (const n of siteReleases().flatMap((r) => r.notes)) expect(text).toContain(n.en.title);
+  });
+});
+
 describe("MKT-04 answer engines", () => {
   it("MKT-04 lets the named search and AI crawlers in on production and gives them the sitemap", async () => {
     vi.stubEnv("TENDLINE_ENV", "prod");

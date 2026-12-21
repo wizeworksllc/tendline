@@ -1,0 +1,25 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations"
+      ],
+      "place": "reports"
+    }
+  },
+  "website": true,
+  "requirements": [
+    "DASH-01"
+  ],
+  "pull": 349,
+  "en": {
+    "title": "Reports open on graphs",
+    "text": "Compare each report to the months before, or read it as a table."
+  },
+  "es": {
+    "title": "Los informes abren con gráficas",
+    "text": "Compare cada informe con los meses anteriores, o léalo como tabla."
+  }
+}

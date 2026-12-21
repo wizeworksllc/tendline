@@ -1,0 +1,21 @@
+{
+  "kind": "changed",
+  "apps": {
+    "field": {
+      "place": "time"
+    }
+  },
+  "requirements": [
+    "TIME-01",
+    "EXP-05"
+  ],
+  "pull": 333,
+  "en": {
+    "title": "See your hours one day at a time",
+    "text": "Time and mileage shows a week, with the visits and other work in each day."
+  },
+  "es": {
+    "title": "Vea sus horas día por día",
+    "text": "Tiempo y millaje muestra una semana, con las visitas y el otro trabajo de cada día."
+  }
+}

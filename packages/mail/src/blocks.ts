@@ -25,6 +25,8 @@ export type Block =
    * line, and a long one breaks anywhere so it copies as one string.
    */
   | { kind: "record"; title: string; fields: Array<{ label: string; value: string }> }
+  /** A list where each line has a title and a sentence under it. */
+  | { kind: "items"; items: Array<{ title: string; text: string }> }
   /** The one primary action. */
   | { kind: "button"; label: string; href: string };
 
@@ -106,6 +108,18 @@ function nodes(b: Block, brand: MailBrand, id: Ids): LayoutChild[] {
             .join("")}</td></tr></table>`,
         ),
       ];
+    case "items":
+      return [
+        html(
+          id,
+          `<table ${TABLE} class="tl-line" style="border-top:1px solid ${c.line}">${b.items
+            .map(
+              (i) =>
+                `<tr><td class="tl-line" style="padding:14px 0;border-bottom:1px solid ${c.line}"><p class="tl-text" style="margin:0;font-size:16px;line-height:22px;font-weight:600;color:${c.text}">${esc(i.title)}</p><p class="tl-muted" style="margin:4px 0 0;font-size:16px;line-height:25px;color:${c.muted}">${esc(i.text)}</p></td></tr>`,
+            )
+            .join("")}</table>`,
+        ),
+      ];
     case "button": {
       const button: ButtonNode = {
         id: id(),
@@ -149,6 +163,8 @@ export function blockText(blocks: Block[]): string {
         case "record":
           // Each value on its own line, so a reader copies it whole.
           return [b.title, ...b.fields.map((f) => `${f.label}:\n${f.value}`)].join("\n");
+        case "items":
+          return b.items.map((i) => `${i.title}\n${i.text}`).join("\n\n");
         case "button":
           return `${b.label}:\n${b.href}`;
       }

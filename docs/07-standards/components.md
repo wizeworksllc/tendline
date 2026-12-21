@@ -125,6 +125,7 @@ Built for the person on the phone (D-97): `apps/field/components/crisis/`, `lib/
 | Need | Use | Rules |
 | --- | --- | --- |
 | Background work finishing (offline items sent, export ready) | Toast: `useToast().add()` | Title in the past tense and specific ("3 visits sent"). 5 s; errors stay until closed. Bottom-right on desktop, top on phones, at most 3 at once. Actions the person just took on a row get Undo in the row instead. |
+| After a release with changes for this person | `WhatsNewToast` (`@tendline/ui/whats-new`), in the staff and consultant apps | "Tendline was updated", how many changes are for them, and See changes. Once a release on each device, 10 s. Never on a crisis screen; it waits for the next page (REL-18). |
 | A newer version of the app is live | `UpdateReady` (`@tendline/ui/app-updated`), in every app's layout | The one toast that stays until the person acts: "A new version is ready. Finish what you are typing, then reload." with one Reload button (REL-16). The page keeps working until then, so it never reloads by itself. |
 | A condition on this page to know or fix | `Alert` | Placed where the problem is. Title states the fact, the body says what to do, one link at most. After a failed submit, the error alert takes focus. |
 | The state of one thing | `Status`, with an icon and a word | The six fixed statuses: Verified, Needs review, Missed, Note due, In progress, Scheduled. Add a new one here before using it. Use the same word in every app. |

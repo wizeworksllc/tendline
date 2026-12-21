@@ -19,7 +19,19 @@ export type SidebarItem = {
 };
 
 /** D-104: a page about the person, in the menu on their name. */
-export type YouItem = { id: string; label: string; href: string; icon: LucideIcon; current?: boolean };
+export type YouItem = {
+  id: string;
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  current?: boolean;
+  /** REL-18: something new behind it. The person's picture shows a dot while any item has one. */
+  count?: number;
+  /** Words added to the accessible name with the count, e.g. "4 not read". */
+  countLabel?: string;
+  /** A line above it, for an item that is not about the person. */
+  divided?: boolean;
+};
 
 export type PinnedClient = { id: string; initials: string; detail: string; href: string };
 

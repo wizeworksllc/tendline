@@ -83,6 +83,9 @@ importers:
       '@tendline/mail':
         specifier: workspace:*
         version: link:../../packages/mail
+      '@tendline/releases':
+        specifier: workspace:*
+        version: link:../../packages/releases
       '@tendline/telemetry':
         specifier: workspace:*
         version: link:../../packages/telemetry
@@ -395,6 +398,9 @@ importers:
       '@tendline/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n
+      '@tendline/releases':
+        specifier: workspace:*
+        version: link:../../packages/releases
       '@tendline/telemetry':
         specifier: workspace:*
         version: link:../../packages/telemetry
@@ -598,6 +604,12 @@ importers:
       '@wizeworks/silicaui-builder':
         specifier: ^0.62.0
         version: 0.62.0(@wizeworks/silicaui-react@0.62.0(@types/react@19.3.3)(@wizeworks/silicaui@0.62.0(tailwindcss@4.3.5))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)
+
+  packages/releases:
+    dependencies:
+      '@tendline/contracts':
+        specifier: workspace:*
+        version: link:../contracts
 
   packages/telemetry:
     dependencies:

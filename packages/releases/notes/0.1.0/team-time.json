@@ -1,0 +1,27 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations",
+        "bcba"
+      ],
+      "place": "time"
+    }
+  },
+  "requirements": [
+    "TIME-01",
+    "TIME-03",
+    "EXP-05"
+  ],
+  "pull": 337,
+  "en": {
+    "title": "Approve your team’s time in one place",
+    "text": "Time and mileage has tabs for what to approve, team hours, mileage and your own time. You can approve several entries at once."
+  },
+  "es": {
+    "title": "Apruebe el tiempo de su equipo en un solo lugar",
+    "text": "Tiempo y millaje tiene pestañas para aprobar, horas del equipo, millaje y su propio tiempo. Puede aprobar varias entradas a la vez."
+  }
+}

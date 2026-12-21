@@ -1,0 +1,20 @@
+{
+  "kind": "new",
+  "apps": {
+    "field": {
+      "place": "tasks"
+    }
+  },
+  "requirements": [
+    "TASK-02"
+  ],
+  "pull": 330,
+  "en": {
+    "title": "Undo a task you marked done",
+    "text": "Tap Undo on the bar that shows after you mark it done. It works for 10 minutes."
+  },
+  "es": {
+    "title": "Deshaga una tarea que marcó como hecha",
+    "text": "Toque Deshacer en la barra que aparece al marcarla. Funciona durante 10 minutos."
+  }
+}

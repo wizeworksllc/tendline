@@ -1,0 +1,26 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations",
+        "billing"
+      ],
+      "place": "privatePay"
+    }
+  },
+  "website": true,
+  "requirements": [
+    "BILL-07"
+  ],
+  "pull": 353,
+  "en": {
+    "title": "Private pay shows what to act on",
+    "text": "Late invoices, finished sessions nobody billed and drafts are at the top. You read a reminder before you send it."
+  },
+  "es": {
+    "title": "Pago privado muestra qué hay que atender",
+    "text": "Las facturas vencidas, las sesiones sin facturar y los borradores están arriba. Usted lee el recordatorio antes de enviarlo."
+  }
+}

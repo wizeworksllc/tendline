@@ -1,0 +1,26 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "roles": null,
+      "place": null
+    },
+    "field": {
+      "roles": null,
+      "place": null
+    }
+  },
+  "website": true,
+  "requirements": [
+    "REL-18",
+    "MKT-08"
+  ],
+  "en": {
+    "title": "See what changed in each release",
+    "text": "Open the menu on your name and pick What’s new. A dot shows there is something you have not read."
+  },
+  "es": {
+    "title": "Vea qué cambió en cada versión",
+    "text": "Abra el menú de su nombre y elija Novedades. Un punto indica que hay algo que no ha leído."
+  }
+}
