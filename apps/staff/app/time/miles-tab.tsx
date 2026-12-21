@@ -71,7 +71,7 @@ export async function MilesTab({ q, roles, words }: { q: Q; roles: StaffRole[]; 
       </p>
       {team.people.length ? (
         <Card className="overflow-hidden">
-          <Table size="sm" stack="md">
+          <Table size="sm" stack="xl">
             <thead>
               <tr>
                 <th scope="col">{o.person}</th>

@@ -86,7 +86,7 @@ async function TeamTable({ q, words }: { q: Q; words: Words }) {
       </StatStrip>
       {team.people.length ? (
         <Card className="overflow-hidden">
-          <Table size="sm" stack="lg">
+          <Table size="sm" stack="xl">
             <thead>
               <tr>
                 <th scope="col">{o.person}</th>
