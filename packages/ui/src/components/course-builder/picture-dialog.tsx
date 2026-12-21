@@ -89,7 +89,7 @@ export function PictureDialog({
           <DialogTitle>{t.addPicture}</DialogTitle>
         </DialogHeader>
         <DialogDescription>{w.lesson.consentWords}</DialogDescription>
-        <form onSubmit={(e) => void send(e)} className="mt-2 flex flex-col gap-4">
+        <form onSubmit={(e) => void send(e)} className="mt-4 flex flex-col gap-4">
           {sending ? (
             <Progress color="primary" value={percent} showValue label={t.sending} />
           ) : (

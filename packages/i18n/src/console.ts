@@ -240,6 +240,8 @@ export const consoleWords = {
     retiredTitle: "This course is retired.",
     retiredText: "No agency has it. Finished courses stay on record.",
     /** The dialog that asks who gets a course. */
+    /** The audit log's second line for a course. */
+    sentTo: (agencies: number, people: number) => `${agencies} ${agencies === 1 ? "agency" : "agencies"}${people ? `, given to ${people} ${people === 1 ? "person" : "people"}` : ""}`,
     reach: {
       publishTitle: (title: string) => `Publish ${title}`,
       editTitle: "Who takes it",
@@ -248,8 +250,8 @@ export const consoleWords = {
       everyText: "New agencies get it too.",
       only: "Only some agencies",
       onlyText: "You pick them below.",
-      who: "Who takes it",
-      these: "These staff, by itself",
+      who: "Which staff",
+      these: "These staff, right away",
       theseText: "New staff get it on their first day.",
       decides: "The agency decides",
       decidesText: "It waits in their Training page until they give it to someone.",
@@ -259,6 +261,7 @@ export const consoleWords = {
       notCounted: "The people could not be counted. You can still go on.",
       now: (people: number, agencies: number) => `${people} ${people === 1 ? "person" : "people"} in ${agencies} ${agencies === 1 ? "agency" : "agencies"} ${people === 1 ? "gets" : "get"} it now.`,
       notice: "Each one sees a notice in their own app.",
+      noAgency: "No agency gets it yet. Pick one above.",
       waits: (agencies: number) => `${agencies} ${agencies === 1 ? "agency has" : "agencies have"} it in Training now.`,
       waitsText: "Nobody has to take it until the agency gives it to them.",
       nobodyNew: "Nobody new gets it now.",

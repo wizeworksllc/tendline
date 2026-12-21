@@ -76,7 +76,7 @@ function NewCourseForm({ app, courses }: { app: BuilderApp; courses: { id: strin
   }
 
   return (
-    <form onSubmit={create} className="mt-2 flex flex-col gap-4">
+    <form onSubmit={create} className="mt-4 flex flex-col gap-4">
       <Field>
         <FieldLabel>{t.name}</FieldLabel>
         <FieldControl value={name} onChange={(e) => setName(e.target.value)} maxLength={L.name} autoComplete="off" />
@@ -91,7 +91,7 @@ function NewCourseForm({ app, courses }: { app: BuilderApp; courses: { id: strin
       {courses.length > 0 && (
         <Fieldset>
           <FieldsetLegend>{t.startWith}</FieldsetLegend>
-          <RadioGroup value={from} onValueChange={(v) => setFrom(v === "copy" ? "copy" : "empty")} color="primary">
+          <RadioGroup className="mt-2" value={from} onValueChange={(v) => setFrom(v === "copy" ? "copy" : "empty")} color="primary">
             <RadioOption value="empty">{t.empty}</RadioOption>
             <RadioOption value="copy">{t.copy}</RadioOption>
           </RadioGroup>

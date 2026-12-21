@@ -91,6 +91,18 @@ function detail(e: OperatorEvent): ReactNode {
       return d.agency ? <>{d.agency}</> : null;
     case "usage_downloaded":
       return d.month ? <>{monthName(d.month)}</> : null;
+    case "course_published":
+    case "course_sent":
+    case "course_taken_back":
+    case "course_retired":
+    case "course_restored":
+      if (!d.course) return null;
+      return (
+        <span className="flex flex-col gap-0.5">
+          <span>{d.course}</span>
+          {d.agencies !== undefined && <span className="text-sm text-secondary">{t.training.sentTo(d.agencies, d.people ?? 0)}</span>}
+        </span>
+      );
   }
 }
 
@@ -125,7 +137,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
     <div className="flex flex-col gap-6">
       <PageHeader
         title="Audit log"
-        description="Every change an operator made in the console: agencies, addresses, add-ons, two-person requests and restore tests. What support did inside an agency is in that agency's own audit log, which its Owners read."
+        description="Every change an operator made in the console: agencies, addresses, add-ons, training courses, two-person requests and restore tests. What support did inside an agency is in that agency's own audit log, which its Owners read."
       />
 
       <ListToolbar>

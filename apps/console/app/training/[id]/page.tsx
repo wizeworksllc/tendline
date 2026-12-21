@@ -112,7 +112,7 @@ async function Agencies({ course, canSend, all, page }: { course: PlatformCourse
   const shown = all ? course.agencies.slice((at - 1) * PER_PAGE, at * PER_PAGE) : course.agencies.slice(0, SHORT);
   return (
     <Card className="card-table @container min-w-0">
-      <CardBody className="gap-1 pb-0">
+      <CardBody className="gap-1 pb-3">
         <Heading level={2} size={5}>{t.agencies}</Heading>
         <p className="text-sm text-secondary">{t.haveIt(course.agencies.filter((a) => a.sent).length, count, course.reach.allAgencies && course.published)}</p>
       </CardBody>

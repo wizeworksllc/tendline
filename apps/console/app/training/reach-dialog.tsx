@@ -62,9 +62,9 @@ const Choice = ({ title, text }: { title: string; text: string }) => (
 /** Boxes in two columns, under the choice they belong to. */
 function Boxes({ legend, items, on, set }: { legend: string; items: { id: string; name: string }[]; on: string[]; set: (next: string[]) => void }) {
   return (
-    <div role="group" aria-label={legend} className="grid grid-cols-1 gap-x-4 gap-y-1 ps-8 sm:grid-cols-2">
+    <div role="group" aria-label={legend} className="grid grid-cols-1 gap-x-4 gap-y-1 ps-8 sm:grid-cols-2 max-sm:[&>*]:min-h-11 max-sm:[&>*]:items-center">
       {items.map((x) => (
-        <Checkbox key={x.id} color="primary" className="max-sm:min-h-11" checked={on.includes(x.id)} onChange={(e) => set(e.target.checked ? [...on, x.id] : on.filter((y) => y !== x.id))}>
+        <Checkbox key={x.id} color="primary" checked={on.includes(x.id)} onChange={(e) => set(e.target.checked ? [...on, x.id] : on.filter((y) => y !== x.id))}>
           {x.name}
         </Checkbox>
       ))}
@@ -94,6 +94,7 @@ function useCount(courseId: string, reach: PlatformCourseReach): PlatformCourseC
 function countWords(count: PlatformCourseCount | null | undefined, byRole: boolean): { lead: string | null; rest: string } {
   if (count === undefined) return { lead: null, rest: t.counting };
   if (count === null) return { lead: null, rest: t.notCounted };
+  if (!count.agencies) return { lead: null, rest: t.noAgency };
   if (!byRole) return { lead: t.waits(count.agencies), rest: t.waitsText };
   return count.people ? { lead: t.now(count.people, count.agencies), rest: t.notice } : { lead: t.nobodyNew, rest: t.nobodyNewText };
 }
@@ -134,10 +135,10 @@ function ReachForm({ courseId, reach, agencies, publish, done, close }: Omit<Rea
   }
 
   return (
-    <form onSubmit={save} className="mt-2 flex flex-col gap-5">
+    <form onSubmit={save} className="mt-4 flex flex-col gap-5">
       <Fieldset>
         <FieldsetLegend>{t.which}</FieldsetLegend>
-        <RadioGroup value={every ? "every" : "some"} onValueChange={(v) => setEvery(v === "every")} color="primary">
+        <RadioGroup className="mt-2" value={every ? "every" : "some"} onValueChange={(v) => setEvery(v === "every")} color="primary">
           <RadioOption value="every" className="items-start max-sm:min-h-11">
             <Choice title={t.every} text={t.everyText} />
           </RadioOption>
@@ -149,7 +150,7 @@ function ReachForm({ courseId, reach, agencies, publish, done, close }: Omit<Rea
       </Fieldset>
       <Fieldset>
         <FieldsetLegend>{t.who}</FieldsetLegend>
-        <RadioGroup value={byRole ? "these" : "agency"} onValueChange={(v) => setByRole(v === "these")} color="primary">
+        <RadioGroup className="mt-2" value={byRole ? "these" : "agency"} onValueChange={(v) => setByRole(v === "these")} color="primary">
           <RadioOption value="these" className="items-start max-sm:min-h-11">
             <Choice title={t.these} text={t.theseText} />
           </RadioOption>

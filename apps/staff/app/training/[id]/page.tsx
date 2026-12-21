@@ -130,7 +130,7 @@ function People({ course, canEnd, all, page, say }: { course: CourseDetail; canE
   const clients = course.enrollments.some((e) => e.client);
   return (
     <Card className="card-table @container min-w-0 self-start">
-      <CardBody className="gap-1 pb-0">
+      <CardBody className="gap-1 pb-3">
         <Heading level={2} size={5}>{t.whoHasIt}</Heading>
         <p className="text-sm text-secondary">
           {course.enrollments.length

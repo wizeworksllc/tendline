@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Card, CardBody, Field, FieldControl, FieldDescription, FieldLabel, Heading, Radio } from "@wizeworks/silicaui-react";
+import { Button, Card, CardBody, Field, FieldControl, FieldDescription, FieldLabel, Heading, Radio, Textarea } from "@wizeworks/silicaui-react";
 import { COURSE_LIMITS as L, type CaptionLanguage } from "@tendline/contracts";
 import { courseBuilderWords, type Lang } from "@tendline/i18n";
 import { Plus, X } from "../../icons";
@@ -16,6 +16,10 @@ interface Props {
   problems: Problems;
 }
 
+/** One line of words that grows, so a long answer is never cut off. */
+const GROWS = "field-sizing-content min-h-10 resize-none py-2 max-sm:min-h-11";
+const oneLine = (words: string) => words.replace(/\s*\n\s*/g, " ");
+
 /** One choice: which one is right, and its words. Spanish only takes the words. */
 function Choice({ choice, n, of, question, writing, lang, problem, canRemove, change, mark, remove }: { choice: ChoiceDraft; n: number; of: number; question: QuestionDraft; writing: CaptionLanguage; lang: Lang; problem: string | undefined; canRemove: boolean; change: (words: string) => void; mark: () => void; remove: () => void }) {
   const t = courseBuilderWords(lang).lesson;
@@ -23,18 +27,17 @@ function Choice({ choice, n, of, question, writing, lang, problem, canRemove, ch
   const label = t.choice(n, of);
   return (
     <li className="flex items-start gap-2.5">
-      <Radio name={`right-${question.key}`} checked={right} onChange={mark} color="primary" className="mt-3" aria-label={t.markRight(n)} disabled={writing === "es"} />
+      <Radio name={`right-${question.key}`} checked={right} onChange={mark} color="primary" className="mt-2" aria-label={t.markRight(n)} disabled={writing === "es"} />
       <Field className="min-w-0 flex-1" {...(problem ? { status: "error" as const } : {})}>
         <FieldLabel className="sr-only">{label}</FieldLabel>
         <FieldControl
-          render={<input className={right ? "input input-primary" : "input"} />}
+          render={<Textarea rows={1} className={GROWS} {...(right ? { color: "primary" as const } : {})} />}
           lang={writing}
           value={choice[writing]}
           maxLength={L.choice}
-          autoComplete="off"
           aria-invalid={Boolean(problem)}
           {...(problem ? { "data-problem": "" } : {})}
-          onChange={(e: React.ChangeEvent<HTMLInputElement>) => change(e.target.value)}
+          onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => change(oneLine(e.target.value))}
         />
         {writing === "es" && choice.en && <FieldDescription>{t.inEnglish(choice.en)}</FieldDescription>}
         <FieldMessage>{problem}</FieldMessage>
@@ -85,14 +88,13 @@ function Question({ q, n, last, form, setForm, writing, lang, problems }: Props 
         <Field {...(problem ? { status: "error" as const } : {})}>
           <FieldLabel className="sr-only">{t.question(n)}</FieldLabel>
           <FieldControl
-            render={<input className="input" />}
+            render={<Textarea rows={1} className={GROWS} />}
             lang={writing}
             value={q[writing]}
             maxLength={L.question}
-            autoComplete="off"
             aria-invalid={Boolean(problem)}
             {...(problem ? { "data-problem": "" } : {})}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => change((x) => ({ ...x, [writing]: e.target.value }))}
+            onChange={(e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => change((x) => ({ ...x, [writing]: oneLine(e.target.value) }))}
           />
           {writing === "es" && q.en && <FieldDescription>{t.inEnglish(q.en)}</FieldDescription>}
           <FieldMessage>{problem}</FieldMessage>
