@@ -319,6 +319,8 @@ const en = {
     pages: "Pages",
   },
   pin: { pin: "Pin to sidebar", unpin: "Unpin" },
+  /** A short list of things to act on (Needs a look, To do): the first three, then all. */
+  actList: { more: "Show all", less: "Show less" },
   /** PLAT-12: a staff member's, client's or facility's photo. */
   photo: {
     add: "Add photo",
@@ -690,6 +692,7 @@ const es: Words = {
     pages: "Páginas",
   },
   pin: { pin: "Fijar en barra lateral", unpin: "Quitar de la barra" },
+  actList: { more: "Mostrar todo", less: "Mostrar menos" },
   photo: {
     add: "Agregar foto",
     change: "Cambiar foto",

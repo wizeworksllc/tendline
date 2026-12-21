@@ -3059,8 +3059,10 @@ export type BillingHoldReason = (typeof BILLING_HOLD_REASONS)[number];
 export const BILLING_STATES = ["draft", "ready", "entered", "paid"] as const;
 export type BillingState = (typeof BILLING_STATES)[number];
 
-/** Months shown as tabs on the billing page: this month and the ones before it. */
-export const BILLING_MONTH_TABS = 3;
+/** BILL-06 (D-107): months across the Billing home grid, newest first. */
+export const BILLING_GRID_MONTHS = 4;
+/** BILL-05: ended months the Billing home checks for a worksheet still to enter. */
+export const BILLING_ENTER_MONTHS = 6;
 
 /** An invoice as entered in eBilling (BILL-05), with its payment (BILL-06). */
 export interface InvoiceSummary {
@@ -3112,6 +3114,22 @@ export interface BillingOverview {
   held: HeldLine[];
   /** The month before, for its entry and payment status. */
   previous: { month: string; centers: BillingCenterMonth[] };
+}
+
+/** GET /api/v1/billing/home?to=YYYY-MM (BILL-06, D-107): every center by month, what is held, and what is owed. */
+export interface BillingHome {
+  /** The agency's local day today. */
+  today: string;
+  /** The newest month in the grid. */
+  to: string;
+  /** BILLING_GRID_MONTHS months, newest first, each with every active center. */
+  months: { month: string; monthOver: boolean; centers: BillingCenterMonth[] }[];
+  /** Ended months not entered yet, with lines on them, oldest first: the To do. */
+  toEnter: (BillingCenterMonth & { month: string })[];
+  /** The held visits, as on GET /billing for this month. */
+  held: HeldLine[];
+  /** Entered in eBilling and not paid yet, every month, oldest first. */
+  waiting: { center: { id: string; name: string; shortName: string | null }; month: string; enteredOn: string; amountCents: number }[];
 }
 
 export interface WorksheetLineOut {

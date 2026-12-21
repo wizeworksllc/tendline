@@ -282,7 +282,7 @@ export default async function TodayPage() {
       tone: "warning",
       title: t.monthEnd.title(notEntered.length, f.month(lastMonth.month)),
       detail: [t.monthEnd.text, held ? t.monthEnd.held(held) : ""].filter(Boolean).join(" "),
-      href: `/billing?month=${lastMonth.month}`,
+      href: "/billing",
       action: t.openBilling,
     });
   }

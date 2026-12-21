@@ -5,7 +5,7 @@
 // correction in eBilling. Client names appear only in the response body, never
 // in a URL or the audit detail.
 import { Hono, type Context } from "hono";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   agencySettings,
   auditEvents,
@@ -24,7 +24,8 @@ import {
   type Tx,
 } from "@tendline/db";
 import { monthStart, nextMonth, previousMonth, type HeldVisit } from "@tendline/domain";
-import type { BillingCenterMonth, BillingOverview, BillingState, HeldLine, InvoiceSummary, RegionalCenterBilling, Worksheet, WorksheetLineOut } from "@tendline/contracts";
+import { BILLING_ENTER_MONTHS, BILLING_GRID_MONTHS } from "@tendline/contracts";
+import type { BillingCenterMonth, BillingHome, BillingOverview, BillingState, HeldLine, InvoiceSummary, RegionalCenterBilling, Worksheet, WorksheetLineOut } from "@tendline/contracts";
 import { worksheetPdf, xlsx, type XlsxCell, type AgencyArt } from "@tendline/documents";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
@@ -229,6 +230,62 @@ export function billingRoutes(db: Db, opts: BillingOptions) {
       held.sort((a, b) => a.day.localeCompare(b.day));
       await tx.insert(auditEvents).values(audit(c, "view", "invoice", null, null, { list: "billing", month, held: held.length }));
       return { month, today, monthOver, centers: rows, held, previous: { month: before, centers: previous.filter((p) => p.lines || p.held || p.invoice) } };
+    });
+    return c.json(body);
+  });
+
+  // GET /billing/home?to=YYYY-MM: BILL-05, BILL-06 (D-107). The Billing home: every center for the months up to `to`
+  // (this month when left out), the ended months still to enter, the held visits and what is entered but not paid.
+  r.get("/billing/home", async (c) => {
+    const asked = c.req.query("to");
+    if (asked !== undefined && !MONTH.test(asked)) return fail(c, 400, "VALIDATION", "Month must be written YYYY-MM");
+    const body = await inTenant(c, async (tx): Promise<BillingHome> => {
+      const today = await agencyToday(tx);
+      const current = today.slice(0, 7);
+      const to = asked && asked < current ? asked : current;
+      const centers = await activeCenters(tx);
+      const over = (m: string) => today >= monthStart(nextMonth(m));
+      // Each month is read once, though the grid, the To do and the held list share months.
+      const invoicesOf = new Map<string, Map<string, InvoiceSummary>>();
+      const months = new Map<string, Awaited<ReturnType<typeof centerMonth>>>();
+      async function monthOf(center: Center, m: string) {
+        if (!invoicesOf.has(m)) invoicesOf.set(m, await invoicesFor(tx, m));
+        const key = `${center.id} ${m}`;
+        if (!months.has(key)) months.set(key, await centerMonth(tx, center, m, invoicesOf.get(m)!.get(center.id) ?? null, over(m)));
+        return months.get(key)!;
+      }
+      const back = (from: string, n: number) => Array.from({ length: n }, (_, i) => i).reduce<string[]>((a, i) => [...a, i ? previousMonth(a[i - 1]!) : from], []);
+      const grid: BillingHome["months"] = [];
+      for (const m of back(to, BILLING_GRID_MONTHS)) {
+        const rows: BillingCenterMonth[] = [];
+        for (const center of centers) rows.push((await monthOf(center, m)).summary);
+        grid.push({ month: m, monthOver: over(m), centers: rows });
+      }
+      const toEnter: BillingHome["toEnter"] = [];
+      for (const m of back(previousMonth(current), BILLING_ENTER_MONTHS).reverse()) {
+        for (const center of centers) {
+          const s = (await monthOf(center, m)).summary;
+          if (!s.invoice && s.lines) toEnter.push({ ...s, month: m });
+        }
+      }
+      // The same held visits as GET /billing for this month, so the page, the sidebar and Today agree (NAV-06).
+      const held: HeldLine[] = [];
+      const before = previousMonth(current);
+      for (const center of centers) {
+        held.push(...(await heldOut(tx, (await monthOf(center, current)).held, center)));
+        const p = await monthOf(center, before);
+        if (!p.summary.invoice) held.push(...(await heldOut(tx, p.held, center)));
+      }
+      held.sort((a, b) => a.day.localeCompare(b.day));
+      const unpaid = await tx
+        .select({ month: invoices.month, enteredOn: invoices.enteredOn, amountCents: invoices.amountCents, center: { id: regionalCenters.id, name: regionalCenters.name, shortName: regionalCenters.shortName } })
+        .from(invoices)
+        .innerJoin(regionalCenters, eq(regionalCenters.id, invoices.regionalCenterId))
+        .where(isNull(invoices.paidCents))
+        .orderBy(asc(invoices.month), asc(regionalCenters.name));
+      const waiting = unpaid.map((u) => ({ ...u, month: String(u.month).slice(0, 7) }));
+      await tx.insert(auditEvents).values(audit(c, "view", "invoice", null, null, { list: "billing_home", to, held: held.length }));
+      return { today, to, months: grid, toEnter, held, waiting };
     });
     return c.json(body);
   });

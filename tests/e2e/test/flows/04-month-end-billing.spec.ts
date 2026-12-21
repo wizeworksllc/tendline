@@ -84,12 +84,12 @@ test("BILL-01 BILL-02 BILL-05 BILL-06 last month's worksheet shows its lines and
     const page = await context.newPage();
     await firstSignIn(page, clerkEmail, flowPassword(mark));
 
-    // 1. The billing page lists the center for October: ready, one visit held, $80.00.
-    await open(page, `${ORIGINS.staff}/billing?month=${MONTH}`);
+    // 1. The Billing home (D-107) has October to enter, and its grid shows the center for October: $80.00, some held.
+    await open(page, `${ORIGINS.staff}/billing?to=${MONTH}`);
     const row = page.getByRole("row").filter({ hasText: `Flow Test RC ${mark}` });
-    await expect(row).toContainText("Ready, 1 held");
     await expect(row).toContainText("$80.00");
-    await row.getByRole("link", { name: "Open and enter" }).click();
+    await expect(row).toContainText("Some held");
+    await row.getByRole("link", { name: "$80.00" }).first().click();
     await expect(page.getByRole("heading", { level: 1, name: `Flow Test RC ${mark}` })).toBeVisible();
     await page.waitForLoadState("networkidle");
 
@@ -121,7 +121,7 @@ test("BILL-01 BILL-02 BILL-05 BILL-06 last month's worksheet shows its lines and
     await save(page, "Save payment");
     await expect(page.getByText(/^Paid \$80\.00 on /)).toBeVisible();
 
-    await open(page, `${ORIGINS.staff}/billing?month=${MONTH}`);
+    await open(page, `${ORIGINS.staff}/billing?to=${MONTH}`);
     await expect(page.getByRole("row").filter({ hasText: `Flow Test RC ${mark}` })).toContainText("Paid");
   } finally {
     if (clientId) await api.patch(`/clients/${clientId}`, { status: "discharged" });
