@@ -15,6 +15,7 @@ import { invoiceReminder } from "./templates/invoice-reminder.ts";
 import { notices } from "./templates/notices.ts";
 import { reportReady } from "./templates/report-ready.ts";
 import { walkthroughRequest } from "./templates/walkthrough-request.ts";
+import { releaseOut } from "./templates/release-out.ts";
 import { releaseNotes } from "./templates/release-notes.ts";
 import { domainSteps } from "./templates/domain-steps.ts";
 import type { Template } from "./render.ts";
@@ -89,6 +90,16 @@ export const SAMPLES: Array<{ template: Template<never>; data: unknown }> = [
         { en: { title: "Add a customer in one step", text: "Pick the place, type the first rates and save." }, es: { title: "Agregue un cliente de pago en un paso", text: "Elija el lugar, escriba las primeras tarifas y guarde." } },
         { en: { title: "A day off pays the hours you are scheduled to work", text: "It used to pay a fixed 8 hours." }, es: { title: "Un día libre paga las horas que tiene programadas", text: "Antes pagaba 8 horas fijas." } },
       ],
+    },
+  },
+  {
+    template: releaseOut as Template<never>,
+    data: {
+      forYou: [
+        { en: { title: "Add a customer in one step", text: "Pick the place, type the first rates and save." }, es: { title: "Agregue un cliente de pago en un paso", text: "Elija el lugar, escriba las primeras tarifas y guarde." } },
+      ],
+      others: [{ en: { title: "Undo a task you marked done", text: "It works for 10 minutes." }, es: { title: "Deshaga una tarea que marcó como hecha", text: "Funciona durante 10 minutos." } }],
+      link: "https://app.tk.example.test/whats-new",
     },
   },
   {

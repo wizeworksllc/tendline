@@ -10,6 +10,7 @@ import {
   courseStaff,
   domainSteps,
   releaseNotes,
+  releaseOut,
   invoice,
   invoiceReminder,
   mailBrand,
@@ -318,6 +319,23 @@ describe("REL-06 the release notes sent before a release", () => {
     const es = render(releaseNotes, data, { brand: TENDLINE_BRAND, language: "es" });
     expect(es.text).toContain("Agregue un cliente en un paso\nElija el lugar y guarde.");
     expect(es.text).not.toContain("Add a customer");
+  });
+});
+
+describe("REL-19 the email after a release", () => {
+  const note = (title: string) => ({ en: { title, text: "What it does." }, es: { title: `${title} (es)`, text: "Qué hace." } });
+  const data = { forYou: [note("Mine")], others: [note("Theirs")], link: "https://app.tk.example.test/whats-new" };
+
+  it("REL-19 lists the reader's own changes first, then other people's, and opens What's new", () => {
+    const m = render(releaseOut, data, { brand: tk });
+    expect(m.subject).toBe("Tendline was updated: 2 changes");
+    expect(m.text.indexOf("Mine")).toBeLessThan(m.text.indexOf("Changes for other people"));
+    expect(m.text.indexOf("Changes for other people")).toBeLessThan(m.text.indexOf("Theirs"));
+    expect(m.text).toContain("Open What’s new:\nhttps://app.tk.example.test/whats-new");
+    expect(render(releaseOut, { ...data, others: [] }, { brand: tk }).text).not.toContain("Changes for other people");
+    const es = render(releaseOut, data, { brand: tk, language: "es" });
+    expect(es.subject).toBe("Tendline se actualizó: 2 cambios");
+    expect(es.text).toContain("Mine (es)");
   });
 });
 

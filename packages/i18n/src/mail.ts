@@ -166,6 +166,15 @@ export interface MailWords {
     after: string;
     why: (agency: string, version: string) => string;
   };
+  releaseOut: {
+    subject: (count: number) => string;
+    heading: string;
+    lede: string;
+    /** Before the changes only other people see. */
+    others: string;
+    button: string;
+    why: string;
+  };
   reportReady: {
     subject: (report: ReportName) => string;
     preheader: string;
@@ -376,6 +385,14 @@ const en: MailWords = {
     lede: (agency) => `These changes are on their way to ${agency}. Nobody has to install anything.`,
     after: "Once they are live, the same list is in the app: open the menu on your name, then What’s new.",
     why: (agency, version) => `Sent by Tendline to ${agency}’s project lead before release ${version}.`,
+  },
+  releaseOut: {
+    subject: (n) => `Tendline was updated: ${n === 1 ? "1 change" : `${n} changes`}`,
+    heading: "Tendline was updated",
+    lede: "These changes are in the app now. Nobody has to install anything.",
+    others: "Changes for other people, such as consultants and families:",
+    button: "Open What’s new",
+    why: "You get this after each release because you are an Owner or in Operations.",
   },
   reportReady: {
     subject: (report) => `${terms("en").report[report]}: your report is ready`,
@@ -618,6 +635,14 @@ const es: MailWords = {
     lede: (agency) => `Estos cambios van a llegar a ${agency}. Nadie tiene que instalar nada.`,
     after: "Cuando estén disponibles, la misma lista estará en la aplicación: abra el menú en su nombre y elija Novedades.",
     why: (agency, version) => `Tendline lo envía a quien dirige el proyecto en ${agency} antes de la versión ${version}.`,
+  },
+  releaseOut: {
+    subject: (n) => `Tendline se actualizó: ${n === 1 ? "1 cambio" : `${n} cambios`}`,
+    heading: "Tendline se actualizó",
+    lede: "Estos cambios ya están en la aplicación. Nadie tiene que instalar nada.",
+    others: "Cambios para otras personas, como consultores y familias:",
+    button: "Abrir Novedades",
+    why: "Recibe este correo después de cada versión porque es Dueño o de Operaciones.",
   },
   reportReady: {
     subject: (report) => `${terms("es").report[report]}: su informe está listo`,
