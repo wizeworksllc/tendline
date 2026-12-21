@@ -12,7 +12,7 @@ import { desc, eq, inArray, sql } from "drizzle-orm";
 import { auditEvents, facilitySessions, payExportLines, payPeriods, payrollPushes, staff, tenantFlags, timeEntries, timeOffPaid, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import type { PayrollPusher } from "@tendline/adapter-payroll";
 import { withSpan } from "@tendline/telemetry";
-import { isSessionLine, sessionPayCode, tenantFlagOn, VISIT_PAYABLE_STATUSES, type PayLine, type PrivatePayService, type PayPeriodDetail, type PayPeriodInput, type PayPeriodSummary, type PayrollOverview, type AgencyRules } from "@tendline/contracts";
+import { isSessionLine, sessionPayCode, tenantFlagOn, VISIT_PAYABLE_STATUSES, type PayLine, type PrivatePayService, type PayPeriodDetail, type PayPeriodInput, type PayPeriodSummary, type PayrollOverview, type PayChecks, type AgencyRules } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { unpaidTimeOff } from "./time-off.ts";
 import { agencyRules } from "./holidays.ts";
@@ -26,6 +26,8 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_DAYS = 32;
 /** The first period, with none before it, covers the two weeks to yesterday. */
 const FIRST_DAYS = 14;
+/** At most this many periods are made in one read: a year of two-week periods, and some. */
+const MAX_MADE = 30;
 /** Excel reads a UTF-8 CSV correctly only with the byte order mark. */
 const BOM = String.fromCharCode(0xfeff);
 /** Visits that count as worked and approved. */
@@ -257,6 +259,51 @@ async function agencyToday(tx: Tx): Promise<string> {
   return row!.d;
 }
 
+/** PAY-01 (D-108): what in the period's dates still waits for a decision, the facts behind "Before you export". */
+async function checksFor(tx: Tx, p: { startsOn: string; endsOn: string }): Promise<PayChecks> {
+  const [waiting] = await tx.execute<{ n: number }>(sql`
+    select count(*)::int as n from app.visits v
+    where v.pay_period_id is null
+      and v.status not in ('cancelled', 'scheduled', ${paid})
+      and v.scheduled_start::date between ${p.startsOn}::date and ${p.endsOn}::date`);
+  // Sessions checked into and never ended wait too.
+  const [open] = await tx.execute<{ n: number }>(sql`
+    select count(*)::int as n from app.facility_sessions fs
+    where fs.status = 'in_progress'
+      and fs.scheduled_start::date between ${p.startsOn}::date and ${p.endsOn}::date`);
+  // TIME-04: time outside visits in the period still waiting for a decision, or sent back to fix.
+  const [time] = await tx.execute<{ n: number }>(sql`
+    select count(*)::int as n from app.time_entries t
+    where t.status <> 'approved'
+      and t.starts_at::date between ${p.startsOn}::date and ${p.endsOn}::date`);
+  // PTO-05: time off asked for in the period and not decided yet.
+  const [off] = await tx.execute<{ n: number }>(sql`
+    select count(*)::int as n from app.time_off t
+    where t.status = 'requested'
+      and t.first_day <= ${p.endsOn}::date and t.last_day >= ${p.startsOn}::date`);
+  return { waiting: waiting!.n, openSessions: open!.n, waitingTime: time!.n, waitingTimeOff: off!.n };
+}
+
+/**
+ * PAY-01 (D-108): once the agency has a period, the ones after it are made for
+ * it, each starting the day after the last one ends and as long as it, up to
+ * the one that holds today. Two reads at once can't make a period twice: an
+ * overlap is skipped. Each made period is audited, marked auto, with no maker kept on the row.
+ */
+async function makePeriods(tx: Tx, c: Context<Env>, today: string): Promise<void> {
+  for (let made = 0; made < MAX_MADE; made++) {
+    const [last] = await tx.select({ startsOn: payPeriods.startsOn, endsOn: payPeriods.endsOn }).from(payPeriods).orderBy(desc(payPeriods.endsOn)).limit(1);
+    if (!last || last.endsOn >= today) return;
+    const [next] = await tx.execute<{ s: string; e: string }>(
+      sql`select (${last.endsOn}::date + 1)::text as s, (${last.endsOn}::date + (${last.endsOn}::date - ${last.startsOn}::date) + 1)::text as e`,
+    );
+    const row = { startsOn: next!.s, endsOn: next!.e };
+    const [added] = await tx.insert(payPeriods).values(row).onConflictDoNothing().returning({ id: payPeriods.id });
+    if (!added) return;
+    await tx.insert(auditEvents).values(audit(c, "create", "pay_period", added.id, null, { ...row, auto: true }));
+  }
+}
+
 const dollars = (cents: number) => (cents / 100).toFixed(2);
 
 /** The person on a line as the payroll system knows them. */
@@ -326,12 +373,18 @@ export function payrollRoutes(db: Db, pusher: PayrollPusher | null = null) {
 
   r.get("/payroll", async (c) => {
     const body = await inTenant(c, async (tx): Promise<PayrollOverview> => {
-      const rows = await periodQuery(tx).orderBy(desc(payPeriods.startsOn));
       const today = await agencyToday(tx);
+      await makePeriods(tx, c, today);
+      const rows = await periodQuery(tx).orderBy(desc(payPeriods.startsOn));
       const periods: PayPeriodSummary[] = [];
+      let toExport: PayrollOverview["toExport"] = null;
       for (const { p, exportedByName, exportedOn } of rows) {
         const row = { ...p, exportedByName, exportedOn };
-        periods.push(summaryOf(row, await linesFor(tx, row)));
+        const lines = await linesFor(tx, row);
+        const summary = summaryOf(row, lines);
+        periods.push(summary);
+        // Newest first, so the last open period that has ended is the oldest one: export that first.
+        if (p.status === "open" && p.endsOn < today) toExport = { ...summary, ...(await checksFor(tx, p)), late: lines.filter((l) => l.late).length };
       }
       const last = rows[0]?.p;
       const [next] = last
@@ -340,7 +393,7 @@ export function payrollRoutes(db: Db, pusher: PayrollPusher | null = null) {
           )
         : await tx.execute<{ s: string; e: string }>(sql`select (${today}::date - ${FIRST_DAYS}::int)::text as s, (${today}::date - 1)::text as e`);
       await tx.insert(auditEvents).values(audit(c, "view", "pay_period", null, null, { list: "periods", count: periods.length }));
-      return { periods, next: { startsOn: next!.s, endsOn: next!.e }, today };
+      return { periods, toExport, next: { startsOn: next!.s, endsOn: next!.e }, today };
     });
     return c.json(body);
   });
@@ -366,26 +419,7 @@ export function payrollRoutes(db: Db, pusher: PayrollPusher | null = null) {
     if (!row) return null;
     const p = { ...row.p, exportedByName: row.exportedByName, exportedOn: row.exportedOn };
     const lines = await linesFor(tx, p);
-    const [waiting] = await tx.execute<{ n: number }>(sql`
-      select count(*)::int as n from app.visits v
-      where v.pay_period_id is null
-        and v.status not in ('cancelled', 'scheduled', ${paid})
-        and v.scheduled_start::date between ${p.startsOn}::date and ${p.endsOn}::date`);
-    // Sessions checked into and never ended wait too.
-    const [open] = await tx.execute<{ n: number }>(sql`
-      select count(*)::int as n from app.facility_sessions fs
-      where fs.status = 'in_progress'
-        and fs.scheduled_start::date between ${p.startsOn}::date and ${p.endsOn}::date`);
-    // TIME-04: time outside visits in the period still waiting for a decision, or sent back to fix.
-    const [time] = await tx.execute<{ n: number }>(sql`
-      select count(*)::int as n from app.time_entries t
-      where t.status <> 'approved'
-        and t.starts_at::date between ${p.startsOn}::date and ${p.endsOn}::date`);
-    // PTO-05: time off asked for in the period and not decided yet.
-    const [off] = await tx.execute<{ n: number }>(sql`
-      select count(*)::int as n from app.time_off t
-      where t.status = 'requested'
-        and t.first_day <= ${p.endsOn}::date and t.last_day >= ${p.startsOn}::date`);
+    const checks = await checksFor(tx, p);
     const [push] = await tx
       .select({ on: dayOf(payrollPushes.pushedAt), byId: payrollPushes.pushedBy, byName: staff.name, provider: payrollPushes.provider, reference: payrollPushes.reference })
       .from(payrollPushes)
@@ -394,10 +428,7 @@ export function payrollRoutes(db: Db, pusher: PayrollPusher | null = null) {
     return {
       ...summaryOf(p, lines),
       lines,
-      waiting: waiting!.n,
-      openSessions: open!.n,
-      waitingTime: time!.n,
-      waitingTimeOff: off!.n,
+      ...checks,
       today: await agencyToday(tx),
       direct: direct ? { provider: direct.name } : null,
       pushed: push ? { on: push.on!, by: push.byId && push.byName ? { id: push.byId, name: push.byName } : null, provider: push.provider, reference: push.reference } : null,

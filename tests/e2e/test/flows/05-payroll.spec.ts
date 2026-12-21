@@ -20,11 +20,10 @@ test("PAY-01 PAY-02 a pay period that has ended is reviewed, exported as a file,
   test.setTimeout(180_000);
   await english(context);
 
-  // 1. Payroll lists the period that has ended as ready to export.
+  // 1. The Payroll home (D-108) has the period that has ended on top, with what to check first.
   await open(page, `${ORIGINS.staff}/billing/payroll`);
-  const ready = page.getByRole("row").filter({ hasText: "Ready to export" });
-  await expect(ready).toHaveCount(1);
-  await ready.getByRole("link", { name: "Review and export" }).click();
+  await expect(page.getByRole("heading", { name: "Before you export" })).toBeVisible();
+  await page.getByRole("link", { name: "Open period", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: /^Pay period / })).toBeVisible();
   await page.waitForLoadState("networkidle");
   const periodUrl = page.url().replace(/\?.*$/, "");
@@ -57,6 +56,7 @@ test("PAY-01 PAY-02 a pay period that has ended is reviewed, exported as a file,
   await expect(api.call("DELETE", `/payroll/${periodId}`)).rejects.toThrow("An exported pay period is locked");
   await api.dispose();
   await open(page, `${ORIGINS.staff}/billing/payroll`);
-  await expect(page.getByRole("row").filter({ has: page.getByRole("link", { name: "Open and download" }) }).filter({ hasText: /Exported/ }).first()).toBeVisible();
-  await expect(page.getByRole("row").filter({ hasText: "Ready to export" })).toHaveCount(0);
+  const exported = page.getByRole("row").filter({ has: page.locator(`a[href="/billing/payroll/${periodId}"]`) });
+  await expect(exported).toContainText("Exported");
+  await expect(exported.getByRole("link", { name: /^Download CSV for / })).toBeVisible();
 });

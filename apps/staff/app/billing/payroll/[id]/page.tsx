@@ -4,12 +4,13 @@ import { notFound } from "next/navigation";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Breadcrumb, Card, CardBody, Heading, Table } from "@wizeworks/silicaui-react";
 import type { StaffFormat, StaffWords } from "@tendline/i18n";
 import { isSessionLine, type PayPeriodDetail } from "@tendline/contracts";
-import { AlertTriangle, CircleCheck, Clock, Download, Lock, Send, Wallet } from "@tendline/ui/icons";
+import { AlertTriangle, CircleCheck, Clock, Download, Lock, Send } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
 import { dollars } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { byStaff, hasEnded, hoursText, milesText, periodLabel, periodState } from "@/lib/payroll";
 import { rights } from "@/lib/rights";
+import { checkItems, PayChecklist, PeriodStats } from "../checklist";
 import { getPayPeriod } from "../data";
 import { ExportButton, PeriodMore, PushButton } from "../dialogs";
 
@@ -45,62 +46,17 @@ function StatusAlert({ p, justExported, t, f }: { p: PayPeriodDetail; justExport
       </Alert>
     );
   }
-  const open = p.openSessions > 0 ? w.openSessions(p.openSessions) : "";
-  // TIME-04: time outside visits waiting for approval, after what the visits need.
-  const time =
-    p.waitingTime > 0 ? (
-      <>
-        {w.timeWaitingLine(p.waitingTime)} <Link href="/time" className="link font-semibold">{w.goTime}</Link>.
-      </>
-    ) : null;
-  // PTO-05: time off asked for in the period and not decided: it is paid once approved.
-  const off =
-    p.waitingTimeOff > 0 ? (
-      <>
-        {w.timeOffWaitingLine(p.waitingTimeOff)} <Link href="/time-off" className="link font-semibold">{w.goTimeOff}</Link>.
-      </>
-    ) : null;
-  const warn = p.waiting || p.openSessions || p.waitingTime || p.waitingTimeOff;
-  return (
-    <Alert color={warn ? "warning" : "info"} variant="soft">
-      {warn ? <AlertTriangle aria-hidden /> : <Wallet aria-hidden />}
-      <AlertContent>
-        <AlertTitle>{p.waiting ? w.waiting(p.waiting) : p.openSessions ? w.neverEnded(p.openSessions) : p.waitingTime ? w.timeWaiting(p.waitingTime) : p.waitingTimeOff ? w.timeOffWaiting(p.waitingTimeOff) : w.ready}</AlertTitle>
-        <AlertDescription>
-          {p.waiting ? (
-            <>
-              {w.approveFirst} <Link href="/approvals" className="link font-semibold">{w.goApprovals}</Link>. {w.lateIfNow}
-              {open}
-              {time}
-              {off}
-            </>
-          ) : p.openSessions ? (
-            <>
-              {w.askEnd}
-              {time}
-              {off}
-            </>
-          ) : p.waitingTime ? (
-            <>
-              {w.approveFirst} <Link href="/time" className="link font-semibold">{w.goTime}</Link>. {w.lateIfNow}
-              {off}
-            </>
-          ) : p.waitingTimeOff ? (
-            <>
-              {w.decideFirst} <Link href="/time-off" className="link font-semibold">{w.goTimeOff}</Link>. {w.lateIfNow}
-            </>
-          ) : (
-            w.allApproved
-          )}
-        </AlertDescription>
-      </AlertContent>
-    </Alert>
-  );
+  // D-108: a period that has ended shows Before you export in place of an alert.
+  return null;
 }
 
-/** PAY-01, PAY-02: one pay period, by person and line, to review before it is exported. */
-/** Lines shown before "Show all N lines" (list cap: the period page is not a list page). */
+/** Lines, and people, shown before "Show all" (list cap: the period page is not a list page). */
 const LINES_SHOWN = 10;
+
+/**
+ * PAY-01, PAY-02: one pay period, by person and line, to review before it is exported.
+ * D-108: Before you export on top once it has ended; choosing a person in By person shows only their lines (?person=).
+ */
 
 export default async function PayPeriodPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | undefined>> }) {
   const [{ id }, raw, can] = await Promise.all([params, searchParams, rights()]);
@@ -112,14 +68,26 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
   const label = periodLabel(p, lang);
   const people = byStaff(p.lines);
   const late = p.lines.filter((l) => l.late).length;
+  const chosen = people.find((s) => s.staff.id === raw.person) ?? null;
+  const allPeople = raw.people === "all" || (chosen !== null && people.indexOf(chosen) >= LINES_SHOWN);
+  const shownPeople = allPeople ? people : people.slice(0, LINES_SHOWN);
+  const ended = p.status === "open" && hasEnded(p, p.today);
+  const checks = ended ? checkItems({ ...p, late }, t) : [];
   const showExpenses = p.expensesCents > 0;
   const showSessions = p.sessions > 0;
-  const state = periodState(p, p.today, lang);
+  const state = periodState(p, p.today, lang, checks.filter((c) => !c.done).length);
   const open = p.status === "open";
-  // The file's lines, first ten; "Show all" opens the rest in place (?lines=all), as Billing's held visits do.
+  // The file's lines, or the chosen person's, first ten; "Show all" opens the rest in place (?lines=all), as Billing's held visits do.
+  const base = `/billing/payroll/${p.id}`;
+  const query = (q: Record<string, string | undefined>) => {
+    const s = new URLSearchParams(Object.entries(q).filter((e): e is [string, string] => Boolean(e[1]))).toString();
+    return s ? `${base}?${s}` : base;
+  };
+  const keepPeople = raw.people === "all" ? "all" : undefined;
+  const ownLines = chosen ? p.lines.filter((l) => l.staff.id === chosen.staff.id) : p.lines;
   const allLines = raw.lines === "all";
-  const shownLines = allLines ? p.lines : p.lines.slice(0, LINES_SHOWN);
-  const linesHref = allLines ? `/billing/payroll/${p.id}#lines` : `/billing/payroll/${p.id}?lines=all#lines`;
+  const shownLines = allLines ? ownLines : ownLines.slice(0, LINES_SHOWN);
+  const linesHref = `${query({ person: chosen?.staff.id, people: keepPeople, lines: allLines ? undefined : "all" })}#lines`;
   const summary = `${w.people(p.staff)} · ${w.visits(p.visits)}${showSessions ? ` · ${w.sessions(p.sessions)}` : ""} · ${w.hours(hoursText(p.hours))} · ${w.miles(milesText(p.miles))}`;
 
   return (
@@ -136,7 +104,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
             <h1 id="period-title">{w.heading(label)}</h1>
             <StateLabel {...state} />
           </div>
-          <p className="text-secondary">{summary}</p>
+          <p className="text-secondary">{ended ? pw.home.ended(f.date(p.endsOn)) : summary}</p>
         </div>
         <div className="flex flex-wrap gap-2.5 max-sm:w-full max-sm:*:flex-1">
           {open && can.payroll && hasEnded(p, p.today) && p.lines.length > 0 && p.unratedMiles === 0 && (
@@ -157,7 +125,18 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
 
       <StatusAlert p={p} justExported={raw.exported === "1" && !open} t={t} f={f} />
 
-      {open && p.unratedMiles > 0 && (
+      {ended && (
+        <>
+          <PeriodStats p={p} label={label} t={t} />
+          <Card>
+            <CardBody>
+              <PayChecklist items={checks} t={t} id="period-checks" level={2} />
+            </CardBody>
+          </Card>
+        </>
+      )}
+
+      {open && !ended && p.unratedMiles > 0 && (
         <Alert color="warning" variant="soft">
           <AlertTriangle aria-hidden />
           <AlertContent>
@@ -182,8 +161,9 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
       {p.lines.length ? (
         <>
           <Card className="card-table @container">
-            <CardBody className="gap-3 pb-0">
+            <CardBody className="gap-1 pb-0">
               <Heading level={2} size={5}>{w.byPerson}</Heading>
+              <p className="text-sm text-secondary">{w.choose}</p>
             </CardBody>
             <Table size="sm" stack="xl">
               <caption className="sr-only">{w.byPersonCaption(label)}</caption>
@@ -200,11 +180,18 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
                 </tr>
               </thead>
               <tbody>
-                {people.map((s) => (
-                  <tr key={s.staff.id} className="row-link-host">
+                {shownPeople.map((s) => (
+                  <tr key={s.staff.id} className={`row-link-host ${s === chosen ? "bg-primary/8 shadow-[inset_3px_0_0_var(--color-primary)]" : ""}`}>
                     <th scope="row" className="font-normal">
                       <span className="flex flex-col gap-0.5">
-                        <Link href={`/staff/${s.staff.id}`} className="link link-hover font-semibold row-link">{s.staff.name}</Link>
+                        <Link
+                          href={`${query({ person: s === chosen ? undefined : s.staff.id, people: keepPeople })}#lines`}
+                          scroll={false}
+                          aria-current={s === chosen ? "true" : undefined}
+                          className="link link-hover font-semibold row-link"
+                        >
+                          {s.staff.name}
+                        </Link>
                         {s.late > 0 && <span className="text-sm text-secondary">{w.lateFrom(s.late)}</span>}
                       </span>
                     </th>
@@ -231,14 +218,28 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
                 </tr>
               </tfoot>
             </Table>
+            {people.length > LINES_SHOWN && (
+              <CardBody className="pt-3">
+                <Link href={query({ person: chosen?.staff.id, people: allPeople ? undefined : "all" })} scroll={false} className="link link-primary self-start text-sm font-semibold">
+                  {allPeople ? t.office.billing.showFewer : w.showAllPeople(people.length)}
+                </Link>
+              </CardBody>
+            )}
           </Card>
 
           <Card id="lines" className="card-table @container">
             <CardBody className="gap-1 pb-0">
-              <Heading level={2} size={5}>{w.lines(p.lines.length)}</Heading>
+              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                <Heading level={2} size={5}>{chosen ? w.personLines(chosen.staff.name, ownLines.length) : w.lines(p.lines.length)}</Heading>
+                {chosen && (
+                  <Link href={`${query({ people: keepPeople })}#lines`} scroll={false} className="link link-primary text-sm font-semibold">
+                    {w.everyone(p.lines.length)}
+                  </Link>
+                )}
+              </div>
               <p className="text-sm text-secondary">
                 {w.linesText(showSessions)}
-                {late > 0 && w.lateText(late)}
+                {!chosen && late > 0 && w.lateText(late)}
               </p>
             </CardBody>
             <Table size="sm" stack="xl">
@@ -246,7 +247,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
               <thead>
                 <tr>
                   <th scope="col">{w.date}</th>
-                  <th scope="col">{w.member}</th>
+                  {!chosen && <th scope="col">{w.member}</th>}
                   <th scope="col">{w.payCode}</th>
                   <th scope="col" className="text-end">{showSessions ? w.visitsOrSessions : pw.visits}</th>
                   <th scope="col" className="text-end">{pw.hours}</th>
@@ -264,7 +265,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
                         {l.late && <Badge variant="soft" color="warning" size="sm">{w.late}</Badge>}
                       </span>
                     </th>
-                    <td data-label={w.member}>{l.staff.name}</td>
+                    {!chosen && <td data-label={w.member}>{l.staff.name}</td>}
                     <td data-label={w.payCode} className="font-mono whitespace-nowrap">{l.payCode}</td>
                     <td data-label={isSessionLine(l) ? w.sessionsHead : pw.visits} className="text-end tabular-nums">{l.visits}</td>
                     <td data-label={pw.hours} className="text-end tabular-nums">{hoursText(l.hours)}</td>
@@ -275,10 +276,10 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
                 ))}
               </tbody>
             </Table>
-            {p.lines.length > LINES_SHOWN && (
+            {ownLines.length > LINES_SHOWN && (
               <CardBody className="pt-3">
                 <Link href={linesHref} scroll={false} className="link link-primary self-start text-sm font-semibold">
-                  {allLines ? t.office.billing.showFewer : w.showAllLines(p.lines.length)}
+                  {allLines ? t.office.billing.showFewer : w.showAllLines(ownLines.length)}
                 </Link>
               </CardBody>
             )}

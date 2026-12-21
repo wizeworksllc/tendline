@@ -3148,6 +3148,13 @@ describe("payroll (PAY-01, PAY-02)", () => {
     expect((await call(app(), `/payroll/${period.id}/file`, host)).status).toBe(400);
   });
 
+  it("PAY-01 D-108 names the period to export with what still waits in it", async () => {
+    const before = await get<PayrollOverview>("/payroll");
+    const first = before.periods.find((p) => p.startsOn === "2026-01-01")!;
+    expect(before.toExport).toMatchObject({ id: first.id, waiting: expect.any(Number), openSessions: expect.any(Number), waitingTime: expect.any(Number), waitingTimeOff: expect.any(Number), late: 0 });
+    expect(before.toExport!.waiting).toBeGreaterThanOrEqual(1);
+  });
+
   it("PAY-02 locks an exported period, and a visit approved later goes to the next one as a late line", async () => {
     const { periods } = await get<PayrollOverview>("/payroll");
     const first = periods.find((p) => p.startsOn === "2026-01-01")!;
@@ -3188,11 +3195,30 @@ describe("payroll (PAY-01, PAY-02)", () => {
     await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.visits set status = 'approved' where id = ${waitingVisit}`));
     const after = await json<PayPeriodDetail>(await call(app(), `/payroll/${first.id}`, host));
     expect(linesFor(after, staffId)).toHaveLength(1);
-    expect((await get<PayrollOverview>("/payroll")).next).toEqual({ startsOn: "2026-01-15", endsOn: "2026-01-28" });
-    const second = await json<PayPeriodDetail>(await send("/payroll", "POST", { startsOn: "2026-01-15", endsOn: "2026-01-28" }));
+
+    // D-108: the next periods are made on the next read, each as long as the last, up to the one holding today.
+    const overview = await get<PayrollOverview>("/payroll");
+    const made = overview.periods.filter((p) => p.startsOn > "2026-01-01").reverse();
+    expect(made[0]).toMatchObject({ startsOn: "2026-01-15", endsOn: "2026-01-28", status: "open" });
+    for (const [i, p] of made.entries()) {
+      expect((Date.parse(p.endsOn) - Date.parse(p.startsOn)) / 86_400_000).toBe(13);
+      if (i > 0) expect(Date.parse(p.startsOn) - Date.parse(made[i - 1]!.endsOn)).toBe(86_400_000);
+    }
+    expect(made.at(-1)!.startsOn <= overview.today && overview.today <= made.at(-1)!.endsOn).toBe(true);
+    // A second read makes none.
+    expect((await get<PayrollOverview>("/payroll")).periods).toHaveLength(overview.periods.length);
+    const audits = await t.owner.db.execute<{ n: number }>(
+      sql`select count(*)::int as n from app.audit_events where tenant_id = ${tenantId} and entity = 'pay_period' and action = 'create' and (detail->>'auto')::boolean`,
+    );
+    expect(audits[0]!.n).toBe(made.length);
+
+    // The oldest open period that has ended is the one to export: it holds the late line.
+    const second = await json<PayPeriodDetail>(await call(app(), `/payroll/${made[0]!.id}`, host));
     expect(linesFor(second, staffId)).toEqual([expect.objectContaining({ day: "2026-01-06", hours: 1, late: true })]);
-    // An open period made by mistake can be removed.
+    expect(overview.toExport).toMatchObject({ id: made[0]!.id, late: 1 });
+    // An open period made by mistake can be removed, and is not made again: only periods after the last are made.
     expect((await send(`/payroll/${second.id}`, "DELETE")).status).toBe(204);
+    expect((await get<PayrollOverview>("/payroll")).periods.some((p) => p.startsOn === "2026-01-15")).toBe(false);
   });
 
   it("PAY-03 sends an exported period to the payroll provider once, with the payroll_direct switch on", async () => {
@@ -3213,9 +3239,8 @@ describe("payroll (PAY-01, PAY-02)", () => {
       expect(d).toMatchObject({ direct: { provider: "Test payroll" }, pushed: null });
 
       // An open period is not sent.
-      const open = await json<PayPeriodDetail>(await send("/payroll", "POST", { startsOn: "2026-03-01", endsOn: "2026-03-14" }));
+      const open = (await get<PayrollOverview>("/payroll")).periods.find((p) => p.status === "open")!;
       expect(await error(await push(open.id))).toMatch(/Export and lock/);
-      await send(`/payroll/${open.id}`, "DELETE");
 
       // Everyone on it needs a payroll ID.
       const people = [...new Set(d.lines.map((l) => l.staff.id))];

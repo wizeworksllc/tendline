@@ -18,13 +18,15 @@ export const milesText = (m: number) => milesFormat.format(m);
 /** An open period can be exported once its last day has passed. */
 export const hasEnded = (p: { endsOn: string }, today: string) => p.endsOn < today;
 
-/** Where a period stands: a badge word and a tone for StateLabel, with its date as a note (D-62). */
-export function periodState(p: PayPeriodSummary, today: string, lang: Lang): { text: string; tone: Tone; note?: string } {
+/**
+ * Where a period stands: a badge word and a tone for StateLabel, with its date as a note (D-62).
+ * waiting: for a period that has ended, how many checks still wait (D-108); any makes it Waiting, not Ready.
+ */
+export function periodState(p: PayPeriodSummary, today: string, lang: Lang, waiting = 0): { text: string; tone: Tone; note?: string } {
   const w = staffWords(lang).shared.payroll;
   const f = staffFormat(lang);
   if (p.status === "exported") return { text: w.exported, tone: "ok", note: f.dateShort(p.exportedOn!) };
-  // Ready is a good state, not a warning: the alert on the period says what still waits for approval.
-  if (hasEnded(p, today)) return { text: w.ready, tone: "ok" };
+  if (hasEnded(p, today)) return waiting > 0 ? { text: w.waiting, tone: "warning" } : { text: w.ready, tone: "ok" };
   return { text: w.open, tone: "muted", note: w.until(f.dateShort(p.endsOn)) };
 }
 
