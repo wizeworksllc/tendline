@@ -250,13 +250,13 @@ T&K's Statement of Work brief (36 sections, describing what they expected of the
 | --- | --- | --- | --- |
 | SCHED-01 | B | Recurring visits | Booking a visit can repeat it weekly on chosen days, every 1 to 4 weeks, until a date or for a number of visits, up to 26 weeks ahead. Each visit made is an ordinary visit that can be changed or cancelled on its own; "this and later visits" changes or cancels the rest of the series |
 | SCHED-02 | B | Checks on every repeat | Each repeat runs the same checks as one booking: the authorization's dates and units (AUTH-05), holidays, the person's other bookings and approved time off (PTO-03). Before saving, the office sees which dates would be skipped and why, and saves the rest |
-| SCHED-03 | B | Staff availability | Each person who delivers visits has weekly hours they can work, set by the office or by themselves; booking outside them asks first |
+| SCHED-03 | B | Staff availability | Each person who delivers visits has weekly hours they can work, set by the office or by themselves; booking outside them asks first, and a paid day off pays them (PTO-05) |
 | SCHED-04 | B | Client availability | A client has times that suit them (days and hours) and times that do not; booking outside them asks first. The Clients profile shows them |
 | SCHED-05 | B | My schedule | In the consultant app a person sees their own visits and facility sessions by week, month or list, with the agency's holidays and events and their own days off |
 
 ### PTO: Time off
 
-Working answer to brief section 10 ([D-74](../06-decisions/decision-log.md)): requests and approvals, no balances. Paid hours a day: [D-83](../06-decisions/decision-log.md).
+Working answer to brief section 10 ([D-74](../06-decisions/decision-log.md)): requests and approvals, no balances. Paid hours a day: [D-112](../06-decisions/decision-log.md).
 
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
@@ -264,7 +264,7 @@ Working answer to brief section 10 ([D-74](../06-decisions/decision-log.md)): re
 | PTO-02 | B | Approve or decline | The person's supervisor, Operations or the Owner approves or declines with a reason; nobody decides their own. The asker gets a notice (no other details) |
 | PTO-03 | B | Effects | Approved time off shows on the Visits board and the time-off calendar; booking a visit then asks first; visits already booked in it are listed for the office to move |
 | PTO-04 | B | Calendar and history | A month calendar of who is off, for the office and supervisors; each person sees their own requests and history |
-| PTO-05 | B | Payroll | Approved paid time off goes into the pay period as hours under the kind's earning code (PAY-01) |
+| PTO-05 | B | Payroll | Approved paid time off goes into the pay period as hours under the kind's earning code (PAY-01). A whole day off pays the hours the person is scheduled to work that day (SCHED-03), kept as they were when it was approved |
 
 ### TIME: Paid time outside visits
 

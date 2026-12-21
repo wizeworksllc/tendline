@@ -1,4 +1,4 @@
-// PTO-01 to PTO-05 (D-74, D-83): time off. Staff ask for it, a supervisor
+// PTO-01 to PTO-05 (D-74, D-112): time off. Staff ask for it, a supervisor
 // approves or declines it, approved time off affects booking and shows on the
 // calendar, and approved paid time off goes to payroll. Synthetic people only.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -11,6 +11,7 @@ import type {
   CompanyCalendar,
   MyTimeOff,
   PayPeriodDetail,
+  PayrollOverview,
   RegionalCenterDetail,
   RegionalCenterSummary,
   StaffDetail,
@@ -117,7 +118,7 @@ describe("Time off (PTO-01 to PTO-05)", () => {
     expect(await message(await ask(ana, { firstDay: plus(agencyToday(), -40), lastDay: plus(agencyToday(), -40) }))).toBe("Ask within 31 days of the first day. For older time off, ask the office");
     const res = await ask(ana, { note: "Family trip" });
     expect(res.status).toBe(201);
-    // Monday to Wednesday: three weekdays, 8 hours each (D-83).
+    // Monday to Wednesday: three weekdays, 8 hours each while no weekly hours are set (D-112).
     expect((await res.json()) as TimeOff).toMatchObject({ firstDay: monday, lastDay: plus(monday, 2), part: null, status: "requested", hours: 24, paid: false, decided: null });
     const again = await ask(ana, { firstDay: plus(monday, 2), lastDay: plus(monday, 2), start: "13:00", end: "15:00" });
     expect(again.status).toBe(400);
@@ -217,5 +218,35 @@ describe("Time off (PTO-01 to PTO-05)", () => {
     const [paid] = await withTenant(t.app.db, { tenantId }, (tx) => tx.execute<{ n: number }>(sql`select count(*)::int as n from app.time_off_paid where time_off_id = ${sick.id}`));
     expect(paid!.n).toBe(4);
     await expect(withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.time_off set status = 'withdrawn', decided_by = null, decided_at = null where id = ${sick.id}`))).rejects.toThrow();
+  });
+
+  it("PTO-05 SCHED-03 pays a whole day off the hours the person is scheduled that day, as they were when it was approved", async () => {
+    const week = (windows: Array<{ weekday: number; starts: string; ends: string }>) => send(`/staff/${ana}/availability`, "PUT", { windows }, ops);
+    // Monday 9 to 3 in two stretches that overlap, Tuesday 2.5 hours, Saturday 2 hours.
+    const set = await week([
+      { weekday: 1, starts: "09:00", ends: "13:00" },
+      { weekday: 1, starts: "12:00", ends: "15:00" },
+      { weekday: 2, starts: "09:00", ends: "11:30" },
+      { weekday: 6, starts: "10:00", ends: "12:00" },
+    ]);
+    expect(set.status).toBe(200);
+    const first = plus(pastMonday, 7);
+    const trip = (await (await ask(ana, { firstDay: first, lastDay: plus(first, 6) })).json()) as TimeOff;
+    expect(trip.hours).toBe(10.5);
+    expect((await send(`/time-off/${trip.id}/approve`, "POST", {}, bea)).status).toBe(200);
+    // Longer hours set after the approval don't change what was approved.
+    expect((await week([{ weekday: 3, starts: "06:00", ends: "22:00" }])).status).toBe(200);
+    expect((await get<MyTimeOff>("/me/time-off", ana)).items.find((r) => r.id === trip.id)!.hours).toBe(10.5);
+    const next = (await get<PayrollOverview>("/payroll")).periods.find((p) => p.startsOn === first)!;
+    const period = await get<PayPeriodDetail>(`/payroll/${next.id}`);
+    expect(period.lines.filter((l) => l.staff.id === ana).map((l) => [l.day, l.payCode, l.hours])).toEqual([
+      [first, "PTO", 6],
+      [plus(first, 1), "PTO", 2.5],
+      [plus(first, 5), "PTO", 2],
+    ]);
+    // A day with no hours in the week pays none, and has no row when the period is exported.
+    expect((await send(`/payroll/${next.id}/export`, "POST")).status).toBe(200);
+    const paid = await withTenant(t.app.db, { tenantId }, (tx) => tx.execute<{ hours: number }>(sql`select hours::float8 as hours from app.time_off_paid where time_off_id = ${trip.id} order by day`));
+    expect(paid.map((p) => p.hours)).toEqual([6, 2.5, 2]);
   });
 });

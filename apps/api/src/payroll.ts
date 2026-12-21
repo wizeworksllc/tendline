@@ -149,7 +149,7 @@ async function unpaidTime(tx: Tx, endsOn: string): Promise<VisitPay[]> {
   }));
 }
 
-/** PTO-05 (D-83): approved paid time off, one item a day, under its kind's earning code. No visit count, miles or expenses. */
+/** PTO-05 (D-112): approved paid time off, one item a day, under its kind's earning code. No visit count, miles or expenses. */
 async function unpaidOff(tx: Tx, endsOn: string): Promise<VisitPay[]> {
   return (await unpaidTimeOff(tx, endsOn)).map((o) => ({
     kind: "time_off" as const,

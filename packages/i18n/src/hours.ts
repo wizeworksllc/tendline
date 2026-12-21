@@ -24,11 +24,11 @@ const en = {
   staff: {
     title: "Hours they can work",
     mine: "My hours",
-    mineText: "The office books your visits inside these hours. Booking outside them asks first.",
+    mineText: "The office books your visits inside these hours. Booking outside them asks first. A paid day off pays the hours set here for that day.",
     edit: "Edit hours",
     editTitle: "Hours they can work",
-    editText: "Visits booked outside these hours ask first. Leave it empty to check nothing.",
-    none: "Not set. Visits can be booked at any time.",
+    editText: "Visits booked outside these hours ask first, and a paid day off pays the hours set for that day. Leave it empty to check nothing and pay 8 hours a day off, Monday to Friday.",
+    none: "Not set. Visits can be booked at any time, and a paid day off pays 8 hours, Monday to Friday.",
     save: "Save hours",
     saved: "Hours saved",
     failed: "Your hours could not be saved. Check each time ends after it starts, then save again.",
@@ -295,7 +295,7 @@ const en = {
   },
   /** PTO-01: Settings, Kinds of time off. */
   offKinds: {
-    lede: "The time off staff can ask for. A paid kind goes in the payroll file under its earning code, 8 hours a weekday; an unpaid one is kept for the record.",
+    lede: "The time off staff can ask for. A paid kind goes in the payroll file under its earning code; an unpaid one is kept for the record. A whole day off pays the hours the person is scheduled to work that day, or 8 hours Monday to Friday when their hours are not set.",
     name: "Name",
     nameEs: "Name in Spanish",
     nameEsHint: "Leave empty to use the name in English.",
@@ -333,11 +333,11 @@ const es: HoursWords = {
   staff: {
     title: "Horas en que puede trabajar",
     mine: "Mis horas",
-    mineText: "La oficina programa sus visitas dentro de estas horas. Programar fuera de ellas pregunta primero.",
+    mineText: "La oficina programa sus visitas dentro de estas horas. Programar fuera de ellas pregunta primero. Un día libre pagado paga las horas definidas aquí para ese día.",
     edit: "Editar horas",
     editTitle: "Horas en que puede trabajar",
-    editText: "Las visitas programadas fuera de estas horas preguntan primero. Déjelo vacío para no revisar nada.",
-    none: "Sin definir. Se pueden programar visitas a cualquier hora.",
+    editText: "Las visitas programadas fuera de estas horas preguntan primero, y un día libre pagado paga las horas definidas para ese día. Déjelo vacío para no revisar nada y pagar 8 horas por día libre, de lunes a viernes.",
+    none: "Sin definir. Se pueden programar visitas a cualquier hora, y un día libre pagado paga 8 horas, de lunes a viernes.",
     save: "Guardar horas",
     saved: "Horas guardadas",
     failed: "No se pudieron guardar sus horas. Revise que cada horario termine después de empezar y guarde de nuevo.",
@@ -596,7 +596,7 @@ const es: HoursWords = {
     dayRange: (first, last) => `${first} al ${last}`,
   },
   offKinds: {
-    lede: "El tiempo libre que puede pedir el personal. Un tipo pagado va en el archivo de nómina con su código de pago, 8 horas por día hábil; uno sin pago queda en el registro.",
+    lede: "El tiempo libre que puede pedir el personal. Un tipo pagado va en el archivo de nómina con su código de pago; uno sin pago queda en el registro. Un día libre completo paga las horas que la persona tiene programadas ese día, o 8 horas de lunes a viernes si no tiene horas definidas.",
     name: "Nombre",
     nameEs: "Nombre en español",
     nameEsHint: "Déjelo vacío para usar el nombre en inglés.",

@@ -2277,7 +2277,7 @@ export interface PersonTravel extends MyTravel {
   flagPercent: number;
 }
 
-// PTO-01 to PTO-05 (D-74, D-83): time off. Requests and decisions, no balances.
+// PTO-01 to PTO-05 (D-74, D-112): time off. Requests and decisions, no balances.
 
 /** PTO-01: Tendline's first kinds of time off. Each agency may rename them, switch them off or add its own. */
 export const DEFAULT_TIME_OFF_KINDS = ["vacation", "sick", "personal", "unpaid"] as const;
@@ -2295,8 +2295,6 @@ export type TimeOffStatus = (typeof TIME_OFF_STATUSES)[number];
 /** PTO-02: the review list's views. */
 export const TIME_OFF_REVIEW_VIEWS = ["waiting", "approved", "declined"] as const;
 export type TimeOffReviewView = (typeof TIME_OFF_REVIEW_VIEWS)[number];
-/** PTO-05 (D-83): the hours a whole day off pays, Monday to Friday, holidays left out. */
-export const TIME_OFF_DAY_HOURS = 8;
 /** PTO-01: one request covers at most this many days. */
 export const TIME_OFF_MAX_DAYS = 93;
 /** PTO-01: a request can start up to this many days back (a sick day asked for afterwards). */
@@ -2334,7 +2332,7 @@ export interface TimeOff {
   note: string | null;
   status: TimeOffStatus;
   decided: { by: { id: string; name: string } | null; on: string; note: string | null } | null;
-  /** PTO-05: the hours it pays (0 for an unpaid kind): weekdays that are not holidays, or the part of the day. */
+  /** PTO-05: the hours it pays (0 for an unpaid kind): the person's scheduled hours on each day that is not a holiday (D-112), or the part of the day. */
   hours: number;
   /** PTO-05: a day of it is in an exported pay period, so it can't change. */
   paid: boolean;
