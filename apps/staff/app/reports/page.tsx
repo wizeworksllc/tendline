@@ -4,7 +4,7 @@ import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
 import { getTrends } from "./data";
 import { Graphs } from "./home/graphs";
-import { NeedsALook, type LookLine } from "./home/needs-a-look";
+import { ActList, type ActLine } from "@/components/act-list";
 import { RangeBar } from "./home/range-bar";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -35,7 +35,7 @@ export default async function ReportsHome({ searchParams }: Props) {
   const [{ t, terms, f }, me, trends] = await Promise.all([getWords(), currentUser(), getTrends(range)]);
   const reports = reportsFor(me?.roles ?? []);
   const w = t.office.reports.home;
-  const lines: LookLine[] = trends.look
+  const lines: ActLine[] = trends.look
     .filter((x) => reports.includes(LOOK_REPORT[x.kind]))
     .map((x) => {
       const report = LOOK_REPORT[x.kind];
@@ -57,7 +57,7 @@ export default async function ReportsHome({ searchParams }: Props) {
     });
   return (
     <>
-      <NeedsALook lines={lines} />
+      <ActList title={t.office.reports.home.look.title} lines={lines} />
       <RangeBar range={range} from={trends.now.from} to={trends.now.to} compare={compare} />
       <Graphs trends={trends} compare={compare} reports={reports} />
       <p className="text-sm text-secondary">{w.footnote}</p>

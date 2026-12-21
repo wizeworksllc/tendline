@@ -134,7 +134,6 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
   const s = t.office.sheet;
   const w = await getWorksheet(centerId, raw.month);
   if (!w) notFound();
-  const back = w.month === w.today.slice(0, 7) ? "/billing" : `/billing?month=${w.month}`;
   const state = centerState({ center: w.center, state: w.state, lines: w.totals.lines, held: w.held.length, units: w.totals.units, amountCents: w.totals.amountCents, invoice: w.invoice }, lang);
   const summary = s.summary(w.totals.lines, f.number(w.totals.units, 2), dollars(w.totals.amountCents));
   // PLAT-01: only Billing and Operations enter a month and record its payment. The Owner reads the worksheet.
@@ -180,7 +179,7 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
     <article aria-labelledby="sheet-title" className="flex flex-col gap-6">
       <Breadcrumb>
         <li><Link href="/billing">{t.office.billing.title}</Link></li>
-        <li><Link href={back}>{f.label(month)}</Link></li>
+        <li><span>{f.label(month)}</span></li>
         <li><span aria-current="page">{w.center.shortName ?? w.center.name}</span></li>
       </Breadcrumb>
 

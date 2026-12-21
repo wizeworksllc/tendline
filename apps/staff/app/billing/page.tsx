@@ -1,140 +1,112 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wizeworks/silicaui-react";
-import { BILLING_MONTH_TABS, type BillingCenterMonth } from "@tendline/contracts";
-import { Building2, CircleCheck, Receipt, Wallet } from "@tendline/ui/icons";
+import { Card, CardBody, EmptyState, Heading, List, ListRow, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
+import type { BillingCenterMonth, BillingHome } from "@tendline/contracts";
+import { CircleCheck, Receipt, Wallet } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
+import { StatStrip } from "@tendline/ui/stat-strip";
+import { ActList } from "@/components/act-list";
+import { RangeSelect } from "@/components/range-select";
 import { StateLabel } from "@/components/state-label";
-import { StatusTabs } from "@/components/status-tabs";
-import { centerState, monthShort, monthTabs, previousMonthOf } from "@/lib/billing";
-import { dollars } from "@/lib/format";
-import { rights } from "@/lib/rights";
-import { getBilling } from "./data";
-import { HeldList } from "./held-list";
+import { centerState, monthShort, previousMonthOf } from "@/lib/billing";
+import type { Lang } from "@tendline/i18n";
 import { getWords } from "@/lib/lang";
+import { invoiceName, invoiceState } from "@/lib/private-pay";
+import { rights } from "@/lib/rights";
+import { getPayroll } from "./payroll/data";
+import { getPrivatePay } from "./private-pay/data";
+import { NewInvoiceDialog } from "./private-pay/dialogs";
+import { getBillingHome } from "./data";
+import { HeldList } from "./held-list";
+import { sheetHref, todoLines, waitingText } from "./home";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getWords()).t.office.billing.title };
 }
 
-/** How many held visits show before "Show all" (list cap: Billing is not a list page). */
-const HELD_SHOWN = 3;
+/** How many held visits and private-pay invoices show before "Show all" (list cap: the Billing home is not a list page). */
+const SHOWN = 3;
 
-const sum = (rows: BillingCenterMonth[], key: "lines" | "held" | "units" | "amountCents") => rows.reduce((s, r) => s + r[key], 0);
+const nextMonthOf = (month: string) => {
+  const [y, m] = month.split("-").map(Number) as [number, number];
+  return m === 12 ? `${y + 1}-01` : `${y}-${String(m + 1).padStart(2, "0")}`;
+};
 
-/** BILL-01, BILL-03, BILL-05, BILL-06: every Regional Center's worksheet for a month, what is held, and last month's payments. */
+/**
+ * BILL-01, BILL-03, BILL-05, BILL-06, BILL-07 (D-107): the Billing home. To do on
+ * top, what is owed, every Regional Center by month, then the held visits and
+ * the private-pay invoices still owed.
+ */
 export default async function BillingPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
-  const { lang, t, f } = await getWords();
+  const [{ lang, t, f }, can] = await Promise.all([getWords(), rights()]);
   const w = t.office.billing;
-  const [b, can] = await Promise.all([getBilling(raw.month), rights()]);
-  const current = b.today.slice(0, 7);
-  const tabs = monthTabs(current, BILLING_MONTH_TABS);
-  if (!tabs.includes(b.month)) tabs.push(b.month);
-  const href = (m: string) => (m === current ? "/billing" : `/billing?month=${m}`);
-  const sheet = (id: string, m: string) => `/billing/${id}${m === current ? "" : `?month=${m}`}`;
+  const h = w.home;
+  const [home, pay, payroll] = await Promise.all([getBillingHome(raw.to), getPrivatePay(), can.payroll ? getPayroll() : null]);
+  const current = home.today.slice(0, 7);
+  const now = home.months.find((m) => m.month === current) ?? null;
+  const sum = (rows: BillingCenterMonth[], key: "lines" | "held" | "amountCents") => rows.reduce((s, r) => s + r[key], 0);
+  const todo = todoLines(home, pay, payroll, { settings: can.settings }, lang);
+  const waiting = waitingText(home, lang);
+  const owed = pay.invoices.filter((i) => i.owedCents > 0);
   const allHeld = raw.held === "all";
-  const ready = b.centers.filter((c) => c.state === "ready" && c.lines).length;
-  // Last month's held visits stay listed until that month is entered (NAV-06), so the list matches the sidebar count.
-  const earlier = b.held.some((h) => h.day < `${b.month}-01`);
-  const setUpAny = b.centers.some((c) => !c.center.layoutChecked && !c.invoice && can.settings);
-
-  const description = b.monthOver
-    ? ready
-      ? w.endedEnter(f.month(b.month))
-      : w.enteredRecord(f.month(b.month))
-    : w.updating(f.month(b.month));
+  const lede = home.toEnter.length
+    ? h.ledeEnter(f.month(home.toEnter.at(-1)!.month))
+    : home.waiting.length
+      ? h.ledeWaiting
+      : h.ledeClear(monthShort(current, lang));
+  const homeHref = (q: Record<string, string | undefined>) => {
+    const s = new URLSearchParams(Object.entries(q).filter((e): e is [string, string] => !!e[1])).toString();
+    return s ? `/billing?${s}` : "/billing";
+  };
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title={w.title}
-        description={description}
+        description={lede}
         actions={
           <>
-            <Link href="/billing/private-pay" className="btn">
-              <Building2 aria-hidden />
-              {w.privatePay}
-            </Link>
+            {can.billing && pay.customers.length > 0 && <NewInvoiceDialog customers={pay.customers} />}
             {can.payroll && (
               <Link href="/billing/payroll" className="btn">
                 <Wallet aria-hidden />
-                {w.payroll}
+                {h.payroll}
               </Link>
             )}
           </>
         }
       />
 
-      <StatusTabs
-        label={w.month}
-        tabs={tabs.map((m, i) => ({ label: f.label(i === 0 || m.slice(0, 4) !== current.slice(0, 4) ? f.month(m) : monthShort(m, lang)), href: href(m), current: m === b.month }))}
-      />
+      <ActList title={h.todo.title} lines={todo} />
 
-      {b.centers.length ? (
-        <Card className="@container">
-          <Table size="sm" stack="xl">
-            <thead>
-              <tr>
-                <th scope="col">{w.center}</th>
-                <th scope="col" className="text-end">{w.lines}</th>
-                <th scope="col" className="text-end">{w.held}</th>
-                <th scope="col" className="hidden text-end @2xl:table-cell">{w.units}</th>
-                <th scope="col" className="text-end">{w.amount}</th>
-                <th scope="col" className="hidden @4xl:table-cell">{w.status}</th>
-                {setUpAny && <th scope="col"><span className="sr-only">{w.actions}</span></th>}
-              </tr>
-            </thead>
-            <tbody>
-              {b.centers.map((c) => {
-                const s = centerState(c, lang);
-                // Only someone who may change settings is sent to set the center up; Billing opens the worksheet, which says what is missing.
-                const setUp = !c.center.layoutChecked && !c.invoice && can.settings;
-                // D-64: the whole row opens the worksheet; a center still to set up also has "Set up", on top of the row.
-                return (
-                  <tr key={c.center.id} className="row-link-host">
-                    <th scope="row" className="font-normal">
-                      <span className="flex flex-col gap-0.5">
-                        <Link href={sheet(c.center.id, b.month)} className="link link-hover font-semibold row-link">{c.center.name}</Link>
-                        {c.center.shortName && <span className="text-sm text-secondary">{c.center.shortName}</span>}
-                        {/* Narrower than a full table: the state sits under the name instead of squeezing every column. */}
-                        <span className="mt-1 self-start whitespace-nowrap @4xl:hidden"><StateLabel {...s} /></span>
-                      </span>
-                    </th>
-                    <td data-label={w.lines} className="text-end tabular-nums">{c.lines}</td>
-                    <td data-label={w.held} className={`text-end tabular-nums ${c.held ? "font-semibold text-error" : ""}`}>{c.held}</td>
-                    <td data-label={w.units} className="hidden text-end tabular-nums @2xl:table-cell">{f.number(c.units, 2)}</td>
-                    <td data-label={w.amount} className="text-end tabular-nums">{dollars(c.amountCents)}</td>
-                    <td className="hidden @4xl:table-cell"><StateLabel {...s} /></td>
-                    {setUpAny && (
-                      <td className="text-end">
-                        {setUp && (
-                          <Link
-                            href={`/regional-centers/${c.center.id}`}
-                            className="btn btn-sm row-link-over whitespace-nowrap max-sm:min-h-11"
-                          >
-                            {w.setUp}
-                          </Link>
-                        )}
-                      </td>
-                    )}
-                  </tr>
-                );
-              })}
-            </tbody>
-            <tfoot>
-              <tr>
-                <th scope="row">{w.total(monthShort(b.month, lang))}</th>
-                <td data-label={w.lines} className="text-end tabular-nums">{sum(b.centers, "lines")}</td>
-                <td data-label={w.held} className="text-end tabular-nums">{sum(b.centers, "held")}</td>
-                <td data-label={w.units} className="hidden text-end tabular-nums @2xl:table-cell">{f.number(sum(b.centers, "units"), 2)}</td>
-                <td data-label={w.amount} className="text-end tabular-nums">{dollars(sum(b.centers, "amountCents"))}</td>
-                <td className="hidden @4xl:table-cell" />
-                {setUpAny && <td className="@max-xl:hidden" />}
-              </tr>
-            </tfoot>
-          </Table>
-        </Card>
+      <StatStrip label={h.money}>
+        <Stat>
+          <StatTitle>{h.waitingCenters}</StatTitle>
+          <StatValue className="tabular-nums">{f.money(waiting.cents)}</StatValue>
+          <StatDesc>{waiting.text}</StatDesc>
+        </Stat>
+        <Stat>
+          <StatTitle>{h.waitingPrivate}</StatTitle>
+          <StatValue className="tabular-nums">{f.money(pay.openCents)}</StatValue>
+          <StatDesc>{h.invoices(owed.length)}</StatDesc>
+        </Stat>
+        <Stat>
+          <StatTitle>{h.overdue}</StatTitle>
+          <StatValue className={`tabular-nums ${pay.overdueCents ? "text-error" : ""}`}>{f.money(pay.overdueCents)}</StatValue>
+          <StatDesc>{pay.overdueCents ? h.invoices(owed.filter((i) => i.overdue).length) : h.overdueNone}</StatDesc>
+        </Stat>
+        {now && (
+          <Stat>
+            <StatTitle>{h.soFar(f.label(monthShort(current, lang)))}</StatTitle>
+            <StatValue className="tabular-nums">{f.money(sum(now.centers, "amountCents"))}</StatValue>
+            <StatDesc>{h.soFarText(sum(now.centers, "lines"), sum(now.centers, "held"))}</StatDesc>
+          </Stat>
+        )}
+      </StatStrip>
+
+      {home.months[0]?.centers.length ? (
+        <MonthsGrid home={home} lang={lang} phoneMonth={raw.m} hrefFor={(to) => homeHref({ to: to === current ? undefined : to })} />
       ) : (
         <Card>
           <CardBody>
@@ -148,17 +120,17 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         </Card>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Card>
+      <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Card id="held" className="scroll-mt-6">
           <CardBody className="gap-2">
-            <Heading level={2} size={5}>{w.heldTitle(b.held.length)}</Heading>
-            {b.held.length ? (
+            <Heading level={2} size={5}>{w.heldTitle(home.held.length)}</Heading>
+            {home.held.length ? (
               <>
-                <p className="text-sm text-secondary">{earlier ? w.heldLedeEarlier(f.month(previousMonthOf(b.month))) : w.heldLede}</p>
-                <HeldList items={allHeld ? b.held : b.held.slice(0, HELD_SHOWN)} names="full" showCenter />
-                {b.held.length > HELD_SHOWN && (
-                  <Link href={allHeld ? href(b.month) : `${href(b.month)}${b.month === current ? "?" : "&"}held=all`} scroll={false} className="link link-primary self-start text-sm font-semibold">
-                    {allHeld ? w.showFewer : w.showAll(b.held.length)}
+                <p className="text-sm text-secondary">{w.heldLede}</p>
+                <HeldList items={allHeld ? home.held : home.held.slice(0, SHOWN)} names="full" showCenter />
+                {home.held.length > SHOWN && (
+                  <Link href={allHeld ? homeHref({ to: raw.to }) : `${homeHref({ to: raw.to, held: "all" })}#held`} scroll={false} className="link link-primary self-start text-sm font-semibold">
+                    {allHeld ? w.showFewer : w.showAll(home.held.length)}
                   </Link>
                 )}
               </>
@@ -171,31 +143,158 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           </CardBody>
         </Card>
 
-        {b.previous.centers.length > 0 && (
-          <Card>
-            <CardBody className="gap-2">
-              <Heading level={2} size={5}>{f.label(monthShort(b.previous.month, lang))}</Heading>
+        <Card>
+          <CardBody className="gap-2">
+            <Heading level={2} size={5}>{h.privatePay.title}</Heading>
+            <p className="text-sm text-secondary">{owed.length ? h.privatePay.lede(pay.drafts) : h.privatePay.none}</p>
+            {owed.length > 0 && (
               <List>
-                {b.previous.centers.map((c) => {
-                  const s = centerState(c, lang, true);
-                  const i = c.invoice;
+                {owed.slice(0, SHOWN).map((i) => {
+                  const s = invoiceState(i, lang);
                   return (
-                    <ListRow key={c.center.id} className="row-link-host flex-wrap items-start justify-between gap-x-4 gap-y-1 -mx-2 rounded-field px-2 py-2.5">
-                      <span className="flex min-w-0 flex-col gap-0.5">
-                        <Link href={sheet(c.center.id, b.previous.month)} className="link link-hover font-semibold row-link">{c.center.shortName ?? c.center.name}</Link>
-                        <span className="text-sm text-secondary">
-                          {i ? w.entered(f.dateShort(i.enteredOn), i.enteredBy, dollars(i.amountCents)) : w.notEntered(dollars(c.amountCents))}
-                        </span>
+                    <ListRow key={i.id} className="row-link-host items-start justify-between gap-x-4 -mx-2 rounded-field px-2 py-2.5">
+                      <span className="flex min-w-0 flex-col items-start gap-1">
+                        <Link href={`/billing/private-pay/${i.id}`} className="link link-hover font-semibold row-link">{invoiceName(i, lang)}</Link>
+                        <span className="text-sm text-secondary">{i.customer.name}</span>
+                        <StateLabel {...s} />
                       </span>
-                      <StateLabel {...s} />
+                      <span className="flex-none font-semibold tabular-nums">{f.money(i.owedCents)}</span>
                     </ListRow>
                   );
                 })}
               </List>
-            </CardBody>
-          </Card>
-        )}
+            )}
+            <div className="mt-auto flex flex-wrap gap-x-5 gap-y-1 pt-2">
+              <Link href="/billing/private-pay" className="link link-primary text-sm font-semibold">{h.privatePay.invoices}</Link>
+              <Link href="/billing/private-pay/customers" className="link link-primary text-sm font-semibold">{h.privatePay.customers}</Link>
+            </div>
+          </CardBody>
+        </Card>
       </div>
     </div>
+  );
+}
+
+/**
+ * Centers down, months across; each cell opens that worksheet. A grid read
+ * across and down, so it stays a grid where it fits; narrower, it is one month
+ * at a time, picked from a list.
+ */
+async function MonthsGrid({ home, lang, phoneMonth, hrefFor }: { home: BillingHome; lang: Lang; phoneMonth?: string; hrefFor: (to: string) => string }) {
+  const { t, f } = await getWords();
+  const w = t.office.billing;
+  const g = w.home.grid;
+  const current = home.today.slice(0, 7);
+  const centers = home.months[0]!.centers.map((c) => c.center);
+  const cell = (m: string, id: string) => home.months.find((x) => x.month === m)?.centers.find((c) => c.center.id === id) ?? null;
+  const total = (m: string) => home.months.find((x) => x.month === m)!.centers.reduce((s, c) => s + c.amountCents, 0);
+  const has = (c: BillingCenterMonth | null) => !!c && (c.lines > 0 || c.held > 0 || !!c.invoice);
+  const label = (m: string) => f.label(m.slice(0, 4) === current.slice(0, 4) ? monthShort(m, lang) : f.month(m));
+  // A phone shows one month: the one asked for, or the last ended month (the one with work), or this one.
+  const months = home.months.map((m) => m.month);
+  const one = phoneMonth && months.includes(phoneMonth) ? phoneMonth : (months.find((m) => m < current) ?? months[0]!);
+  const earlier = previousMonthOf(home.months.at(-1)!.month);
+  // Earlier and later move the grid by its whole width; later stops at this month.
+  const ahead = months.reduce((m) => nextMonthOf(m), home.to);
+  const later = home.to < current ? (ahead < current ? ahead : current) : null;
+  const shown = (m: string, c: BillingCenterMonth | null) => {
+    if (!has(c)) return <span className="text-secondary">{g.noVisits}</span>;
+    const s = centerState(c!, lang);
+    return (
+      <span className="flex flex-col items-start gap-1">
+        <Link href={sheetHref(c!.center.id, m, home.today)} className={`link link-hover tabular-nums ${m === one ? "font-semibold" : ""}`}>
+          {f.money(c!.amountCents)}
+        </Link>
+        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
+          <StateLabel {...s} />
+          {m === current && c!.held > 0 && <span className="text-sm text-secondary">{g.held(c!.held)}</span>}
+        </span>
+      </span>
+    );
+  };
+
+  return (
+    <Card className="card-table @container" aria-labelledby="billing-months">
+      <CardBody className="gap-1 pb-3">
+        <Heading level={2} size={5} id="billing-months">{g.title}</Heading>
+        <p className="text-sm text-secondary">{g.lede}</p>
+      </CardBody>
+
+      {/* Wide: the grid. A fixed table: centers down, months across (FIXED_TABLES). */}
+      <div className="hidden @4xl:block">
+        <Table size="sm" className="table-fixed">
+          <thead>
+            <tr>
+              <th scope="col" className="w-1/4">{w.center}</th>
+              {months.map((m) => (
+                <th key={m} scope="col">
+                  {label(m)}
+                  {m === current && <span className="block text-xs font-normal text-secondary">{g.soFar}</span>}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {centers.map((c) => (
+              <tr key={c.id}>
+                <th scope="row" className="align-top font-normal">
+                  <span className="flex flex-col gap-0.5">
+                    <span className="font-semibold">{c.shortName ?? c.name}</span>
+                    {c.shortName && <span className="text-sm text-secondary">{c.name}</span>}
+                  </span>
+                </th>
+                {months.map((m) => (
+                  <td key={m} className="align-top">{shown(m, cell(m, c.id))}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+          <tfoot>
+            <tr>
+              <th scope="row">{g.total}</th>
+              {months.map((m) => (
+                <td key={m} className="tabular-nums">{f.money(total(m))}</td>
+              ))}
+            </tr>
+          </tfoot>
+        </Table>
+      </div>
+
+      {/* Narrow: one month, picked from a list. */}
+      <div className="flex flex-col gap-2 @4xl:hidden">
+        <div className="px-4">
+          <RangeSelect label={w.month} param="m" value={one} fallback={one} options={months.map((m) => ({ value: m, label: f.label(f.month(m)) }))} />
+        </div>
+        <List>
+          {centers.map((c) => {
+            const x = cell(one, c.id);
+            const s = has(x) ? centerState(x!, lang) : null;
+            return (
+              <ListRow key={c.id} className="row-link-host items-center justify-between gap-3 px-4 py-2.5">
+                <span className="flex min-w-0 flex-col gap-1">
+                  {s ? (
+                    <Link href={sheetHref(c.id, one, home.today)} className="link link-hover font-semibold row-link">{c.shortName ?? c.name}</Link>
+                  ) : (
+                    <span className="font-semibold">{c.shortName ?? c.name}</span>
+                  )}
+                  {s ? <StateLabel {...s} /> : <span className="text-sm text-secondary">{g.noVisits}</span>}
+                </span>
+                {s && <span className="flex-none font-semibold tabular-nums">{f.money(x!.amountCents)}</span>}
+              </ListRow>
+            );
+          })}
+          <ListRow className="justify-between gap-3 bg-base-200 px-4 py-2.5 font-semibold">
+            <span>{g.total}</span>
+            <span className="tabular-nums">{f.money(total(one))}</span>
+          </ListRow>
+        </List>
+      </div>
+
+      <div className="flex flex-wrap gap-x-5 gap-y-1 border-t border-base-200 px-5 py-3">
+        <Link href={hrefFor(earlier)} className="link link-primary text-sm font-semibold">{g.earlier}</Link>
+        {later && <Link href={hrefFor(later)} className="link link-primary text-sm font-semibold">{g.later}</Link>}
+        <Link href="/regional-centers" className="link link-primary text-sm font-semibold">{g.centers}</Link>
+      </div>
+    </Card>
   );
 }

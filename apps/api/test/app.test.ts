@@ -3,7 +3,7 @@ import { importTenants, resolveTenant, withTenant, type Tx } from "@tendline/db"
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { fileURLToPath } from "node:url";
-import type { ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits } from "@tendline/contracts";
+import type { ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits } from "@tendline/contracts";
 import { NOTE_OVERDUE_HOURS } from "@tendline/contracts";
 import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
@@ -2735,6 +2735,22 @@ describe("billing (BILL-01, BILL-02, BILL-03, BILL-05, BILL-06, APPR-06)", () =>
     expect(count).toBe(overview.held.length);
   });
 
+  it("BILL-05 BILL-06 the Billing home lists each center by month, the ended month still to enter, and the same held visits (D-107)", async () => {
+    const home = await get<BillingHome>("/billing/home");
+    expect(home.to).toBe(thisMonth());
+    expect(home.months.map((m) => m.month).slice(0, 2)).toEqual([thisMonth(), lastMonth()]);
+    expect(home.months).toHaveLength(4);
+    expect(home.months[1]!.monthOver).toBe(true);
+    expect(home.months[1]!.centers.find((c) => c.center.id === centerId)?.state).toBe("ready");
+    expect(home.toEnter.map((e) => [e.month, e.center.id])).toContainEqual([lastMonth(), centerId]);
+    expect(home.held.map((h) => h.visitId)).toEqual((await get<BillingOverview>("/billing")).held.map((h) => h.visitId));
+    expect(home.waiting.filter((w) => w.center.id === centerId)).toEqual([]);
+    // An earlier window ends on the month asked for; a month to come falls back to this one.
+    expect((await get<BillingHome>(`/billing/home?to=${lastMonth()}`)).months[0]!.month).toBe(lastMonth());
+    expect((await get<BillingHome>("/billing/home?to=2999-01")).to).toBe(thisMonth());
+    expect((await call(app(), "/billing/home?to=soon", host)).status).toBe(400);
+  });
+
   it("BILL-03 counts units approved in earlier months against the authorization", async () => {
     const [y, m] = lastMonth().split("-").map(Number) as [number, number];
     const twoAgo = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
@@ -2815,6 +2831,14 @@ describe("billing (BILL-01, BILL-02, BILL-03, BILL-05, BILL-06, APPR-06)", () =>
     expect((await json<{ error: { code: string } }>(kept)).error.code).toBe("RATE_INVOICED");
   });
 
+  it("BILL-06 an entered month waits on the Billing home until it is paid, and leaves the To do (D-107)", async () => {
+    const home = await get<BillingHome>("/billing/home");
+    expect(home.toEnter.filter((e) => e.center.id === centerId && e.month === lastMonth())).toEqual([]);
+    const waiting = home.waiting.filter((w) => w.center.id === centerId);
+    expect(waiting.map((w) => [w.month, w.enteredOn])).toEqual([[lastMonth(), today()]]);
+    expect(waiting[0]!.amountCents).toBe(home.months[1]!.centers.find((c) => c.center.id === centerId)!.amountCents);
+  });
+
   it("BILL-06 records what the center paid, and shows it short", async () => {
     expect(await error(await send(`/billing/${centerId}/${lastMonth()}/payment`, "POST", { paidCents: 100, paidOn: day(1), note: null }))).toMatch(/Choose a date paid/);
     const w = await get<Worksheet>(`/billing/${centerId}?month=${lastMonth()}`);
@@ -2824,6 +2848,7 @@ describe("billing (BILL-01, BILL-02, BILL-03, BILL-05, BILL-06, APPR-06)", () =>
     expect(paid.state).toBe("paid");
     expect(paid.invoice?.paidCents).toBe(w.totals.amountCents - 500);
     expect(paid.invoice?.paymentNote).toBe("One line held back");
+    expect((await get<BillingHome>("/billing/home")).waiting.filter((w) => w.center.id === centerId)).toEqual([]);
   });
 });
 

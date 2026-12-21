@@ -1,4 +1,4 @@
-import type { BillingOverview, Worksheet } from "@tendline/contracts";
+import type { BillingHome, BillingOverview, Worksheet } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -19,4 +19,11 @@ export async function getWorksheet(centerId: string, month?: string): Promise<Wo
   if (res.status === 400 && month) return getWorksheet(centerId);
   if (!res.ok) throw new Error(`GET /billing/:id failed with ${res.status}`);
   return (await res.json()) as Worksheet;
+}
+
+/** BILL-05, BILL-06 (D-107): the Billing home, every center for the months up to `to`. The API audits the read. */
+export async function getBillingHome(to?: string): Promise<BillingHome> {
+  const res = await api(`/billing/home${to && MONTH.test(to) ? `?to=${to}` : ""}`);
+  if (!res.ok) throw new Error(`GET /billing/home failed with ${res.status}`);
+  return (await res.json()) as BillingHome;
 }
