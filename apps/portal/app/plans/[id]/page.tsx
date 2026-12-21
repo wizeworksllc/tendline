@@ -59,6 +59,16 @@ function rowNamer(relationship: ContactRelationship | null, bcba: string | null,
   };
 }
 
+/** The plan's PDF, in the page's language. */
+function PdfLink({ id, lang, label, text }: { id: string; lang: string; label: string; text: string }) {
+  return (
+    <a href={`/plans/${id}/pdf?lang=${lang}`} download className="btn" aria-label={label}>
+      <Download aria-hidden />
+      {text}
+    </a>
+  );
+}
+
 /** A quote staff typed with or without its own quote marks, shown with one pair. */
 const unquote = (text: string) => text.trim().replace(/^["“”]+|["“”]+$/g, "");
 
@@ -83,7 +93,7 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
 
   return (
     <>
-      <TopBar back={{ href: plan.mySigner ? "/" : "/documents", label: t.back }} title={plan.title} className={READING} />
+      <TopBar back={{ href: plan.mySigner ? "/" : "/documents", label: t.back }} title={plan.title} actions={<PdfLink id={plan.id} lang={lang} label={t.pdfLabel(plan.title, plan.version)} text={t.pdf} />} className={READING} />
       <main className={`${PAGE} ${READING} flex flex-col gap-4 md:gap-5 ${signLink ? "pb-40 lg:pb-12" : ""}`}>
         {signed === "1" && !plan.mySigner && (
           <Alert color="success" variant="soft" role="status">
@@ -108,19 +118,19 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
           </Alert>
         )}
 
-        <div className="flex flex-col gap-0.5">
-          <span className="text-xl font-semibold">{plan.client.name}</span>
-          <span className="text-sm text-secondary">
-            {/* PORTAL-02: a signed report is shared to read, never "in use". */}
-            {[plan.status === "final" && plan.finalOn ? (PLAN_REPORT_KIND[plan.type] ? t.sharedOn : t.finalSince)(day(plan.finalOn)) : plan.sentOn ? t.sentBy(day(plan.sentOn), plan.bcba) : null, t.version(plan.version)]
-              .filter(Boolean)
-              .join(" · ")}
-          </span>
+        {/* Who it is for, then when it was sent or put in use and its version: one line under the title (D-105). */}
+        <p className="text-secondary">
+          <span className="font-semibold text-base-content">{plan.client.name}</span>
+          {" · "}
+          {/* PORTAL-02: a signed report is shared to read, never "in use". */}
+          {[plan.status === "final" && plan.finalOn ? (PLAN_REPORT_KIND[plan.type] ? t.sharedOn : t.finalSince)(day(plan.finalOn)) : plan.sentOn ? t.sentBy(day(plan.sentOn), plan.bcba) : null, t.version(plan.version)]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+        {/* From 1024 px Download PDF sits in the heading, beside the language. */}
+        <div className="lg:hidden">
+          <PdfLink id={plan.id} lang={lang} label={t.pdfLabel(plan.title, plan.version)} text={t.pdf} />
         </div>
-        <a href={`/plans/${plan.id}/pdf?lang=${lang}`} download className="btn self-start" aria-label={t.pdfLabel(plan.title, plan.version)}>
-          <Download aria-hidden />
-          {t.pdf}
-        </a>
 
         {/* A phone reads one column: what changed, what is in it, who signs, then the whole plan.
             From 768 px "In this plan" and "Who signs" sit side by side under what changed.
