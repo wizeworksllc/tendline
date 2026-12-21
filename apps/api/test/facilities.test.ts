@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
-import type { ClientDetail, FacilityList, FacilitySession, FacilitySessionList, MyDay, HoursReport, MySession, PayPeriodDetail, PrivateInvoiceDetail, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, VisitDetail, VisitOptions } from "@tendline/contracts";
+import type { ClientDetail, FacilityList, FacilitySession, FacilitySessionList, MyDay, HoursReport, MySession, PayPeriodDetail, PrivateInvoiceDetail, PrivatePayOverview, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, VisitDetail, VisitOptions } from "@tendline/contracts";
 import type { GeocodingAdapter } from "@tendline/adapter-geocoding";
 import { memoryStorage } from "@tendline/adapter-storage";
 import { createApp } from "../src/app.ts";
@@ -216,11 +216,24 @@ describe("facility sessions (VISIT-10)", () => {
 
   it("BILL-07 VISIT-10 bills a done session to the facility's customer by its hours, once", async () => {
     const customer = await json<{ id: string }>(await call("/private-pay/customers", { method: "POST", body: { name: "Oak Street Home LLC (fictional)" } }));
-    await call(`/private-pay/customers/${customer.id}/rates`, { method: "POST", body: { service: "training", unit: "hour", rateCents: 12000, effectiveFrom: "2026-01-01" } });
     await call(`/settings/facilities/${facilityId}`, { method: "PATCH", body: { customerId: customer.id } });
+    const waiting = async () => (await json<PrivatePayOverview>(await call("/private-pay"))).unbilled.find((u) => u.customer.id === customer.id);
+    // D-109: with no rate on its day it can't be billed yet, and the list says so.
+    expect(await waiting()).toMatchObject({ sessionIds: [sessionId], amountCents: 0, unrated: 1, draftId: null });
+    await call(`/private-pay/customers/${customer.id}/rates`, { method: "POST", body: { service: "training", unit: "hour", rateCents: 12000, effectiveFrom: "2026-01-01" } });
+    const ready = (await waiting())!;
+    expect(ready).toMatchObject({ unrated: 0, services: [{ service: "training", sessions: 1 }] });
+
+    // Start invoice makes the draft with its sessions in one step, for exactly the amount the list showed.
+    const started = await json<PrivateInvoiceDetail>(await call("/private-pay/invoices", { method: "POST", body: { customerId: customer.id, sessionIds: ready.sessionIds } }));
+    expect(started.lines).toHaveLength(1);
+    expect(started.amountCents).toBe(ready.amountCents);
+    expect(await waiting()).toBeUndefined();
+    await call(`/private-pay/invoices/${started.id}`, { method: "DELETE" });
 
     const draft = await json<PrivateInvoiceDetail>(await call("/private-pay/invoices", { method: "POST", body: { customerId: customer.id } }));
     expect(draft.sessions.map((x) => x.id)).toEqual([sessionId]);
+    expect((await waiting())!.draftId).toBe(draft.id);
     const billed = await call(`/private-pay/invoices/${draft.id}/sessions`, { method: "POST", body: { ids: [sessionId] } });
     expect(billed.status).toBe(201);
     const after = await json<PrivateInvoiceDetail>(billed);

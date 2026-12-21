@@ -82,6 +82,7 @@ Every list looks the same on a phone (390 to 500 px): each row is a card, as on 
 A row of numbers at the top of a page, a record tab or a report is `StatStrip` from `@tendline/ui/stat-strip`, holding Silica `Stat`s. It is never inside a `Card` (it has its own border).
 
 - On a phone the numbers stay side by side at a smaller size: two or three to a row, never one big box per screen and never `stats-vertical`.
+- Three or five numbers sit three to a row, so on a phone they are one size smaller: a money amount must fit in about 95 px.
 - With room (from 48rem of strip for four, 56rem for five or six), they share one row.
 - The one exception is Today's day strip, whose numbers are links to their lists.
 

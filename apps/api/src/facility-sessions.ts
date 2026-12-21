@@ -4,7 +4,7 @@
 // against the facility's address. A done session is billed to the facility's
 // private-pay customer (BILL-07) by the hours from check-in to check-out.
 import { Hono, type Context } from "hono";
-import { and, asc, eq, ne, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, isNotNull, ne, sql, type SQL } from "drizzle-orm";
 import { auditEvents, facilities, facilitySessions, privateInvoiceLines, staff, timeEntries, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import { BOOKABLE_ROLES, type FacilitySession, type FacilitySessionList, type MySession, type SessionToBill } from "@tendline/contracts";
 import { checkInFlags, checkOutFlags, minutesBetween, type AddressPoint, type CheckLimits } from "@tendline/domain";
@@ -179,11 +179,12 @@ async function load(tx: Tx, id: string) {
   return { s: row.s, address, place: row.place, limits, rules, today: row.today };
 }
 
-/** Done sessions at a customer's facilities that no live invoice bills yet, oldest first. */
-export async function sessionsToBill(tx: Tx, customerId: string): Promise<SessionToBill[]> {
+/** Done sessions no live invoice bills yet, oldest first: one customer's, or every customer's (D-109). */
+export async function sessionsToBill(tx: Tx, customerId?: string): Promise<(SessionToBill & { customerId: string })[]> {
   const rows = await tx
     .select({
       id: facilitySessions.id,
+      customerId: sql<string>`${facilities.customerId}`,
       // The agency's day it took place: a day with a money meaning (D-26).
       day: sql<string>`${facilitySessions.checkInAt}::date::text`,
       facility: facilities.name,
@@ -195,10 +196,13 @@ export async function sessionsToBill(tx: Tx, customerId: string): Promise<Sessio
     .from(facilitySessions)
     .innerJoin(facilities, eq(facilities.id, facilitySessions.facilityId))
     .innerJoin(staff, eq(staff.id, facilitySessions.staffId))
-    .where(and(eq(facilities.customerId, customerId), eq(facilitySessions.status, "done"), sql`${billedBy} is null`))
+    .where(and(customerId ? eq(facilities.customerId, customerId) : isNotNull(facilities.customerId), eq(facilitySessions.status, "done"), sql`${billedBy} is null`))
     .orderBy(asc(facilitySessions.checkInAt));
   return rows.map((r) => ({ ...r, minutes: r.minutes ?? 0 }));
 }
+
+/** What a session bills: its hours to two decimals, or one session. */
+export const billedQuantity = (unit: "hour" | "session", minutes: number) => (unit === "hour" ? Math.max(0.01, Math.round((minutes / 60) * 100) / 100) : 1);
 
 /** Bills sessions on a draft invoice: one line each, at the customer's rate on its day. Returns how many. */
 export async function billSessions(tx: Tx, invoice: { id: string; customerId: string }, ids: string[], rateOn: (service: SessionToBill["service"], day: string) => Promise<{ unit: "hour" | "session"; rateCents: number }>) {
@@ -207,7 +211,7 @@ export async function billSessions(tx: Tx, invoice: { id: string; customerId: st
     const s = open.get(id);
     if (!s) throw new Invalid("A session is billed already, or is not at one of this customer's facilities. Reload and try again");
     const rate = await rateOn(s.service, s.day);
-    const quantity = rate.unit === "hour" ? Math.max(0.01, Math.round((s.minutes / 60) * 100) / 100) : 1;
+    const quantity = billedQuantity(rate.unit, s.minutes);
     const what = s.service === "training" ? "Training" : "Consulting";
     const [line] = await tx
       .insert(privateInvoiceLines)

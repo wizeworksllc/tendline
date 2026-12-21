@@ -97,7 +97,9 @@ import {
   planSigners,
   planTemplates,
   plans,
+  privateInvoiceEmails,
   privateInvoiceLines,
+  privateInvoicePayments,
   privateInvoices,
   referralEvents,
   referralFiles,
@@ -117,6 +119,16 @@ import {
 export type Fixture = (tx: Tx, overrideTenantId?: string) => Promise<string>;
 
 const withTenantId = (id?: string) => (id ? { tenantId: id } : {});
+
+/** An issued private-pay invoice: only these take payments and emails. */
+async function issuedInvoice(tx: Tx, tenantId?: string): Promise<string> {
+  const id = await fixtures.private_invoices!(tx, tenantId);
+  await tx
+    .update(privateInvoices)
+    .set({ status: "issued", number: 1 + Math.floor(Math.random() * 1_000_000_000), issuedOn: "2026-01-10", dueOn: "2026-02-09", issuedAt: new Date() })
+    .where(eq(privateInvoices.id, id));
+  return id;
+}
 
 export const fixtures: Record<string, Fixture> = {
   regional_centers: async (tx, tenantId) => {
@@ -713,6 +725,16 @@ export const fixtures: Record<string, Fixture> = {
       .insert(privateInvoiceLines)
       .values({ invoiceId: invoice, day: "2026-01-05", service: "consulting", unit: "hour", description: "Fixture consulting", quantity: 1.5, rateCents: 15_000, amountCents: 22_500, ...withTenantId(tenantId) })
       .returning({ id: privateInvoiceLines.id });
+    return r!.id;
+  },
+  private_invoice_payments: async (tx, tenantId) => {
+    const invoice = await issuedInvoice(tx, tenantId);
+    const [r] = await tx.insert(privateInvoicePayments).values({ invoiceId: invoice, amountCents: 10_000, paidOn: "2026-01-20", ...withTenantId(tenantId) }).returning({ id: privateInvoicePayments.id });
+    return r!.id;
+  },
+  private_invoice_emails: async (tx, tenantId) => {
+    const invoice = await issuedInvoice(tx, tenantId);
+    const [r] = await tx.insert(privateInvoiceEmails).values({ invoiceId: invoice, kind: "invoice", sentTo: "fixture@example.test", ...withTenantId(tenantId) }).returning({ id: privateInvoiceEmails.id });
     return r!.id;
   },
   user_preferences: async (tx, tenantId) => {

@@ -27,8 +27,8 @@ export interface InvoicePdfInput {
   billTo: { name: string; contactName: string | null; addressLine: string | null; cityLine: string | null; email: string | null };
   lines: InvoicePdfLine[];
   totalCents: number;
-  paidCents: number | null;
-  paidOn: string | null;
+  /** Every payment, oldest first (D-109). */
+  payments: { amountCents: number; paidOn: string }[];
   void: boolean;
   termsDays: number;
 }
@@ -130,15 +130,16 @@ export async function invoicePdf(inv: InvoicePdfInput): Promise<Uint8Array> {
   }
 
   // Totals.
-  if (y < MARGIN + 110) {
+  if (y < MARGIN + 110 + 16 * inv.payments.length) {
     page = doc.addPage([PAGE.width, PAGE.height]);
     y = PAGE.height - MARGIN;
   }
   y -= 6;
-  const totals: [string, string, boolean][] = [["Total", dollars(inv.totalCents), inv.paidCents === null]];
-  if (inv.paidCents !== null) {
-    totals.push([`Paid${inv.paidOn ? ` ${day(inv.paidOn, false)}` : ""}`, `-${dollars(inv.paidCents)}`, false]);
-    totals.push(["Balance due", dollars(Math.max(0, inv.totalCents - inv.paidCents)), true]);
+  const totals: [string, string, boolean][] = [["Total", dollars(inv.totalCents), inv.payments.length === 0]];
+  if (inv.payments.length) {
+    for (const p of inv.payments) totals.push([`Paid ${day(p.paidOn, false)}`, `-${dollars(p.amountCents)}`, false]);
+    const paid = inv.payments.reduce((s, p) => s + p.amountCents, 0);
+    totals.push(["Balance due", dollars(Math.max(0, inv.totalCents - paid)), true]);
   }
   for (const [label, value, strong] of totals) {
     right(page, value, COLS.amountRight, y, strong ? f.bold : f.regular, strong ? 12 : 10.5);

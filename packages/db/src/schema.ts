@@ -27,6 +27,7 @@ import {
   OPERATOR_ROLES,
   NOTIFICATION_KINDS,
   APPROVAL_DECISIONS,
+  PRIVATE_INVOICE_EMAILS,
   PRIVATE_INVOICE_STATUSES,
   PRIVATE_PAY_SERVICES,
   PRIVATE_PAY_UNITS,
@@ -1504,9 +1505,9 @@ export const privateInvoices = app.table("private_invoices", {
   issuedBy: uuid("issued_by"),
   emailedTo: text("emailed_to"),
   emailedAt: timestamp("emailed_at", { withTimezone: true }),
+  /** All payments together and the last day paid, kept by the database from the payments (0172). */
   paidCents: bigint("paid_cents", { mode: "number" }),
   paidOn: date("paid_on"),
-  paymentNote: text("payment_note"),
   voidedAt: timestamp("voided_at", { withTimezone: true }),
   voidReason: text("void_reason"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
@@ -1526,6 +1527,29 @@ export const privateInvoiceLines = app.table("private_invoice_lines", {
   rateCents: integer("rate_cents").notNull(),
   amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** BILL-07 (0172, D-109): a payment on an issued private-pay invoice. The database keeps the invoice's total and status from these. */
+export const privateInvoicePayments = app.table("private_invoice_payments", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  invoiceId: uuid("invoice_id").notNull(),
+  amountCents: bigint("amount_cents", { mode: "number" }).notNull(),
+  paidOn: date("paid_on").notNull(),
+  note: text("note"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+});
+
+/** BILL-07 (0172, D-109): an email sent about an invoice: the invoice itself, or a reminder that it is late. */
+export const privateInvoiceEmails = app.table("private_invoice_emails", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  invoiceId: uuid("invoice_id").notNull(),
+  kind: text("kind", { enum: PRIVATE_INVOICE_EMAILS }).notNull(),
+  sentTo: text("sent_to").notNull(),
+  sentAt: timestamp("sent_at", { withTimezone: true }).notNull().defaultNow(),
+  sentBy: uuid("sent_by"),
 });
 
 /** LMS-01, LMS-04 (0036): a course loaded from the agency's folder. */

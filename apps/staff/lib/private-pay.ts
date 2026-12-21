@@ -26,12 +26,13 @@ export function invoiceState(i: PrivateInvoiceSummary, lang: Lang): { text: stri
     case "draft":
       return { text: w.draftNotIssued, tone: "muted" };
     case "issued":
-      // D-62: one or two words in the badge; the date beside it.
-      return i.overdue ? { text: w.overdue, tone: "error", note: w.since(f.dateShort(i.dueOn!)) } : { text: w.dueWord, tone: "waiting", note: f.dateShort(i.dueOn!) };
+      // D-62: one or two words in the badge; the date or the days late beside it.
+      return i.overdue ? { text: w.overdue, tone: "error", note: w.daysLate(i.daysLate) } : { text: w.dueWord, tone: "waiting", note: f.dateShort(i.dueOn!) };
     case "paid": {
-      const short = i.amountCents - (i.paidCents ?? 0);
-      if (short <= 0) return { text: terms(lang).privateInvoiceStatus.paid, tone: "ok", note: f.dateShort(i.paidOn!) };
-      return { text: w.partPaid, tone: i.overdue ? "error" : "warning", note: w.owed(f.money(short)) };
+      if (i.owedCents === 0) return { text: terms(lang).privateInvoiceStatus.paid, tone: "ok", note: f.dateShort(i.paidOn!) };
+      // Paid in part and late is late first: what is left shows as the amount owed.
+      if (i.overdue) return { text: w.overdue, tone: "error", note: w.daysLate(i.daysLate) };
+      return { text: w.partPaid, tone: "warning", note: w.owed(f.money(i.owedCents)) };
     }
     case "void":
       return { text: w.void, tone: "muted" };

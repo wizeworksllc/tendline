@@ -25,6 +25,7 @@ import {
   type PrivateInvoiceIssueInput,
   type PrivateInvoiceLineInput,
   type PrivateInvoiceVoidInput,
+  type PrivatePaymentInput,
   CASE_ROLES,
   CONTACT_METHODS,
   CONTACT_RELATIONSHIPS,
@@ -1389,9 +1390,22 @@ export function parseFacility(raw: unknown, creating: boolean): FacilityInput {
 }
 
 /** BILL-07: a new draft invoice. */
-export function parsePrivateInvoice(raw: unknown): PrivateInvoiceInput {
+const MAX_SESSIONS = 100;
+
+export function parsePrivateInvoice(raw: unknown): PrivateInvoiceInput & { sessionIds: string[] } {
   const b = asBody(raw);
-  return { customerId: id(b.customerId, "Customer"), memo: optionalText(b.memo, "What it is for", 200) };
+  const given: unknown[] = Array.isArray(b.sessionIds) ? b.sessionIds : [];
+  if (given.length > MAX_SESSIONS) throw new Invalid("Bill at most 100 sessions at a time");
+  return { customerId: id(b.customerId, "Customer"), memo: optionalText(b.memo, "What it is for", 200), sessionIds: [...new Set(given.map((x) => id(x, "Session")))] };
+}
+
+/** BILL-07 (D-109): one payment on an invoice. */
+export function parsePrivatePayment(raw: unknown): PrivatePaymentInput {
+  const b = asBody(raw);
+  if (typeof b.amountCents !== "number" || !Number.isInteger(b.amountCents) || b.amountCents <= 0 || b.amountCents > MAX_PAYMENT_CENTS) {
+    throw new Invalid("Enter the amount of this payment, more than 0, for example 150.00");
+  }
+  return { amountCents: b.amountCents, paidOn: isoDate(b.paidOn, "Date paid"), note: optionalText(b.note, "Note", 500) };
 }
 
 /** BILL-07: a line of work. Quantity is hours or sessions, to two decimals. */
