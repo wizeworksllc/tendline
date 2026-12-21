@@ -21,6 +21,7 @@
     "@tendline/telemetry": "workspace:*",
     "@tendline/ui": "workspace:*",
     "@wizeworks/silicaui": "^0.62.0",
+    "@wizeworks/silicaui-charts": "^0.62.0",
     "@wizeworks/silicaui-html": "^0.62.0",
     "@wizeworks/silicaui-react": "^0.62.0",
     "next": "^16.5.1",

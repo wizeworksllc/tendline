@@ -72,7 +72,7 @@ function parseSettings(raw: unknown): SupervisionSettings {
   return { percent, meetings };
 }
 
-async function settingsOf(tx: Tx): Promise<SupervisionSettings> {
+export async function settingsOf(tx: Tx): Promise<SupervisionSettings> {
   const [row] = await tx.select({ percent: agencySettings.supervisionPercent, meetings: agencySettings.supervisionMeetings }).from(agencySettings);
   return { percent: row?.percent ?? 5, meetings: row?.meetings ?? 2 };
 }
