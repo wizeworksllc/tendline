@@ -219,7 +219,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
   /** This person as a learner: their contact rows and their clients. */
   const learner = async (c: Context<PortalEnv>, tx: Tx): Promise<Learner> => ({ contactIds: myContactIds(c), clients: await myClients(c, tx) });
 
-  function meOf(c: Context<PortalEnv>, list: Map<string, PortalClient>, training: boolean): PortalMe {
+  function meOf(c: Context<PortalEnv>, list: Map<string, PortalClient>, training: boolean, toSign: number): PortalMe {
     const first = c.var.contacts[0]!;
     return {
       name: first.name,
@@ -229,6 +229,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
       facility: c.var.contacts.some((k) => k.relationship === "facility"),
       training,
       houseManager: c.var.contacts.some((k) => k.houseManager),
+      toSign,
     };
   }
 
@@ -435,7 +436,14 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
   // PLAT-01 automatic logoff: the browser says the person is still working (typing, scrolling) between page loads. The sign-in check has already marked the session used.
   r.post("/still-here", (c) => c.body(null, 204));
 
-  r.get("/me", async (c) => c.json(await asPortal(c, async (tx) => meOf(c, await myClients(c, tx), await hasTraining(tx, { contactIds: myContactIds(c), clients: new Map() })))));
+  r.get("/me", async (c) =>
+    c.json(
+      await asPortal(c, async (tx) => {
+        const list = await myClients(c, tx);
+        return meOf(c, list, await hasTraining(tx, { contactIds: myContactIds(c), clients: new Map() }), (await toSignOf(c, tx, list)).length);
+      }),
+    ),
+  );
 
   r.get("/home", async (c) => {
     const body = await asPortal(c, async (tx): Promise<PortalHome> => {
@@ -460,10 +468,11 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
         .map((v) => ({ clientId: v.clientId, start: split(v.start)!, staff: { name: v.name, role: visitRole(v.roles), form: v.form }, place: v.place }))
         .sort((a, b) => `${a.start.day}T${a.start.time}`.localeCompare(`${b.start.day}T${b.start.time}`));
       const training = await learnerCourses(tx, { contactIds: myContactIds(c), clients: list });
-      const me = meOf(c, list, training.length > 0);
+      const toSign = await toSignOf(c, tx, list);
+      const me = meOf(c, list, training.length > 0, toSign.length);
       return {
         me,
-        toSign: await toSignOf(c, tx, list),
+        toSign,
         nextVisits,
         // A facility's home is its residents; their visits and teams are not the house's to read.
         recentVisits: me.facility ? [] : await recentVisitsOf(tx, ids),

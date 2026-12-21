@@ -1,6 +1,8 @@
 import { CalendarDays, CircleHelp, FileText, GraduationCap, House, Target, type LucideIcon } from "@tendline/ui/icons";
 
 export type Place = "home" | "documents" | "goals" | "shifts" | "training" | "help";
+/** PORTAL-03: a count on a place (plans to sign, on Documents), and what a screen reader hears after it. */
+export type PlaceCounts = Partial<Record<Place, { count: number; label: string }>>;
 
 /**
  * The portal's places, for the phone dock and the sidebar. Goals shows only to a family (GOAL-06, D-87), Shifts only

@@ -5090,6 +5090,8 @@ export interface PortalMe {
   training: boolean;
   /** PORTAL-04: agency staff made them a house manager, so the home shows the facility staff's training. */
   houseManager: boolean;
+  /** PORTAL-03: how many plan versions wait for their signature: the count on Documents in the navigation. */
+  toSign: number;
 }
 
 /** A plan version that waits for this person's signature. */

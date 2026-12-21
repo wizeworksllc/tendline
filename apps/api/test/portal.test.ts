@@ -233,7 +233,7 @@ describe("portal invites (PORTAL-01)", () => {
     expect(mail.sent.at(-1)!.subject).toMatch(/^Su código para entrar: \d{6}$/);
     expect(mail.sent.at(-2)!.subject).toMatch(/^Your sign-in code: \d{6}$/);
     const me = await json<PortalMe>(await rosa.call("/portal/me", PORTAL));
-    expect(me).toEqual({ name: "Rosa Sample", email: "rosa.sample@example.test", language: "es", clients: [{ id: clientId, name: "Adrian Sample", relationship: "guardian" }], facility: false, training: false, houseManager: false });
+    expect(me).toEqual({ name: "Rosa Sample", email: "rosa.sample@example.test", language: "es", clients: [{ id: clientId, name: "Adrian Sample", relationship: "guardian" }], facility: false, training: false, houseManager: false, toSign: 0 });
     // A portal session is not a staff session.
     expect((await rosa.call("/me", PORTAL)).status).toBe(404);
     expect((await rosa.call(`/clients/${clientId}/overview`, PORTAL)).status).toBe(404);
@@ -301,6 +301,9 @@ describe("portal documents and signing (PORTAL-02, PORTAL-03)", () => {
   it("PORTAL-02 home and documents show what waits for them, and only shared files", async () => {
     const home = await json<PortalHome>(await rosa.call("/portal/home", PORTAL));
     expect(home.toSign).toEqual([expect.objectContaining({ planId, version: 1, client: expect.objectContaining({ name: "Adrian Sample" }), requestedBy: "Portal Test BCBA" })]);
+    // The count on Documents in the navigation, on every page.
+    expect(home.me.toSign).toBe(1);
+    expect((await json<PortalMe>(await rosa.call("/portal/me", PORTAL))).toSign).toBe(1);
 
     const form = (title: string) => {
       const f = new FormData();
