@@ -7,12 +7,11 @@ import { expect, request, type APIRequestContext, type Browser, type BrowserCont
 import { connect } from "@tendline/db";
 import { sql } from "drizzle-orm";
 import { encode } from "uqr";
-import { LOGINS, MAILPIT, ORIGINS, originOf, stateFile, type LoginName } from "./places.ts";
+import { API, LOGINS, MAILPIT, ORIGINS, originOf, stateFile, type LoginName } from "./places.ts";
 import { keepUnlocked } from "./lock.ts";
 import { totp } from "./totp.ts";
 
-/** The API the dev servers use. Node reaches it by its IP; the agency comes from the forwarded host (TEN-02). */
-export const API = process.env.FLOW_API_URL ?? "http://127.0.0.1:4000/api/v1";
+export { API };
 
 /** Four random capital letters, so a rerun never meets the names of the last run. */
 export function runMark(): string {

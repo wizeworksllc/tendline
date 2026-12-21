@@ -6,7 +6,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { expect, request, test as setup, type Browser, type BrowserContext } from "@playwright/test";
 import { connect } from "@tendline/db";
 import { sql } from "drizzle-orm";
-import { AUTH_DIR, KEYS_FILE, LOGINS, MAILPIT, ORIGINS, originOf, stateFile, TWO_STEP, type LoginName } from "../src/places.ts";
+import { API, AUTH_DIR, KEYS_FILE, LOGINS, MAILPIT, ORIGINS, originOf, stateFile, TWO_STEP, type LoginName } from "../src/places.ts";
 import { totp } from "../src/totp.ts";
 import { keepUnlocked, LOCK_CODE } from "../src/lock.ts";
 
@@ -110,7 +110,23 @@ async function codeSignIn(browser: Browser, origin: string, email: string): Prom
   return context;
 }
 
-/** True when the saved cookies for this login still hold a session that has passed two-step. */
+/** Each app's "who am I" call. It passes the API's idle and two-step checks, which the auth route does not. */
+const ME = { staff: "/me", field: "/me", console: "/platform/me", portal: "/portal/me" } as const;
+
+/**
+ * PLAT-01: asks the API itself whether the session is still in use: 200, or
+ * 401 once it has sat unused past the idle limit. The app's own pages cannot
+ * say: one run with sign-in off (TENDLINE_DEV_NO_AUTH=1) opens for anyone, so a
+ * session the API has ended looked signed in and every page then went round
+ * between the page and sign-in. Null when the API cannot be reached.
+ */
+async function apiAccepts(context: BrowserContext, name: LoginName, origin: string): Promise<boolean | null> {
+  const cookie = (await context.cookies(origin)).map((c) => `${c.name}=${c.value}`).join("; ");
+  const res = await fetch(`${API}${ME[LOGINS[name].app]}`, { headers: { cookie, "x-forwarded-host": new URL(origin).host } }).catch(() => null);
+  return res ? res.ok : null;
+}
+
+/** True when the saved cookies for this login still hold a session that has passed two-step and is not idle. */
 async function stillSignedIn(browser: Browser, name: LoginName, origin: string): Promise<boolean> {
   if (!existsSync(stateFile(name))) return false;
   const context = await browser.newContext({ storageState: stateFile(name) });
@@ -127,7 +143,9 @@ async function stillSignedIn(browser: Browser, name: LoginName, origin: string):
       }
       await new Promise((r) => setTimeout(r, status === 429 ? 10_000 : 2_000));
     }
-    // PLAT-01: a session unused for 15 minutes is ended by the API, which the auth route does not check. A signed-in page does.
+    // PLAT-01: a session unused for 15 minutes is ended by the API, which the auth route does not check.
+    if ((await apiAccepts(context, name, origin)) === false) return false;
+    // A signed-in page checks it too, when the app asks for sign-in.
     await page.goto(`${origin}/`);
     return !/\/(sign-in|two-step)/.test(new URL(page.url()).pathname);
   } finally {
