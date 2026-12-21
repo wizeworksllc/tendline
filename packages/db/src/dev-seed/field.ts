@@ -89,7 +89,7 @@ export async function seedFieldDay(tx: Tx, slug: string, name: string = FIELD_LO
     }
   }
 
-  // A visit going on now: checked in a little over half an hour ago, at a client this consultant sees.
+  // A visit going on now: checked in up to half an hour ago, at a client this consultant sees.
   // Only in working hours (VISIT-01): a seed run at night books no visit at midnight.
   const [now] = await tx.execute<{ working: boolean }>(sql`select ${workingNow} as working`);
   // An earlier day's visit under way ends when it was booked to, or the week's hours would count it day and night.
@@ -101,7 +101,23 @@ export async function seedFieldDay(tx: Tx, slug: string, name: string = FIELD_LO
     .select({ id: visits.id })
     .from(visits)
     .where(and(eq(visits.staffId, me.id), isNotNull(visits.checkInAt), isNull(visits.checkOutAt), sql`${visits.checkInAt}::date = current_date`));
-  if (visitNow && !open && now?.working) {
+  // The visit under way fits between this person's other bookings (VISIT-01): it starts no earlier than
+  // the one before it ends and ends no later than the next one starts. Too little room: no visit under way.
+  const [slot] = visitNow && !open && now?.working
+    ? await tx.execute<{ start: string; end: string; fits: boolean }>(sql`
+        with mine as (
+          select scheduled_start as s, scheduled_end as e from app.visits where staff_id = ${me.id} and status <> 'cancelled'
+          union all
+          select scheduled_start, scheduled_end from app.facility_sessions where staff_id = ${me.id} and status <> 'cancelled'),
+        w as (
+          select greatest(date_trunc('minute', now()) - interval '35 minutes', (select max(e) from mine where e <= now())) as start,
+                 least(date_trunc('minute', now()) + interval '25 minutes', (select min(s) from mine where s >= now())) as "end")
+        select w.start::text as start, w."end"::text as "end",
+               w.start <= now() - interval '5 minutes' and w."end" >= now() + interval '5 minutes'
+               and not exists (select 1 from mine where mine.s < w."end" and mine.e > w.start) as fits
+        from w`)
+    : [];
+  if (slot?.fits) {
     const [auth] = await tx
       .select({ id: authorizations.id, clientId: authorizations.clientId, lat: clients.addressLat, lng: clients.addressLng })
       .from(authorizations)
@@ -121,11 +137,11 @@ export async function seedFieldDay(tx: Tx, slug: string, name: string = FIELD_LO
         clientId: auth.clientId,
         staffId: me.id,
         authorizationId: auth.id,
-        scheduledStart: sql`date_trunc('minute', now()) - interval '35 minutes'`,
-        scheduledEnd: sql`date_trunc('minute', now()) + interval '25 minutes'`,
+        scheduledStart: sql`${slot.start}::timestamptz`,
+        scheduledEnd: sql`${slot.end}::timestamptz`,
         locationType: "home",
         status: "in_progress",
-        checkInAt: sql`now() - interval '34 minutes'`,
+        checkInAt: sql`${slot.start}::timestamptz + interval '1 minute'`,
         checkInLat: auth.lat,
         checkInLng: auth.lng,
         checkInAccuracyM: r.int(4, 20),
