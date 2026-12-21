@@ -34,8 +34,11 @@ export interface GapLine {
   lessonId: string | null;
 }
 
-/** One line of "Before you publish". `percent` is this tab's own upload, which is ahead of the server's count. */
-export function gapLine(gap: CourseGap, lang: Lang, percent = gap.percent): GapLine {
+/**
+ * One line of "Before you publish". `percent` is this tab's own upload, which is ahead of the server's count.
+ * `going`: this tab sends it now; an upload nothing sends has stopped (LMS-06).
+ */
+export function gapLine(gap: CourseGap, lang: Lang, percent = gap.percent, going = true): GapLine {
   const g = courseBuilderWords(lang).gap;
   const n = gap.position ?? 0;
   const line = (title: string, text: string | null, action: string | null): GapLine => ({ key: `${gap.code}.${gap.lessonId ?? ""}`, must: gap.must, title, text, action, lessonId: gap.lessonId });
@@ -43,6 +46,7 @@ export function gapLine(gap: CourseGap, lang: Lang, percent = gap.percent): GapL
     case "no_lessons":
       return line(g.no_lessons.title, g.no_lessons.text, null);
     case "uploading":
+      if (!going) return line(g.uploadStopped.title(n), g.uploadStopped.text(percent ?? 0), g.uploadStopped.action);
       return line(g.uploading.title(n), g.uploading.text(percent ?? 0), g.uploading.action);
     case "no_spanish_name":
       return line(g.no_spanish_name.title, g.no_spanish_name.text, g.no_spanish_name.action);
@@ -93,3 +97,6 @@ export function runTime(seconds: number, lang: Lang): string {
   const whole = Math.round(seconds);
   return [whole >= 60 ? unit(Math.floor(whole / 60), "minute") : null, whole % 60 || whole < 60 ? unit(whole % 60, "second") : null].filter(Boolean).join(" ");
 }
+
+/** LMS-06: the day what arrived of a stopped upload is cleared away, as "December 28". */
+export const keptUntil = (iso: string, lang: Lang): string => new Intl.DateTimeFormat(lang === "es" ? "es-US" : "en-US", { month: "long", day: "numeric" }).format(new Date(iso));

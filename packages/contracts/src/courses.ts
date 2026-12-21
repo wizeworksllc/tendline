@@ -24,6 +24,10 @@ export const COURSE_LIMITS = {
   videoBytes: 1024 * 1024 * 1024,
   /** One part of a video. A part that fails is sent again by itself. */
   partBytes: 8 * 1024 * 1024,
+  /** Days an upload that stopped is kept, from the last part that arrived, so the person can go on with it. */
+  keepDays: 7,
+  /** The start of a video the browser reads to know it is the same file again. */
+  fingerprintBytes: 1024 * 1024,
   documentBytes: 20 * 1024 * 1024,
   captionBytes: 1024 * 1024,
 } as const;
@@ -57,6 +61,8 @@ export interface CourseFileInfo {
   percent: number;
   /** The lesson had another video before this one, to go back to. */
   hasOld: boolean;
+  /** An upload not finished: when what arrived is cleared away (ISO time). Null for any other file. */
+  keepUntil: string | null;
 }
 
 /** One lesson as it is written. Its ID is the lesson's own once published, so progress stays with it. */
@@ -195,11 +201,36 @@ export interface VideoUploadInput {
   bytes: number;
   /** "No client is in this video, or we have their written consent." */
   consent: true;
+  /** SHA-256 of the video's first bytes (COURSE_LIMITS.fingerprintBytes), in hex: says it is the same file when the upload goes on. */
+  fingerprint: string;
 }
+/** POST .../draft/files/:fileId/resume: go on with an upload that stopped, with the same video. */
+export interface VideoResumeInput {
+  bytes: number;
+  fingerprint: string;
+}
+/** The answer to both: where the parts go, and the parts that are already there. */
 export interface VideoUpload {
   id: string;
   parts: number;
   partBytes: number;
+  /** Part numbers (from 1) that arrived before. Empty for a new upload. */
+  received: number[];
+}
+/** The answer when a video chosen to go on with is another file (409). */
+export const NOT_SAME_VIDEO = "NOT_SAME_VIDEO";
+
+/** GET .../uploads/stopped: the person's own video uploads that stopped before the end (LMS-06). */
+export interface StoppedUpload {
+  fileId: string;
+  courseId: string;
+  lessonId: string;
+  course: Localized;
+  lesson: Localized;
+  /** How much arrived, 0 to 99. */
+  percent: number;
+  /** When what arrived is cleared away (ISO time). */
+  keepUntil: string;
 }
 
 /** GET .../draft/publish: what publishing does, before it is done. */

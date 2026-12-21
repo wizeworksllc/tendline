@@ -33,11 +33,22 @@ export interface NewCourseFile {
   consent?: boolean;
   /** Set only for a copied course, whose files are the first course's. */
   blobKey?: string;
+  /** A video's first megabyte, hashed by the browser (LMS-06). */
+  fingerprint?: string | null;
   seconds?: number | null;
 }
 
 /** A file's row with the facts only the upload steps need. */
 export type CourseFileRow = CourseFileFacts;
+
+/** LMS-06: a video upload of the person's own with no part for a while: it stopped. */
+export interface StoppedUploadRow {
+  id: string;
+  courseId: string;
+  parts: number;
+  received: number[];
+  touchedAt: Date | string;
+}
 
 export interface CourseStore {
   /** The course, held against other savers until the transaction ends when `lock`. */
@@ -53,12 +64,16 @@ export interface CourseStore {
   addFile(courseId: string, f: NewCourseFile): Promise<CourseFileRow>;
   /** One more part of an upload is here. */
   partArrived(fileId: string, n: number): Promise<void>;
+  /** The upload goes on: it counts from now for keepDays again. */
+  touch(fileId: string): Promise<void>;
+  /** The acting person's video uploads with no part for `idleSeconds`, newest first. */
+  stoppedUploads(idleSeconds: number): Promise<StoppedUploadRow[]>;
   setState(fileId: string, state: CourseFileState): Promise<void>;
   removeFile(fileId: string): Promise<void>;
 }
 
 const FILE_COLUMNS = sql.raw(
-  `id, kind, state, error, content_type as "contentType", size_bytes::float8 as bytes, seconds, width, height, blob_key as "blobKey", parts, received, replaces`,
+  `id, kind, state, error, content_type as "contentType", size_bytes::float8 as bytes, seconds, width, height, blob_key as "blobKey", parts, received, replaces, touched_at as "touchedAt", fingerprint`,
 );
 
 /** The file half of a store: the same columns in app.course_files and platform.course_files. */
@@ -69,14 +84,26 @@ function fileStore(tx: Tx, table: SQL, tenantId: string | null, by: string | nul
     file: async (courseId: string, fileId: string) => (await rows(sql`course_id = ${courseId} and id = ${fileId}`))[0] ?? null,
     addFile: async (courseId: string, f: NewCourseFile) => {
       const [row] = await tx.execute<CourseFileRow & Record<string, unknown>>(sql`
-        insert into ${table} (id, course_id, kind, state, content_type, size_bytes, seconds, width, height, blob_key, parts, replaces, consent_at, created_by)
+        insert into ${table} (id, course_id, kind, state, content_type, size_bytes, seconds, width, height, blob_key, parts, replaces, consent_at, created_by, fingerprint)
         values (${f.id}, ${courseId}, ${f.kind}, ${f.state}, ${f.contentType}, ${f.bytes}, ${f.seconds ?? null}, ${f.width ?? null}, ${f.height ?? null},
-          ${f.blobKey ?? courseFileKey(tenantId, courseId, f.id)}, ${f.parts ?? null}, ${f.replaces ?? null}, ${f.consent ? sql`now()` : null}, ${by})
+          ${f.blobKey ?? courseFileKey(tenantId, courseId, f.id)}, ${f.parts ?? null}, ${f.replaces ?? null}, ${f.consent ? sql`now()` : null}, ${by}, ${f.fingerprint ?? null})
         returning ${FILE_COLUMNS}`);
       return row!;
     },
     partArrived: async (fileId: string, n: number) => {
-      await tx.execute(sql`update ${table} set received = array_append(received, ${n}::int) where id = ${fileId} and not (${n}::int = any(received))`);
+      await tx.execute(sql`update ${table} set received = array_append(received, ${n}::int), touched_at = now() where id = ${fileId} and not (${n}::int = any(received))`);
+    },
+    touch: async (fileId: string) => {
+      await tx.execute(sql`update ${table} set touched_at = now() where id = ${fileId}`);
+    },
+    stoppedUploads: async (idleSeconds: number) => {
+      if (!by) return [];
+      const found = await tx.execute<StoppedUploadRow & Record<string, unknown>>(sql`
+        select id, course_id as "courseId", parts, received, touched_at as "touchedAt" from ${table}
+        where created_by = ${by} and kind = 'video' and state = 'uploading' and parts is not null
+          and touched_at < now() - make_interval(secs => ${idleSeconds})
+        order by touched_at desc, id`);
+      return [...found];
     },
     setState: async (fileId: string, state: CourseFileState) => {
       await tx.execute(sql`update ${table} set state = ${state} where id = ${fileId}`);

@@ -23,6 +23,7 @@
     "./course-builder": "./src/components/course-builder/index.ts",
     "./course-builder/calls": "./src/components/course-builder/calls.ts",
     "./course-builder/lines": "./src/components/course-builder/lines.ts",
+    "./course-builder/upload-toasts": "./src/components/course-builder/upload-toasts.tsx",
     "./call-for-help": "./src/components/call-for-help/call-for-help.tsx",
     "./calendar-connection": "./src/components/calendar-connection/calendar-connection.tsx",
     "./content-body": "./src/components/content/content-body.tsx",

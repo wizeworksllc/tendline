@@ -1,0 +1,25 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations"
+      ],
+      "place": "training"
+    },
+    "console": {}
+  },
+  "requirements": [
+    "LMS-06",
+    "PLAT-01"
+  ],
+  "en": {
+    "title": "A video upload can go on where it stopped",
+    "text": "While a video uploads, a box on every page shows how far it is. If it stops, choose the same video again, and it goes on from there."
+  },
+  "es": {
+    "title": "La subida de un video sigue donde se detuvo",
+    "text": "Mientras se sube un video, un cuadro en cada página muestra cuánto falta. Si se detiene, elija el mismo video otra vez y sigue desde ahí."
+  }
+}
