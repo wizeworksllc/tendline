@@ -41,6 +41,9 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [READ, p("/place-assignments"), needAll("place_assignments", "read")],
   [WRITE, p("/place-assignments(/:id/end)?"), needAll("place_assignments", "write")],
 
+  // VISIT-17 (D-111): Community partners for the office. The handler leaves out what the reader's roles do not see.
+  [READ, p("/partners(/:id)?"), need("settings", "read")],
+
   // Clients and what hangs off them.
   [["POST"], p("/clients/search"), need("client_details", "read")],
   // A new client is intake, like accepting a referral: a BCBA edits their own clients but does not open records.

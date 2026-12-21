@@ -85,6 +85,8 @@ import type {
   VisitLocation,
   ExpenseCategory,
   FacilitySessionStatus,
+  PartnerPayer,
+  SessionOutcome,
   FacilityType,
   VisitStatus,
   VisitView,
@@ -165,6 +167,10 @@ export interface Terms {
   visitLocation: Record<VisitLocation, string>;
   facilityType: Record<FacilityType, string>;
   facilitySessionStatus: Record<FacilitySessionStatus, string>;
+  /** D-111: what happened to a session nobody checked in to. */
+  sessionOutcome: Record<SessionOutcome, string>;
+  /** D-111: who pays for sessions at a place. */
+  partnerPayer: Record<PartnerPayer, string>;
   /** The check a flagged visit failed, as a short phrase: "Outside the address radius". */
   visitFlag: Record<VisitFlagCode, string>;
   /** The same check as a badge: one word, two at most (D-62). The long phrase stays in the row or the record. */
@@ -460,6 +466,8 @@ const en: Terms = {
   visitLocation: { home: "Home", community: "Community", facility: "Facility" },
   facilityType: { group_home: "Group home", day_program: "Day program", supported_living: "Supported living", other: "Other" },
   facilitySessionStatus: { scheduled: "Booked", in_progress: "In progress", done: "Done", cancelled: "Cancelled" },
+  sessionOutcome: { held: "It took place", not_held: "It did not take place", moved: "It moved to another day" },
+  partnerPayer: { nobody: "Nobody yet", self: "This partner", other: "Another customer" },
   notification: {
     authorization_ending: () => "Authorization ends within 30 days",
     authorization_units_low: () => "Authorization is low on units",
@@ -1185,6 +1193,8 @@ const es: Terms = {
   visitLocation: { home: "Hogar", community: "Comunidad", facility: "Centro" },
   facilityType: { group_home: "Hogar grupal", day_program: "Programa de día", supported_living: "Vida con apoyo", other: "Otro" },
   facilitySessionStatus: { scheduled: "Reservada", in_progress: "En curso", done: "Terminada", cancelled: "Cancelada" },
+  sessionOutcome: { held: "Se realizó", not_held: "No se realizó", moved: "Pasó a otro día" },
+  partnerPayer: { nobody: "Nadie todavía", self: "Este socio", other: "Otro cliente" },
   notification: {
     authorization_ending: () => "La autorización termina en menos de 30 días",
     authorization_units_low: () => "A la autorización le quedan pocas unidades",

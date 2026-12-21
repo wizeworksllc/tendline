@@ -1309,6 +1309,23 @@ export interface FacilityList {
   items: Facility[];
 }
 
+/**
+ * VISIT-17 (D-111): who pays for training and consulting at a place: nobody yet, the
+ * place itself (it becomes a private-pay customer), or a customer already on the list.
+ */
+export const PARTNER_PAYERS = ["nobody", "self", "other"] as const;
+export type PartnerPayer = (typeof PARTNER_PAYERS)[number];
+
+/** POST /settings/facilities (D-111). payer: the place pays for itself; its customer record is made in the same step. */
+export interface NewFacilityInput extends FacilityInput {
+  payer?: { contactName: string | null; email: string | null };
+}
+export interface FacilityAdded extends FacilityList {
+  id: string;
+  /** The customer made with it, when the place pays for itself. */
+  customerId: string | null;
+}
+
 /** POST /facilities, PATCH /facilities/:id */
 export interface FacilityInput {
   name?: string;
@@ -1348,6 +1365,50 @@ export interface FacilitySession {
   cancelReason: string | null;
   /** The invoice that bills it; a void invoice does not count. */
   invoice: { id: string; number: string | null } | null;
+  /** D-111: its day has passed and it was never checked in to, or never checked out of. The office says what happened. */
+  overdue: boolean;
+  /** D-111: the office said it took place: who (null when not known), the day they said so, and how they know. */
+  held: { by: string | null; day: string; note: string } | null;
+}
+/** D-111: what happened to a session whose day has passed: it was held, it was not, or it moved to a day ahead. */
+export const SESSION_OUTCOMES = ["held", "not_held", "moved"] as const;
+export type SessionOutcome = (typeof SESSION_OUTCOMES)[number];
+/** POST /api/v1/facility-sessions/:id/held (D-111): the office says a session took place, and when. */
+export interface SessionHeldInput {
+  day: string;
+  start: string;
+  end: string;
+  note: string;
+}
+
+/** D-111: a session still to fix, as the partner list names it. */
+export type SessionToFix = Pick<FacilitySession, "id" | "staff" | "service" | "scheduledStart" | "status">;
+/** GET /api/v1/partners (D-111): a place on Community partners. The schedule parts are null for a reader without the schedule. */
+export interface PartnerPlace extends Facility {
+  /** The people assigned to it (VISIT-18), by name; null for a reader who may not see assignments. */
+  assigned: string[] | null;
+  schedule: { next: { start: LocalTime; service: PrivatePayService } | null; toFix: SessionToFix[] } | null;
+  /** Finished sessions on no invoice. With no customer, nobody can bill them. */
+  unbilled: number;
+}
+export interface PartnerPlaces {
+  items: PartnerPlace[];
+}
+/** Who to call at a place: a house manager (PORTAL-04), or who is on shift now. */
+export interface PartnerContact {
+  name: string;
+  phone: string | null;
+}
+/** GET /api/v1/partners/:id (D-111). Visits and incidents are null for a reader who may not see them. */
+export interface PartnerDetail {
+  facility: PartnerPlace;
+  individuals: { id: string; firstName: string; lastName: string; consultants: string[]; lastVisit: string | null; nextVisit: LocalTime | null }[];
+  /** Visits at the place this month, and how many of its individuals had one in the last seven days. */
+  visits: { done: number; booked: number; seenThisWeek: number } | null;
+  /** Incidents of the individuals here: those the office has not reviewed, and how many in 90 days. */
+  incidents: { open: { id: string; firstName: string; lastName: string; day: string }[]; last90: number } | null;
+  managers: PartnerContact[];
+  onShift: (PartnerContact & { until: LocalTime })[];
 }
 /** GET /api/v1/facility-sessions?facility&from&to. */
 export interface FacilitySessionList {

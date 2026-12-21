@@ -6,17 +6,20 @@
 import { Hono, type Context } from "hono";
 import { asc, desc, eq, sql } from "drizzle-orm";
 import { auditEvents, clients, customers, facilities, withTenant, type Db, type Tx } from "@tendline/db";
-import type { Facility, FacilityList } from "@tendline/contracts";
+import { roleCan, type Facility, type FacilityAdded, type FacilityList } from "@tendline/contracts";
 import type { GeocodingAdapter } from "@tendline/adapter-geocoding";
 import { audit, changedFields } from "./audit.ts";
-import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
-import { Invalid, parseFacility } from "./parse.ts";
+import { type Env, fail, pgCode, pgTable, UUID, zoneOf } from "./http.ts";
+import { Invalid, parseFacility, parseNewFacility } from "./parse.ts";
 import { photosOf } from "./photos.ts";
+import { addCustomer } from "./private-pay.ts";
 
 const NOT_FOUND = "No facility with that ID";
 const DUPLICATE = "There is already a facility with that name";
+const DUPLICATE_CUSTOMER = "There is already a private-pay customer with that name. Choose Another customer, then pick it";
 
-async function listFacilities(tx: Tx): Promise<Facility[]> {
+/** Every facility, active ones first, or the one with an ID. */
+export async function listFacilities(tx: Tx, only?: string): Promise<Facility[]> {
   const rows = await tx
     .select({
       f: facilities,
@@ -25,6 +28,7 @@ async function listFacilities(tx: Tx): Promise<Facility[]> {
     })
     .from(facilities)
     .leftJoin(customers, eq(customers.id, facilities.customerId))
+    .where(only ? eq(facilities.id, only) : undefined)
     .orderBy(desc(facilities.active), asc(facilities.name));
   const photos = await photosOf(tx, "facilityId", rows.map((r) => r.f.id));
   return rows.map(({ f, customerName, clients: count }) => ({
@@ -65,10 +69,12 @@ export function facilityRoutes(db: Db, geocoding: GeocodingAdapter) {
   });
 
   r.post("/facilities", async (c) => {
-    const input = parseFacility(await c.req.json().catch(() => null), true);
+    const { payer, ...input } = parseNewFacility(await c.req.json().catch(() => null));
+    // D-111: a place that pays for itself gets a customer record, which is Billing's to write.
+    if (payer && !roleCan(c.var.roles, "billing_worksheets", "write")) return fail(c, 403, "FORBIDDEN", "Your role can't add a private-pay customer");
     const point = await pointOf({ addressLine: input.addressLine!, city: input.city!, zip: input.zip! });
     try {
-      const items = await inTenant(c, async (tx) => {
+      const body = await inTenant(c, async (tx): Promise<FacilityAdded> => {
         await customerExists(tx, input.customerId);
         const { radiusMeters, ...rest } = input;
         const [made] = await tx
@@ -87,11 +93,12 @@ export function facilityRoutes(db: Db, geocoding: GeocodingAdapter) {
           })
           .returning({ id: facilities.id });
         await tx.insert(auditEvents).values(audit(c, "create", "facility", made!.id, null, { fields: Object.keys(input) }));
-        return listFacilities(tx);
+        const customerId = payer ? await addCustomer(tx, c, { facilityId: made!.id, ...payer }) : null;
+        return { id: made!.id, customerId, items: await listFacilities(tx) };
       });
-      return c.json({ items } satisfies FacilityList, 201);
+      return c.json(body, 201);
     } catch (e) {
-      if (pgCode(e) === "23505") return fail(c, 400, "DUPLICATE", DUPLICATE);
+      if (pgCode(e) === "23505") return fail(c, 400, "DUPLICATE", pgTable(e) === "customers" ? DUPLICATE_CUSTOMER : DUPLICATE);
       throw e;
     }
   });

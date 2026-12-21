@@ -1,14 +1,21 @@
 "use client";
 
-import { Button } from "@wizeworks/silicaui-react";
-import type { Facility } from "@tendline/contracts";
+import { useState } from "react";
+import Link from "next/link";
+import { Button, Fieldset, FieldsetLegend, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
+import { PARTNER_PAYERS, type Facility, type PartnerPayer } from "@tendline/contracts";
+import { Plus } from "@tendline/ui/icons";
 import { ChoiceField, FormDialog, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
-import { addFacility, updateFacility } from "./actions";
+import { BASE } from "@/lib/private-pay";
+import { useOpenLink } from "@/lib/use-open-link";
+import { addFacility, setPayer, updateFacility } from "./actions";
 
 type Customers = { id: string; name: string }[];
+type Sent = Record<string, string> | null;
 
-function FacilityFields({ v, f, customers, radius }: { v: Record<string, string> | null; f?: Facility; customers: Customers; radius: number }) {
+/** What a place is and where: the same fields to add and to edit it. */
+function PlaceFields({ v, f }: { v: Sent; f?: Facility }) {
   const { t, terms } = useWords();
   const s = t.settings;
   const w = s.facilities;
@@ -19,66 +26,152 @@ function FacilityFields({ v, f, customers, radius }: { v: Record<string, string>
         <ChoiceField label={w.kindOfPlace} name="type" options={terms.facilityType} defaultValue={v?.type ?? f?.type ?? "group_home"} />
       </div>
       <TextField label={w.street} name="addressLine" defaultValue={v?.addressLine ?? f?.addressLine} required maxLength={200} />
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[1fr_minmax(0,9rem)]">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,2fr)]">
         <TextField label={w.city} name="city" defaultValue={v?.city ?? f?.city} required maxLength={100} />
         <TextField label={w.zip} name="zip" defaultValue={v?.zip ?? f?.zip} required maxLength={10} inputMode="numeric" />
-      </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <TextField label={s.phone} name="phone" type="tel" defaultValue={v?.phone ?? f?.phone} maxLength={20} />
-        <TextField
-          label={w.distance}
-          name="radiusMeters"
-          defaultValue={v?.radiusMeters ?? (f?.radiusMeters != null ? String(f.radiusMeters) : "")}
-          inputMode="numeric"
-          maxLength={5}
-          hint={w.distanceHint(radius)}
-        />
       </div>
-      {customers.length > 0 && (
-        <ChoiceField
-          label={w.billedFor}
-          name="customerId"
-          options={{ "": w.notBilled, ...Object.fromEntries(customers.map((c) => [c.id, c.name])) }}
-          defaultValue={v?.customerId ?? f?.customer?.id ?? ""}
-          hint={w.billedForHint}
-        />
+    </>
+  );
+}
+
+/**
+ * D-111: who pays for sessions at a place. "This partner" makes its customer
+ * record, so it asks who gets the invoices; "Another customer" picks one.
+ */
+function PayerFields({ v, customers, choices }: { v: Sent; customers: Customers; choices: readonly PartnerPayer[] }) {
+  const { t, terms } = useWords();
+  const w = t.office.partners.payer;
+  const [payer, setPayer] = useState((v?.payer as PartnerPayer | undefined) ?? choices[0]!);
+  return (
+    <>
+      <Fieldset>
+        <FieldsetLegend>{w.question}</FieldsetLegend>
+        <RadioGroup name="payer" value={payer} onValueChange={(x) => setPayer(x as PartnerPayer)} color="primary" className="mt-2">
+          {choices.map((c) => (
+            <RadioOption key={c} value={c} className="items-start max-sm:min-h-11">
+              <span className="flex flex-col">
+                <span className="font-semibold">{terms.partnerPayer[c]}</span>
+                <span className="text-sm text-secondary">{w.hint[c]}</span>
+              </span>
+            </RadioOption>
+          ))}
+        </RadioGroup>
+      </Fieldset>
+      {payer === "self" && (
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <TextField label={w.contact} name="contactName" defaultValue={v?.contactName} maxLength={200} />
+          <TextField label={w.email} name="email" type="email" defaultValue={v?.email} maxLength={254} />
+        </div>
       )}
-      {f && (
+      {payer === "other" && (
         <ChoiceField
-          label={s.status}
-          name="active"
-          options={{ true: w.activeOption, false: w.inactiveOption }}
-          defaultValue={v?.active ?? String(f.active)}
+          label={w.customer}
+          name="customerId"
+          options={{ "": w.choose, ...Object.fromEntries(customers.map((c) => [c.id, c.name])) }}
+          defaultValue={v?.customerId ?? ""}
         />
       )}
     </>
   );
 }
 
-/** VISIT-10: add a group home, day program or supported living site. */
-export function AddFacilityDialog({ customers, radius }: { customers: Customers; radius: number }) {
+/** "Another customer" only when there is one to pick. */
+const payersWith = (customers: Customers, first: readonly PartnerPayer[]) => first.filter((p) => p !== "other" || customers.length > 0);
+
+/** VISIT-10, D-111: add a home or program, with who pays for sessions there. An agency that only pays is added in Billing. */
+export function AddFacilityDialog({ customers }: { customers: Customers }) {
   const { t } = useWords();
   const w = t.settings.facilities;
+  const say = t.office.partners.add;
   return (
-    <FormDialog trigger={<Button color="primary">{w.add}</Button>} title={w.addTitle} description={w.about} action={addFacility} submitLabel={w.add} size="lg">
-      {(v) => <FacilityFields v={v} customers={customers} radius={radius} />}
+    <FormDialog
+      trigger={
+        <Button color="primary">
+          <Plus aria-hidden />
+          {w.add}
+        </Button>
+      }
+      title={w.add}
+      description={
+        <>
+          {say.text} {say.agency} <Link href={`${BASE}/customers`} className="link link-primary">{say.customers}</Link>.
+        </>
+      }
+      action={addFacility}
+      submitLabel={w.add}
+      size="lg"
+    >
+      {(v) => (
+        <>
+          <PlaceFields v={v} />
+          <PayerFields v={v} customers={customers} choices={payersWith(customers, PARTNER_PAYERS)} />
+        </>
+      )}
     </FormDialog>
   );
 }
 
-export function EditFacilityDialog({ facility, customers, radius }: { facility: Facility; customers: Customers; radius: number }) {
+/** D-111: "?open=payer", from To do's "Add payer". The page opens it; there is no button of its own. */
+export function PayerDialog({ facility, customers }: { facility: Facility; customers: Customers }) {
+  const { t } = useWords();
+  const w = t.office.partners.payer;
+  const [open, setOpen] = useOpenLink("payer");
+  return (
+    <FormDialog open={open} onOpenChange={setOpen} title={w.title(facility.name)} action={setPayer.bind(null, facility.id)} submitLabel={w.save}>
+      {(v) => <PayerFields v={v} customers={customers} choices={payersWith(customers, PARTNER_PAYERS.filter((p) => p !== "nobody"))} />}
+    </FormDialog>
+  );
+}
+
+/** "?open=edit" opens it (To do's "Fix address"). */
+export function EditFacilityDialog({ facility: f, customers, radius }: { facility: Facility; customers: Customers; radius: number }) {
   const { t } = useWords();
   const s = t.settings;
+  const w = s.facilities;
+  const [open, setOpen] = useOpenLink("edit");
+  // A payer made inactive since still shows as the one chosen, so saving never drops it.
+  const payers = f.customer && !customers.some((c) => c.id === f.customer!.id) ? [f.customer, ...customers] : customers;
   return (
     <FormDialog
-      trigger={<Button size="sm" className="max-sm:min-h-11" aria-label={s.editNamed(facility.name)}>{t.common.edit}</Button>}
-      title={s.editNamed(facility.name)}
-      description={s.facilities.about}
-      action={updateFacility.bind(null, facility.id)}
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
+        <Button size="sm" className="max-sm:min-h-11" aria-label={s.editNamed(f.name)}>
+          {t.common.edit}
+        </Button>
+      }
+      title={s.editNamed(f.name)}
+      description={w.about}
+      action={updateFacility.bind(null, f.id)}
       submitLabel={t.common.save}
       size="lg"
     >
-      {(v) => <FacilityFields v={v} f={facility} customers={customers} radius={radius} />}
+      {(v) => (
+        <>
+          <PlaceFields v={v} f={f} />
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {payers.length > 0 && (
+              <ChoiceField
+                label={t.office.partners.paysSessions}
+                name="customerId"
+                options={{ "": t.office.partners.nobodyPays, ...Object.fromEntries(payers.map((c) => [c.id, c.name])) }}
+                defaultValue={v?.customerId ?? f.customer?.id ?? ""}
+                hint={w.billedForHint}
+              />
+            )}
+            <TextField
+              label={w.distance}
+              name="radiusMeters"
+              defaultValue={v?.radiusMeters ?? (f.radiusMeters != null ? String(f.radiusMeters) : "")}
+              inputMode="numeric"
+              maxLength={5}
+              hint={w.distanceHint(radius)}
+            />
+          </div>
+          <ChoiceField label={s.status} name="active" options={{ true: w.activeOption, false: w.inactiveOption }} defaultValue={v?.active ?? String(f.active)} />
+        </>
+      )}
     </FormDialog>
   );
 }

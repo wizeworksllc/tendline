@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
-import type { ClientDetail, CustomerDetail, CustomerList, FacilityList, FacilitySession, FacilitySessionList, MyDay, HoursReport, MySession, PayPeriodDetail, PrivateInvoiceDetail, PrivatePayOverview, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, VisitDetail, VisitOptions } from "@tendline/contracts";
+import type { ClientDetail, CustomerDetail, CustomerList, FacilityAdded, FacilityList, FacilitySession, FacilitySessionList, MyDay, HoursReport, MySession, PartnerDetail, PartnerPlaces, PayPeriodDetail, PrivateInvoiceDetail, PrivatePayOverview, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, VisitDetail, VisitOptions } from "@tendline/contracts";
 import type { GeocodingAdapter } from "@tendline/adapter-geocoding";
 import { memoryStorage } from "@tendline/adapter-storage";
 import { createApp } from "../src/app.ts";
@@ -416,5 +416,119 @@ describe("facility session mileage (Q-29)", () => {
     await call(`/facility-sessions/${second}/check-in`, { method: "POST", staff: driver, body });
     expect(await tripTo("session_id", second)).toBeNull();
     await call("/settings/rules", { method: "PATCH", body: { mileageFacilitySessions: true } });
+  });
+});
+
+describe("community partners for the office (VISIT-17, D-111)", () => {
+  const add = async (name: string, body: object = {}) => {
+    const res = await call("/settings/facilities", { method: "POST", body: { name, type: "day_program", addressLine: "20 Fake Lane", city: "Clovis", zip: "93611", ...body } });
+    expect(res.status).toBe(201);
+    return json<FacilityAdded>(res);
+  };
+  const partners = async () => (await json<PartnerPlaces>(await call("/partners"))).items;
+  const partner = async (id: string) => json<PartnerDetail>(await call(`/partners/${id}`));
+  /** A session booked ahead, then moved back so its day has passed. */
+  const missed = async (place: string, days: number, start = "09:00", end = "10:30") => {
+    const booked = await json<FacilitySession>(
+      await call("/facility-sessions", { method: "POST", body: { facilityId: place, staffId: consultant, service: "training", day: inDays(20 + days), start, end } }),
+    );
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`update app.facility_sessions set scheduled_start = scheduled_start - make_interval(days => ${20 + 2 * days}), scheduled_end = scheduled_end - make_interval(days => ${20 + 2 * days}) where id = ${booked.id}`),
+    );
+    return booked.id;
+  };
+  const held = (id: string, body: object) => call(`/facility-sessions/${id}/held`, { method: "POST", body: { note: "The consultant told me by phone", ...body } });
+  let place: string;
+  let toFix: string;
+
+  it("VISIT-10 VISIT-17 shows a session nobody checked in to, until the office says it took place", async () => {
+    place = (await add("Juniper Day Program")).id;
+    toFix = await missed(place, 3);
+    const row = async () => (await partners()).find((p) => p.id === place)!;
+    expect(await row()).toMatchObject({ assigned: [], unbilled: 0, schedule: { next: null, toFix: [{ id: toFix, status: "scheduled", staff: { name: "Site Consultant" }, scheduledStart: { day: inDays(-3), time: "09:00" } }] } });
+
+    // The office types the times: not in the future, in order, and never without saying how it knows.
+    expect(await message(await held(toFix, { day: inDays(1), start: "09:00", end: "10:00" }))).toBe("Choose a day and time that have passed");
+    expect((await held(toFix, { day: inDays(-3), start: "10:00", end: "09:00" })).status).toBe(400);
+    expect((await held(toFix, { day: inDays(-3), start: "09:00", end: "10:00", note: "" })).status).toBe(400);
+
+    const done = await held(toFix, { day: inDays(-3), start: "09:05", end: "10:20" });
+    expect(done.status).toBe(200);
+    expect(await json<FacilitySession>(done)).toMatchObject({ status: "done", minutes: 75, overdue: false, verification: null, held: { note: "The consultant told me by phone" } });
+    expect((await held(toFix, { day: inDays(-3), start: "09:05", end: "10:20" })).status).toBe(400);
+    // Its work is done, and with no customer nobody can bill it: the list says so.
+    expect(await row()).toMatchObject({ customer: null, unbilled: 1, schedule: { toFix: [] } });
+  });
+
+  it("VISIT-10 records a session held on another day on that day, and never over other work", async () => {
+    const id = await missed(place, 5);
+    expect(await message(await held(id, { day: inDays(-3), start: "10:00", end: "11:00" }))).toMatch(/already has a session at Juniper Day Program/);
+    const moved = await json<FacilitySession>(await held(id, { day: inDays(-4), start: "13:00", end: "14:00" }));
+    expect(moved).toMatchObject({ status: "done", scheduledStart: { day: inDays(-4), time: "13:00" }, checkIn: { day: inDays(-4), time: "13:00" } });
+  });
+
+  it("VISIT-10 leaves a session alone while its day lasts, and takes a cancel after it", async () => {
+    const ahead = await json<FacilitySession>(await call("/facility-sessions", { method: "POST", body: { facilityId: place, staffId: consultant, service: "consulting", day: inDays(9), start: "09:00", end: "10:00" } }));
+    expect(ahead.overdue).toBe(false);
+    expect((await held(ahead.id, { day: inDays(-1), start: "09:00", end: "10:00" })).status).toBe(400);
+    expect((await partners()).find((p) => p.id === place)!.schedule!.next).toEqual({ start: { day: inDays(9), time: "09:00" }, service: "consulting" });
+    const id = await missed(place, 6);
+    const off = await json<FacilitySession>(await call(`/facility-sessions/${id}`, { method: "PATCH", body: { status: "cancelled", cancelReason: "The home closed that day" } }));
+    expect(off).toMatchObject({ status: "cancelled", overdue: false });
+  });
+
+  it("VISIT-10 finishes a session that was never checked out of, on the day of its check-in", async () => {
+    const id = await missed(place, 7);
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`update app.facility_sessions set status = 'in_progress', check_in_at = scheduled_start + interval '2 minutes', verification = 'verified' where id = ${id}`),
+    );
+    expect((await held(id, { day: inDays(-6), start: "09:02", end: "10:30" })).status).toBe(400);
+    expect(await json<FacilitySession>(await held(id, { day: inDays(-7), start: "09:02", end: "10:30" }))).toMatchObject({ status: "done", minutes: 88, verification: "verified" });
+  });
+
+  it("VISIT-17 BILL-07 adds a place that pays for itself in one step, and nothing when its customer can't be added", async () => {
+    const made = await add("Poplar Day Program", { payer: { contactName: "Ines Rocha", email: "office@poplar.example.test" } });
+    const one = await json<CustomerDetail>(await call(`/private-pay/customers/${made.customerId}`));
+    expect(one).toMatchObject({ name: "Poplar Day Program", contactName: "Ines Rocha", email: "office@poplar.example.test", city: "Clovis", hasRates: false, places: [{ id: made.id }] });
+    expect(made.items.find((f) => f.id === made.id)!.customer).toEqual({ id: made.customerId, name: "Poplar Day Program" });
+
+    await call("/private-pay/customers", { method: "POST", body: { name: "Tamarack Services" } });
+    const twice = await call("/settings/facilities", { method: "POST", body: { name: "Tamarack Services", type: "other", addressLine: "1 Main St", city: "Fresno", zip: "93721", payer: {} } });
+    expect(twice.status).toBe(400);
+    expect(await message(twice)).toMatch(/already a private-pay customer with that name/);
+    expect((await partners()).map((p) => p.name)).not.toContain("Tamarack Services");
+  });
+
+  it("VISIT-17 names the individuals at a place, their consultant, and who to call", async () => {
+    await call(`/clients/${clientId}`, { method: "PATCH", body: { facilityId: place } });
+    await call(`/clients/${clientId}/team`, { method: "POST", body: { staffId: consultant, role: "consultant" } });
+    for (const [name, houseManager] of [["Marisol Fixture", true], ["Renata Fixture", false]] as const) {
+      await withTenant(t.app.db, { tenantId }, async (tx) => {
+        await tx.execute(sql`insert into app.client_contacts (client_id, name, relationship, phone, house_manager) values (${clientId}, ${name}, 'facility', '(559) 555-0176', ${houseManager})`);
+      });
+    }
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`insert into app.facility_shifts (facility_id, contact_id, starts_at, ends_at, created_by_contact)
+        select ${place}, r.id, now() - interval '1 hour', now() + interval '2 hours', m.id
+        from app.client_contacts r, app.client_contacts m where r.name = 'Renata Fixture' and m.name = 'Marisol Fixture'`),
+    );
+    const one = await partner(place);
+    expect(one.individuals).toMatchObject([{ id: clientId, firstName: "Fay", consultants: ["Site Consultant"] }]);
+    expect(one.managers).toEqual([{ name: "Marisol Fixture", phone: "(559) 555-0176" }]);
+    expect(one.onShift).toMatchObject([{ name: "Renata Fixture" }]);
+    expect(one.incidents).toEqual({ open: [], last90: 0 });
+    expect(one.visits).not.toBeNull();
+  });
+
+  it("PLAT-01 VISIT-17 leaves the schedule, assignments and incidents out for Billing, and is closed to consultants", async () => {
+    const billing = (await json<StaffDetail>(await call("/staff", { method: "POST", body: { name: "Bill Fixture", email: "bill1@demo.example.test", roles: ["billing"], title: "Billing" } }))).id;
+    const row = (await json<PartnerPlaces>(await call("/partners", { staff: billing }))).items.find((p) => p.id === place)!;
+    expect(row).toMatchObject({ assigned: null, schedule: null });
+    expect(row.unbilled).toBeGreaterThan(0);
+    const one = await json<PartnerDetail>(await call(`/partners/${place}`, { staff: billing }));
+    expect(one).toMatchObject({ visits: null, incidents: null });
+    expect(one.individuals).toMatchObject([{ lastVisit: null, nextVisit: null }]);
+    expect((await call("/partners", { staff: consultant })).status).toBe(403);
+    expect((await held(toFix, {})).status).toBe(400);
   });
 });

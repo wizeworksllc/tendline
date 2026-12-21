@@ -1,7 +1,6 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useSearchParams } from "next/navigation";
 import { Button, Checkbox, Fieldset, FieldsetLegend, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
 import { PRIVATE_PAY_SERVICES, PRIVATE_PAY_USUAL_UNIT } from "@tendline/contracts";
 import type {
@@ -22,6 +21,7 @@ import { ChoiceField, FormDialog, picked, TextAreaField, DateTextField, TextFiel
 import { dollars } from "@/lib/format";
 import { invoiceName, NOT_LISTED, rateText } from "@/lib/private-pay";
 import { useWords } from "@/components/lang";
+import { useOpenLink } from "@/lib/use-open-link";
 import {
   addLine,
   addSessions,
@@ -68,17 +68,6 @@ export function NewInvoiceDialog({ customers, customerId }: { customers: Custome
       )}
     </FormDialog>
   );
-}
-
-/** A form a link can open: "?open=rate" on the page. Closing it takes the word out of the address. */
-function useOpenLink(form: "rate" | "edit") {
-  const asked = useSearchParams().get("open") === form;
-  const [own, setOwn] = useState(false);
-  const setOpen = (open: boolean) => {
-    setOwn(open);
-    if (!open && asked) window.history.replaceState(null, "", window.location.pathname);
-  };
-  return [asked || own, setOpen] as const;
 }
 
 type Sent = Record<string, string> | null;
