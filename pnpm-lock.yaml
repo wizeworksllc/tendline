@@ -328,6 +328,9 @@ importers:
       '@wizeworks/silicaui':
         specifier: ^0.62.0
         version: 0.62.0(tailwindcss@4.3.5)
+      '@wizeworks/silicaui-charts':
+        specifier: ^0.62.0
+        version: 0.62.0(@wizeworks/silicaui-react@0.62.0(@types/react@19.3.3)(@wizeworks/silicaui@0.62.0(tailwindcss@4.3.5))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@wizeworks/silicaui-html':
         specifier: ^0.62.0
         version: 0.62.0(@wizeworks/silicaui@0.62.0(tailwindcss@4.3.5))
@@ -1700,6 +1703,13 @@ packages:
       react: '>=18'
       react-dom: '>=18'
 
+  '@wizeworks/silicaui-charts@0.62.0':
+    resolution: {integrity: sha512-OotuJVZlk/BXXBduEtsFtbfSjvV2gIqBQEYfUma/IxpmP32QGcZPkyA7k+ZbDKRnWLoXHnl+vZtAm/+cVGZ9KA==}
+    peerDependencies:
+      '@wizeworks/silicaui-react': '>=0.0.0'
+      react: '>=18'
+      react-dom: '>=18'
+
   '@wizeworks/silicaui-html@0.62.0':
     resolution: {integrity: sha512-fKEG09bjF6CB8L96+vN1Amd1KkexlgbuttMvIocoPqQ1P2sTYUpBLjCvfu0gBkAHAz9uoBLvCW0ymA2O5DlARQ==}
     peerDependencies:
@@ -1970,6 +1980,9 @@ packages:
 
   earcut@3.2.4:
     resolution: {integrity: sha512-FHc6yNpnTORB0tM5kmZ03iD2mDuNakDE2lvf4Hw1XkfxtEHIGVi01B/GqUSwx+NcC1WGjidAfpTXzeALtPtfpg==}
+
+  echarts@5.6.0:
+    resolution: {integrity: sha512-oTbVTsXfKuEhxftHqL5xprgLoc0k7uScAwtryCgWF6hPYFLRwOUHiFmHGCBKP5NPFNkDVopOieyUqYGH8Fa3kA==}
 
   enhanced-resolve@5.27.2:
     resolution: {integrity: sha512-Cpp3nuaI7ZdgEsvVP6zzk08uxrfGTSUnDwijv6PZfe8qHjcUYv5X9bJF71WTt5HwOeaeVandf9zACK4jcWroNw==}
@@ -2566,6 +2579,9 @@ packages:
   tslib@1.14.1:
     resolution: {integrity: sha512-Xni35NKzjgMrwevysHTCArtLDpPvye8zV/0E4EyYn43P7/7qvQwPh9BGkHewbMulVntbigmcT7rdX3BNo9wRJg==}
 
+  tslib@2.3.0:
+    resolution: {integrity: sha512-N82ooyxVNm6h1riLCoyS9e3fuJ3AMG2zIZs2Gd1ATcSFjSA23Q0fzjjZeh0jbJvWVDZ0cJT8yaNNaaXHzueNjg==}
+
   tslib@2.9.1:
     resolution: {integrity: sha512-a4Ux9VKuIMHsOS7ENbEq6hK2ZGYIT27Rtl0E4eD9KqwxhKiQeMZE/9xb3IdYwWaSOyIBQLExhQgXDTYoiCxnWA==}
 
@@ -2711,6 +2727,9 @@ packages:
 
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
+
+  zrender@5.6.1:
+    resolution: {integrity: sha512-OFXkDJKcrlx5su2XbzJvj/34Q3m6PvyCZkVPHGYpcCJ52ek4U/ymZyfuV1nKE23AyBJ51E/6Yr0mhZ7xGTO4ag==}
 
 snapshots:
 
@@ -3565,6 +3584,13 @@ snapshots:
     transitivePeerDependencies:
       - tailwindcss
 
+  '@wizeworks/silicaui-charts@0.62.0(@wizeworks/silicaui-react@0.62.0(@types/react@19.3.3)(@wizeworks/silicaui@0.62.0(tailwindcss@4.3.5))(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@wizeworks/silicaui-react': 0.62.0(@types/react@19.3.3)(@wizeworks/silicaui@0.62.0(tailwindcss@4.3.5))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      echarts: 5.6.0
+      react: 19.3.1
+      react-dom: 19.3.1(react@19.3.1)
+
   '@wizeworks/silicaui-html@0.62.0(@wizeworks/silicaui@0.62.0(tailwindcss@4.3.5))':
     optionalDependencies:
       '@wizeworks/silicaui': 0.62.0(tailwindcss@4.3.5)
@@ -3698,6 +3724,11 @@ snapshots:
       postgres: 4.3.0
 
   earcut@3.2.4: {}
+
+  echarts@5.6.0:
+    dependencies:
+      tslib: 2.3.0
+      zrender: 5.6.1
 
   enhanced-resolve@5.27.2:
     dependencies:
@@ -4282,6 +4313,8 @@ snapshots:
 
   tslib@1.14.1: {}
 
+  tslib@2.3.0: {}
+
   tslib@2.9.1:
     optional: true
 
@@ -4373,3 +4406,7 @@ snapshots:
   yocto-queue@0.1.0: {}
 
   zod@4.6.7: {}
+
+  zrender@5.6.1:
+    dependencies:
+      tslib: 2.3.0

@@ -3894,6 +3894,7 @@ import type { VisitGoal } from "./clinical.ts";
 import type { MyTravel } from "./my-work.ts";
 import type { MyVisitContext, PlaceCheck } from "./visit-context.ts";
 export * from "./incidents.ts";
+export * from "./trends.ts";
 
 /** PATCH /api/v1/settings/branding/contact (TEN-03). A blank value clears it. Pages are https addresses. */
 export interface BrandingContactInput {

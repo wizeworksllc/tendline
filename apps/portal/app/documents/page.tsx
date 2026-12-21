@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Card, CardBody, EmptyState, Heading, Input } from "@wizeworks/silicaui-react";
+import { clickableCardClasses } from "@wizeworks/silicaui-react/server";
 import type { ContentShelf, ContentSummary, PortalDocument, PortalDocuments } from "@tendline/contracts";
 import { BookOpen, ChevronRight, Download, FileText, Megaphone, PenLine, Search } from "@tendline/ui/icons";
 import { ListToolbar } from "@tendline/ui/list-toolbar";
@@ -78,7 +79,7 @@ type Words = Awaited<ReturnType<typeof words>>;
 
 /**
  * CONTENT-02, CONTENT-06: the agency's news, then its guides, with a search over titles and summaries.
- * Each item opens its page. One column on a phone; two once the card is 48rem wide, three from 80rem.
+ * Each item is a card that opens its page (D-105). One column on a phone; two once the section is 48rem wide, three from 56rem.
  * The heading sits at the left and the search at the right, above the cards (ListToolbar, "Search on list pages" in layout.md).
  */
 function Shelf({ items, q, agency, lang, today, t }: { items: ContentSummary[]; q: string; agency: string; lang: Words["lang"]; today: string; t: Words["t"] }) {
@@ -123,15 +124,13 @@ function Shelf({ items, q, agency, lang, today, t }: { items: ContentSummary[]; 
         groups.map((g) => (
           <div key={g.id} className="flex flex-col gap-1.5">
             <Heading level={3} size={6} id={`shelf-${g.id}`}>{g.label}</Heading>
-            <Card>
-              <CardBody className="@container py-1">
-                <ul aria-labelledby={`shelf-${g.id}`} className={`grid grid-cols-1 ${COLUMNS[Math.min(g.items.length, 3)]}`}>
-                  {g.items.map((x) => (
-                    <ShelfItem key={x.id} x={x} lang={lang} today={today} t={t} />
-                  ))}
-                </ul>
-              </CardBody>
-            </Card>
+            <div className="@container">
+              <ul aria-labelledby={`shelf-${g.id}`} className={`grid grid-cols-1 gap-3 md:gap-4 ${COLUMNS[Math.min(g.items.length, 3)]}`}>
+                {g.items.map((x) => (
+                  <ShelfItem key={x.id} x={x} lang={lang} today={today} t={t} />
+                ))}
+              </ul>
+            </div>
           </div>
         ))
       )}
@@ -140,38 +139,36 @@ function Shelf({ items, q, agency, lang, today, t }: { items: ContentSummary[]; 
 }
 
 /** Columns never outnumber the items: one item takes the full width, two never leave a third column empty. */
-const COLUMNS: Record<number, string> = { 1: "", 2: "@3xl:grid-cols-2 @3xl:gap-x-10", 3: "@3xl:grid-cols-2 @3xl:gap-x-10 @7xl:grid-cols-3" };
+const COLUMNS: Record<number, string> = { 1: "", 2: "@3xl:grid-cols-2", 3: "@3xl:grid-cols-2 @4xl:grid-cols-3" };
 
 function ShelfItem({ x, lang, today, t }: { x: ContentSummary; lang: Words["lang"]; today: string; t: Words["t"] }) {
   const Icon = x.kind === "announcement" ? Megaphone : BookOpen;
   return (
-    <li className="border-t border-base-300 first:border-t-0 @3xl:[&:nth-child(2)]:border-t-0 @7xl:[&:nth-child(3)]:border-t-0">
-      <Link href={`/library/${x.id}`} className="flex min-h-16 items-start gap-3 py-3 text-base-content no-underline">
-        <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-field bg-primary/10 text-primary">
-          <Icon className="size-4.5" />
+    <li className="flex">
+      <Link href={`/library/${x.id}`} className={clickableCardClasses({ className: "w-full gap-1.5 px-4 py-3.5 text-base-content no-underline md:px-5 md:py-4" })}>
+        {/* The group heading names the kind. An item that asks for a confirmation names who asks; a guide otherwise says how long it takes to read. */}
+        <span className="flex items-center gap-2 text-sm text-secondary">
+          <Icon aria-hidden className="size-4 shrink-0" />
+          {[longDay(x.publishedOn, lang, today), x.askedBy ? t.askedBy(x.askedBy.name, x.askedBy.title) : x.kind === "article" ? t.readMinutes(x.readMinutes) : null]
+            .filter(Boolean)
+            .join(" · ")}
         </span>
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          {/* The group heading names the kind. */}
-          <span className="text-sm text-secondary">
-            {/* An item that asks for a confirmation names who asks; a guide otherwise says how long it takes to read. */}
-            {[longDay(x.publishedOn, lang, today), x.askedBy ? t.askedBy(x.askedBy.name, x.askedBy.title) : x.kind === "article" ? t.readMinutes(x.readMinutes) : null]
-              .filter(Boolean)
-              .join(" · ")}
+        <span className="font-semibold md:text-lg">{x.title}</span>
+        {x.summary && <span className="line-clamp-3 text-sm text-secondary">{x.summary}</span>}
+        {(x.toConfirm || x.fallback) && (
+          <span className="mt-1 flex flex-wrap gap-2">
+            {x.toConfirm && (
+              <Badge color="warning" variant="soft">
+                {t.toConfirm}
+              </Badge>
+            )}
+            {x.fallback && (
+              <Badge color="neutral" variant="soft">
+                {t.itemFallback}
+              </Badge>
+            )}
           </span>
-          <span className="font-semibold">{x.title}</span>
-          {x.summary && <span className="line-clamp-2 text-sm text-secondary">{x.summary}</span>}
-        </span>
-        {x.toConfirm && (
-          <Badge color="warning" variant="soft" className="shrink-0">
-            {t.toConfirm}
-          </Badge>
         )}
-        {x.fallback && (
-          <Badge color="neutral" variant="soft" className="shrink-0">
-            {t.itemFallback}
-          </Badge>
-        )}
-        <ChevronRight aria-hidden className="mt-2.5 size-4.5 shrink-0" />
       </Link>
     </li>
   );

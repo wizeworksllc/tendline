@@ -145,7 +145,7 @@ function parseDeadline(raw: unknown, partial: boolean): Partial<ReportDeadlineIn
 }
 
 /** The writers a reader sees reports of: everyone for an Owner or Operations, else their own and their team's. */
-const teamOf = (roles: readonly StaffRole[], me: string | null): SQL =>
+export const teamOf = (roles: readonly StaffRole[], me: string | null): SQL =>
   roles.includes("owner") || roles.includes("operations")
     ? sql`true`
     : me
