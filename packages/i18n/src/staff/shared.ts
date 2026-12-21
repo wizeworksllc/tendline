@@ -85,7 +85,7 @@ const en = {
     /** The ellipsis button that holds a header's rare actions (Void, Delete, Make inactive). */
     owed: (amount: string) => `${amount} owed`,
     awaitingPayment: "Awaiting payment",
-    needsSample: "Needs sample",
+    checkLayout: "Check layout",
     nothingToBill: "Nothing billable",
     someHeld: "Some held",
     draft: "Draft",
@@ -476,7 +476,7 @@ const es: Words = {
     partPaid: "Pago parcial",
     owed: (amount) => `se deben ${amount}`,
     awaitingPayment: "Pago pendiente",
-    needsSample: "Falta muestra",
+    checkLayout: "Revisar formato",
     nothingToBill: "Nada facturable",
     someHeld: "Con retenidas",
     draft: "Borrador",

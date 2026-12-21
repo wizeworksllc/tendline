@@ -3,7 +3,7 @@ import { importTenants, resolveTenant, withTenant, type Tx } from "@tendline/db"
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { fileURLToPath } from "node:url";
-import type { ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PrivateReminderPreview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits } from "@tendline/contracts";
+import type { CenterPage, ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PrivateReminderPreview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits } from "@tendline/contracts";
 import { NOTE_OVERDUE_HOURS } from "@tendline/contracts";
 import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
@@ -739,11 +739,10 @@ describe("clients and authorizations (CLIENT-01, AUTH-01)", () => {
     const svc = await bayService();
     await send(`/clients/${client.id}/authorizations`, "POST", { vendorServiceId: svc.id, number: "77700001", startDate: inDays(-5), endDate: inDays(60), unitsAuthorized: 8 });
 
-    const detail = await json<RegionalCenterDetail>(await call(app(), `/settings/regional-centers/${bay.id}`, host));
+    const detail = await json<CenterPage>(await call(app(), `/centers/${bay.id}`, host));
     expect(detail.clientsWithOpenAuthorizations).toBeGreaterThan(0);
     expect(detail.coordinators.find((c) => c.name === "Rosa Fixture")).toMatchObject({ email: "rosa@bay.example.org", clients: 1 });
-    expect(detail.billing.month).toBe(agencyToday().slice(0, 7));
-    expect(detail.billing.current.center.id).toBe(bay.id);
+    expect(detail.months[0]).toMatchObject({ month: agencyToday().slice(0, 7), center: { id: bay.id } });
 
     const refused = await send(`/settings/regional-centers/${bay.id}`, "PATCH", { active: false });
     expect(refused.status).toBe(400);

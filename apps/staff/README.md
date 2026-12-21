@@ -22,11 +22,11 @@ Ships as its own container image (`Dockerfile` in this folder) with its own mani
 - The root layout injects the agency's theme as `[data-theme="tenant"]`; tokens the agency leaves out fall back to the Tendline theme in `@tendline/ui/tendline.css`.
 - `scripts/copy-brand.mjs` copies the Tendline logos from `/brand` into `public/brand` on every `dev` and `build`. Edit `/brand`, never `public/brand`.
 - Pages use the full width. The sidebar follows [Navigation](../../docs/07-standards/navigation.md): expanded from 1280 px, an icon rail from 1024 px, a drawer below that. Ctrl+[ toggles it; the choice is kept in the `tl_sidebar` cookie.
-- Record pages follow D-25: the record table on top, the open record below it on its own route, edits in dialogs. See `app/settings/regional-centers` for the pattern, and `components/settings/settings-page.tsx` for the settings frame.
+- A list and its records are separate pages: To do and the table on the list, then a page for each record with its edits in dialogs. See `app/regional-centers` for the pattern (D-114), and `components/settings/settings-page.tsx` for the settings frame.
 - Settings pages not built yet show when they arrive (`lib/settings-nav.ts`).
 - Lists use `components/status-tabs.tsx` (status tabs with counts, from the Approvals mockup). Phones get cards or fewer columns, never a table that scrolls sideways where it can be avoided.
 - A client's name is PHI: the tab title on a client page stays "Client".
 
-Not built yet: sign-in (PLAT-01; local dev acts as an Owner), sidebar counts, on-call status, pinned clients, the saved sidebar preference API, search, Spanish screens. On Regional Centers, worksheet and invoice tiles show a dash until billing arrives. Units used on an authorization is a stored number until visits arrive.
+Not built yet: sign-in (PLAT-01; local dev acts as an Owner), sidebar counts, on-call status, pinned clients, the saved sidebar preference API, search, Spanish screens. Units used on an authorization is a stored number until visits arrive.
 
 Rules for every workspace: [Repository layout](../../docs/03-architecture/repo-layout.md).

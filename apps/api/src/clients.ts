@@ -597,6 +597,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
       if (!svc || svc.regionalCenterId !== client.regionalCenterId) {
         throw new Invalid("Choose a service vendored with this individual's Regional Center");
       }
+      if (!svc.active) throw new Invalid("That service was ended. Choose another");
       const [row] = await tx.insert(authorizations).values({ ...input, clientId: id, createdBy: c.var.userId }).returning({ id: authorizations.id });
       await tx.insert(auditEvents).values(audit(c, "create", "authorization", row!.id, id));
       return loadDetail(tx, id);

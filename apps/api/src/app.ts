@@ -86,6 +86,7 @@ import { supportInUse, supportRoutes, supportToken } from "./support.ts";
 import { straightLineEstimate, type RoutingAdapter } from "@tendline/adapter-routing";
 import { noGeocoder, type GeocodingAdapter } from "@tendline/adapter-geocoding";
 import { facilityRoutes } from "./facilities.ts";
+import { centerRoutes } from "./centers.ts";
 import { partnerRoutes } from "./partners.ts";
 import { facilitySessionRoutes } from "./facility-sessions.ts";
 import { expenseRoutes } from "./expenses.ts";
@@ -374,6 +375,7 @@ export function createApp(opts: AppOptions) {
   // VISIT-16: a visit's service log as a PDF.
   app.route("/", serviceLogRoutes(db, { art, agencyName: async (c) => (await portal(c)).agency }));
   app.route("/", supervisionRoutes(db));
+  app.route("/", centerRoutes(db));
   app.route("/", partnerRoutes(db));
   app.route("/", facilitySessionRoutes(db, opts.routing ?? straightLineEstimate()));
   /** CLIENT-04: visit codes start with the agency's letters; the QR code opens its card address, else its website. */

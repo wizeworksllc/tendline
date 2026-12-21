@@ -36,6 +36,13 @@ describe("route access (PLAT-01)", () => {
     expect(allowed("GET", "/billing", "bcba")).toBe(false);
   });
 
+  it("PLAT-01 PLAT-07 opens the office's Regional Centers to those who read settings, and changes a service only for those who change them", () => {
+    for (const role of ["owner", "operations", "billing"] as const) expect(allowed("GET", "/centers/x", role)).toBe(true);
+    for (const role of ["bcba", "consultant", "crisis"] as const) expect(allowed("GET", "/centers", role)).toBe(false);
+    expect(allowed("PATCH", "/settings/vendor-services/x", "operations")).toBe(true);
+    expect(allowed("PATCH", "/settings/vendor-services/x", "billing")).toBe(false);
+  });
+
   it("PLAT-01 CLIENT-01 keeps opening a client record to intake, while a BCBA still edits their own", () => {
     expect(allowed("POST", "/clients", "operations")).toBe(true);
     expect(allowed("POST", "/clients", "owner")).toBe(true);

@@ -1,74 +1,160 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import type { RegionalCenter, RegionalCenterInput } from "@tendline/contracts";
+import { revalidatePath } from "next/cache";
+import type { ApiError, NewRegionalCenterInput, RegionalCenter, RegionalCenterInput, UnitRounding, VendorServiceChange, VendorServiceInput, WorksheetGrouping } from "@tendline/contracts";
 import { staffWords } from "@tendline/i18n";
+import { api } from "@/lib/api";
 import { centsFrom } from "@/lib/format";
 import type { FormState } from "@/lib/form-state";
 import { staffLang } from "@/lib/lang";
-import { refused, submit } from "@/lib/submit";
+import { fieldRefused, submit } from "@/lib/submit";
+import { centerPage } from "./centers";
 
 /** The API's path, and the page a change refreshes. */
 const BASE = "/settings/regional-centers";
 const PAGE = "/regional-centers";
+const center = (id: string) => `${BASE}/${encodeURIComponent(id)}`;
+const service = (id: string) => `/settings/vendor-services/${encodeURIComponent(id)}`;
+const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
+const countiesIn = (typed: string) => typed.split(",").map((c) => c.trim()).filter(Boolean);
+const errorWords = async () => staffWords(await staffLang()).office.centers.form.errors;
 
-const send = (prev: FormState, form: FormData, path: string, method: string, body: unknown) =>
-  submit(prev, form, { path, method, body, refresh: PAGE });
+type Errors = Record<string, string>;
+const none = (errors: Errors) => Object.keys(errors).length === 0;
 
-/** The center fields present in a form. Each dialog sends only its own fields. */
-function centerBody(form: FormData): RegionalCenterInput {
-  const body: Record<string, unknown> = {};
-  for (const [key, raw] of form.entries()) {
-    if (key.startsWith("$")) continue;
-    const v = String(raw).trim();
-    if (key === "counties") body.counties = v.split(",").map((c) => c.trim()).filter(Boolean);
-    else if (key === "active") body.active = v === "true";
-    else if (key === "layoutCheckedOn") body.layoutCheckedOn = v || null;
-    else body[key] = v;
-  }
-  return body as RegionalCenterInput;
+/**
+ * A service and its first rate, from fields that start with `at`. The errors go
+ * under the fields: a new service needs all of them but the sub-code.
+ */
+async function newService(form: FormData, at = ""): Promise<{ body: VendorServiceInput; errors: Errors }> {
+  const w = await errorWords();
+  const get = (key: string) => text(form, `${at}${key}`);
+  const rateCents = centsFrom(get("rate"));
+  const errors: Errors = {};
+  for (const key of ["name", "vendorNumber", "serviceCode"]) if (!get(key)) errors[`${at}${key}`] = w.needed;
+  if (!get("kind")) errors[`${at}kind`] = w.kind;
+  if (rateCents === null) errors[`${at}rate`] = w.rate;
+  if (!get("effectiveFrom")) errors[`${at}effectiveFrom`] = w.starts;
+  return {
+    errors,
+    body: {
+      name: get("name"),
+      kind: get("kind") as VendorServiceInput["kind"],
+      vendorNumber: get("vendorNumber"),
+      serviceCode: get("serviceCode"),
+      subCode: get("subCode") || null,
+      unit: get("unit") as VendorServiceInput["unit"],
+      rateCents: rateCents ?? 0,
+      effectiveFrom: get("effectiveFrom"),
+    },
+  };
 }
 
-/** PLAT-07: add a Regional Center, then open it. */
+/** PLAT-07 (D-114): a Regional Center and, when anything about it is typed, the first service it pays for. Then its own page. */
 export async function createRegionalCenter(prev: FormState, form: FormData): Promise<FormState> {
-  const { state, res } = await send(prev, form, BASE, "POST", centerBody(form));
+  const typed = ["name", "vendorNumber", "serviceCode", "subCode", "rate"].some((k) => text(form, `first-${k}`));
+  const first = typed ? await newService(form, "first-") : null;
+  if (first && !none(first.errors)) return fieldRefused(prev, form, first.errors);
+  const body: NewRegionalCenterInput = {
+    name: text(form, "name"),
+    shortName: text(form, "shortName") || null,
+    counties: countiesIn(text(form, "counties")),
+    invoiceMethod: text(form, "invoiceMethod") as RegionalCenter["invoiceMethod"],
+    ...(first ? { service: first.body } : {}),
+  };
+  const { state, res } = await submit(prev, form, { path: BASE, method: "POST", body, refresh: PAGE });
   if (state.error || state.warning) return state;
-  const created = (await res.json()) as RegionalCenter;
-  redirect(`${PAGE}/${created.id}`);
+  redirect(centerPage(((await res.json()) as RegionalCenter).id));
 }
 
-/** PLAT-07: change the fields a dialog or form sent. */
-export async function updateRegionalCenter(id: string, prev: FormState, form: FormData): Promise<FormState> {
-  return (await send(prev, form, `${BASE}/${encodeURIComponent(id)}`, "PATCH", centerBody(form))).state;
+const change = async (id: string, prev: FormState, form: FormData, body: RegionalCenterInput) =>
+  (await submit(prev, form, { path: center(id), method: "PATCH", body, refresh: PAGE })).state;
+
+export async function saveDetails(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  return change(id, prev, form, { name: text(form, "name"), shortName: text(form, "shortName") || null, counties: countiesIn(text(form, "counties")) });
+}
+
+/** PLAT-07, D-102: who to call about vendor services, and where special incident reports go. */
+export async function saveContacts(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  const keys = ["vendorContactName", "vendorContactPhone", "sirPhone", "sirFax", "sirFormUrl"] as const;
+  return change(id, prev, form, Object.fromEntries(keys.map((k) => [k, text(form, k) || null])));
+}
+
+type Layout = Pick<RegionalCenter, "invoiceMethod" | "worksheetGrouping" | "unitRounding">;
+const linesIn = (form: FormData) => ({
+  worksheetGrouping: text(form, "worksheetGrouping") as WorksheetGrouping,
+  unitRounding: text(form, "unitRounding") as UnitRounding,
+});
+
+/** BILL-01 (D-114): how the center is invoiced. A layout checked against the old way is not checked any more. */
+export async function saveInvoicing(id: string, was: Layout, prev: FormState, form: FormData): Promise<FormState> {
+  const now: Layout = { invoiceMethod: text(form, "invoiceMethod") as Layout["invoiceMethod"], ...linesIn(form) };
+  const same = now.invoiceMethod === was.invoiceMethod && now.worksheetGrouping === was.worksheetGrouping && now.unitRounding === was.unitRounding;
+  return change(id, prev, form, { ...now, ebillingNotes: text(form, "ebillingNotes") || null, ...(same ? {} : { layoutCheckedOn: null }) });
+}
+
+/** BILL-01 (D-114): somebody put the worksheet beside a real invoice and it matches. */
+export async function confirmLayout(id: string, today: string, prev: FormState, form: FormData): Promise<FormState> {
+  return change(id, prev, form, { ...linesIn(form), layoutCheckedOn: today });
 }
 
 /** PLAT-07: a vendored service and its first rate. */
 export async function addVendorService(centerId: string, prev: FormState, form: FormData): Promise<FormState> {
-  const rateCents = centsFrom(String(form.get("rate") ?? ""));
-  if (rateCents === null) return refused(prev, form, staffWords(await staffLang()).settings.centers.rateError);
-  const body = {
-    name: form.get("name"),
-    vendorNumber: form.get("vendorNumber"),
-    serviceCode: form.get("serviceCode"),
-    subCode: form.get("subCode"),
-    unit: form.get("unit"),
-    kind: form.get("kind"),
-    rateCents,
-    effectiveFrom: form.get("effectiveFrom"),
-  };
-  return (await send(prev, form, `${BASE}/${encodeURIComponent(centerId)}/services`, "POST", body)).state;
+  const { body, errors } = await newService(form);
+  if (!none(errors)) return fieldRefused(prev, form, errors);
+  return (await submit(prev, form, { path: `${center(centerId)}/services`, method: "POST", body, refresh: PAGE })).state;
 }
 
-/** PLAT-07: a new rate with its start date. Earlier rates are kept. */
-export async function addRate(serviceId: string, prev: FormState, form: FormData): Promise<FormState> {
-  const rateCents = centsFrom(String(form.get("rate") ?? ""));
-  if (rateCents === null) return refused(prev, form, staffWords(await staffLang()).settings.centers.rateError);
-  const path = `/settings/vendor-services/${encodeURIComponent(serviceId)}/rates`;
-  return (await send(prev, form, path, "POST", { rateCents, effectiveFrom: form.get("effectiveFrom") })).state;
+/**
+ * PLAT-07 (D-114): fix a service and, when a rate is typed, add it. The form
+ * leaves out what an invoice or an authorization already uses. `suggested` is
+ * the start date the form filled in itself: alone, it is not a new rate.
+ */
+export async function saveService(id: string, suggested: string, prev: FormState, form: FormData): Promise<FormState> {
+  const w = await errorWords();
+  const errors: Errors = {};
+  const body: Record<string, unknown> = { name: text(form, "name") };
+  if (text(form, "kind")) body.kind = text(form, "kind");
+  else errors.kind = w.kind;
+  for (const key of ["vendorNumber", "serviceCode"]) {
+    if (!form.has(key)) continue;
+    if (!text(form, key)) errors[key] = w.needed;
+    body[key] = text(form, key);
+  }
+  if (form.has("subCode")) body.subCode = text(form, "subCode") || null;
+  if (form.has("unit")) body.unit = text(form, "unit");
+  const [rate, starts] = [text(form, "rate"), text(form, "effectiveFrom")];
+  if (rate || (starts && starts !== suggested)) {
+    const cents = centsFrom(rate);
+    if (cents === null) errors.rate = w.rate;
+    if (!starts) errors.effectiveFrom = w.starts;
+    Object.assign(body, { rateCents: cents, effectiveFrom: starts });
+  }
+  if (!none(errors)) return fieldRefused(prev, form, errors);
+  return (await submit(prev, form, { path: service(id), method: "PATCH", body, refresh: PAGE })).state;
 }
 
-/** PLAT-07: remove a rate that has not started yet. */
-export async function removeRate(serviceId: string, rateId: string, prev: FormState, form: FormData): Promise<FormState> {
-  const path = `/settings/vendor-services/${encodeURIComponent(serviceId)}/rates/${encodeURIComponent(rateId)}`;
-  return (await send(prev, form, path, "DELETE", undefined)).state;
+/** Why the API refused, or null once done. Anything else unexpected throws to the error page. */
+async function send(path: string, method: string, body?: RegionalCenterInput | VendorServiceChange): Promise<string | null> {
+  const res = await api(path, { method, body: body && JSON.stringify(body) });
+  if (res.status === 400) return ((await res.json()) as ApiError).error.message;
+  if (!res.ok) throw new Error(`${method} ${path} failed with ${res.status}`);
+  revalidatePath(PAGE, "layout");
+  return null;
+}
+
+/** D-114: stop using a center, or use it again. It is never deleted: past invoices name it. */
+export async function setCenterActive(id: string, active: boolean): Promise<string | null> {
+  return send(center(id), "PATCH", { active });
+}
+
+/** D-114: end a service, or use it again. */
+export async function setServiceActive(id: string, active: boolean): Promise<string | null> {
+  return send(service(id), "PATCH", { active });
+}
+
+/** PLAT-07: remove a rate no month was invoiced at. */
+export async function removeRate(serviceId: string, rateId: string): Promise<string | null> {
+  return send(`${service(serviceId)}/rates/${encodeURIComponent(rateId)}`, "DELETE");
 }
