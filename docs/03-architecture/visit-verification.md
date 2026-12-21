@@ -28,7 +28,7 @@ The H.E.L.P. card has no QR code: it is for police and emergency crews (D-113). 
 
 ### Visit code lifecycle
 
-1. Made when the client is added (or a site is set up), so the first visit can be scanned. A client made active again after discharge gets a new one. Built (CLIENT-04): staff print it from the client's Visit code page and put it in the binder.
+1. Made when the client is added by hand, by import or by an accepted referral (or a site is set up), so the first visit can be scanned. A client made active again after discharge gets a new one. Built (CLIENT-04): staff print it from the client's Visit code page and put it in the binder.
 2. Replaced in one action when lost or damaged; the old token is deactivated at once. Built.
 3. Deactivated when the client is discharged. Built (CLIENT-06).
 4. Scans of a deactivated token are flagged (`CARD_INACTIVE`), and every active Operations person gets a notice about the visit. Built.

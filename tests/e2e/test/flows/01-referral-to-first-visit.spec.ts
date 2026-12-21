@@ -104,10 +104,8 @@ test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referra
   await expect(team.getByRole("row").filter({ hasText: BCBA })).toContainText("BCBA supervisor");
   await expect(team.getByRole("row").filter({ hasText: CONSULTANT })).toContainText("Behavior consultant");
 
-  // 7. The visit code page for the binder (VISIT-02, D-113). The H.E.L.P. card has no QR code, and waits for a final plan (CLIENT-04).
+  // 7. Accepting made the visit code; its page is ready for the binder (VISIT-02, D-113). The H.E.L.P. card has no QR code, and waits for a final plan (CLIENT-04).
   await open(page, `${clientUrl}/visit-code`);
-  const make = page.getByRole("button", { name: "Make code" });
-  if (await make.isVisible()) await make.click();
   await expect(page.getByText(/^Code [A-Z0-9-]+, made /)).toBeVisible();
   await expect(page.getByRole("img", { name: /^QR code for visit code / })).toBeVisible();
   await open(page, `${clientUrl}/card`);

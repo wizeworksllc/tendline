@@ -63,6 +63,15 @@ export async function issueCard(tx: Tx, clientId: string, prefix: string, by: st
   throw new Error("no free card code after 5 tries");
 }
 
+/** Gives the client a visit code when they have no working one. Null when they have one already. */
+export async function ensureCard(tx: Tx, clientId: string, prefix: string, by: string | null) {
+  const [live] = await tx
+    .select({ id: cards.id })
+    .from(cards)
+    .where(and(eq(cards.clientId, clientId), eq(cards.kind, "qr_card"), isNull(cards.deactivatedAt)));
+  return live ? null : issueCard(tx, clientId, prefix, by);
+}
+
 export function cardRoutes(db: Db, placeOf: CardPlaceOf) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
