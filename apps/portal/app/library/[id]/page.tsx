@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { Alert, AlertContent, AlertDescription, AlertTitle } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody } from "@wizeworks/silicaui-react";
 import type { ContentPage, ContentShelf } from "@tendline/contracts";
 import { ContentBody } from "@tendline/ui/content-body";
 import { LOCALES } from "@tendline/i18n";
 import { AlertTriangle, CircleCheck, Languages } from "@tendline/ui/icons";
 import { ContentPanel } from "@/components/content-panel";
-import { ARTICLE, LanguageLink, PAGE, TopBar } from "@/components/top-bar";
+import { LanguageLink, PAGE, READING, TopBar } from "@/components/top-bar";
 import { api, apiJson } from "@/lib/api";
 import { longDay } from "@/lib/format";
 import { words } from "@/lib/lang";
@@ -59,10 +59,13 @@ export default async function LibraryPage({ params, searchParams }: Params) {
         back={{ href: from.href, label: t.backTo(t[from.key]) }}
         title={page.title}
         language={<LanguageLink to={other} label={t.otherLanguage} back={self} />}
-        className={ARTICLE}
+        className={READING}
       />
-      <main className={`${PAGE} ${ARTICLE} flex flex-col gap-4 md:gap-5`}>
-        <p className="text-sm text-secondary">{line}</p>
+      {/* A phone and a tablet read one column: the item, then More guides. From 1024 px the item and the confirm are
+          cards on the left and More guides is a side panel (D-105). */}
+      <main className={`${PAGE} ${READING} flex flex-col gap-4 md:gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-x-6 xl:grid-cols-[minmax(0,1fr)_24rem]`}>
+        <p className="text-sm text-secondary lg:col-span-2">{line}</p>
+        <div className="flex min-w-0 flex-col gap-4 md:gap-5">
         {page.fallback && (
           <Alert color="info" variant="soft" className="max-w-prose">
             <Languages aria-hidden />
@@ -78,9 +81,13 @@ export default async function LibraryPage({ params, searchParams }: Params) {
             </AlertContent>
           </Alert>
         )}
-        <article lang={page.lang}>
-          <ContentBody blocks={page.body} media={{ href: (m) => `/library/${id}/media/${m}`, locale: LOCALES[page.lang] }} />
-        </article>
+        <Card className="max-lg:contents">
+          <CardBody className="max-lg:contents">
+            <article lang={page.lang}>
+              <ContentBody blocks={page.body} media={{ href: (m) => `/library/${id}/media/${m}`, locale: LOCALES[page.lang] }} />
+            </article>
+          </CardBody>
+        </Card>
         {page.confirm?.confirmedOn && (
           <Alert color="success" variant="soft" role="status" className="max-w-prose">
             <CircleCheck aria-hidden />
@@ -90,7 +97,14 @@ export default async function LibraryPage({ params, searchParams }: Params) {
             </AlertContent>
           </Alert>
         )}
-        {page.confirm && !page.confirm.confirmedOn && <ConfirmForm id={page.id} again={page.confirm.again} lang={lang} />}
+        {page.confirm && !page.confirm.confirmedOn && (
+          <Card className="max-lg:contents">
+            <CardBody className="max-lg:contents">
+              <ConfirmForm id={page.id} again={page.confirm.again} lang={lang} />
+            </CardBody>
+          </Card>
+        )}
+        </div>
         {others.length > 0 && (
           <ContentPanel
             id="more-of-kind"

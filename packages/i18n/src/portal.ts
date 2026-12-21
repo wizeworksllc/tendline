@@ -121,6 +121,8 @@ export interface PortalWords {
   staffTrainingNote: string;
   /** The staff section's heading on Training, and Home's way there. */
   yourStaff: string;
+  /** PORTAL-04: a house manager's own courses, above her staff's (D-105). */
+  yourCourses: string;
   seeStaffTraining: string;
   /** PORTAL-04: the house manager's shift roster. */
   onShiftTitle: string;
@@ -141,6 +143,13 @@ export interface PortalWords {
   changeShift: string;
   removeShift: string;
   keepShift: string;
+  /** PORTAL-04: the Add shift and Change shift dialog. Closing it with something typed asks first, inside the dialog. */
+  cancel: string;
+  /** The X at the dialog's top right, for a screen reader. */
+  closeDialog: string;
+  discardAsk: string;
+  discard: string;
+  keepEditing: string;
   removingShift: string;
   removeShiftTitle: string;
   shiftOff: string;
@@ -562,6 +571,7 @@ const en: PortalWords = {
   staffTraining: "Staff training",
   staffTrainingNote: "Only you see this, as house manager.",
   yourStaff: "Your staff",
+  yourCourses: "Your courses",
   seeStaffTraining: "See staff training",
   onShiftTitle: "Staff on shift",
   noOneOnShift: "No one is on shift now.",
@@ -578,6 +588,11 @@ const en: PortalWords = {
   changeShift: "Change",
   removeShift: "Remove",
   keepShift: "Keep",
+  cancel: "Cancel",
+  closeDialog: "Close",
+  discardAsk: "Discard changes?",
+  discard: "Discard",
+  keepEditing: "Keep editing",
   removingShift: "Removing…",
   removeShiftTitle: "Remove this shift?",
   shiftOff: "Off the roster",
@@ -951,6 +966,7 @@ const es: PortalWords = {
   staffTraining: "Capacitación del personal",
   staffTrainingNote: "Solo usted ve esto, como encargado de la casa.",
   yourStaff: "Su personal",
+  yourCourses: "Sus cursos",
   seeStaffTraining: "Ver la capacitación del personal",
   onShiftTitle: "Personal en turno",
   noOneOnShift: "Nadie está en turno ahora.",
@@ -967,6 +983,11 @@ const es: PortalWords = {
   changeShift: "Cambiar",
   removeShift: "Quitar",
   keepShift: "Conservar",
+  cancel: "Cancelar",
+  closeDialog: "Cerrar",
+  discardAsk: "¿Descartar los cambios?",
+  discard: "Descartar",
+  keepEditing: "Seguir editando",
   removingShift: "Quitando…",
   removeShiftTitle: "¿Quitar este turno?",
   shiftOff: "Sale de los turnos",

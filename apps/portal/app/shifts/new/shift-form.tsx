@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
-import { Alert, AlertContent, AlertTitle, Button, Field, FieldControl, FieldDescription, FieldLabel, NativeSelect, useToast } from "@wizeworks/silicaui-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Alert, AlertContent, AlertTitle, Button, DialogClose, DialogFooter, Field, FieldControl, FieldDescription, FieldLabel, NativeSelect, useToast } from "@wizeworks/silicaui-react";
 import type { PortalShift, PortalShiftView } from "@tendline/contracts";
 import { portalWords, type Lang } from "@tendline/i18n";
 import { guardAppUpdated } from "@tendline/ui/app-updated";
@@ -16,7 +16,8 @@ import { addDays, placeHref } from "../place";
 /**
  * PORTAL-04: who, where, which day, and from when to when. With `shift` it changes that shift; without, it adds one,
  * and "Who" starts empty, so one tap never adds a shift for the wrong person. Saved, the roster opens in the view it
- * came from (`view`) at the shift's day.
+ * came from (`view`) at the shift's day. With `dialog` it sits in the roster's Add shift or Change dialog: Cancel and
+ * the action end it, it says whether anything was changed (to ask before closing), and it closes when saved.
  */
 export function ShiftForm({
   lang,
@@ -26,6 +27,7 @@ export function ShiftForm({
   shift,
   view,
   today,
+  dialog,
 }: {
   lang: Lang;
   people: { id: string; name: string }[];
@@ -34,19 +36,28 @@ export function ShiftForm({
   shift?: PortalShift;
   view: PortalShiftView;
   today: string;
+  dialog?: { onDirtyChange: (dirty: boolean) => void; onSaved: () => void };
 }) {
   const t = portalWords(lang);
   const router = useRouter();
+  const path = usePathname();
+  const search = useSearchParams();
   const toast = useToast();
-  const [form, setForm] = useState(
+  const [first] = useState(() =>
     shift
       ? { personId: shift.personId, facilityId: shift.facilityId, day: shift.start.day, start: shift.start.time, end: shift.end.time }
       : { personId: "", facilityId: facilities[0]!.id, day, start: "07:00", end: "15:00" },
   );
+  const [form, setForm] = useState(first);
   const [failure, setFailure] = useState<string | null>(null);
   const [noPerson, setNoPerson] = useState(false);
   const [pending, start] = useTransition();
-  const set = (key: keyof typeof form) => (value: string) => setForm((f) => ({ ...f, [key]: value }));
+  // Each change tells the dialog at once whether the form still matches how it opened, so Escape right after asks first.
+  const set = (key: keyof typeof form) => (value: string) => {
+    const next = { ...form, [key]: value };
+    setForm(next);
+    dialog?.onDirtyChange((Object.keys(first) as (keyof typeof first)[]).some((k) => next[k] !== first[k]));
+  };
 
   // The end as it will be saved: an end at or before the start is the next day (actions.ts).
   const nextDay = form.end <= form.start;
@@ -71,7 +82,12 @@ export function ShiftForm({
         setFailure(out?.message ?? (shift ? t.shiftSaveFailed : t.shiftFailed));
         return;
       }
-      router.push(placeHref({ view, on: form.day }, today));
+      const next = placeHref({ view, on: form.day }, today);
+      // The dialog leaves the roster where it is when the shift is on the days it shows; else it opens at the shift's day.
+      const here = search.size ? `${path}?${search.toString()}` : path;
+      if (dialog && next === here) router.refresh();
+      else router.push(next);
+      dialog?.onSaved();
       toast.add({ title: shift ? t.shiftSaved : t.shiftAdded });
     });
   }
@@ -142,11 +158,24 @@ export function ShiftForm({
           )}
         </Field>
       </div>
-      <ActionFooter inline>
-        <Button type="button" color="primary" size="lg" className="w-full md:w-auto md:px-10" loading={pending} onClick={submit}>
-          {shift ? t.saveShift : t.addShift}
-        </Button>
-      </ActionFooter>
+      {dialog ? (
+        <DialogFooter>
+          <DialogClose>
+            <Button type="button" variant="ghost" color="neutral">
+              {t.cancel}
+            </Button>
+          </DialogClose>
+          <Button type="button" color="primary" loading={pending} onClick={submit}>
+            {shift ? t.saveShift : t.addShift}
+          </Button>
+        </DialogFooter>
+      ) : (
+        <ActionFooter inline>
+          <Button type="button" color="primary" size="lg" className="w-full md:w-auto md:px-10" loading={pending} onClick={submit}>
+            {shift ? t.saveShift : t.addShift}
+          </Button>
+        </ActionFooter>
+      )}
     </div>
   );
 }
