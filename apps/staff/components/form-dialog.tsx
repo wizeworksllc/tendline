@@ -23,6 +23,8 @@ import {
   Label,
   MultiSelect,
   NativeSelect,
+  RadioGroup,
+  RadioOption,
   Textarea,
 } from "@wizeworks/silicaui-react";
 import { FieldMessage } from "@tendline/ui/field-message";
@@ -326,6 +328,55 @@ export function CheckboxesField({
           </Checkbox>
         ))}
       </div>
+      {error && <FieldStatus id={`${id}-error`} status="error" attached={false} className="mt-2">{error}</FieldStatus>}
+    </Fieldset>
+  );
+}
+
+/**
+ * A question with one answer from a few, each with what it does under it. Nothing
+ * is picked for the person when `value` starts empty; the save then says so here.
+ */
+export function RadiosField<K extends string>({
+  legend,
+  text,
+  name,
+  options,
+  value,
+  onChange,
+}: {
+  legend: string;
+  text?: string;
+  name: string;
+  options: { value: K; label: string; hint?: string }[];
+  value: K | "";
+  onChange: (value: K) => void;
+}) {
+  const { error, onInput } = useFieldError(name);
+  const id = useId();
+  return (
+    <Fieldset aria-describedby={error ? `${id}-error` : undefined}>
+      <FieldsetLegend>{legend}</FieldsetLegend>
+      {text && <p className="text-sm text-secondary">{text}</p>}
+      <RadioGroup
+        name={name}
+        value={value}
+        onValueChange={(next) => {
+          onInput?.();
+          onChange(next as K);
+        }}
+        color="primary"
+        className="mt-2"
+      >
+        {options.map((o) => (
+          <RadioOption key={o.value} value={o.value} className="items-start max-sm:min-h-11">
+            <span className="flex flex-col">
+              <span className="font-semibold">{o.label}</span>
+              {o.hint && <span className="text-sm text-secondary">{o.hint}</span>}
+            </span>
+          </RadioOption>
+        ))}
+      </RadioGroup>
       {error && <FieldStatus id={`${id}-error`} status="error" attached={false} className="mt-2">{error}</FieldStatus>}
     </Fieldset>
   );

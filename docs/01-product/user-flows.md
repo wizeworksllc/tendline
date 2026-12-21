@@ -20,8 +20,8 @@ flowchart LR
 
 1. Coordinator submits the online form (REF-01) or emails intake (REF-03).
 2. The clock starts (REF-04). Operations sees it at the top of the referral queue.
-3. Operations contacts the coordinator and records the outcome (REF-05).
-4. Accepting creates the client with the referral documents attached (REF-06).
+3. Operations talks with the coordinator, which stops the clock, and plans the next step with a day (REF-05).
+4. Accepting creates the client with the referral documents attached (REF-06), and can email the coordinator and make a task to get the authorization.
 5. Operations enters the authorization when it arrives (AUTH-01, AUTH-02).
 6. Operations assigns the BCBA and consultant (CLIENT-05).
 7. The BCBA writes the plan; the H.E.L.P. card for police and emergency crews prints from it (CLIENT-04). Operations prints the visit code page and puts it in the binder at the home (VISIT-02).

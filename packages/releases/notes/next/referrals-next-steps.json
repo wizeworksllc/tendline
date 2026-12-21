@@ -1,0 +1,28 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations"
+      ],
+      "place": "referrals"
+    }
+  },
+  "website": true,
+  "requirements": [
+    "REF-03",
+    "REF-04",
+    "REF-05",
+    "REF-06",
+    "REF-07"
+  ],
+  "en": {
+    "title": "Every referral has a next step",
+    "text": "Late answers and today’s calls are at the top. Each referral has its own page, and you can email the coordinator your answer."
+  },
+  "es": {
+    "title": "Cada referido tiene un próximo paso",
+    "text": "Las respuestas atrasadas y las llamadas de hoy están arriba. Cada referido tiene su página, y puede enviar su respuesta al coordinador por correo."
+  }
+}

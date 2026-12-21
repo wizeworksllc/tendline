@@ -1,16 +1,10 @@
 import Link from "next/link";
 import { Breadcrumb, Card, CardBody, Heading, Table } from "@wizeworks/silicaui-react";
-import type { ReferralsReport, ReportReferral } from "@tendline/contracts";
+import type { ReferralsReport } from "@tendline/contracts";
 import { StateLabel } from "@/components/state-label";
 import { foldEmptyMonths, minutesText, monthRange, percent, reportHref } from "@/lib/reports";
 import { getWords } from "@/lib/lang";
 import { ReportHeader } from "../report-header";
-
-/** Where a referral opens on the referrals page: the view its status falls under. */
-const open = (x: ReportReferral) => {
-  const view = x.status === "new" || x.status === "contacted" ? null : x.status;
-  return `/referrals?${new URLSearchParams([...(view ? [["view", view]] : []), ["referral", x.id]])}`;
-};
 
 /** REF-05: how fast referrals got an answer, month by month, and the referrals behind each month. */
 export async function ReferralsView({ r, query }: { r: ReferralsReport; query: Record<string, string> }) {
@@ -85,6 +79,35 @@ export async function ReferralsView({ r, query }: { r: ReferralsReport; query: R
         {w.note}
       </p>
 
+      {/* D-117: what stops the agency from taking people: hours, staff near them, a language. */}
+      {r.reasons.length > 0 && (
+        <Card className="card-table @container">
+          <CardBody className="gap-0.5 pb-3">
+            <Heading level={3} size={5}>{w.reasons}</Heading>
+            <p className="text-sm text-secondary">{w.reasonsText}</p>
+          </CardBody>
+          <Table size="sm" stack="xl">
+            <caption className="sr-only">{w.reasons}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{w.reason}</th>
+                <th scope="col">{w.status}</th>
+                <th scope="col" className="text-end">{w.count}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {r.reasons.map((x) => (
+                <tr key={`${x.status}-${x.reason}`}>
+                  <th scope="row" className="font-normal">{terms.referralReason[x.reason]}</th>
+                  <td>{terms.referralStatus[x.status]}</td>
+                  <td data-label={w.count} className="text-end tabular-nums">{x.count}</td>
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        </Card>
+      )}
+
       {r.month && (
         <Card className="card-table @container">
           <CardBody className="pb-0">
@@ -103,7 +126,7 @@ export async function ReferralsView({ r, query }: { r: ReferralsReport; query: R
               {r.referrals.map((x) => (
                 <tr key={x.id} className="row-link-host">
                   <th scope="row" className="font-normal">
-                    <Link href={open(x)} className="link link-hover font-semibold whitespace-nowrap row-link">{f.dateShort(x.receivedAt.day)}</Link>
+                    <Link href={`/referrals/${x.id}`} className="link link-hover font-semibold whitespace-nowrap row-link">{f.dateShort(x.receivedAt.day)}</Link>
                     <span className="block text-sm text-secondary">{f.clock(x.receivedAt.time)}</span>
                   </th>
                   <td data-label={w.referral}>

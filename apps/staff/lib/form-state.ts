@@ -12,3 +12,17 @@ export interface FormState {
 }
 
 export const initialFormState: FormState = { error: null, values: null, saved: 0 };
+
+/**
+ * The form's fields as typed, without Next's internal ($-prefixed) entries. A name
+ * sent more than once (ticked boxes) keeps every value, one a line; `picked` reads them.
+ */
+export const typed = (form: FormData) =>
+  Object.fromEntries(
+    [...new Set(form.keys())].filter((k) => !k.startsWith("$")).map((k) => [k, form.getAll(k).map(String).join("\n")]),
+  );
+
+export const refused = (prev: FormState, form: FormData, error: string): FormState => ({ ...prev, error, values: typed(form), fieldErrors: undefined });
+
+/** A field left wrong: its error shows under it, and what was typed is put back. */
+export const fieldRefused = (prev: FormState, form: FormData, fieldErrors: Record<string, string>): FormState => ({ ...prev, error: null, warning: null, values: typed(form), fieldErrors });

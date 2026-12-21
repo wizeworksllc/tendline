@@ -49,7 +49,8 @@ function shape(r: Row, me: string): Notification {
       };
     case "referral_due_soon":
     case "referral_overdue":
-      return { ...base, href: `/referrals?referral=${r.entity_id}`, subject: r.person, service: r.person ? r.service : null };
+    case "referral_next_step":
+      return { ...base, href: `/referrals/${r.entity_id}`, subject: r.person, service: r.person ? r.service : null };
     case "visit_sent_back":
     case "card_inactive_scan":
       return { ...base, href: `/visits/${r.entity_id}`, subject: r.person };
@@ -129,7 +130,7 @@ export async function notificationList(tx: Tx, me: string, allNames: boolean): P
     left join app.credentials c on n.kind = 'credential_expiring' and c.id = n.entity_id
     left join app.credential_types cty on cty.id = c.credential_type_id
     left join app.staff cs on cs.id = c.staff_id
-    left join app.referrals r on n.kind in ('referral_due_soon', 'referral_overdue') and r.id = n.entity_id
+    left join app.referrals r on n.kind in ('referral_due_soon', 'referral_overdue', 'referral_next_step') and r.id = n.entity_id
     left join app.visits v on n.kind in ('visit_sent_back', 'card_inactive_scan', 'card_reprint_needed') and v.id = n.entity_id
     left join app.clients vc on vc.id = v.client_id
     left join app.cards k on n.kind = 'card_far_scans' and k.id = n.entity_id

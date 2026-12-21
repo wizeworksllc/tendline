@@ -53,6 +53,11 @@ export interface MailWords {
     addMore: string;
     why: (site: string) => string;
   };
+  /** REF-05 (D-117): the answer to a referral, to its coordinator. */
+  referralAnswer: Record<"accepted" | "waitlisted" | "declined", { subject: (reference: string) => string; heading: string; lede: string; call: (phone: string) => string }> & {
+    note: string;
+    why: string;
+  };
   walkthroughRequest: {
     subject: (agency: string) => string;
     preheader: string;
@@ -278,6 +283,28 @@ const en: MailWords = {
     addMore: "To add the authorization or anything else, reply to this email and quote the reference.",
     why: (site) => `For privacy, this email does not name the person you referred. You sent this referral through ${site}.`,
   },
+  referralAnswer: {
+    note: "Your reference",
+    accepted: {
+      subject: (reference) => `Referral accepted: ${reference}`,
+      heading: "We accepted your referral",
+      lede: "The next step is the authorization. We can start visits when we have it.",
+      call: (phone) => `To send it or to ask a question, reply to this email or call ${phone}.`,
+    },
+    waitlisted: {
+      subject: (reference) => `Referral on our waitlist: ${reference}`,
+      heading: "Your referral is on our waitlist",
+      lede: "We can’t start now. We will contact you when we can.",
+      call: (phone) => `If this can’t wait, or if something changes, reply to this email or call ${phone}.`,
+    },
+    declined: {
+      subject: (reference) => `We can’t take this referral: ${reference}`,
+      heading: "We can’t take this referral",
+      lede: "Please send it to another provider, so the person does not wait for us.",
+      call: (phone) => `To talk about it, reply to this email or call ${phone}.`,
+    },
+    why: "For privacy, this email does not name the person you referred. You got it because you sent us this referral.",
+  },
   walkthroughRequest: {
     subject: (agency) => `Walkthrough request: ${agency}`,
     preheader: "Someone asked for a walkthrough on tendline.app.",
@@ -409,8 +436,9 @@ const en: MailWords = {
       authorization_ending: "Ask the coordinator for a new authorization before this one ends.",
       authorization_units_low: "Plan the visits left, or ask the coordinator for more units.",
       credential_expiring: "Upload the renewed credential before it expires.",
-      referral_due_soon: "Contact the coordinator to stop the clock.",
-      referral_overdue: "Contact the coordinator as soon as you can.",
+      referral_due_soon: "Talk with the coordinator to stop the clock.",
+      referral_overdue: "Talk with the coordinator as soon as you can.",
+      referral_next_step: "Open the referral to see what comes next.",
       visit_sent_back: "Fix the visit and send it again.",
       card_inactive_scan: "Check the visit and the visit code.",
       card_far_scans: "Check where the binder is kept, or print a new visit code.",
@@ -439,6 +467,7 @@ const en: MailWords = {
       credential_expiring: "Open the credential",
       referral_due_soon: "Open the referral",
       referral_overdue: "Open the referral",
+      referral_next_step: "Open the referral",
       visit_sent_back: "Open the visit",
       card_inactive_scan: "Open the visit",
       card_far_scans: "Open the code",
@@ -529,6 +558,28 @@ const es: MailWords = {
     replyBy: "Respondemos antes de",
     addMore: "Para agregar la autorización u otra cosa, responda a este correo y mencione el número.",
     why: (site) => `Por privacidad, este correo no nombra a la persona que refirió. Envió esta referencia desde ${site}.`,
+  },
+  referralAnswer: {
+    note: "Su número de referencia",
+    accepted: {
+      subject: (reference) => `Referencia aceptada: ${reference}`,
+      heading: "Aceptamos su referencia",
+      lede: "El siguiente paso es la autorización. Podemos empezar las visitas cuando la tengamos.",
+      call: (phone) => `Para enviarla o hacer una pregunta, responda a este correo o llame al ${phone}.`,
+    },
+    waitlisted: {
+      subject: (reference) => `Referencia en lista de espera: ${reference}`,
+      heading: "Su referencia está en nuestra lista de espera",
+      lede: "No podemos empezar ahora. Le avisaremos cuando podamos.",
+      call: (phone) => `Si no puede esperar, o si algo cambia, responda a este correo o llame al ${phone}.`,
+    },
+    declined: {
+      subject: (reference) => `No podemos tomar esta referencia: ${reference}`,
+      heading: "No podemos tomar esta referencia",
+      lede: "Envíela a otro proveedor, para que la persona no nos espere.",
+      call: (phone) => `Para hablar de esto, responda a este correo o llame al ${phone}.`,
+    },
+    why: "Por privacidad, este correo no nombra a la persona que refirió. Lo recibió porque nos envió esta referencia.",
   },
   walkthroughRequest: {
     subject: (agency) => `Solicitud de demostración: ${agency}`,
@@ -661,8 +712,9 @@ const es: MailWords = {
       authorization_ending: "Pida al coordinador una nueva autorización antes de que termine esta.",
       authorization_units_low: "Planee las visitas que quedan o pida más unidades al coordinador.",
       credential_expiring: "Suba la credencial renovada antes de que venza.",
-      referral_due_soon: "Comuníquese con el coordinador para detener el reloj.",
-      referral_overdue: "Comuníquese con el coordinador lo antes posible.",
+      referral_due_soon: "Hable con el coordinador para detener el reloj.",
+      referral_overdue: "Hable con el coordinador lo antes posible.",
+      referral_next_step: "Abra el referido para ver lo que sigue.",
       visit_sent_back: "Corrija la visita y envíela de nuevo.",
       card_inactive_scan: "Revise la visita y el código de visita.",
       card_far_scans: "Revise dónde se guarda la carpeta o imprima un código de visita nuevo.",
@@ -691,6 +743,7 @@ const es: MailWords = {
       credential_expiring: "Abrir la credencial",
       referral_due_soon: "Abrir el referido",
       referral_overdue: "Abrir el referido",
+      referral_next_step: "Abrir el referido",
       visit_sent_back: "Abrir la visita",
       card_inactive_scan: "Abrir la visita",
       card_far_scans: "Abrir el código",

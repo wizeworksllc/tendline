@@ -88,7 +88,7 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
     case "crisis_call":
       return e.client ? { text: `${kind} · ${initials}`, href: `/individuals/${e.client.id}` } : list(e.entity === "crisis_call" ? "/crisis/calls" : "/individuals");
     case "referral":
-      return e.entityId ? { text: `${kind} · ${e.name ?? w.removed}`, href: `/referrals?referral=${e.entityId}` } : list("/referrals");
+      return e.entityId ? { text: `${kind} · ${e.name ?? w.removed}`, href: `/referrals/${e.entityId}` } : list("/referrals");
     case "staff":
     case "hour_target":
       return e.entityId ? { text: `${kind} · ${e.name ?? w.removed}`, href: `/staff/${e.entityId}` } : list("/staff");

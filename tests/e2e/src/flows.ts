@@ -34,12 +34,15 @@ export async function open(page: Page, url: string): Promise<void> {
   await page.goto(url, { waitUntil: "networkidle" });
 }
 
+/** The open form. The "What's new" toast is a dialog too, and it is not the one the flow works in (REL-18). */
+export const openDialog = (page: Page): Locator => page.getByRole("dialog").and(page.locator(":not(.toast)"));
+
 /**
  * Sends the open dialog's form with its button and waits for the dialog to
  * close and the page to refresh. If it stays open, the failure says what it shows.
  */
 export async function save(page: Page, button: string, opts: { acknowledge?: boolean } = {}): Promise<void> {
-  const dialog = page.getByRole("dialog");
+  const dialog = openDialog(page);
   await dialog.getByRole("button", { name: button, exact: true }).click();
   // STAFF-04, AUTH-05: a warning to acknowledge, such as a seeded person's credential that lapsed since the seed ran.
   const understand = dialog.getByRole("checkbox", { name: "I understand. Save it anyway." });

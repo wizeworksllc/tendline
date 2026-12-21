@@ -5,7 +5,7 @@
 // Adds per run: one inactive staff member "Flow Test Staff <mark>" and their
 // sign-in, one client "Flow Test <mark>". Email at example.test.
 import { expect, test } from "@playwright/test";
-import { dayFrom, english, firstSignIn, flowPassword, makeClient, open, runMark, save, signIn, staffApi } from "../../src/flows.ts";
+import { dayFrom, english, firstSignIn, flowPassword, makeClient, open, openDialog, runMark, save, signIn, staffApi } from "../../src/flows.ts";
 import { ORIGINS, stateFile } from "../../src/places.ts";
 
 /** A seeded BCBA who takes the client over. Not a test login. */
@@ -40,7 +40,7 @@ test("PLAT-01 STAFF-01 CLIENT-05 a staff member who leaves is deactivated: their
   const page = await office.newPage();
   await open(page, `${ORIGINS.staff}/staff`);
   await page.getByRole("button", { name: "Add staff" }).click();
-  const dialog = page.getByRole("dialog");
+  const dialog = openDialog(page);
   await dialog.getByLabel("Full name").fill(name);
   await dialog.getByLabel("Work email").fill(email);
   await dialog.getByLabel("Job title").fill("BCBA");
@@ -87,7 +87,7 @@ test("PLAT-01 STAFF-01 CLIENT-05 a staff member who leaves is deactivated: their
   await open(page, `${ORIGINS.staff}/individuals/${clientId}/team`);
   await expect(page.getByRole("table")).toContainText("No BCBA yet");
   await page.getByRole("button", { name: "Edit care team" }).click();
-  await page.getByRole("dialog").getByLabel("BCBA").selectOption({ label: NEXT_BCBA });
+  await openDialog(page).getByLabel("BCBA").selectOption({ label: NEXT_BCBA });
   await save(page, "Save team", { acknowledge: true });
   await expect(page.getByRole("table")).toContainText(NEXT_BCBA);
   await office.close();

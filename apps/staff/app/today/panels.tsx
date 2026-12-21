@@ -10,7 +10,7 @@ import { AlertTriangle, BookOpen, Megaphone, Pin } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
 import { UnitsBar } from "@/components/units-bar";
 import { MeterList } from "@/app/reports/meter-list";
-import { ReferralClock } from "@/app/referrals/referrals-table";
+import { ReferralClock } from "@/components/referral-clock";
 import { clientLabel, listName, seesAllNames } from "@/lib/clients";
 import { dueHref, dueTone } from "@/lib/report-deadlines";
 import { currentUser } from "@/lib/session";
@@ -89,7 +89,7 @@ export async function ReferralsOnClock({ items, late }: { items: ReferralSummary
         {items.slice(0, SHORT_LIST).map((r) => (
           <ListRow key={r.id} className={PANEL_ROW}>
             <ListColGrow className={PANEL_ROW_TEXT}>
-              <Link href={`/referrals?referral=${r.id}`} className="link link-hover font-semibold row-link">
+              <Link href={`/referrals/${r.id}`} className="link link-hover font-semibold row-link">
                 {listName(r)}
               </Link>
               <span className="text-sm text-secondary">

@@ -6,7 +6,7 @@ const notice = (id: string, day: string, time: string): Notification => ({
   kind: "referral_overdue",
   at: { day, time },
   read: false,
-  href: `/referrals?referral=${id}`,
+  href: `/referrals/${id}`,
   subject: "Vang, Itzel",
   service: "fbs",
   days: null,

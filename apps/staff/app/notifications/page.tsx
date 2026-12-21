@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Badge, Button, Card, CardBody, EmptyState, Heading, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
 import { NOTIFICATION_PAGE_SIZE, noticeDays, type NotificationKind } from "@tendline/contracts";
-import { AlertTriangle, Archive, Bell, CalendarCheck, CalendarDays, CalendarX, FileClock, GraduationCap, IdCard, Inbox, ListTodo, MapPin, Megaphone, MessageCircleQuestion, MessagesSquare, Printer, ShieldAlert, QrCode, Timer, Undo2, type LucideIcon } from "@tendline/ui/icons";
+import { AlertTriangle, Archive, Bell, CalendarCheck, CalendarDays, CalendarX, Clock, FileClock, GraduationCap, IdCard, Inbox, ListTodo, MapPin, Megaphone, MessageCircleQuestion, MessagesSquare, Printer, QrCode, ShieldAlert, Timer, type LucideIcon, Undo2 } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { readerToday } from "@/lib/zone";
 import { getWords } from "@/lib/lang";
@@ -21,6 +21,7 @@ const LOOK: Record<NotificationKind, { icon: LucideIcon; tone: "text-warning" | 
   credential_expiring: { icon: IdCard, tone: "text-warning" },
   referral_due_soon: { icon: Inbox, tone: "text-warning" },
   referral_overdue: { icon: AlertTriangle, tone: "text-error" },
+  referral_next_step: { icon: Clock, tone: "text-primary" },
   visit_sent_back: { icon: Undo2, tone: "text-warning" },
   card_inactive_scan: { icon: QrCode, tone: "text-error" },
   card_far_scans: { icon: MapPin, tone: "text-error" },

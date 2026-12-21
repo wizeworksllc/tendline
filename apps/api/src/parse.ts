@@ -67,7 +67,12 @@ import {
   LANGUAGES,
   TITLE_FORMS,
   PLAN_TYPES,
-  REFERRAL_MOVES,
+  REFERRAL_CONTACT_HOWS,
+  REFERRAL_CONTACT_STEPS,
+  REFERRAL_CONTACT_WHO,
+  WAITLIST_REASONS,
+  TASK_MAX,
+  DECLINE_REASONS,
   REFERRAL_SOURCES,
   REFERRAL_URGENCIES,
   REFERRAL_RISKS,
@@ -98,8 +103,11 @@ import {
   type ReferralAcceptInput,
   type ReferralInput,
   type PublicReferralInput,
-  type ReferralFacts,
-  type ReferralMoveInput,
+  type ReferralContactInput,
+  type ReferralDeclineInput,
+  type ReferralDetailsInput,
+  type ReferralWaitlistInput,
+  type SamePersonInput,
   type SignerRole,
   type SignMethod,
   type StaffRole,
@@ -843,46 +851,71 @@ export function parseCrisisCall(raw: unknown): CrisisCallInput {
 /** REF-03: a referral that came by email or phone. The public form will use the same fields. */
 const blank = (v: unknown) => v === undefined || v === null || v === "";
 
-/** REF-02 (D-48): the optional rest of a crisis referral. A form sends ticked boxes as repeated fields. */
-function parseReferralFacts(b: Record<string, unknown>): ReferralFacts {
-  const risks = blank(b.risks) ? [] : Array.isArray(b.risks) ? b.risks : [b.risks];
+/** A box a form ticked. */
+const ticked = (v: unknown) => v === true || v === "on" || v === "true" || v === "yes";
+
+/** What each detail of a referral must be, for a new one (REF-03) and for a fix (D-117). A form sends ticked boxes as repeated fields. */
+const REFERRAL_DETAILS: { [K in keyof Required<ReferralDetailsInput>]: (v: unknown) => Required<ReferralDetailsInput>[K] } = {
+  regionalCenterId: (v) => id(v, "Regional Center"),
+  coordinatorName: (v) => requiredText(v, "Service Coordinator", 1, 120),
+  coordinatorEmail: (v) => {
+    const email = optionalText(v, "Coordinator email", 200);
+    if (email && !EMAIL.test(email)) throw new Invalid("Coordinator email is not an email address");
+    return email;
+  },
+  coordinatorPhone: (v) => optionalText(v, "Coordinator phone", 40),
+  firstName: (v) => requiredText(v, "First name", 1, 80),
+  lastName: (v) => requiredText(v, "Last name", 1, 80),
+  dob: (v) => {
+    const dob = isoDate(v, "Date of birth");
+    if (dob > latestToday()) throw new Invalid("Date of birth can't be in the future");
+    return dob;
+  },
+  uci: (v) => {
+    const uci = optionalText(v, "UCI", 7);
+    if (uci && !/^\d{7}$/.test(uci)) throw new Invalid("UCI must be 7 digits");
+    return uci;
+  },
+  language: (v) => oneOf(v ?? "en", LANGUAGES, "Language"),
+  service: (v) => oneOf(v, CLIENT_SERVICES, "Service"),
+  city: (v) => optionalText(v, "City", 80),
+  // REF-02 (D-48): the optional rest of a crisis referral.
+  diagnosis: (v) => optionalText(v, "Diagnosis", 300),
+  behaviors: (v) => optionalText(v, "Behaviors of concern", 2000),
+  risks: (v) => [...new Set((blank(v) ? [] : Array.isArray(v) ? v : [v]).map((x) => oneOf(x, REFERRAL_RISKS, "What happened lately")))],
+  living: (v) => (blank(v) ? null : oneOf(v, LIVING_SITUATIONS, "Where they live")),
+  school: (v) => optionalText(v, "School or day program", 200),
+  guardianName: (v) => optionalText(v, "Parent or guardian's name", 120),
+  guardianRole: (v) => (blank(v) ? null : oneOf(v, GUARDIAN_ROLES, "Parent or guardian")),
+  guardianPhone: (v) => optionalText(v, "Parent or guardian's phone", 40),
+  interpreter: ticked,
+};
+
+/** Reads these details, each by its own rule, in this order. */
+const referralDetails = (b: Record<string, unknown>, keys: (keyof ReferralDetailsInput)[]) =>
+  Object.fromEntries(keys.map((k) => [k, REFERRAL_DETAILS[k](b[k])])) as Required<ReferralDetailsInput>;
+
+const referralReason = (b: Record<string, unknown>) => requiredText(b.reason, "Reason for referral", 1, 4000);
+
+const DETAIL_KEYS = Object.keys(REFERRAL_DETAILS) as (keyof ReferralDetailsInput)[];
+
+export function parseReferral(raw: unknown): ReferralInput & { city: string | null } {
+  const b = asBody(raw);
+  const details = referralDetails(b, DETAIL_KEYS);
   return {
-    diagnosis: optionalText(b.diagnosis, "Diagnosis", 300),
-    behaviors: optionalText(b.behaviors, "Behaviors of concern", 2000),
-    risks: [...new Set(risks.map((x) => oneOf(x, REFERRAL_RISKS, "What happened lately")))],
-    living: blank(b.living) ? null : oneOf(b.living, LIVING_SITUATIONS, "Where they live"),
-    school: optionalText(b.school, "School or day program", 200),
-    guardianName: optionalText(b.guardianName, "Parent or guardian's name", 120),
-    guardianRole: blank(b.guardianRole) ? null : oneOf(b.guardianRole, GUARDIAN_ROLES, "Parent or guardian"),
-    guardianPhone: optionalText(b.guardianPhone, "Parent or guardian's phone", 40),
-    interpreter: b.interpreter === true || b.interpreter === "on" || b.interpreter === "true",
+    ...details,
+    source: oneOf(b.source, REFERRAL_SOURCES, "Source"),
+    receivedAt: localTime(b.receivedAt, "Received"),
+    reason: referralReason(b),
   };
 }
 
-export function parseReferral(raw: unknown): ReferralInput {
+/** PATCH /referrals/{id} (D-117): only the details sent. */
+export function parseReferralDetails(raw: unknown): ReferralDetailsInput {
   const b = asBody(raw);
-  const email = optionalText(b.coordinatorEmail, "Coordinator email", 200);
-  if (email && !EMAIL.test(email)) throw new Invalid("Coordinator email is not an email address");
-  const uci = optionalText(b.uci, "UCI", 7);
-  if (uci && !/^\d{7}$/.test(uci)) throw new Invalid("UCI must be 7 digits");
-  const dob = isoDate(b.dob, "Date of birth");
-  if (dob > latestToday()) throw new Invalid("Date of birth can't be in the future");
-  return {
-    source: oneOf(b.source, REFERRAL_SOURCES, "Source"),
-    receivedAt: localTime(b.receivedAt, "Received"),
-    regionalCenterId: id(b.regionalCenterId, "Regional Center"),
-    coordinatorName: requiredText(b.coordinatorName, "Service Coordinator", 1, 120),
-    coordinatorEmail: email,
-    coordinatorPhone: optionalText(b.coordinatorPhone, "Coordinator phone", 40),
-    firstName: requiredText(b.firstName, "First name", 1, 80),
-    lastName: requiredText(b.lastName, "Last name", 1, 80),
-    dob,
-    uci,
-    language: oneOf(b.language ?? "en", LANGUAGES, "Language"),
-    service: oneOf(b.service, CLIENT_SERVICES, "Service"),
-    reason: requiredText(b.reason, "Reason for referral", 1, 4000),
-    ...parseReferralFacts(b),
-  };
+  const sent = DETAIL_KEYS.filter((k) => b[k] !== undefined);
+  if (!sent.length) throw new Invalid("Send at least one detail to change");
+  return referralDetails(b, sent);
 }
 
 /**
@@ -892,32 +925,45 @@ export function parseReferral(raw: unknown): ReferralInput {
 export function parsePublicReferral(raw: unknown): PublicReferralInput {
   const b = asBody(raw);
   // The time received is the server's own, set when the row is written.
-  const base = parseReferral({ ...b, source: "form", receivedAt: { day: "2000-01-01", time: "00:00" } });
+  const base = referralDetails(b, DETAIL_KEYS);
   if (!base.coordinatorEmail) throw new Invalid("Enter your work email, so we can confirm the referral");
+  return { ...base, coordinatorEmail: base.coordinatorEmail.toLowerCase(), reason: referralReason(b), urgency: oneOf(b.urgency, REFERRAL_URGENCIES, "How soon") };
+}
+
+/** Whoever does the next step; blank: anyone in the office. */
+const nextStaff = (v: unknown) => (blank(v) ? null : id(v, "Who does it"));
+
+/** REF-05, D-117: a contact, how it went, and what comes next. */
+export function parseReferralContact(raw: unknown): ReferralContactInput {
+  const b = asBody(raw);
+  if (typeof b.reached !== "boolean") throw new Invalid("Say if you talked with them");
+  const next = asBody(b.next);
   return {
-    coordinatorName: base.coordinatorName,
-    coordinatorEmail: base.coordinatorEmail.toLowerCase(),
-    coordinatorPhone: base.coordinatorPhone,
-    regionalCenterId: base.regionalCenterId,
-    firstName: base.firstName,
-    lastName: base.lastName,
-    dob: base.dob,
-    uci: base.uci,
-    language: base.language,
-    city: optionalText(b.city, "City", 80),
-    service: base.service,
-    urgency: oneOf(b.urgency, REFERRAL_URGENCIES, "How soon"),
-    reason: base.reason,
-    ...parseReferralFacts(b),
+    who: oneOf(b.who, REFERRAL_CONTACT_WHO, "Who"),
+    how: oneOf(b.how, REFERRAL_CONTACT_HOWS, "How"),
+    reached: b.reached,
+    note: optionalText(b.note, "Note", 1000) ?? "",
+    next: { step: oneOf(next.step, REFERRAL_CONTACT_STEPS, "Next step"), on: isoDate(next.on, "Next step date"), staffId: nextStaff(next.staffId) },
   };
 }
 
-/** REF-05: contacted, waitlisted or declined. A waitlist or a decline says why. */
-export function parseReferralMove(raw: unknown): ReferralMoveInput {
+/** A reason from a list, and the note that "other" needs. */
+function why<R extends string>(b: Record<string, unknown>, reasons: readonly R[]): { reason: R; note: string } {
+  if (blank(b.reason)) throw new Invalid("Choose a reason");
+  const reason = oneOf(b.reason, reasons, "Reason");
+  const note = optionalText(b.note, "Note", 1000) ?? "";
+  if (reason === "other" && !note) throw new Invalid("Write the reason in the note");
+  return { reason, note };
+}
+
+export function parseReferralWaitlist(raw: unknown): ReferralWaitlistInput {
   const b = asBody(raw);
-  const status = oneOf(b.status, REFERRAL_MOVES, "Status");
-  const note = status === "contacted" ? (optionalText(b.note, "Note", 1000) ?? "") : requiredText(b.note, "Reason", 1, 1000);
-  return { status, note };
+  return { ...why(b, WAITLIST_REASONS), lookAgainOn: isoDate(b.lookAgainOn, "Look again on"), staffId: nextStaff(b.staffId), email: b.email === true };
+}
+
+export function parseReferralDecline(raw: unknown): ReferralDeclineInput {
+  const b = asBody(raw);
+  return { ...why(b, DECLINE_REASONS), email: b.email === true };
 }
 
 /** REF-06: what accepting adds to the person's details from the referral. */
@@ -925,10 +971,20 @@ export function parseReferralAccept(raw: unknown): ReferralAcceptInput {
   const b = asBody(raw);
   if (!Array.isArray(b.services) || !b.services.length) throw new Invalid("Choose at least one service");
   return {
-    bcbaId: b.bcbaId === null || b.bcbaId === undefined || b.bcbaId === "" ? null : id(b.bcbaId, "BCBA"),
+    bcbaId: blank(b.bcbaId) ? null : id(b.bcbaId, "BCBA"),
     services: [...new Set(b.services.map((x) => oneOf(x, CLIENT_SERVICES, "Service")))],
     note: optionalText(b.note, "Note", 1000) ?? "",
+    sameAs: blank(b.sameAs) ? null : id(b.sameAs, "The individual"),
+    task: optionalText(b.task, "Task", TASK_MAX.title),
+    email: b.email === true,
   };
+}
+
+/** D-117: who to look for on file. */
+export function parseSamePerson(raw: unknown): SamePersonInput {
+  const b = asBody(raw);
+  const { firstName, lastName, dob, uci } = referralDetails(b, ["firstName", "lastName", "dob", "uci"]);
+  return { firstName, lastName, dob, uci };
 }
 
 /** BILL-05: the day the worksheet was entered in eBilling. */
@@ -1274,7 +1330,7 @@ export function parseTeamMember(raw: unknown): TeamMemberInput {
   };
 }
 
-const PHONE = /^\+?[0-9 ().-]{7,20}$/;
+export const PHONE = /^\+?[0-9 ().-]{7,20}$/;
 
 /** CLIENT-01: a contact. A way to reach them must have its details; a release only applies to someone who doesn't speak for the client. */
 export function parseContact(raw: unknown): ContactInput {

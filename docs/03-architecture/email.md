@@ -24,6 +24,7 @@ All mail goes through `EmailAdapter` (`@tendline/adapter-email`): memory in test
 | 11 | New notices | Staff | `apps/worker/src/digest.ts` | None |
 | 12 | What changes in a release (REL-06) | The agency's project lead | `apps/api/src/platform.ts`, from Releases in the console | None |
 | 13 | Tendline was updated, on production only (REL-19) | Owners and Operations | `apps/worker/src/release-emails.ts` | None |
+| 14 | The answer to a referral: accepted, on the waitlist or declined (REF-05, D-117). The reference and the agency's phone number, never a name, a reason or a note | Referring coordinator | `apps/api/src/referrals.ts` `tellCoordinator` | None |
 
 What is wrong with it:
 
