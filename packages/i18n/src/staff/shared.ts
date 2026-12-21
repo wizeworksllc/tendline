@@ -142,6 +142,8 @@ const en = {
     /** D-62: badge words; the date rides beside the badge as small text. */
     exported: "Exported",
     ready: "Ready",
+    /** D-108: a period that has ended with visits or time still to approve. */
+    waiting: "Waiting",
     open: "Open",
     until: (day: string) => `until ${day}`,
   },
@@ -523,6 +525,7 @@ const es: Words = {
   payroll: {
     exported: "Exportado",
     ready: "Listo",
+    waiting: "En espera",
     open: "Abierto",
     until: (day) => `hasta el ${day}`,
   },

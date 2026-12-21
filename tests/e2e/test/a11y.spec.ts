@@ -53,7 +53,7 @@ const GROUPS: Group[] = [
       { path: "/library", open: 'main table a[href^="/library/"]' },
       { path: "/library/new" },
       { path: "/billing" },
-      { path: "/billing/payroll" },
+      { path: "/billing/payroll", open: 'main a[href^="/billing/payroll/"]:not([href$="/file"])' },
       { path: "/billing/private-pay" },
       { path: "/reports" },
       { path: "/notifications" },

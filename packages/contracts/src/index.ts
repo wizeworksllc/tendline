@@ -4880,13 +4880,11 @@ export interface PayLine {
   late: boolean;
 }
 
-/** GET /api/v1/payroll/:id: the period and its lines, oldest day first. */
-export interface PayPeriodDetail extends PayPeriodSummary {
-  lines: PayLine[];
-  /** PAY-03 (payroll_direct add-on): the provider an exported period can be sent to, or null for the CSV only. */
-  direct: { provider: string } | null;
-  /** PAY-03: when the period was sent to the provider, and the provider's reference for it. */
-  pushed: { on: string; by: { id: string; name: string } | null; provider: string; reference: string } | null;
+/**
+ * PAY-01 (D-108): what still waits before a period that has ended is exported,
+ * the facts behind "Before you export". Each is a count in the period's dates.
+ */
+export interface PayChecks {
   /** Visits in the period that have happened but are not approved yet: they wait for a later period. */
   waiting: number;
   /** Facility sessions in the period checked into and never ended: they are not paid until they end. */
@@ -4895,13 +4893,28 @@ export interface PayPeriodDetail extends PayPeriodSummary {
   waitingTime: number;
   /** PTO-05: time off asked for in the period and not decided yet. */
   waitingTimeOff: number;
+}
+
+/** GET /api/v1/payroll/:id: the period and its lines, oldest day first. */
+export interface PayPeriodDetail extends PayPeriodSummary, PayChecks {
+  lines: PayLine[];
+  /** PAY-03 (payroll_direct add-on): the provider an exported period can be sent to, or null for the CSV only. */
+  direct: { provider: string } | null;
+  /** PAY-03: when the period was sent to the provider, and the provider's reference for it. */
+  pushed: { on: string; by: { id: string; name: string } | null; provider: string; reference: string } | null;
   /** The agency's today. A period can be exported once it has ended. */
   today: string;
 }
 
-/** GET /api/v1/payroll: every period, newest first, and the dates the next one would cover. */
+/**
+ * GET /api/v1/payroll: every period, newest first, and the dates the next one
+ * would cover. PAY-01 (D-108): once there is a period, the read makes the ones
+ * after it, at the same length, up to the one holding today.
+ */
 export interface PayrollOverview {
   periods: PayPeriodSummary[];
+  /** The oldest open period that has ended, with its checks and late lines: the one to export next. */
+  toExport: (PayPeriodSummary & PayChecks & { late: number }) | null;
   next: { startsOn: string; endsOn: string };
   today: string;
 }
