@@ -222,6 +222,8 @@ export interface PortalWords {
   documentsLede: string;
   noDocuments: string;
   toSign: string;
+  /** After the count on Documents, for a screen reader: "1 to sign". */
+  toSignCount: string;
   waiting: string;
   final: string;
   file: string;
@@ -656,6 +658,7 @@ const en: PortalWords = {
   documentsLede: "Plans and files the team shared with you.",
   noDocuments: "Nothing shared yet. Plans and files the team shares with you show here.",
   toSign: "To sign",
+  toSignCount: "to sign",
   waiting: "With others",
   final: "In use",
   file: "File",
@@ -1051,6 +1054,7 @@ const es: PortalWords = {
   documentsLede: "Planes y archivos que el equipo compartió con usted.",
   noDocuments: "Todavía no hay nada. Aquí aparecen los planes y archivos que el equipo comparte con usted.",
   toSign: "Por firmar",
+  toSignCount: "por firmar",
   waiting: "Con otros",
   final: "En uso",
   file: "Archivo",

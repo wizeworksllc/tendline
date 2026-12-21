@@ -2,7 +2,7 @@
 // discharged (CLIENT-01, CLIENT-05). Consultants who visit the client join the
 // team; some clients get a crisis line backup and a past member. Contacts are
 // a guardian or parent, and for some a day program or school with a release.
-import { asc, eq, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, ne, sql } from "drizzle-orm";
 import type { ContactMethod, ContactRelationship } from "@tendline/contracts";
 import type { Tx } from "../client.ts";
 import { clientContacts, clientTeam, clients, staff, visits } from "../schema.ts";
@@ -17,18 +17,34 @@ const SPEAKS_FOR: [ContactRelationship, string, number][] = [
   ["conservator", "Conservator", 1],
 ];
 const PLACES: [ContactRelationship, string, string][] = [
-  ["facility", "Valley Oak Day Program", "Weekdays 8 to 2"],
-  ["facility", "Sunrise Group Home", "House manager"],
   ["school", "Roosevelt Middle School", "Ms. Carter, case manager"],
   ["school", "Lincoln High School", "Mr. Ruiz, special education"],
   ["family", "", "Older sister"],
 ];
+/**
+ * A facility contact is a person who works there, named, with the place in the detail: the portal lists a home's
+ * facility contacts as its staff (PORTAL-04), so a row named after the home would read as a staff member.
+ */
+const FACILITIES: [string, string][] = [
+  ["Valley Oak Day Program", "weekdays 8 to 2"],
+  ["Sunrise Group Home", "house staff"],
+];
+const STAFF_SURNAMES = ["Ortiz", "Bell", "Haddad", "Kim", "Fischer", "Abara"];
 const NOTES = ["Weekday visits", "Weekend visits", "After-school visits", "Visits at the day program"];
 
 export async function seedPeople(tx: Tx, slug: string): Promise<number> {
-  const existing = await tx.select({ id: clientTeam.id }).from(clientTeam).limit(1);
-  if (existing.length) return 0;
   const r = random(`${slug}:people`);
+  // Every run: an earlier seed named a facility contact after the place itself; it becomes a person who works there.
+  const placeRows = await tx
+    .select({ id: clientContacts.id, name: clientContacts.name, detail: clientContacts.detail })
+    .from(clientContacts)
+    .where(and(eq(clientContacts.relationship, "facility"), inArray(clientContacts.name, FACILITIES.map(([place]) => place))));
+  for (const k of placeRows) {
+    const about = k.detail === "House manager" ? "house staff" : k.detail.charAt(0).toLowerCase() + k.detail.slice(1);
+    await tx.update(clientContacts).set({ name: `${r.pick(FIRST_NAMES)} ${r.pick(STAFF_SURNAMES)}`, detail: `${k.name}, ${about}` }).where(eq(clientContacts.id, k.id));
+  }
+  const existing = await tx.select({ id: clientTeam.id }).from(clientTeam).limit(1);
+  if (existing.length) return placeRows.length;
   const people = await tx.select({ id: staff.id, roles: staff.roles, active: staff.active }).from(staff);
   const backups = people.filter((p) => p.active && p.roles.includes("crisis"));
   const formers = people.filter((p) => p.roles.includes("consultant"));
@@ -84,8 +100,9 @@ export async function seedPeople(tx: Tx, slug: string): Promise<number> {
     });
     made++;
     if (r.next() < 0.55) {
-      const [kind, place, about] = r.pick(PLACES);
-      const name = place || `${r.pick(FIRST_NAMES)} ${c.lastName}`;
+      const facility = r.next() < 0.4 ? r.pick(FACILITIES) : null;
+      const [kind, place, about]: [ContactRelationship, string, string] = facility ? ["facility", "", `${facility[0]}, ${facility[1]}`] : r.pick(PLACES);
+      const name = facility ? `${r.pick(FIRST_NAMES)} ${r.pick(STAFF_SURNAMES)}` : place || `${r.pick(FIRST_NAMES)} ${c.lastName}`;
       // Most releases run a year; a few have run out, so the screen shows one to renew.
       const ends = r.next() < 0.2 ? -r.int(5, 60) : r.int(60, 330);
       await tx.insert(clientContacts).values({

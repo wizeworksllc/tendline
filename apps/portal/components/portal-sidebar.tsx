@@ -5,7 +5,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 import { AppSidebar, type SidebarProps } from "@tendline/ui/app-sidebar";
 import { signOut } from "@tendline/ui/auth";
-import { isCurrent, placesFor, SIDEBAR_COOKIE, type Place, type PlaceAccess } from "@/lib/places";
+import { isCurrent, placesFor, SIDEBAR_COOKIE, type Place, type PlaceAccess, type PlaceCounts } from "@/lib/places";
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
@@ -18,6 +18,8 @@ export interface PortalSidebarData {
   collapsed: boolean | null;
   access: PlaceAccess;
   places: Record<Place, string>;
+  /** PORTAL-03: a count on a place, with the words a screen reader hears after it ("1 to sign"). */
+  counts: PlaceCounts;
   labels: SidebarProps["labels"];
 }
 
@@ -42,7 +44,14 @@ export function PortalSidebar({ data }: { data: PortalSidebarData }) {
   const sections: SidebarProps["sections"] = [
     {
       id: "places",
-      items: placesFor(data.access).map(({ href, key, icon }) => ({ id: key, label: data.places[key], href, icon, current: isCurrent(href, path, from) })),
+      items: placesFor(data.access).map(({ href, key, icon }) => ({
+        id: key,
+        label: data.places[key],
+        href,
+        icon,
+        current: isCurrent(href, path, from),
+        ...(data.counts[key] ? { count: data.counts[key].count, countLabel: data.counts[key].label } : {}),
+      })),
     },
   ];
 

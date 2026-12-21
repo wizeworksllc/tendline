@@ -5,7 +5,7 @@ import { PortalDock } from "@/components/portal-dock";
 import { PortalSidebar, type PortalSidebarData } from "@/components/portal-sidebar";
 import { TimeZone } from "@/components/time-zone";
 import { getBranding, getPaused, requestHost } from "@/lib/api";
-import { SIDEBAR_COOKIE } from "@/lib/places";
+import { SIDEBAR_COOKIE, type PlaceCounts } from "@/lib/places";
 import { telHref } from "@/lib/format";
 import { BARE_HEADER } from "@/lib/bare";
 import { words } from "@/lib/lang";
@@ -79,6 +79,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const places = { home: t.home, documents: t.documents, goals: t.goals, shifts: t.shifts, training: t.training, help: t.help };
   // GOAL-06: Goals is a family's place; someone with any facility row reads the portal as a facility (PORTAL-02).
   const access = { training: me?.training ?? false, houseManager: me?.houseManager ?? false, family: me ? !me.facility : false };
+  // PORTAL-03: plans waiting for their signature, as a count on Documents in the sidebar and the dock.
+  const counts: PlaceCounts = { documents: { count: me?.toSign ?? 0, label: t.toSignCount } };
 
   return (
     <html lang={lang} data-theme="tenant">
@@ -97,10 +99,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <>
               {/* Under 1024 px the dock is at the bottom; from 1024 px the sidebar is on the left and the page is a panel beside it. */}
               <div className="app-frame min-h-dvh lg:flex" data-nav="side">
-                <PortalSidebar data={await sidebarData(branding, me, lang, t, places, access)} />
+                <PortalSidebar data={await sidebarData(branding, me, lang, t, places, access, counts)} />
                 <div className="app-canvas app-compact flex min-h-dvh min-w-0 flex-1 flex-col lg:min-h-0">{children}</div>
               </div>
-              <PortalDock label={t.mainNav} labels={places} access={access} />
+              <PortalDock label={t.mainNav} labels={places} access={access} counts={counts} />
               {/* PLAT-01 automatic logoff. */}
               {me && <IdleSignOut minutes={idleMinutesFrom(process.env)} lang={lang} stillHere="/api/still-here" />}
             </>
@@ -117,7 +119,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 }
 
 /** The sidebar's words, the agency and the person, read on the server. */
-async function sidebarData(branding: Branding, me: PortalMe | null, lang: Lang, t: PortalWords, places: PortalSidebarData["places"], access: PortalSidebarData["access"]): Promise<PortalSidebarData> {
+async function sidebarData(branding: Branding, me: PortalMe | null, lang: Lang, t: PortalWords, places: PortalSidebarData["places"], access: PortalSidebarData["access"], counts: PlaceCounts): Promise<PortalSidebarData> {
   const saved = (await cookies()).get(SIDEBAR_COOKIE)?.value;
   const nav = (key: Parameters<typeof navText>[0]) => navText(key, lang, branding.terminology);
   return {
@@ -136,6 +138,7 @@ async function sidebarData(branding: Branding, me: PortalMe | null, lang: Lang, 
       : {}),
     access,
     places,
+    counts,
     labels: {
       nav: t.mainNav,
       collapse: nav("collapse"),
