@@ -11,6 +11,15 @@ export function longDay(day: string, lang: Lang, today: string): string {
   return asDate(day).toLocaleDateString(LOCALES[lang], { month: "long", day: "numeric", ...(sameYear ? {} : { year: "numeric" }), timeZone: "UTC" });
 }
 
+/** A visit's day as a tile: "WED" (or "MIÉ") over "3". */
+export function dayTile(day: string, lang: Lang): { weekday: string; date: string } {
+  const d = asDate(day);
+  return {
+    weekday: d.toLocaleDateString(LOCALES[lang], { weekday: "short", timeZone: "UTC" }).replace(/\.$/, "").toLocaleUpperCase(LOCALES[lang]),
+    date: d.toLocaleDateString(LOCALES[lang], { day: "numeric", timeZone: "UTC" }),
+  };
+}
+
 /** "Wed, March 3" in English; the day in full in Spanish ("miércoles, 3 de marzo"), as the Spanish mockups write it. */
 export function weekday(day: string, lang: Lang): string {
   return asDate(day).toLocaleDateString(LOCALES[lang], { weekday: lang === "es" ? "long" : "short", month: "long", day: "numeric", timeZone: "UTC" });
