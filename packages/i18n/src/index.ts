@@ -79,6 +79,8 @@ const nav = {
     search: "Search…",
     switchAgency: "Switch agency",
     settings: "Settings",
+    /** D-104: the heading of the menu on the person's name in the sidebar. */
+    you: "Your settings",
     poweredBy: "Powered by",
     close: "Close",
     more: "More",
@@ -150,6 +152,7 @@ const nav = {
     search: "Buscar…",
     switchAgency: "Cambiar de agencia",
     settings: "Configuración",
+    you: "Su configuración",
     poweredBy: "Con la tecnología de",
     close: "Cerrar",
     more: "Más",

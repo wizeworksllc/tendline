@@ -66,6 +66,8 @@ const GROUPS: Group[] = [
       { path: "/settings/audit-log" },
       { path: "/settings/record-retention" },
       { path: "/settings/payroll-file" },
+      { path: "/settings/mileage" },
+      { path: "/settings/profile" },
     ],
   },
   {

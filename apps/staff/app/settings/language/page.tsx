@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { SettingsPage } from "@/components/settings/settings-page";
+import { YouPage } from "@/components/settings/you-page";
 import { getWords } from "@/lib/lang";
 import { getPreferences } from "@/lib/api";
 import { LanguageSetting, TitleFormSetting } from "./language-setting";
@@ -13,9 +13,9 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function LanguageSettingsPage() {
   const [{ t }, prefs] = await Promise.all([getWords(), getPreferences()]);
   return (
-    <SettingsPage title={t.language.title} description={t.language.lede}>
+    <YouPage title={t.language.title} description={t.language.lede}>
       <LanguageSetting />
       <TitleFormSetting saved={prefs.titleForm} />
-    </SettingsPage>
+    </YouPage>
   );
 }

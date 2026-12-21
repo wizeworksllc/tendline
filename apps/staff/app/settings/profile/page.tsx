@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Card, CardBody, Heading } from "@wizeworks/silicaui-react";
-import { SettingsPage } from "@/components/settings/settings-page";
+import { YouPage } from "@/components/settings/you-page";
 import { PersonAvatar } from "@/components/person-avatar";
 import { PhotoButton } from "@/components/photo-dialog";
 import { getWords } from "@/lib/lang";
@@ -22,7 +22,7 @@ export default async function ProfileSettingsPage() {
   const staffMember = Boolean(user?.id && !user.support);
   const mine = staffMember ? await getMine() : null;
   return (
-    <SettingsPage title={page.label} description={page.summary}>
+    <YouPage title={page.label} description={page.summary}>
       <section aria-labelledby="photo-title" className="flex flex-col gap-3">
         <Heading level={2} size={5} id="photo-title">{w.yours}</Heading>
         <Card>
@@ -38,6 +38,6 @@ export default async function ProfileSettingsPage() {
       </section>
       {mine && user?.id && <ChecklistsPanel data={mine.checklists} person={{ id: user.id, name }} office={false} mine />}
       {mine && user?.id && <StaffDocumentsPanel list={mine.documents} person={{ id: user.id, name }} office={false} mine />}
-    </SettingsPage>
+    </YouPage>
   );
 }

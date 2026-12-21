@@ -5,8 +5,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppSidebar, type SidebarProps } from "@tendline/ui/app-sidebar";
 import { signOut } from "@tendline/ui/auth";
-import { Settings2 } from "@tendline/ui/icons";
-import { SearchPalette, type PalettePlace, type SearchPaletteProps } from "@tendline/ui/search-palette";
+import { CalendarCheck, IdCard, Languages, PanelLeft, Settings2, type LucideIcon } from "@tendline/ui/icons";
+import { SearchPalette, type PalettePage, type PalettePlace, type SearchPaletteProps } from "@tendline/ui/search-palette";
 import { saveCollapsed } from "@/app/me-actions";
 import { searchRecords } from "@/app/search-actions";
 import { navEntry } from "@/lib/nav";
@@ -15,14 +15,19 @@ import { navEntry } from "@/lib/nav";
 export interface SidebarData {
   tenant: SidebarProps["tenant"];
   sections: Array<{ id: string; label?: string; items: Array<{ id: string; label: string; href: string; countLabel?: string; count?: number; status?: { text: string; tone: "success" } }> }>;
-  user: Omit<SidebarProps["user"], "settingsCurrent">;
+  user: Omit<SidebarProps["user"], "settingsCurrent" | "menu"> & { menu: Array<{ id: string; label: string; href: string }> };
   collapsed: boolean | null;
   /** True when this device has no cookie yet but the account has a choice: write the cookie so the next paint is right. */
   syncCookie: boolean;
   pinned: NonNullable<SidebarProps["pinned"]> | null;
   labels: SidebarProps["labels"];
   palette: SearchPaletteProps["labels"];
+  /** D-104: the settings pages the palette finds by typing. */
+  pages: { label: string; items: Array<Omit<PalettePage, "icon">> };
 }
+
+/** D-104: the icons of the pages about the person, by slug. */
+const YOU_ICONS: Record<string, LucideIcon> = { profile: IdCard, language: Languages, sidebar: PanelLeft, calendar: CalendarCheck };
 
 const ONE_YEAR = 60 * 60 * 24 * 365;
 
@@ -72,6 +77,9 @@ export function SidebarClient({ data }: { data: SidebarData }) {
     [data],
   );
   const go = useCallback((href: string) => router.push(href), [router]);
+  const pages = useMemo(() => ({ label: data.pages.label, items: data.pages.items.map((p) => ({ ...p, icon: YOU_ICONS[p.id] ?? Settings2 })) }), [data.pages]);
+  const menu = data.user.menu.map((m) => ({ ...m, icon: YOU_ICONS[m.id] ?? Settings2, current: pathname === m.href }));
+  const mineOpen = data.user.menu.some((m) => pathname === m.href);
 
   return (
     <>
@@ -79,6 +87,7 @@ export function SidebarClient({ data }: { data: SidebarData }) {
         open={searching}
         onOpenChange={setSearching}
         places={places}
+        pages={pages}
         loadRecords={searchRecords}
         onGo={go}
         labels={data.palette}
@@ -86,7 +95,7 @@ export function SidebarClient({ data }: { data: SidebarData }) {
       <AppSidebar
         tenant={data.tenant}
         sections={sections}
-        user={{ ...data.user, settingsCurrent: pathname.startsWith("/settings") }}
+        user={{ ...data.user, menu, settingsCurrent: pathname.startsWith("/settings") && !mineOpen }}
         {...(data.pinned ? { pinned: data.pinned } : {})}
         collapsed={collapsed}
         onCollapsedChange={onCollapsedChange}

@@ -225,6 +225,15 @@ export function SheetBody({
             <span className="truncate text-xs text-secondary">{user.role}</span>
           </span>
         </MenuItem>
+        {/* D-104: the pages about the person, then the agency's settings. */}
+        {user.menu?.map(({ id, label, href, icon: Icon, current }) => (
+          <MenuItem key={id}>
+            <Link href={href} onClick={close} aria-current={current ? "page" : undefined}>
+              <Icon aria-hidden />
+              {label}
+            </Link>
+          </MenuItem>
+        ))}
         {user.settingsHref && (
           <MenuItem>
             <Link href={user.settingsHref} onClick={close} aria-current={user.settingsCurrent ? "page" : undefined}>

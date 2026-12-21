@@ -1,12 +1,13 @@
 import { cookies } from "next/headers";
 import { authWords, navText, terms } from "@tendline/i18n";
 import type { Branding } from "@tendline/contracts";
-import { getNavCounts, getPins, getPreferences } from "@/lib/api";
+import { getNavCounts, getPins, getPreferences, getSwitchedOn } from "@/lib/api";
 import { at } from "@/lib/crisis";
 import { initials } from "@tendline/ui";
 import { navFor, SECTION_LABELS } from "@/lib/nav";
 import type { SessionUser } from "@/lib/session";
 import { getWords } from "@/lib/lang";
+import { settingsFor, youPagesFor } from "@/lib/settings-nav";
 import { roleList } from "@/lib/staff";
 import { SidebarClient, type SidebarData } from "./sidebar-client";
 
@@ -26,11 +27,17 @@ export async function StaffSidebar({ branding, user }: { branding: Branding; use
 
   const entries = navFor(user.roles);
   // Sign-in off in local dev has no person to keep choices or pins for.
-  const [counts, prefs, pins] = await Promise.all([
+  const [counts, prefs, pins, switchedOn] = await Promise.all([
     getNavCounts(),
     devNoAuth ? null : getPreferences(),
     devNoAuth ? [] : getPins(),
+    getSwitchedOn(),
   ]);
+  // D-104: the agency's settings behind the gear, only for someone who may open one;
+  // the pages about the person in the menu on their name, for everyone.
+  const sw = words.shared.settingsNav;
+  const agency = settingsFor(user.roles, switchedOn);
+  const mine = youPagesFor(switchedOn).map((e) => ({ id: e.slug, label: sw.pages[e.slug].label, href: `/settings/${e.slug}` }));
   // NAV-05: the cookie paints this device; the account's choice fills in on a device that has none yet.
   const stored = prefs?.sidebarCollapsed ?? null;
   const collapsed = saved === "1" ? true : saved === "0" ? false : stored;
@@ -66,7 +73,7 @@ export async function StaffSidebar({ branding, user }: { branding: Branding; use
       href: "/today",
     },
     sections,
-    user: { name: user.name, role, initials: initials(null, user.name), settingsHref: "/settings" },
+    user: { name: user.name, role, initials: initials(null, user.name), ...(agency.length ? { settingsHref: "/settings" } : {}), menu: mine },
     collapsed,
     syncCookie: saved === undefined && stored !== null,
     // NAV-08: initials and services only.
@@ -89,6 +96,7 @@ export async function StaffSidebar({ branding, user }: { branding: Branding; use
       search: t("search"),
       switchAgency: t("switchAgency"),
       settings: t("settings"),
+      you: t("you"),
       poweredBy: t("poweredBy"),
       close: t("close"),
       more: t("more"),
@@ -97,6 +105,16 @@ export async function StaffSidebar({ branding, user }: { branding: Branding; use
       ...(devNoAuth || user.support ? {} : { signOut: authWords(lang).signOut }),
     },
     palette: { placeholder: t("searchPlaceholder"), empty: t("searchEmpty"), places: t("goTo") },
+    // D-104: each settings page, found by its name, what it holds and a few more words.
+    pages: {
+      label: t("settings"),
+      items: [
+        ...agency.flatMap((g) =>
+          g.entries.map((e) => ({ id: e.slug, label: sw.pages[e.slug].label, href: `/settings/${e.slug}`, description: sw.groups[g.id], keywords: [sw.pages[e.slug].summary, sw.find[e.slug] ?? ""] })),
+        ),
+        ...mine.map((m) => ({ ...m, description: words.shared.you.title, keywords: [sw.pages[m.id as keyof typeof sw.pages].summary] })),
+      ],
+    },
   };
   return <SidebarClient data={data} />;
 }

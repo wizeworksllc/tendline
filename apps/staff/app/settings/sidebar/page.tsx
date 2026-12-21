@@ -5,7 +5,7 @@ import { MAX_PINS } from "@tendline/contracts";
 import { Pin } from "@tendline/ui/icons";
 import { PinButton } from "@/components/pin-button";
 import { RuleSwitch } from "@/components/settings/rule-switch";
-import { SettingsPage } from "@/components/settings/settings-page";
+import { YouPage } from "@/components/settings/you-page";
 import { setShowPinned } from "@/app/me-actions";
 import { getPins, getPreferences } from "@/lib/api";
 import { getWords } from "@/lib/lang";
@@ -20,7 +20,7 @@ export default async function SidebarSettingsPage() {
   const [prefs, pins, { t, terms }] = await Promise.all([getPreferences(), getPins(), getWords()]);
   const w = t.settings.sidebar;
   return (
-    <SettingsPage title={t.shared.settingsNav.pages.sidebar.label} description={w.lede}>
+    <YouPage title={t.shared.settingsNav.pages.sidebar.label} description={w.lede}>
       <section aria-labelledby="pins" className="flex flex-col gap-3">
         <div className="flex flex-col gap-0.5">
           <Heading level={2} size={5} id="pins">{w.pinned}</Heading>
@@ -62,6 +62,6 @@ export default async function SidebarSettingsPage() {
           {w.collapseText} <Kbd size="sm">Ctrl</Kbd> + <Kbd size="sm">[</Kbd>. {w.collapseKept}
         </p>
       </section>
-    </SettingsPage>
+    </YouPage>
   );
 }

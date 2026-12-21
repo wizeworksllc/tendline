@@ -14,7 +14,8 @@ import { BARE_HEADER } from "@/lib/bare";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
 import { initials } from "@tendline/ui";
-import { authWords, navText, terms } from "@tendline/i18n";
+import { authWords, calendarSyncWords, hoursWords, navText, terms } from "@tendline/i18n";
+import { getMyCalendar } from "./settings/calendar/data";
 import type { Branding } from "@tendline/contracts";
 import { LangProvider } from "@/components/lang";
 import { agencyIcons, agencyThemeColor, fontsHref, tenantCss } from "@tendline/ui/theme";
@@ -126,7 +127,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
 /** The sidebar's words, agency and person, read on the server for the first paint. */
 async function sidebarData(branding: Branding, lang: "en" | "es"): Promise<FieldSidebarData> {
-  const [me, saved, live] = await Promise.all([currentUser(), cookies().then((c) => c.get(SIDEBAR_COOKIE)?.value), fieldLive()]);
+  const [me, saved, live, calendar, { t }] = await Promise.all([
+    currentUser(),
+    cookies().then((c) => c.get(SIDEBAR_COOKIE)?.value),
+    fieldLive(),
+    // slop-ok: the sidebar still draws when the calendar cannot be read; My calendar is left out.
+    getMyCalendar().catch(() => null),
+    getWords(),
+  ]);
   const nav = (key: Parameters<typeof navText>[0]) => navText(key, lang, branding.terminology);
   const role = me?.roles.includes("consultant") ? "consultant" : me?.roles[0];
   const places = placesFor(me?.roles ?? []);
@@ -138,7 +146,21 @@ async function sidebarData(branding: Branding, lang: "en" | "es"): Promise<Field
       switchable: false,
       href: "/",
     },
-    user: { name: me?.name ?? "", role: role ? terms(lang).staffRole[role] : "", initials: me ? initials(null, me.name) : "", settingsHref: "/settings" },
+    // D-104: every Settings page here is about the person, so they are the menu on their name; no gear.
+    user: {
+      name: me?.name ?? "",
+      role: role ? terms(lang).staffRole[role] : "",
+      initials: me ? initials(null, me.name) : "",
+      menu: me
+        ? [
+            { id: "profile", label: t.settings.profile, href: "/settings/profile" },
+            { id: "hours", label: hoursWords(lang).staff.mine, href: "/settings/hours" },
+            { id: "language", label: t.settings.language, href: "/settings/language" },
+            { id: "security", label: t.settings.security, href: "/settings/security" },
+            ...(calendar ? [{ id: "calendar", label: calendarSyncWords(lang).mine.title, href: "/settings/calendar" }] : []),
+          ]
+        : [],
+    },
     collapsed: saved === "1" ? true : saved === "0" ? false : null,
     sections: SECTIONS.map((s) => ({
       id: s.id,
@@ -155,6 +177,7 @@ async function sidebarData(branding: Branding, lang: "en" | "es"): Promise<Field
       search: nav("search"),
       switchAgency: nav("switchAgency"),
       settings: nav("settings"),
+      you: nav("you"),
       poweredBy: nav("poweredBy"),
       close: nav("close"),
       more: nav("more"),

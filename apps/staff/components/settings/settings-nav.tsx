@@ -2,46 +2,61 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu, MenuItem, MenuTitle, Tabs, TabsList, TabsTab } from "@wizeworks/silicaui-react";
+import { useState } from "react";
+import { Menu, MenuItem, MenuTitle, SearchInput } from "@wizeworks/silicaui-react";
+import { ChevronLeft, LayoutGrid } from "@tendline/ui/icons";
 import type { SettingsGroup } from "@/lib/settings-nav";
 import { useWords } from "../lang";
-import { useCenteredTab } from "../centered-tab";
+import { matches } from "./find";
 
-/** The settings sub-menu: a menu column from 1024 px, scrolling tabs below it. Only the pages the person may open. */
+/**
+ * The menu beside a settings page (D-104). From 1024 px: "All settings", a
+ * box that narrows the menu, then the pages under their groups. Below it, one
+ * link back to the Settings home, which lists every page; a row of 22 tabs to
+ * swipe through is gone. Only the pages the person may open.
+ */
 export function SettingsNav({ groups }: { groups: SettingsGroup[] }) {
   const { t } = useWords();
   const w = t.shared.settingsNav;
   const pathname = usePathname();
-  const entries = groups.flatMap((g) => g.entries.map((e) => ({ ...e, href: `/settings/${e.slug}` })));
-  const current = entries.find((e) => pathname === e.href || pathname.startsWith(`${e.href}/`))?.href;
-  const strip = useCenteredTab(current);
+  const [q, setQ] = useState("");
+  const shown = groups
+    .map((g) => ({ ...g, entries: g.entries.filter((e) => matches(q, [w.pages[e.slug].label, w.pages[e.slug].summary, w.find[e.slug] ?? "", w.groups[g.id]])) }))
+    .filter((g) => g.entries.length > 0);
   return (
-    <nav aria-label={w.title} className="min-w-0 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:w-[200px] lg:shrink-0 lg:overflow-y-auto">
-      <div ref={strip} className="lg:hidden">
-      <Tabs value={current}>
-        <TabsList aria-label={w.title}>
-          {entries.map((e) => (
-            <TabsTab key={e.href} value={e.href} nativeButton={false} render={<Link href={e.href} />}>
-              {w.pages[e.slug].label}
-            </TabsTab>
-          ))}
-        </TabsList>
-      </Tabs>
+    <nav aria-label={w.title} className="min-w-0 lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:w-[220px] lg:shrink-0 lg:overflow-y-auto">
+      <Link href="/settings" className="link link-hover inline-flex min-h-11 items-center gap-1.5 font-semibold lg:hidden">
+        <ChevronLeft aria-hidden className="size-4" />
+        {w.home.all}
+      </Link>
+      <div className="hidden flex-col gap-2 lg:flex">
+        <Link href="/settings" className="link link-hover inline-flex min-h-9 items-center gap-2 px-3 text-sm font-semibold">
+          <LayoutGrid aria-hidden className="size-4" />
+          {w.home.all}
+        </Link>
+        <div className="px-1 pb-1">
+          <SearchInput aria-label={w.home.find} placeholder={w.home.find} value={q} onValueChange={setQ} size="sm" className="w-full" />
+        </div>
+        {shown.length === 0 ? (
+          <p role="status" className="px-3 text-sm text-secondary">{w.home.menuEmpty}</p>
+        ) : (
+          <Menu className="w-full p-0">
+            {shown.map((group) => (
+              <MenuGroup key={group.id} label={w.groups[group.id]}>
+                {group.entries.map((e) => {
+                  const href = `/settings/${e.slug}`;
+                  const here = pathname === href || pathname.startsWith(`${href}/`);
+                  return (
+                    <MenuItem key={e.slug}>
+                      <Link href={href} aria-current={here ? "page" : undefined}>{w.pages[e.slug].label}</Link>
+                    </MenuItem>
+                  );
+                })}
+              </MenuGroup>
+            ))}
+          </Menu>
+        )}
       </div>
-      <Menu className="hidden w-full p-0 lg:flex">
-        {groups.map((group) => (
-          <MenuGroup key={group.id} label={w.groups[group.id]}>
-            {group.entries.map((e) => {
-              const href = `/settings/${e.slug}`;
-              return (
-                <MenuItem key={e.slug}>
-                  <Link href={href} aria-current={href === current ? "page" : undefined}>{w.pages[e.slug].label}</Link>
-                </MenuItem>
-              );
-            })}
-          </MenuGroup>
-        ))}
-      </Menu>
     </nav>
   );
 }
