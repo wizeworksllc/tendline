@@ -6,6 +6,7 @@ import { ShieldAlert } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { Pager } from "@/components/pager";
 import { StateLabel } from "@/components/state-label";
+import { SettingsLinks } from "@/components/settings/settings-links";
 import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
 import { kindName, clientLabel } from "@/lib/incidents";
@@ -42,7 +43,13 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
       <PageHeader
         title={t.title}
         description={list.reviews ? t.ledeReviewer(list.counts.waiting) : t.ledeReader}
-        actions={<IncidentDialog options={options} now={now} trigger={<button type="button" className="btn btn-primary">{t.report}</button>} />}
+        actions={
+          <>
+            {/* D-104: the setting behind the page, for the office. */}
+            <SettingsLinks slugs={["incident-kinds"]} />
+            <IncidentDialog options={options} now={now} trigger={<button type="button" className="btn btn-primary">{t.report}</button>} />
+          </>
+        }
       />
       <StatusTabs phone="select" label={t.shown} tabs={tabs} />
       {reports ? (

@@ -15,6 +15,14 @@ export interface PalettePlace {
   icon: LucideIcon;
 }
 
+/** D-104: a page inside a place, such as a settings page. Found only once something is typed. */
+export interface PalettePage extends PalettePlace {
+  /** The second line, e.g. what the page is for. */
+  description?: string;
+  /** More words that find it, e.g. "miles" for Mileage. */
+  keywords?: string[];
+}
+
 /** A person the palette can jump to. Built on the server, scoped to the signed-in role. */
 export interface PaletteRecord {
   id: string;
@@ -36,6 +44,8 @@ export interface SearchPaletteProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   places: PalettePlace[];
+  /** D-104: pages found by typing, under their own heading, e.g. the settings pages under "Settings". */
+  pages?: { label: string; items: PalettePage[] };
   /** Runs each time the palette opens, so a client added a minute ago is found. Pass a stable function, such as a server action. */
   loadRecords: () => Promise<PaletteRecord[]>;
   /** Goes to the chosen page (Next's router.push in apps/staff). */
@@ -43,7 +53,7 @@ export interface SearchPaletteProps {
   labels: { placeholder: string; empty: string; places: string };
 }
 
-export function SearchPalette({ open, onOpenChange, places, loadRecords, onGo, labels }: SearchPaletteProps) {
+export function SearchPalette({ open, onOpenChange, places, pages, loadRecords, onGo, labels }: SearchPaletteProps) {
   const [records, setRecords] = useState<PaletteRecord[]>([]);
   // People show only once something is typed, so the palette opens on a short list
   // of pages, not every client in the agency. The words stay in the browser; they
@@ -68,6 +78,18 @@ export function SearchPalette({ open, onOpenChange, places, loadRecords, onGo, l
       return { id: `place:${p.id}`, label: p.label, group: labels.places, icon: <Icon aria-hidden />, onSelect: () => onGo(p.href) };
     });
     if (!query.trim()) return placeItems;
+    const pageItems = (pages?.items ?? []).map((p): CommandItem => {
+      const Icon = p.icon;
+      return {
+        id: `page:${p.id}`,
+        label: p.label,
+        group: pages!.label,
+        ...(p.description ? { description: p.description } : {}),
+        ...(p.keywords ? { keywords: p.keywords } : {}),
+        icon: <Icon aria-hidden />,
+        onSelect: () => onGo(p.href),
+      };
+    });
     const people = records.map(
       (r): CommandItem => ({
         id: `${r.group}:${r.id}`,
@@ -85,8 +107,8 @@ export function SearchPalette({ open, onOpenChange, places, loadRecords, onGo, l
         onSelect: () => onGo(r.href),
       }),
     );
-    return [...placeItems, ...people];
-  }, [places, records, query, labels.places, onGo]);
+    return [...placeItems, ...pageItems, ...people];
+  }, [places, pages, records, query, labels.places, onGo]);
 
   return (
     <CommandPalette

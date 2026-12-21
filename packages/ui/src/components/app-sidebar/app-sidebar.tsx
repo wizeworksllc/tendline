@@ -26,10 +26,11 @@ import { LogOut, Search, Settings2 } from "../../icons";
 import { extraText, shownCount, Tenant } from "./parts";
 import { SyncButton, SyncCard } from "../sync-card/sync-card";
 import { PhoneNav } from "./phone-nav";
+import { YouBlock } from "./you-menu";
 import type { SidebarItem as Item, SidebarProps } from "./types";
 import { useRailViewport } from "./use-rail-viewport";
 
-export type { PinnedClient, SidebarItem, SidebarProps } from "./types";
+export type { PinnedClient, SidebarItem, SidebarProps, YouItem } from "./types";
 
 /** True while focus is somewhere typing goes, where Ctrl+[ must not toggle (NAV-04). */
 function isTyping(target: EventTarget | null): boolean {
@@ -151,15 +152,7 @@ function Panel(props: PanelProps) {
             <SyncCard status={props.status} linkAs={Link} />
           ))}
         <div className={isRail ? "flex flex-col items-center gap-2" : "flex items-center gap-2.5 px-1"}>
-          <Avatar size="sm" aria-hidden>
-            {user.initials}
-          </Avatar>
-          {!isRail && (
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-sm font-semibold">{user.name}</span>
-              <span className="truncate text-xs text-secondary">{user.role}</span>
-            </span>
-          )}
+          <YouBlock user={user} label={labels.you} isRail={isRail} Link={Link} />
           {user.settingsHref && (
             <RailTip show={isRail} content={labels.settings}>
               {/* The current page shows as the plain button: white with a border, like a current nav item. */}

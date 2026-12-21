@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppSidebar, type SidebarProps } from "@tendline/ui/app-sidebar";
 import { signOut } from "@tendline/ui/auth";
-import { Building2, Landmark, Settings2 } from "@tendline/ui/icons";
+import { Building2, CalendarCheck, Clock, IdCard, Landmark, Languages, Settings2, ShieldCheck, type LucideIcon } from "@tendline/ui/icons";
 import { SearchPalette, type PalettePlace, type PaletteRecord, type SearchPaletteProps } from "@tendline/ui/search-palette";
 import { searchRecords, type FoundRecord } from "@/app/search-actions";
 import type { FieldLive } from "@/lib/live";
@@ -17,10 +17,13 @@ import { useSearch } from "./search";
 const ONE_YEAR = 60 * 60 * 24 * 365;
 const MINUTE = 60_000;
 
+/** D-104: the icons of the pages about the person, by id. */
+const YOU_ICONS: Record<string, LucideIcon> = { profile: IdCard, hours: Clock, language: Languages, security: ShieldCheck, calendar: CalendarCheck };
+
 /** What the server sends: the words, the agency and the person. Icons and handlers stay on this side. */
 export interface FieldSidebarData {
   tenant: SidebarProps["tenant"];
-  user: Omit<SidebarProps["user"], "settingsCurrent">;
+  user: Omit<SidebarProps["user"], "settingsCurrent" | "menu"> & { menu: Array<{ id: string; label: string; href: string }> };
   /** The saved choice on this device, or null so the viewport decides (navigation.md §11). */
   collapsed: boolean | null;
   sections: { id: PlaceSection; label?: string; items: { id: string; label: string; dockLabel?: string; countLabel?: string }[] }[];
@@ -122,6 +125,9 @@ export function FieldSidebar({ data }: { data: FieldSidebarData }) {
     }),
   }));
 
+  // D-104: the pages about the person, in the menu on their name and found by typing.
+  const menu = data.user.menu.map((m) => ({ ...m, icon: YOU_ICONS[m.id] ?? Settings2, current: path === m.href }));
+  const pages = useMemo(() => ({ label: data.labels.you ?? data.labels.settings, items: data.user.menu.map((m) => ({ ...m, icon: YOU_ICONS[m.id] ?? Settings2 })) }), [data]);
   // The palette opens on the sidebar's places, in its order, then Settings.
   const places = useMemo<PalettePlace[]>(
     () => [
@@ -139,11 +145,11 @@ export function FieldSidebar({ data }: { data: FieldSidebarData }) {
 
   return (
     <>
-      <SearchPalette open={search.open} onOpenChange={search.setOpen} places={places} loadRecords={loadRecords} onGo={go} labels={data.palette} />
+      <SearchPalette open={search.open} onOpenChange={search.setOpen} places={places} pages={pages} loadRecords={loadRecords} onGo={go} labels={data.palette} />
       <AppSidebar
         tenant={data.tenant}
         sections={sections}
-        user={{ ...data.user, settingsCurrent: path === "/settings" || path.startsWith("/settings/") }}
+        user={{ ...data.user, menu }}
         collapsed={collapsed}
         onCollapsedChange={onCollapsedChange}
         status={sync ?? undefined}

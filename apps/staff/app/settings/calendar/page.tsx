@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CALENDAR_NOTICES, type MyCalendar } from "@tendline/contracts";
 import { CalendarConnection } from "@tendline/ui/calendar-connection";
-import { SettingsPage } from "@/components/settings/settings-page";
+import { YouPage } from "@/components/settings/you-page";
 import { api } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
@@ -27,7 +27,7 @@ export default async function MyCalendarPage({ searchParams }: { searchParams: P
   const notice = CALENDAR_NOTICES.find((n) => n === calendar) ?? null;
   const synced = page.connection?.syncedAt;
   return (
-    <SettingsPage title={nav.label} description={nav.summary}>
+    <YouPage title={nav.label} description={nav.summary}>
       <CalendarConnection
         lang={lang}
         page={page}
@@ -38,6 +38,6 @@ export default async function MyCalendarPage({ searchParams }: { searchParams: P
         disconnect={disconnectCalendar}
         retry={retryCalendar}
       />
-    </SettingsPage>
+    </YouPage>
   );
 }

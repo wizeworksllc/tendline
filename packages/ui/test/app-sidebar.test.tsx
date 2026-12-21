@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { AppSidebar, type SidebarProps } from "../src/components/app-sidebar/app-sidebar";
 import { SheetBody } from "../src/components/app-sidebar/phone-nav";
-import { CalendarDays, ClipboardCheck, PhoneCall, Users } from "../src/icons";
+import { CalendarDays, ClipboardCheck, IdCard, Languages, PhoneCall, Users } from "../src/icons";
 
 const base: SidebarProps = {
   tenant: { name: "Harbor Behavioral (Demo)", initials: "HB", switchable: false, href: "/today" },
@@ -148,6 +148,30 @@ describe("AppSidebar", () => {
       expect(link).toContain("Harbor Behavioral (Demo)");
       expect(link).toMatch(/aria-hidden="true"[^>]*>HB</);
     }
+  });
+
+  it("NAV-13 D-104 opens a menu of the person's own pages from their name, named by the name it shows", () => {
+    const menu = [
+      { id: "profile", label: "Profile", href: "/settings/profile", icon: IdCard },
+      { id: "language", label: "Language", href: "/settings/language", icon: Languages },
+    ];
+    for (const collapsed of [false, true]) {
+      const out = html({ collapsed, user: { ...base.user, menu }, labels: { ...base.labels, you: "Your settings" } });
+      const trigger = out.match(/<button[^>]*data-you-menu[^>]*>.*?<\/button>/)?.[0] ?? "";
+      expect(trigger).toContain('aria-haspopup="menu"');
+      expect(trigger).not.toContain("aria-label");
+      expect(trigger).toContain("Dev user");
+    }
+    // Without pages about the person, the name is text, not a button.
+    expect(html()).not.toContain("data-you-menu");
+  });
+
+  it("NAV-11 D-104 lists the person's own pages in the phone More sheet, before Settings", () => {
+    const menu = [{ id: "profile", label: "Profile", href: "/settings/profile", icon: IdCard, current: true }];
+    const out = renderToStaticMarkup(<SheetBody {...base} user={{ ...base.user, menu }} rest={[]} close={() => {}} />);
+    expect(out).toContain('href="/settings/profile"');
+    expect(out.indexOf("/settings/profile")).toBeLessThan(out.indexOf('href="/settings"'));
+    expect(out).toMatch(/href="\/settings\/profile"[^>]*aria-current="page"/);
   });
 
   it("NAV-13 shows the tenant's initials and the Tendline credit", () => {

@@ -69,7 +69,7 @@ type PinnedClient = { id: string; initials: string; detail: string; href: string
 4. **Caseload**: Referrals, Messages, Individuals, Regional Centers, Community partners, Visits, Plans, Training.
 5. **Operations**: Crisis line, Staff, Directory, Calendar, Billing, Time, Time off, Reports.
 6. **Pinned clients** (staff app only, §9).
-7. **Footer**, pinned to the bottom: in the consultant app the sync card (`status`, §5); the user's avatar (initials on tenant tint), name, role and a settings button; under a Stone divider, the "Powered by Tendline" credit.
+7. **Footer**, pinned to the bottom: in the consultant app the sync card (`status`, §5); the user's avatar (initials on tenant tint), name and role, which open a menu of the person's own pages (D-104), and a settings button for someone who may open agency settings; under a Stone divider, the "Powered by Tendline" credit.
 
 Section headings are sentence case, 13 px, weight 600, Slate. Never uppercase, never tracked (see [Do not do](do-not-do.md) §2).
 
@@ -106,7 +106,7 @@ Items a user may not open are **not rendered**: never shown disabled, never show
 | Time off | `CalendarOff` | `/time-off` | All staff roles | Requests for time off waiting for the user's decision (Owner, Ops, a BCBA for their team) | PTO-01 |
 | Reports | `ChartColumn` | `/reports` | Owner, Ops | – | DASH-02 |
 
-A section with no visible items is not rendered (no empty heading). Settings and Audit live behind the footer settings button, not in the main list. A settings page for an add-on is in the settings menu only while the operator has that add-on on for the agency: Settings: My calendar (under You) and Settings: Calendar sync (under Agency) need `calendar_sync` (CAL-01, CAL-02). In the consultant app, My calendar is a row on Settings on the same condition.
+A section with no visible items is not rendered (no empty heading). Settings and Audit live behind the footer settings button, not in the main list, and no settings page is pulled up into the sidebar (D-104). The person's own pages (Profile, Language, Sidebar and My calendar in the staff app; Profile, My hours, Language, Security and My calendar in the consultant app) are the menu on their name, not settings. A page for an add-on is shown only while the operator has that add-on on for the agency: My calendar and Settings: Calendar sync need `calendar_sync` (CAL-01, CAL-02). The portal and the console have no pages about the person, so the name there is text, not a menu.
 
 ### Consultant app
 
@@ -148,7 +148,7 @@ The sidebar is Silica's `Sidebar` from `@wizeworks/silicaui-react` (`SidebarProv
 | Count | `Badge` (primary, small) in `trailing`; in the rail a smaller one on the icon's corner (`Indicator`) | |
 | On-call status | `Status` (success) and the words under the label; in the rail a dot on the icon's corner | |
 | Sync card (consultant app only, `status`, D-66) | Silica `Card` with `row-link-host`; `SyncCard` and `SyncButton` from `@tendline/ui/sync-card` | Above the person: a white card with the 1 px Stone border, 12 px radius and 10 by 12 px padding. A 32 px round icon on a soft tint of the state's token (success: `CloudCheck`; warning: `CloudUpload`; neutral: `CloudOff`; error: `AlertTriangle`), then the title (14 px, 600, ink) over the line (12 px, Slate), then a `ChevronRight` when something waits or was refused. The words carry the state, never the colour alone. One link to Waiting to send over the whole card. In the rail: the icon alone in a 44 px link to the same place, named by the title and line ("All sent, last sent 11:42 AM"), with that as its tooltip and a dot on its corner while something waits. Under 1024 px: the 36 px icon alone at the end of a main screen's top bar, the same name and dot, and the card under the top bar, full width in the page padding, only while something waits or was refused |
-| You | `Avatar` on the primary tint, name and role, and a Settings icon `Button` (ghost; the plain button while on Settings) | In the rail: the avatar above the Settings button |
+| You | `Avatar` on the primary tint, name and role. With pages about the person, they are a ghost `Button` that opens a `DropdownMenu` of them under the heading "Your settings", the page open marked; the button is named by the name in it (PLAT-08). Then a Settings icon `Button` (ghost; the plain button while on Settings) only for someone with agency settings (D-104) | In the rail: the avatar opens the same menu to its right, above the Settings button |
 | Credit | `Divider`, then "Powered by" and the Tendline logo; in the rail the symbol alone | |
 
 Not allowed here (in addition to [Do not do](do-not-do.md)): a coloured bar on the left of the current item, filled coloured backgrounds on items, shadows, gradients, glass, uppercase headings, emoji, hover fly-out menus, and nested sub-menus. Sub-navigation lives in the page as tabs.
@@ -219,6 +219,7 @@ One place to jump anywhere: Silica's `CommandPalette`, wrapped as `SearchPalette
 | Part | Behavior |
 |---|---|
 | Opening | Lists **Go to**: the places this role sees, in sidebar order, then Settings. Nothing else, so it opens short |
+| Settings pages | Typing also finds each settings page this person may open and their own pages, by name, what it holds and more words (`settingsNav.find`), under **Settings** (D-104) |
 | Typing | Adds the people who match, under **Individuals** and **Staff** (the tenant's words for both). A client row shows the full name, then the UCI, then the status when it is not active. A staff row shows the name and title, and "Inactive" when they are. Name, last name, initials and UCI all find a client |
 | Scope | The server action builds the list for the signed-in role. A role that cannot open Staff does not find staff (NAV-02) In the consultant app it finds the person's own individuals and every colleague; a colleague opens at their row in the Directory. It needs a signal: with none, Go to still works |
 | Privacy | `GET /api/v1/search-index` returns names, UCI and status only, and writes one audit event per read (PLAT-03). The words typed stay in the browser: never in a URL, a log or a request |

@@ -18,13 +18,25 @@ export type SidebarItem = {
   status?: { text: string; tone: "success" };
 };
 
+/** D-104: a page about the person, in the menu on their name. */
+export type YouItem = { id: string; label: string; href: string; icon: LucideIcon; current?: boolean };
+
 export type PinnedClient = { id: string; initials: string; detail: string; href: string };
 
 export type SidebarProps = {
   tenant: { name: string; initials: string; logoUrl?: string; switchable: boolean; href: string };
   sections: Array<{ id: string; label?: string; items: SidebarItem[] }>;
   pinned?: { label: string; items: PinnedClient[] };
-  user: { name: string; role: string; initials: string; settingsHref?: string; settingsCurrent?: boolean };
+  user: {
+    name: string;
+    role: string;
+    initials: string;
+    /** The agency's settings. Left out for someone who may open none. */
+    settingsHref?: string;
+    settingsCurrent?: boolean;
+    /** D-104: the pages about the person (profile, language, calendar), in the menu on their name. */
+    menu?: YouItem[];
+  };
   /** The user's saved choice; null until they make one, so the viewport decides (§11). */
   collapsed: boolean | null;
   onCollapsedChange: (collapsed: boolean) => void;
@@ -55,6 +67,8 @@ export type SidebarProps = {
     search: string;
     switchAgency: string;
     settings: string;
+    /** The heading of the menu on the person's name, e.g. "Your settings". */
+    you?: string;
     signOut?: string;
     /** The words before the Tendline logo, e.g. "Powered by". The brand name is never translated. */
     poweredBy: string;

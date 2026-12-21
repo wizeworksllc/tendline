@@ -6,6 +6,7 @@ import { Download, IdCard } from "@tendline/ui/icons";
 import { FilterPills } from "@/components/filter-pills";
 import { PageHeader } from "@tendline/ui/page-header";
 import { Pager } from "@/components/pager";
+import { SettingsLinks } from "@/components/settings/settings-links";
 import { StatusTabs } from "@/components/status-tabs";
 import { listStaff } from "@/app/individuals/data";
 import { getWords } from "@/lib/lang";
@@ -59,6 +60,8 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
         actions={
           items.length > 0 || can.staff ? (
             <>
+              {/* D-104: accounts and roles live in Settings; the office gets there from here. */}
+              <SettingsLinks slugs={["users"]} />
               {items.length > 0 && (
                 <a href={`/staff/export${exportQuery.size ? `?${exportQuery}` : ""}`} className="btn" download>
                   <Download aria-hidden />
