@@ -33,7 +33,7 @@ const en = {
     changeHours: "Change work hours",
   },
   notes: {
-    title: "Session notes",
+    title: "Service logs",
     /** One note's own screen on a phone. */
     one: "Session note",
     views: "Which notes",
@@ -67,7 +67,7 @@ const en = {
     approved: (when: string) => `Approved ${when}`,
     individual: "Individual",
     everyone: "Everyone",
-    backToNotes: "Back to session notes",
+    backToNotes: "Back to service logs",
     openVisit: "Open visit",
     message: "Message",
     downloadPdf: "Download PDF",
@@ -88,7 +88,7 @@ const en = {
     /** A row link's words, for a screen reader. */
     openNote: "Open the note",
     notFound: "This note is not on your list",
-    notFoundText: "It may be about a visit someone else made. Go back to your session notes.",
+    notFoundText: "It may be about a visit someone else made. Go back to your service logs.",
   },
   /** VISIT-20: every signed note about a person or at a facility, whoever wrote it. */
   teamNotes: {
@@ -283,7 +283,7 @@ const es: typeof en = {
     changeHours: "Cambiar horas de trabajo",
   },
   notes: {
-    title: "Notas de sesión",
+    title: "Registros de servicio",
     one: "Nota de sesión",
     views: "Qué notas",
     view: { todo: "Por hacer", review: "Revisión", approved: "Aprobadas" },
@@ -314,7 +314,7 @@ const es: typeof en = {
     approved: (when) => `Aprobada: ${when}`,
     individual: "Persona",
     everyone: "Todas",
-    backToNotes: "Volver a las notas de sesión",
+    backToNotes: "Volver a los registros de servicio",
     openVisit: "Abrir visita",
     message: "Mensaje",
     downloadPdf: "Descargar PDF",
@@ -333,7 +333,7 @@ const es: typeof en = {
     open: "Abrir",
     openNote: "Abrir la nota",
     notFound: "Esta nota no está en su lista",
-    notFoundText: "Puede ser de una visita que hizo otra persona. Vuelva a sus notas de sesión.",
+    notFoundText: "Puede ser de una visita que hizo otra persona. Vuelva a sus registros de servicio.",
   },
   teamNotes: {
     title: "Notas de sesión",

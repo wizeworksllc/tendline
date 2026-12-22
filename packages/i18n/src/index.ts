@@ -93,7 +93,7 @@ const nav = {
     onCallUntil: "On call until",
     // The consultant app's own places (D-91).
     schedule: "Schedule",
-    sessionNotes: "Session notes",
+    sessionNotes: "Service logs",
     sessionNotesCount: "to finish",
     crisisDock: "Crisis",
     team: "Team",
@@ -164,7 +164,7 @@ const nav = {
     inactive: "Inactivo",
     onCallUntil: "De guardia hasta",
     schedule: "Horario",
-    sessionNotes: "Notas de sesión",
+    sessionNotes: "Registros de servicio",
     sessionNotesCount: "por terminar",
     crisisDock: "Crisis",
     team: "Equipo",
