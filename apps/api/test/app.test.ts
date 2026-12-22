@@ -2713,7 +2713,8 @@ describe("referrals (REF-03, REF-04, REF-05, REF-06, REF-07)", () => {
     );
     expect(made.noAuthorization).toBe(true);
     const [task] = await t.owner.db.execute<{ title: string; mine: boolean; due: boolean }>(
-      sql`select title, assignee_id = created_by as mine, due_on > current_date as due from app.tasks where client_id = ${made.clientId}`,
+      // The due day is the agency's next working day, so compare it with the agency's today, not the server's.
+      sql`select title, assignee_id = created_by as mine, due_on > (now() at time zone 'America/Los_Angeles')::date as due from app.tasks where client_id = ${made.clientId}`,
     );
     expect(task).toMatchObject({ title: "Get the authorization", mine: true, due: true });
 
