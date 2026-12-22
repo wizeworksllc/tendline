@@ -1,11 +1,11 @@
-// Local development only: session notes for the synthetic visits (VISIT-07).
+// Local development only: individual notes for the synthetic visits (VISIT-07).
 // Every visit past review has a signed note on its service's template; about
 // half of the visits checked out but still open have a draft started. Answers
 // are made up from short stock sentences and the client's own plan targets.
 import { and, desc, eq, inArray, isNotNull } from "drizzle-orm";
 import type { NoteAnswers, NoteField, PlanRow, PlanSectionTemplate } from "@tendline/contracts";
 import type { Tx } from "../client.ts";
-import { authorizations, noteTemplates, plans, sessionNotes, vendorServices, visits } from "../schema.ts";
+import { authorizations, noteTemplates, plans, individualNotes, vendorServices, visits } from "../schema.ts";
 import { random, type Random } from "./random.ts";
 
 const SENTENCES = [
@@ -53,7 +53,7 @@ export function placeAnswer(r: Random, f: NoteField, location: string): NoteAnsw
 }
 
 export async function seedNotes(tx: Tx, slug: string): Promise<number> {
-  if ((await tx.select({ id: sessionNotes.id }).from(sessionNotes).limit(1)).length) return 0;
+  if ((await tx.select({ id: individualNotes.id }).from(individualNotes).limit(1)).length) return 0;
   return writeNotes(tx, random(`${slug}:notes`));
 }
 
@@ -77,21 +77,25 @@ export async function writeNotes(tx: Tx, r: Random, only?: readonly string[]): P
     .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
     .where(and(inArray(visits.status, ["in_progress", "submitted", "approved", "sent_back", "billed", "locked"]), isNotNull(visits.checkOutAt), only ? inArray(visits.id, [...only]) : undefined));
 
-  const rows: (typeof sessionNotes.$inferInsert)[] = [];
+  const rows: (typeof individualNotes.$inferInsert)[] = [];
   for (const { v, kind } of done) {
     const t = kind ? templates.get(kind) : undefined;
     if (!t) continue;
-    const draft = v.status === "in_progress";
-    if (draft && r.next() < 0.5) continue;
+    // D-128: a note is apart from the service log. An open visit's note is often not started;
+    // a submitted visit's note is mostly submitted, sometimes still a draft or never written.
+    const open = v.status === "in_progress";
+    if (open ? r.next() < 0.5 : r.next() < 0.05) continue;
+    const draft = open || r.next() < 0.1;
     const targets = targetsOf.get(v.clientId) ?? [];
     const answers: NoteAnswers = {};
     for (const f of t.fields) {
-      // A draft is half done; a signed note answers every required field and most others.
+      // A draft is half done; a submitted note answers every required field and most others.
       if (draft ? r.next() < 0.5 : !f.required && r.next() < 0.3) continue;
       answers[f.key] = f.key === "location" ? placeAnswer(r, f, v.locationType) : answer(r, f, targets);
     }
     const written = new Date(v.checkOutAt!.getTime() + r.int(5, 40) * 60_000);
     rows.push({
+      clientId: v.clientId,
       visitId: v.id,
       templateId: t.id,
       answers,
@@ -99,9 +103,9 @@ export async function writeNotes(tx: Tx, r: Random, only?: readonly string[]): P
       createdAt: written,
       updatedBy: v.staffId,
       updatedAt: written,
-      ...(draft ? {} : { signedAt: written, signedBy: v.staffId }),
+      ...(draft ? {} : { submittedAt: written, submittedBy: v.staffId }),
     });
   }
-  for (let i = 0; i < rows.length; i += 200) await tx.insert(sessionNotes).values(rows.slice(i, i + 200));
+  for (let i = 0; i < rows.length; i += 200) await tx.insert(individualNotes).values(rows.slice(i, i + 200));
   return rows.length;
 }

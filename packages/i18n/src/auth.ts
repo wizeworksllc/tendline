@@ -273,7 +273,7 @@ const en: AuthWords = {
     app === "staff" ? `${agency} staff app` : app === "field" ? `${agency} consultant app` : `${agency} portal for families and home staff`,
   aboutBody: {
     staff: "For the office and supervisors: individuals, plans, visits, approvals and billing.",
-    field: "Check in at each visit, write the session note and log your miles, on your phone.",
+    field: "Check in at each visit, write the individual note and log your miles, on your phone.",
     portal: "Read and sign the plans sent to you, and finish the training you are given.",
   },
   helpTitle: "Can't sign in?",

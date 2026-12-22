@@ -18,7 +18,7 @@ export const homeContent = {
     visits: {
       heading: "Every visit proves itself",
       intro:
-        "Four checks run on every visit: the client’s visit code, the location, the time and the authorization. When all four pass and the note is signed, the visit can approve itself. When one fails, the supervisor sees which one, and why, without opening anything.",
+        "Four checks run on every visit: the client’s visit code, the location, the time and the authorization. When all four pass, a submitted visit can approve itself. When one fails, the supervisor sees which one, and why, without opening anything.",
       items: [
         { title: "Visit code", text: "The consultant scans the QR code in the client’s binder at the home." },
         { title: "Location", text: "Check-in lands within the agency’s distance of the client’s address." },

@@ -1,19 +1,19 @@
-// VISIT-16: a visit with a signed note as one PDF in the agency's look. Read
-// like the note itself (same roles, same client scope) and audited as an
-// export (PLAT-03). The file name holds the visit's day, never the client, and
+// VISIT-16: a submitted visit's service log as one PDF in the agency's look.
+// It holds no individual note (D-128). Read like the visit (same roles, same
+// client scope) and audited as an export (PLAT-03). The file name holds the visit's day, never the client, and
 // the PDF's title is "Service log". GET /visits/:id/goals gives the visit's goal
 // data for the staff visit page (GOAL-03).
 import { Hono, type Context } from "hono";
-import { agencySettings, auditEvents, withTenant, type Db, type Tx } from "@tendline/db";
-import { type NoteAnswer, type NoteField, type VisitGoalValues } from "@tendline/contracts";
+import { agencySettings, auditEvents, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import type { VisitGoalValues } from "@tendline/contracts";
 import { goalValue } from "@tendline/domain";
 import { serviceLogPdf, type AgencyArt } from "@tendline/documents";
-import { serviceLogPdfWords, staffFormat, terms, type Lang, type ServiceLogPdfWords } from "@tendline/i18n";
-import { sql } from "drizzle-orm";
+import { serviceLogPdfWords, staffFormat, terms, type Lang } from "@tendline/i18n";
+import { eq, sql } from "drizzle-orm";
 import { audit } from "./audit.ts";
 import { visitGoalsFor } from "./goals.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
-import { load, readsWholeNote } from "./session-notes.ts";
+import { local } from "./time.ts";
 import { visitDetail } from "./visits.ts";
 
 const NOT_FOUND = "Not found";
@@ -24,14 +24,6 @@ function lasted(seconds: number): string {
   const m = Math.floor(seconds / 60);
   if (m < 60) return `${m} min ${String(seconds % 60).padStart(2, "0")} s`;
   return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
-}
-
-/** One answer as text, as the staff visit page shows it. */
-function answer(a: NoteAnswer | undefined, kind: NoteField["kind"], w: ServiceLogPdfWords): string {
-  if (a === undefined) return w.noAnswer;
-  if (Array.isArray(a)) return a.length ? a.join(" · ") : kind === "plan_steps" ? w.noneUsed : kind === "behaviors" ? w.noneSeen : w.noAnswer;
-  if (typeof a === "boolean") return a ? w.yes : w.no;
-  return String(a).trim() || w.noAnswer;
 }
 
 export interface ServiceLogOptions {
@@ -64,19 +56,22 @@ export function serviceLogRoutes(db: Db, opts: ServiceLogOptions) {
   r.get("/visits/:id/service-log", async (c) => {
     const id = c.req.param("id");
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
-    if (!readsWholeNote(c.var.roles)) return fail(c, 403, "FORBIDDEN", "The service log holds the whole note, which your role does not read");
     const lang: Lang = c.req.query("lang") === "es" ? "es" : "en";
     const made = await inTenant(c, async (tx) => {
-      const [l, v] = await Promise.all([load(tx, id), visitDetail(tx, id)]);
-      if (!l || !v) return null;
-      if (!l.note?.signedAt || !l.template) return "unsigned" as const;
+      const v = await visitDetail(tx, id);
+      if (!v) return null;
+      const [sent] = await tx
+        .select({ at: local(sql`${visits.submittedAt}`), by: sql<string | null>`(select s.name from ${staff} s where s.id = ${visits.submittedBy})` })
+        .from(visits)
+        .where(eq(visits.id, id));
+      if (!sent?.at || !["submitted", "approved", "billed", "locked"].includes(v.status)) return "unsubmitted" as const;
       const w = serviceLogPdfWords(lang);
       const words = terms(lang);
       const f = staffFormat(lang);
       const day = (v.checkIn ?? v.scheduledStart).day;
       const goals = (await visitGoalsFor(tx, id, v.client.id, v.service.kind)).filter((g) => g.taken);
       const approved = v.history.findLast((h) => h.decision === "approved" || h.decision === "auto_approved");
-      const signed = l.note.signed ? { day: l.note.signed.slice(0, 10), time: l.note.signed.slice(11, 16) } : null;
+      const submitted = { day: sent.at.slice(0, 10), time: sent.at.slice(11, 16) };
       const flags = v.flags.map((x) => words.visitFlag[x.code]).join("; ");
       const [s] = await tx.select({ legalName: agencySettings.legalName }).from(agencySettings);
       const today = (await tx.execute<{ today: string }>(sql`select app.viewer_today()::text as today`))[0]!.today;
@@ -99,7 +94,6 @@ export function serviceLogRoutes(db: Db, opts: ServiceLogOptions) {
           [w.consultant, v.staff.name],
         ],
         sections: [
-          { title: w.note, rows: l.template.fields.map((field): [string, string] => [field.label, answer(l.note!.answers[field.key], field.kind, w)]) },
           ...(v.behaviors.length
             ? [{ title: w.behaviors, rows: v.behaviors.map((b): [string, string] => [b.behavior, b.count === 0 && b.seconds === 0 ? w.noneCounted : `${w.times(b.count)}${b.seconds ? w.lasted(lasted(b.seconds)) : ""}`]) }]
             : []),
@@ -116,9 +110,9 @@ export function serviceLogRoutes(db: Db, opts: ServiceLogOptions) {
               ]
             : []),
           {
-            title: w.signed,
+            title: w.submitted,
             rows: [
-              [w.signed, signed ? w.signedBy(l.note.signerName ?? v.staff.name, f.date(signed.day), f.clock(signed.time)) : "–"],
+              [w.submitted, w.submittedBy(sent.by ?? v.staff.name, f.date(submitted.day), f.clock(submitted.time))],
               [w.approved, approved ? (approved.by ? w.approvedBy(approved.by.name, f.date(approved.at.day)) : w.approvedAuto(f.date(approved.at.day))) : w.notApproved],
             ],
           },
@@ -129,7 +123,7 @@ export function serviceLogRoutes(db: Db, opts: ServiceLogOptions) {
       return { bytes, day };
     });
     if (made === null) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
-    if (made === "unsigned") return fail(c, 400, "NOTE_NOT_SIGNED", "The service log is ready once the note is signed");
+    if (made === "unsubmitted") return fail(c, 400, "NOT_SUBMITTED", "The service log is ready once the visit is submitted");
     return c.body(made.bytes as Uint8Array<ArrayBuffer>, 200, {
       "content-type": "application/pdf",
       "content-disposition": `${c.req.query("download") === "1" ? "attachment" : "inline"}; filename="service-log-${made.day}.pdf"`,

@@ -371,7 +371,7 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       const supervised = await withTenant(db, { tenantId: t.id }, (tx) => seedSupervision(tx, t.slug));
       lines.push(supervised ? `${t.slug}: ${supervised} supervisions` : `${t.slug}: already has supervision, or no one with a supervisor; left as is`);
       const notes = await withTenant(db, { tenantId: t.id }, (tx) => seedNotes(tx, t.slug));
-      lines.push(notes ? `${t.slug}: ${notes} session notes` : `${t.slug}: already has session notes, or no note templates; left as is`);
+      lines.push(notes ? `${t.slug}: ${notes} individual notes` : `${t.slug}: already has individual notes, or no note templates; left as is`);
       const crisis = await withTenant(db, { tenantId: t.id }, (tx) => seedCrisis(tx, t.slug));
       lines.push(crisis.shifts ? `${t.slug}: ${crisis.shifts} on-call shifts and ${crisis.calls} crisis calls` : `${t.slug}: already has an on-call roster, left as is`);
       const toDo = await withTenant(db, { tenantId: t.id }, (tx) => seedTasks(tx, t.slug));

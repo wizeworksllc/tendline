@@ -85,7 +85,7 @@ export function meRoutes(db: Db, routing: RoutingAdapter, fieldOrigin = "https:/
         next: next[0] ? summaryOut(next[0]) : null,
         newAddress: await newAddressFor(tx, me, todays),
         week: await weekFor(tx, me),
-        notesToFinish: earlier.map(summaryOut),
+        toSubmit: earlier.map(summaryOut),
         sentBack: await sentBackWords(tx, [...todays, ...earlier]),
         onCall: await onCallFor(tx, me),
         sessions,

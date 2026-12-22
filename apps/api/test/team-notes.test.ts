@@ -45,8 +45,8 @@ async function addVisit(key: string, clientId: string, hours: number, status: st
   visit[key] = row!.id;
 }
 const addNote = (key: string, version: number, text: string, signed: boolean) =>
-  run(sql`insert into app.session_notes (visit_id, version, template_id, answers, created_by, updated_by, signed_at, signed_by)
-    values (${visit[key]!}, ${version}, ${template}, ${JSON.stringify({ what: text })}::jsonb, ${writer}, ${writer}, ${signed ? sql`now()` : sql`null`}, ${signed ? writer : null})`);
+  run(sql`insert into app.individual_notes (client_id, visit_id, version, template_id, answers, created_by, updated_by, submitted_at, submitted_by)
+    values ((select client_id from app.visits where id = ${visit[key]!}), ${visit[key]!}, ${version}, ${template}, ${JSON.stringify({ what: text })}::jsonb, ${writer}, ${writer}, ${signed ? sql`now()` : sql`null`}, ${signed ? writer : null})`);
 
 beforeAll(async () => {
   t = await createTestDatabase();
@@ -94,7 +94,7 @@ afterAll(async () => {
   await t?.drop();
 });
 
-describe("VISIT-20 session notes for the whole team (D-93)", () => {
+describe("VISIT-20 individual notes for the whole team (D-93)", () => {
   it("VISIT-20 shows a teammate the signed notes another consultant wrote, and never a draft", async () => {
     const list = await json<TeamNotes>(as(teammate, `/me/clients/${ana}/notes`));
     expect(list).toMatchObject({ total: 1, page: 1, items: [{ visitId: visit.ana, client: { id: ana, firstName: "Ana" }, staff: { name: "Wren Writer" }, status: "approved" }] });

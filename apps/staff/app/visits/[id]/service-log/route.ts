@@ -1,5 +1,5 @@
 // VISIT-16: the visit's service log as a PDF, in the reader's language. The API
-// builds it from the signed note and records the export (PLAT-03); this passes
+// builds it from the submitted visit and records the export (PLAT-03); this passes
 // it on. The file is named for the visit's day, never the client.
 import { staffWords } from "@tendline/i18n";
 import { api } from "@/lib/api";

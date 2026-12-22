@@ -103,6 +103,7 @@ export {
   Search,
   SearchX,
   Smartphone,
+  Save,
   Send,
   LogOut,
   Settings2,

@@ -71,9 +71,9 @@ const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.
 /** How long a stop is booked for; one that runs past midnight counts to its end the next day. */
 export const bookedMinutes = (s: Pick<Stop, "start" | "end">) => minutesOf(s.end.time) - minutesOf(s.start.time) + (s.end.day > s.start.day ? 24 * 60 : 0);
 
-/** Visits whose note the person still owes: sent back first (a fix the office waits for), then the oldest. */
-export function notesOwed(day: MyDay): VisitSummary[] {
-  return [...day.notesToFinish, ...day.visits.filter((v) => v.status === "sent_back" || (v.status === "in_progress" && v.checkOut))].sort(
+/** Visits the person still has to submit: sent back first (a fix the office waits for), then the oldest (D-128). */
+export function visitsToSubmit(day: MyDay): VisitSummary[] {
+  return [...day.toSubmit, ...day.visits.filter((v) => v.status === "sent_back" || (v.status === "in_progress" && v.checkOut))].sort(
     (a, b) => Number(b.status === "sent_back") - Number(a.status === "sent_back") || stamp(a.scheduledStart).localeCompare(stamp(b.scheduledStart)),
   );
 }

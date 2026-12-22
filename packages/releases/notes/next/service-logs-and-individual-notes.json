@@ -1,0 +1,26 @@
+{
+  "kind": "changed",
+  "apps": {
+    "field": {
+      "roles": [
+        "consultant",
+        "bcba"
+      ],
+      "place": "sessionNotes"
+    }
+  },
+  "requirements": [
+    "VISIT-07",
+    "VISIT-09",
+    "VISIT-19",
+    "APPR-01"
+  ],
+  "en": {
+    "title": "Service logs and individual notes are now separate",
+    "text": "Session notes is now Service logs. Submit visit sends a visit to review. The individual note is separate: save a draft, then submit it. Nobody reviews notes."
+  },
+  "es": {
+    "title": "Los registros de servicio y las notas individuales ahora van aparte",
+    "text": "Notas de sesión ahora es Registros de servicio. Enviar visita manda la visita a revisión. La nota individual va aparte: guarde un borrador y luego envíela. Nadie revisa notas."
+  }
+}

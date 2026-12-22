@@ -18,7 +18,7 @@ export default async function TeamNotePage({ params, searchParams }: { params: P
   const [n, { t, f, terms }] = await Promise.all([readOne<TeamNote>(`/me/team-notes/${encodeURIComponent(id)}`), getWords()]);
   const w = t.teamNotes;
   // Back to the list the person came from. Only paths in this app.
-  const back = from?.startsWith("/") && !from.startsWith("//") ? from : "/notes";
+  const back = from?.startsWith("/") && !from.startsWith("//") ? from : "/individuals";
   return (
     <>
       <AppBar start={<BackLink href={back} label={w.back} />} title={t.note.title} />
@@ -28,7 +28,7 @@ export default async function TeamNotePage({ params, searchParams }: { params: P
             <span className="text-xl font-semibold">{noteAbout(n)}</span>
             <span>{n.service}</span>
             <span className="text-sm text-secondary">{f.label(f.dayTime(n.start, n.today))}</span>
-            <span className="text-sm text-secondary">{`${w.signed(f.dayTime(n.signedAt, n.today))}, ${w.writtenBy(n.staff.name)}`}</span>
+            <span className="text-sm text-secondary">{`${w.submitted(f.dayTime(n.signedAt, n.today))}, ${w.writtenBy(n.staff.name)}`}</span>
           </div>
           <StateLabel text={terms.visitStatus[n.status]} tone={statusTone(n.status)} />
         </div>

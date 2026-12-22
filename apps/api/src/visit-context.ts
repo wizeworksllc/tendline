@@ -10,7 +10,7 @@ import { goalValue } from "@tendline/domain";
 import { contactsOf, shareableContacts } from "./client-people.ts";
 import { crisisPlans } from "./my-clients.ts";
 import { newAddressFor } from "./my-day.ts";
-import { readsWholeNote } from "./session-notes.ts";
+import { readsWholeNote } from "./individual-notes.ts";
 import { lastNoteAbout } from "./team-notes.ts";
 import { minutesApart } from "./time.ts";
 

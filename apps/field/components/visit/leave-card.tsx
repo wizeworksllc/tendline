@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Button, Card, CardBody, List } from "@wizeworks/silicaui-react";
-import type { MyVisit, SessionNotePage } from "@tendline/contracts";
+import type { MyVisit, IndividualNotePage } from "@tendline/contracts";
 import { CardHead } from "@/components/card-head";
 import { ROWS_SHOWN } from "@/components/today/side-cards";
 import type { Words } from "@/components/today/top-card";
@@ -12,7 +12,7 @@ import { FactRow } from "./check-rows";
  * recorded, and the note. Nothing here stops the check-out. Draws nothing when
  * the visit has neither.
  */
-export function LeaveCard({ mine, note, words: { t }, className = "" }: { mine: MyVisit; note: SessionNotePage | null; words: Words; className?: string }) {
+export function LeaveCard({ mine, note, words: { t }, className = "" }: { mine: MyVisit; note: IndividualNotePage | null; words: Words; className?: string }) {
   const w = t.checkout.leave;
   const visit = `/visits/${mine.visit.id}`;
   const missing = [

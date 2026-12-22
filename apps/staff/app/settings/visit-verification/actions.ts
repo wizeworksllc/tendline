@@ -36,9 +36,9 @@ export async function updateFirstVisits(prev: FormState, form: FormData): Promis
   return send(prev, form, body);
 }
 
-/** DASH-03: how many hours after check-out a note is overdue (D-42). */
+/** DASH-03: how many hours after check-out a visit not submitted is overdue (D-42, D-128). */
 export async function updateNoteDeadline(prev: FormState, form: FormData): Promise<FormState> {
-  const body = numbers(form, ["noteOverdueHours"]);
+  const body = numbers(form, ["submitOverdueHours"]);
   if (!body) return refused(prev, form, (await words()).hoursError);
   return send(prev, form, body);
 }

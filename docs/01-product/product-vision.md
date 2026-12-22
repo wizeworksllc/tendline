@@ -53,7 +53,7 @@ Everything below ships on March 1, 2027 for the fixed build price ($95,000 own /
 | --- | --- |
 | Referral intake | Online referral form, email intake, 24-business-hour clock |
 | Authorizations | Units, dates, service codes per client and Regional Center; burn-down and alerts |
-| Field visits | Consultant app: schedule, QR + GPS check-in/out, offline, session notes, behavior data |
+| Field visits | Consultant app: schedule, QR + GPS check-in/out, offline, service logs, individual notes, behavior data |
 | Approvals | BCBA queue; visits passing all checks are pre-approved, exceptions flagged |
 | Client record | Assessments, Crisis Prevention & Intervention Plan, de-escalation guide, H.E.L.P. card, FBS plans, progress reports, versioned |
 | Billing | Month-end worksheet per Regional Center matching its eBilling screen; private-pay invoices |

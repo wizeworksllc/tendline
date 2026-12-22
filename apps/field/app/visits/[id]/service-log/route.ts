@@ -10,7 +10,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   const { id } = await params;
   const lang = await fieldLang();
   const res = await api(`/visits/${encodeURIComponent(id)}/service-log?lang=${lang}`);
-  if (!res.ok) return new Response(fieldWords(lang).notes.pdfFailed, { status: res.status === 404 ? 404 : 502, headers: { "content-type": "text/plain; charset=utf-8" } });
+  if (!res.ok) return new Response(fieldWords(lang).serviceLogs.pdfFailed, { status: res.status === 404 ? 404 : 502, headers: { "content-type": "text/plain; charset=utf-8" } });
   return new Response(res.body, {
     headers: {
       "content-type": "application/pdf",

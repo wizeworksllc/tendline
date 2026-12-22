@@ -38,7 +38,7 @@ import {
   BOOKABLE_ROLES,
   CRISIS_OUTCOMES,
   NO_REGION,
-  NOTE_OPEN_STATUSES,
+  VISIT_OPEN_STATUSES,
   REPORT_BILLING_MONTHS,
   REPORT_ENDING_DAYS,
   REPORT_MONTHS,
@@ -364,7 +364,7 @@ export function reportRoutes(db: Db) {
     return c.json(body);
   });
 
-  // DASH-03 ?team=me: checked-out visits whose note is not signed the agency's noteOverdueHours later, oldest first.
+  // DASH-03 ?team=me: checked-out visits not submitted the agency's submitOverdueHours later, oldest first (D-128).
   // Without team, every one the reader may see. CLIENT-01: the client by full name for an Owner, Operations,
   // or the client's own BCBA or team member; as initials for anyone else.
   r.get("/reports/notes-overdue", async (c) => {
@@ -372,7 +372,7 @@ export function reportRoutes(db: Db) {
     const office = c.var.roles.includes("owner") || c.var.roles.includes("operations");
     const reader = c.var.userId ?? null;
     const body = await inTenant(c, async (tx): Promise<NotesOverdueReport> => {
-      const { noteOverdueHours } = await agencyRules(tx);
+      const { submitOverdueHours } = await agencyRules(tx);
       const rows = await tx
         .select({
           visitId: visits.id,
@@ -392,8 +392,8 @@ export function reportRoutes(db: Db) {
         .innerJoin(clients, eq(clients.id, visits.clientId))
         .where(
           and(
-            inArray(visits.status, [...NOTE_OPEN_STATUSES]),
-            sql`${visits.checkOutAt} < now() - make_interval(hours => ${noteOverdueHours})`,
+            inArray(visits.status, [...VISIT_OPEN_STATUSES]),
+            sql`${visits.checkOutAt} < now() - make_interval(hours => ${submitOverdueHours})`,
             team ? (c.var.userId ? eq(staff.supervisorId, c.var.userId) : sql`false`) : undefined,
           ),
         )
@@ -401,7 +401,7 @@ export function reportRoutes(db: Db) {
         .limit(200);
       await seen(c, tx, "notes_overdue", { region: team ? "team" : "all", count: rows.length });
       return {
-        hours: noteOverdueHours,
+        hours: submitOverdueHours,
         items: rows.map((x) => ({
           visitId: x.visitId,
           staff: { id: x.staffId, name: x.staffName },

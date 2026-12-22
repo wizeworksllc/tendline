@@ -1,54 +1,55 @@
 import Link from "next/link";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Button, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
-import type { MyNoteRow, MyNotes, MyVisit, SessionNotePage } from "@tendline/contracts";
-import { CalendarDays, CircleCheck, Clock, Download, Lock } from "@tendline/ui/icons";
+import { Button, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
+import { VISIT_OPEN_STATUSES, type MyServiceLogRow, type MyServiceLogs, type MyVisit, type IndividualNotePage } from "@tendline/contracts";
+import { CalendarDays, CircleCheck, Clock, Download } from "@tendline/ui/icons";
 import { NoteForm } from "@/app/visits/[id]/note/note-form";
-import { ReadOnlyNote } from "@/components/read-only-note";
 import { StateLabel, statusTone } from "@/components/state-label";
 import type { Words } from "@/components/today/top-card";
 import { RecordedCard } from "@/components/visit/recorded-card";
+import { SubmitVisit } from "@/components/visit/submit-visit";
 import { api, getAiAvailable } from "@/lib/api";
 import { clientName } from "@/lib/format";
 import { MessageButton } from "./message-button";
 
-/** The note and the consultant's own visit it belongs to; null when either is not theirs to open. */
-export async function openNote(id: string): Promise<{ page: SessionNotePage; mine: MyVisit } | null> {
+/** The consultant's own visit and its note; null when either is not theirs to open. */
+export async function openLog(id: string): Promise<{ page: IndividualNotePage; mine: MyVisit } | null> {
   const [note, visit] = await Promise.all([api(`/visits/${id}/note`), api(`/me/visits/${id}`)]);
   if (note.status === 404 || visit.status === 404) return null;
   if (!note.ok) throw new Error(`GET /visits/:id/note failed with ${note.status}`);
   if (!visit.ok) throw new Error(`GET /me/visits/:id failed with ${visit.status}`);
-  return { page: (await note.json()) as SessionNotePage, mine: (await visit.json()) as MyVisit };
+  return { page: (await note.json()) as IndividualNotePage, mine: (await visit.json()) as MyVisit };
 }
 
 type Props = {
-  page: SessionNotePage;
+  page: IndividualNotePage;
   mine: MyVisit;
   /** The note's row on the list, when it is on the tab shown. */
-  row: MyNoteRow | null;
-  reviewer: MyNotes["reviewer"];
+  row: MyServiceLogRow | null;
+  reviewer: MyServiceLogs["reviewer"];
   next: string | null;
   today: string;
   words: Words;
 };
 
 /**
- * VISIT-19 (D-99): one note, beside the list from 1280 px and its own screen
- * under that. A note owed is the form to finish and sign; a signed one says
- * who reviews it, or who approved it, and reads as text.
+ * VISIT-19 (D-99, D-128): one visit's service log, beside the list from 1280 px
+ * and its own screen under that. A visit owed shows what was recorded, its note
+ * and Submit visit; a submitted one says who reviews it, or who approved it.
+ * The note is its own record: it saves and submits on its own card.
  */
-export async function NotePanel({ page, mine, row, reviewer, next, today, words }: Props) {
+export async function LogPanel({ page, mine, row, reviewer, next, today, words }: Props) {
   const { t, f, terms } = words;
-  const w = t.notes;
+  const w = t.serviceLogs;
   const v = page.visit;
-  const owed = page.lock === null;
-  const ai = owed ? await getAiAvailable() : false;
+  const owed = (VISIT_OPEN_STATUSES as readonly string[]).includes(v.status);
+  const ai = page.lock === null ? await getAiAvailable() : false;
   const day = (v.checkIn ?? v.scheduledStart).day;
   const range = v.checkIn && v.checkOut ? f.clockRange(v.checkIn.time, v.checkOut.time) : f.clockRange(v.scheduledStart.time, v.scheduledEnd.time);
   const when = (x: { day: string; time: string }) => f.dayTime(x, today);
-  const state = v.status === "in_progress" ? <StateLabel text={t.visit.notSigned} tone="warning" /> : <StateLabel text={terms.visitStatus[v.status]} tone={statusTone(v.status)} />;
+  const state = v.status === "in_progress" ? <StateLabel text={t.visit.notSubmitted} tone="warning" /> : <StateLabel text={terms.visitStatus[v.status]} tone={statusTone(v.status)} />;
   const approved = v.status === "approved" || v.status === "billed" || v.status === "locked";
   const back = page.sentBack;
-  const signedAt = page.note?.signedAt ?? null;
+  const submittedAt = row?.submittedAt ?? null;
   return (
     <div className="flex flex-col gap-4">
       <Card>
@@ -78,24 +79,15 @@ export async function NotePanel({ page, mine, row, reviewer, next, today, words 
             </section>
           )}
 
-          {/* Nothing to write yet, or the office closed it: say why, as the visit's note does. */}
-          {page.lock && page.lock !== "signed" && (
-            <Alert color="info" variant="soft">
-              <Lock aria-hidden />
-              <AlertContent>
-                <AlertTitle>{page.lock === "closed" ? t.note.cantChange : t.note.notYet}</AlertTitle>
-                <AlertDescription>{terms.noteLock[page.lock]}</AlertDescription>
-              </AlertContent>
-            </Alert>
-          )}
-
-          {(v.status === "submitted" || approved) && signedAt && (
+          {(v.status === "submitted" || approved) && (
             <>
               <ul className="flex flex-col gap-2">
-                <li className="flex items-center gap-2">
-                  <CircleCheck aria-hidden className="size-4 shrink-0 text-success" />
-                  {w.youSigned(when(signedAt))}
-                </li>
+                {submittedAt && (
+                  <li className="flex items-center gap-2">
+                    <CircleCheck aria-hidden className="size-4 shrink-0 text-success" />
+                    {w.youSubmitted(when(submittedAt))}
+                  </li>
+                )}
                 <li className="flex items-center gap-2">
                   {approved ? <CircleCheck aria-hidden className="size-4 shrink-0 text-success" /> : <Clock aria-hidden className="size-4 shrink-0 text-secondary" />}
                   {approved
@@ -125,11 +117,8 @@ export async function NotePanel({ page, mine, row, reviewer, next, today, words 
         <RecordedCard visitId={v.id} client={clientName(v.client)} goals={mine.goals} behaviors={mine.behaviors} last={mine.lastTime} open={owed} />
       )}
 
-      {owed ? (
-        <NoteForm key={v.id} initial={page} today={today} ai={ai} panel={{ next, reviewer: reviewer?.name ?? null }} />
-      ) : (
-        page.template && page.note && <ReadOnlyNote fields={page.template.fields} answers={page.note.answers} title={t.note.title} />
-      )}
+      {page.template && <NoteForm key={v.id} initial={page} today={today} ai={ai} />}
+      <SubmitVisit visit={v} panel={{ next, reviewer: reviewer?.name ?? null }} />
     </div>
   );
 }

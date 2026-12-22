@@ -6,7 +6,7 @@ import { NativeSelect } from "@wizeworks/silicaui-react";
 import { clientName } from "@/lib/format";
 
 /**
- * Narrow a list to one individual (Session notes' Approved, Incidents). The
+ * Narrow a list to one individual (Service logs' Approved, Incidents). The
  * address keeps the choice: `hrefs` holds the list's address for each choice,
  * "" for everyone, so the page decides what else the address keeps.
  */

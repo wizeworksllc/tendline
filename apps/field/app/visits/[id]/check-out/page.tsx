@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import type { MyDay, SessionNotePage } from "@tendline/contracts";
+import type { MyDay, IndividualNotePage } from "@tendline/contracts";
 import { Clock, Hourglass } from "@tendline/ui/icons";
 import { PAGE } from "@/components/app-bar";
 import { Fact } from "@/components/today/top-card";
@@ -31,11 +31,11 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
   const { id } = await params;
   const mine = await myVisit(id);
   const v = mine.visit;
-  // After check-out the miles and expenses are beside the note, until it is signed (EXP-02).
+  // After check-out the miles and expenses are beside the note, until the visit is submitted (EXP-02, D-128).
   if (v.checkOut) redirect(`/visits/${id}/note`);
   if (v.status !== "in_progress" || !v.checkIn) redirect(`/visits/${id}`);
   const [noteRes, dayRes, branding, words] = await Promise.all([api(`/visits/${id}/note`), api("/me/day"), getBranding(), getWords()]);
-  const note = noteRes.ok ? ((await noteRes.json()) as SessionNotePage) : null;
+  const note = noteRes.ok ? ((await noteRes.json()) as IndividualNotePage) : null;
   const next = dayRes.ok ? nextAfter(dayStops((await dayRes.json()) as MyDay), id) : undefined;
   const { t, f } = words;
   const w = t.checkout;

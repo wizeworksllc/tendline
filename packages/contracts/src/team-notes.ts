@@ -1,5 +1,5 @@
 // VISIT-20 (D-93): everyone on an individual's team, and everyone the office
-// assigned to a facility, reads every signed session note there, whoever wrote it.
+// assigned to a facility, reads every submitted individual note there, whoever wrote it.
 import type { LocalTime, NoteAnswers, NoteField, VisitStatus } from "./index.ts";
 
 /** One signed note in a list: whose visit, when, and who wrote it. */

@@ -44,8 +44,8 @@ async function addVisit(staffId: string, hours: number, status: string, at: { fa
   return row!.id;
 }
 const addNote = (visitId: string, version: number, text: string, by: string, signed = true) =>
-  run(sql`insert into app.session_notes (visit_id, version, template_id, answers, created_by, updated_by, signed_at, signed_by)
-    values (${visitId}, ${version}, ${template}, ${JSON.stringify({ mood: "Calm", what: text })}::jsonb, ${by}, ${by}, ${signed ? sql`now()` : sql`null`}, ${signed ? by : null})`);
+  run(sql`insert into app.individual_notes (client_id, visit_id, version, template_id, answers, created_by, updated_by, submitted_at, submitted_by)
+    values ((select client_id from app.visits where id = ${visitId}), ${visitId}, ${version}, ${template}, ${JSON.stringify({ mood: "Calm", what: text })}::jsonb, ${by}, ${by}, ${signed ? sql`now()` : sql`null`}, ${signed ? by : null})`);
 const addGoal = (visitId: string, count: number) => run(sql`insert into app.visit_goal_data (visit_id, goal_id, count) values (${visitId}, ${goalId}, ${count})`);
 const addBehavior = (visitId: string, count: number) => run(sql`insert into app.visit_behaviors (visit_id, behavior, count) values (${visitId}, 'Leaves the room', ${count})`);
 

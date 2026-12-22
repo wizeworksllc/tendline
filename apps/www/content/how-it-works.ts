@@ -21,7 +21,7 @@ export const howItWorksContent = {
       heading: "The consultant visits",
       who: "Consultant",
       intro:
-        "At the home the consultant scans the visit code in the client’s binder. Location, time and authorization are checked, the session note is written from the plan’s own behaviors and steps, and check-out works out the miles by road. No signal is fine: it all sends later.",
+        "At the home the consultant scans the visit code in the client’s binder. Location, time and authorization are checked, the individual note is written from the plan’s own behaviors and steps, and check-out works out the miles by road. No signal is fine: it all sends later.",
     },
     review: {
       heading: "Supervisors review only what needs it",

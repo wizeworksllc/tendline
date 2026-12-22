@@ -74,7 +74,7 @@ async function addGoalData(tx: Tx, r: Random, goal: typeof goals.$inferSelect, m
 
 /**
  * Gives each active client of this family contact CHART_VISITS visits with goal
- * data: verified, approved visits like their last one, each with its signed note,
+ * data: verified, submitted and approved visits like their last one, most with a note,
  * on weekdays they had none. Returns how many it made; 0 once the charts are full.
  */
 export async function fillFamilyCharts(tx: Tx, slug: string, email: string): Promise<number> {
@@ -148,6 +148,9 @@ export async function fillFamilyCharts(tx: Tx, slug: string, email: string): Pro
           verification: "verified",
           units,
           status: "approved",
+          // D-128: the consultant submitted it a few minutes after check-out.
+          submittedAt: at(day, slot + late + minutes + 5),
+          submittedBy: model.staff_id,
         })
         .returning({ id: visits.id });
       made.push({ id: v!.id, day, minutes });

@@ -18,7 +18,7 @@ export const forAgenciesContent = {
         { title: "Your domains", text: "app., portal. and your website on your own domain. Certificates are handled for you." },
         { title: "Your contracts", text: "Regional Centers, vendor numbers, service codes and rates, each with the date it starts." },
         { title: "Your rules", text: "How close a check-in must be, how on time, and which visits always need a supervisor." },
-        { title: "Your templates", text: "Session notes and crisis plans built from your forms, versioned as they change." },
+        { title: "Your templates", text: "Individual notes and crisis plans built from your forms, versioned as they change." },
       ],
     },
     roles: {

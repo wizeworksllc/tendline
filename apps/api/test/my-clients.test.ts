@@ -43,8 +43,8 @@ async function addVisit(key: string, staffId: string, hours: number, status: str
   visit[key] = row!.id;
 }
 const addNote = (key: string, by: string, text: string, signed = true) =>
-  run(sql`insert into app.session_notes (visit_id, version, template_id, answers, created_by, updated_by, signed_at, signed_by)
-    values (${visit[key]!}, 1, ${template}, ${JSON.stringify({ what: text })}::jsonb, ${by}, ${by}, ${signed ? sql`now()` : sql`null`}, ${signed ? by : null})`);
+  run(sql`insert into app.individual_notes (client_id, visit_id, version, template_id, answers, created_by, updated_by, submitted_at, submitted_by)
+    values ((select client_id from app.visits where id = ${visit[key]!}), ${visit[key]!}, 1, ${template}, ${JSON.stringify({ what: text })}::jsonb, ${by}, ${by}, ${signed ? sql`now()` : sql`null`}, ${signed ? by : null})`);
 const addPlan = (type: string, title: string, version: number, status: string, steps: object[]) =>
   run(sql`insert into app.plans (client_id, template_id, type, title, version, status, sections, content, sent_at, final_at, created_by)
     select ${ana}, id, ${type}, ${title}, ${version}, ${status}, ${JSON.stringify([{ key: "steps", title: "Steps", kind: "steps", onCard: type === "crisis" }])}::jsonb, ${JSON.stringify({ steps })}::jsonb,

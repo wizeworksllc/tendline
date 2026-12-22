@@ -44,7 +44,7 @@ T&K serves Madera, Fresno, Kings, Tulare, Kern and Los Angeles counties. Likely 
 | Authorization number, dates, units, unit type | Billing may not exceed them | Authorization |
 | Client UCI | Required on service records | Client |
 | Visit date, start and end time, location, provider | Supports each billed unit | Visit |
-| Signed session note | Documents the service | Visit note |
+| Submitted service log: who submitted the visit and when (D-128) | Documents the service. The individual note is a clinical record and is not sent | Visit |
 | Link from each invoice line to its visits | Proves the line | Billing line |
 
 ## Rules the platform enforces

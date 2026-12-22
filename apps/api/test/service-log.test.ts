@@ -1,4 +1,4 @@
-// VISIT-16: a visit with a signed note as one PDF, named for its day and never
+// VISIT-16, D-128: a submitted visit's service log as one PDF, named for its day and never
 // the client, audited as an export; and GOAL-03 goal values on the visit page.
 // Synthetic people only.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -78,21 +78,21 @@ afterAll(async () => {
   await t?.drop();
 });
 
-/** A signed note on the visit, on the service's newest template (made here when the agency has none). */
+/** The visit submitted, with a submitted note on the service's newest template (made here when the agency has none). */
 async function sign(visitId: string) {
   await withTenant(t.app.db, { tenantId }, async (tx) => {
     await tx.execute(sql`insert into app.note_templates (service, version, name, fields)
       select ${service}, 1, 'Log template', '[{"key":"summary","label":"What happened","kind":"long_text","required":true},{"key":"safe","label":"Everyone safe","kind":"yes_no","required":true}]'::jsonb
       where not exists (select 1 from app.note_templates where service = ${service})`);
-    await tx.execute(sql`insert into app.session_notes (visit_id, template_id, answers, signed_at, signed_by)
-      select ${visitId}, id, '{"summary":"Worked on asking for a break.","safe":true}'::jsonb, now(), ${consultant}
+    await tx.execute(sql`insert into app.individual_notes (client_id, visit_id, template_id, answers, submitted_at, submitted_by)
+      select (select client_id from app.visits where id = ${visitId}), ${visitId}, id, '{"summary":"Worked on asking for a break.","safe":true}'::jsonb, now(), ${consultant}
       from app.note_templates where service = ${service} order by version desc limit 1`);
-    await tx.execute(sql`update app.visits set status = 'submitted', units = 3 where id = ${visitId}`);
+    await tx.execute(sql`update app.visits set status = 'submitted', units = 3, submitted_at = now(), submitted_by = ${consultant} where id = ${visitId}`);
   });
 }
 
 describe("VISIT-16 service log", () => {
-  it("VISIT-16 GOAL-03 makes the service log once the note is signed, with goal data, named for the day, and audits it", async () => {
+  it("VISIT-16 GOAL-03 D-128 makes the service log once the visit is submitted, with goal data and no note, named for the day, and audits it", async () => {
     const made = (await (await send(`/clients/${clientId}/goals`, "POST", { ...goal, service }, as(bcba))).json()) as ClientGoals;
     const id = await visit(-1);
     expect((await call(`/visits/${id}/service-log`, { headers: as(bcba) })).status).toBe(400);
@@ -116,7 +116,7 @@ describe("VISIT-16 service log", () => {
     );
     expect(entry!.detail).toEqual({ format: "pdf", serviceLog: true });
 
-    // The consultant reads their own; billing cannot read notes; another agency finds nothing.
+    // The consultant reads their own; billing reads no visit records here; another agency finds nothing.
     expect((await call(`/visits/${id}/service-log`, { headers: as(consultant) })).status).toBe(200);
     expect((await call(`/visits/${id}/service-log`, { headers: as(billing) })).status).toBe(403);
     expect((await call(`/visits/${id}/service-log`, { headers: as(other) })).status).toBe(404);

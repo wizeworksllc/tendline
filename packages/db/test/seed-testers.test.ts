@@ -144,7 +144,7 @@ describe("CLIENT-09 diagnoses on dev (D-89)", () => {
 });
 
 describe("GOAL-06 full charts for the portal's family login on dev (D-87)", () => {
-  it("GOAL-06 fills a chart with too few visits once, each approved with a signed note and clear of the consultant's other visits", async () => {
+  it("GOAL-06 fills a chart with too few visits once, each submitted and approved, and clear of the consultant's other visits", async () => {
     const points = sql`
       select g.id, count(d.id)::int as n
       from app.goals g join app.client_contacts k on k.client_id = g.client_id left join app.visit_goal_data d on d.goal_id = g.id
@@ -165,7 +165,7 @@ describe("GOAL-06 full charts for the portal's family login on dev (D-87)", () =
 
     const [odd] = await run<{ unfinished: number; weekend: number; ahead: number; clash: number; outside: number }>(sql`
       with mine as (select distinct v.* from app.visits v join app.visit_goal_data d on d.visit_id = v.id join app.client_contacts k on k.client_id = v.client_id where k.email = ${PORTAL_FAMILY_EMAIL} and v.verification = 'verified')
-      select count(*) filter (where status <> 'approved' or not exists (select 1 from app.session_notes n where n.visit_id = mine.id and n.signed_at is not null)
+      select count(*) filter (where status <> 'approved' or submitted_at is null
           or not exists (select 1 from app.approvals p where p.visit_id = mine.id))::int as unfinished,
         count(*) filter (where extract(isodow from scheduled_start) > 5)::int as weekend,
         count(*) filter (where check_out_at > now())::int as ahead,

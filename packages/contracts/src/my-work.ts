@@ -1,4 +1,4 @@
-// The consultant app's own lists (NAV-15, D-91): the schedule, session notes,
+// The consultant app's own lists (NAV-15, D-91): the schedule, service logs,
 // and mileage and expenses of the signed-in person, and what the sidebar says.
 import type { ApprovalEntry, ExpenseCategory, FacilitySession, LocalTime, PrivatePayService, VisitSummary } from "./index.ts";
 
@@ -6,8 +6,8 @@ import type { ApprovalEntry, ExpenseCategory, FacilitySession, LocalTime, Privat
 export interface MyStatus {
   /** The visit or session checked into and not out of, and the minutes so far. */
   underWay: { kind: "visit" | "session"; minutes: number } | null;
-  /** Session notes the person still owes: not signed yet, or sent back. */
-  notes: number;
+  /** Service logs the person still owes (D-128): checked out and not submitted, or sent back. */
+  serviceLogs: number;
 }
 
 /** The ways to look at the schedule. */
@@ -31,45 +31,45 @@ export interface MySchedule {
 }
 
 /**
- * The tabs of Session notes (VISIT-19, D-99): every note the person owes in one
- * list, the signed ones waiting for review, and the approved ones.
+ * The tabs of Service logs (VISIT-19, D-99, D-128): every visit the person owes
+ * in one list, the submitted ones waiting for review, and the approved ones.
  */
-export const NOTE_VIEWS = ["todo", "review", "approved"] as const;
-export type NoteView = (typeof NOTE_VIEWS)[number];
-/** The groups of the lists, in the order they show: To do runs sent back, late, then to finish. */
-export const NOTE_GROUPS = ["sent_back", "late", "to_finish", "review", "approved"] as const;
-export type NoteGroup = (typeof NOTE_GROUPS)[number];
-/** The groups of notes the person still owes: To do, and the sidebar's count. */
-export const NOTE_OWED_GROUPS = ["sent_back", "late", "to_finish"] as const satisfies readonly NoteGroup[];
-/** Approved notes go back this far; the older ones are on each individual's record. */
-export const NOTES_APPROVED_DAYS = 90;
+export const SERVICE_LOG_VIEWS = ["todo", "review", "approved"] as const;
+export type ServiceLogView = (typeof SERVICE_LOG_VIEWS)[number];
+/** The groups of the lists, in the order they show: To do runs sent back, late, then to submit. */
+export const SERVICE_LOG_GROUPS = ["sent_back", "late", "to_submit", "review", "approved"] as const;
+export type ServiceLogGroup = (typeof SERVICE_LOG_GROUPS)[number];
+/** The groups the person still owes: To do, and the sidebar's count. */
+export const SERVICE_LOG_OWED_GROUPS = ["sent_back", "late", "to_submit"] as const satisfies readonly ServiceLogGroup[];
+/** Approved visits go back this far; the older ones are on each individual's record. */
+export const SERVICE_LOGS_APPROVED_DAYS = 90;
 
-/** One visit on Session notes, with what the list says about its note. */
-export interface MyNoteRow {
+/** One visit on Service logs, with where its service log stands. */
+export interface MyServiceLogRow {
   visit: VisitSummary;
-  group: NoteGroup;
-  /** The required answers given, of those the note needs; null before the service has a template. Owed notes only. */
-  answered: { done: number; of: number } | null;
-  /** When an unsigned note is overdue: check-out plus the agency's hours (D-42). Null once signed. */
+  group: ServiceLogGroup;
+  /** Where the visit's own note stands; null with none. A note never holds a visit back (D-128). */
+  note: "draft" | "submitted" | null;
+  /** When a visit not yet submitted is late: check-out plus the agency's hours (D-42). Null once submitted. */
   dueAt: LocalTime | null;
-  /** APPR-02: the latest send-back, while the note is sent back. */
+  /** APPR-02: the latest send-back, while the visit is sent back. */
   sentBack: ApprovalEntry | null;
-  /** When the person signed the newest version; null until then. */
-  signedAt: LocalTime | null;
+  /** When the person last submitted it; null until then. */
+  submittedAt: LocalTime | null;
   /** When it was approved, by a person or automatically; the visit's approvedBy names the person. */
   approvedAt: LocalTime | null;
 }
 
-/** GET /api/v1/me/notes?view&client: the person's own visits by where the note stands. Owed notes come oldest first in their groups; approved, the newest. */
-export interface MyNotes {
-  view: NoteView;
+/** GET /api/v1/me/service-logs?view&client: the person's own visits by where the service log stands. Owed ones come oldest first in their groups; approved, the newest. */
+export interface MyServiceLogs {
+  view: ServiceLogView;
   /** How many in each group, whichever tab is open. */
-  counts: Record<NoteGroup, number>;
-  items: MyNoteRow[];
+  counts: Record<ServiceLogGroup, number>;
+  items: MyServiceLogRow[];
   today: string;
-  /** Who reviews the person's notes: their supervisor, when they have one. */
+  /** Who reviews the person's visits: their supervisor, when they have one. */
   reviewer: { id: string; name: string } | null;
-  /** Approved: the individuals the approved notes are about, to narrow the list by one (`client`). */
+  /** Approved: the individuals the approved visits are with, to narrow the list by one (`client`). */
   clients: { id: string; firstName: string; lastName: string }[];
   client: string | null;
 }

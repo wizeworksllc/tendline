@@ -78,7 +78,7 @@ export async function readerLang(db: Db, c: Context<Env>): Promise<Lang> {
   }).then(async (saved) => saved ?? (c.var.host ? ((await getPublicBranding(db, c.var.host))?.defaultLanguage ?? "en") : "en"));
 }
 
-const NOTE_CHECK_SYSTEM = (lang: "en" | "es") => `You review one session note from a behavior services visit before it is billed.
+const NOTE_CHECK_SYSTEM = (lang: "en" | "es") => `You review one individual note from a behavior services visit before it is submitted.
 Find documentation gaps a reviewer would send back: answers too short to show what was done, no measurable data where the field asks for behavior or progress, no client response, no plan for next time, or answers that contradict each other.
 Judge only the answers given against each field's label and hint. Do not invent facts. Do not name anyone.
 Answer with JSON only: {"findings":[{"field":"<field key or null>","issue":"<one sentence>"}]}.
@@ -101,7 +101,7 @@ export async function checkNote(model: ModelAdapter, fields: readonly NoteField[
   return { findings };
 }
 
-const VOICE_SYSTEM = (lang: "en" | "es") => `You turn one consultant's dictation after a behavior services visit into answers for their session note template.
+const VOICE_SYSTEM = (lang: "en" | "es") => `You turn one consultant's dictation after a behavior services visit into answers for their individual note template.
 Use only what the dictation says. Never invent facts. Leave out any field the dictation does not cover.
 Write answers in ${lang === "es" ? "Spanish" : "English"}, in the consultant's own plain words, as complete sentences for long text fields.
 For a choice field use one of its options exactly; for multi_choice, a list of its options; for behaviors and plan_steps, a list taken only from the given choices; for number, a number; for yes_no, true or false.

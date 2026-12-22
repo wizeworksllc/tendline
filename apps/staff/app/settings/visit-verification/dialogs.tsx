@@ -58,7 +58,7 @@ export function EditFirstVisitsDialog({ rules }: { rules: AgencyRules }) {
   );
 }
 
-/** DASH-03: how many hours after check-out a note is overdue (D-42). */
+/** DASH-03: how many hours after check-out a visit not submitted is overdue (D-42, D-128). */
 export function EditNoteDeadlineDialog({ rules }: { rules: AgencyRules }) {
   const { t } = useWords();
   const w = t.settings.verification;
@@ -71,7 +71,7 @@ export function EditNoteDeadlineDialog({ rules }: { rules: AgencyRules }) {
       submitLabel={t.common.save}
       size="sm"
     >
-      {(v) => <NumberField rules={rules} values={v} name="noteOverdueHours" label={w.hoursAfter} hint={w.hoursHint} />}
+      {(v) => <NumberField rules={rules} values={v} name="submitOverdueHours" label={w.hoursAfter} hint={w.hoursHint} />}
     </FormDialog>
   );
 }

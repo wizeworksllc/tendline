@@ -7,13 +7,13 @@ import { OutboxNotice } from "@/components/outbox-sync";
 import { TenantTile } from "@/components/tenant-tile";
 import { DayLine } from "@/components/today/day-line";
 import { NoticesButton } from "@/components/today/notices-button";
-import { DueCard, NewsCard, NextDaysCard, NotesCard, OnCallCard, ROWS_SHOWN, WeekCard } from "@/components/today/side-cards";
+import { DueCard, NewsCard, NextDaysCard, ToSubmitCard, OnCallCard, ROWS_SHOWN, WeekCard } from "@/components/today/side-cards";
 import { TopCard, type UnderWay } from "@/components/today/top-card";
 import { getBranding } from "@/lib/api";
 import { addDays, daysFrom } from "@/lib/days";
 import { getWords } from "@/lib/lang";
 import { read } from "@/lib/read";
-import { dayEnd, dayStops, dueSoon, nextDays, notesOwed, topStop, type Stop } from "@/lib/today";
+import { dayEnd, dayStops, dueSoon, nextDays, visitsToSubmit, topStop, type Stop } from "@/lib/today";
 import { myVisit } from "@/lib/visit";
 import { getMyContent } from "./library/data";
 import { getNotifications } from "./notifications/data";
@@ -62,7 +62,7 @@ export default async function TodayPage() {
   ]);
   const { t, f } = words;
   const w = t.home;
-  const owed = notesOwed(day);
+  const owed = visitsToSubmit(day);
   const due = dueSoon(tasks.items, day.today);
   const course = training.items.find((c) => !c.completedOn);
   // A day with no work has the room for one more.
@@ -80,7 +80,7 @@ export default async function TodayPage() {
       </CardBody>
     </Card>
   );
-  const notesCard = owed.length > 0 && <NotesCard owed={owed} day={day} words={words} />;
+  const toSubmitCard = owed.length > 0 && <ToSubmitCard owed={owed} day={day} words={words} />;
   const dueCard = (due.length > 0 || course) && <DueCard tasks={due} course={course} today={day.today} words={words} />;
   const nextCard = coming.length > 0 && <NextDaysCard days={coming} words={words} />;
 
@@ -126,7 +126,7 @@ export default async function TodayPage() {
               </>
             ) : (
               <>
-                {notesCard && <div className="order-3">{notesCard}</div>}
+                {toSubmitCard && <div className="order-3">{toSubmitCard}</div>}
                 {dueCard && <div className="order-4">{dueCard}</div>}
               </>
             )}
@@ -134,7 +134,7 @@ export default async function TodayPage() {
           <div className={`${COLUMN} @4xl:col-start-2 @4xl:row-span-2 @4xl:row-start-1`}>
             {stops.length > 0 ? (
               <>
-                {notesCard && <div className="order-3">{notesCard}</div>}
+                {toSubmitCard && <div className="order-3">{toSubmitCard}</div>}
                 {dueCard && <div className="order-4">{dueCard}</div>}
               </>
             ) : (

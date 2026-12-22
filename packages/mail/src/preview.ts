@@ -78,7 +78,7 @@ export const SAMPLES: Array<{ template: Template<never>; data: unknown }> = [
   { template: setPassword as Template<never>, data: { link: "https://app.tk.example.test/set-password?token=sample", hours: 72 } },
   { template: contentNew as Template<never>, data: { link: "https://portal.tk.example.test/documents#from-agency" } },
   { template: courseFamily as Template<never>, data: { title: "Calm mornings", link: "https://portal.tk.example.test/training" } },
-  { template: courseStaff as Template<never>, data: { title: "Writing session notes", link: "https://app.tk.example.test/my-training" } },
+  { template: courseStaff as Template<never>, data: { title: "Writing individual notes", link: "https://app.tk.example.test/my-training" } },
   { template: invoice as Template<never>, data: { number: "1042", amountCents: 48000, dueOn: "2027-03-31", balanceCents: null, phone: "(559) 555-0130" } },
   { template: invoiceReminder as Template<never>, data: { number: "1042", dueOn: "2027-03-31", owedCents: 18000, phone: "(559) 555-0130" } },
   { template: notices as Template<never>, data: { items: [{ kind: "visit_sent_back", days: null }], open: "https://app.tk.example.test/notifications/0c5e6f1a-2b3c-4d5e-8f90-1a2b3c4d5e6f", link: "https://app.tk.example.test/notifications" } },

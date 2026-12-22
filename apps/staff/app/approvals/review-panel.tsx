@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Heading } from "@wizeworks/silicaui-react";
-import type { ApprovalView, SessionNotePage, VisitDetail, VisitFlag } from "@tendline/contracts";
+import type { ApprovalView, IndividualNotePage, VisitDetail, VisitFlag } from "@tendline/contracts";
 import { SidePanel, SidePanelHeader } from "@/components/list-and-panel";
 import { UnitsBar } from "@/components/units-bar";
 import { listName } from "@/lib/clients";
 import type { StaffWords } from "@tendline/i18n";
 import { flagNote, flagReason } from "@/lib/visits";
 import { getWords } from "@/lib/lang";
-import { NoteAnswers } from "@/app/visits/session-note";
+import { NoteAnswers } from "@/app/visits/individual-note";
 import { VisitChecks } from "@/app/visits/visit-checks";
 import { VisitCosts } from "@/app/visits/visit-costs";
 import { ApproveButton, ReopenDialog, SavePlaceDialog, SendBackDialog } from "./decisions";
@@ -18,7 +18,7 @@ import { daysWaiting, waitingSince } from "./waiting";
  * APPR-02: one visit beside the queue. Everything needed to decide is here:
  * what failed and by how much, the consultant's words, every check, and the units.
  */
-export async function ReviewPanel({ visit: v, note: sessionNote, view, next, back, today, ai = false, mine = false }: { visit: VisitDetail; note: SessionNotePage | null; view: ApprovalView; next: string; back: string; today: string; ai?: boolean; mine?: boolean }) {
+export async function ReviewPanel({ visit: v, note: individualNote, view, next, back, today, ai = false, mine = false }: { visit: VisitDetail; note: IndividualNotePage | null; view: ApprovalView; next: string; back: string; today: string; ai?: boolean; mine?: boolean }) {
   const { lang, t: words, terms, f } = await getWords();
   const t = words.visits.approvals;
   const from = v.checkIn ?? v.scheduledStart;
@@ -109,12 +109,12 @@ export async function ReviewPanel({ visit: v, note: sessionNote, view, next, bac
 
         <VisitCosts visit={v} headingLevel={3} />
 
-        {sessionNote && (
+        {individualNote && (
           <section aria-labelledby="review-note" className="flex flex-col gap-1.5">
             <Heading level={3} size={6} id="review-note">{t.note}</Heading>
-            <NoteAnswers page={sessionNote} />
-            {ai && view === "review" && sessionNote.note && sessionNote.template && (
-              <NoteGaps key={`${v.id}-${sessionNote.note.version}`} id={v.id} fields={sessionNote.template.fields.map((x) => ({ key: x.key, label: x.label }))} />
+            <NoteAnswers page={individualNote} />
+            {ai && view === "review" && individualNote.note && individualNote.template && (
+              <NoteGaps key={`${v.id}-${individualNote.note.version}`} id={v.id} fields={individualNote.template.fields.map((x) => ({ key: x.key, label: x.label }))} />
             )}
           </section>
         )}

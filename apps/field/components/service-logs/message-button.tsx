@@ -25,7 +25,7 @@ export function MessageButton({ staffId }: { staffId: string }) {
         }}
       >
         <MessagesSquare aria-hidden />
-        {t.notes.message}
+        {t.serviceLogs.message}
       </Button>
       {refused && <span role="alert" className="w-full text-sm font-medium text-error">{refused}</span>}
     </>

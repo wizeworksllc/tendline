@@ -58,7 +58,7 @@ export function NotesCard({ notes, base, who = false, words: { t, f, terms } }: 
   );
 }
 
-/** VISIT-20: every signed note, 25 a page. On a phone each row is a card; from 36rem of list it is a table, as on Session notes. */
+/** VISIT-20: every submitted note, 25 a page. On a phone each row is a card; from 36rem of list it is a table, as on Service logs. */
 export function NotesList({ notes, base, about, text, who = false, words: { t, f, terms } }: { notes: TeamNotes; base: string; about: string; text: string; who?: boolean; words: Words }) {
   const w = t.teamNotes;
   return (
@@ -84,7 +84,7 @@ export function NotesList({ notes, base, about, text, who = false, words: { t, f
                   <th scope="col">{w.service}</th>
                   <th scope="col">{w.staff}</th>
                   <th scope="col">{w.state}</th>
-                  <th scope="col" className="w-px"><span className="sr-only">{t.notes.openNote}</span></th>
+                  <th scope="col" className="w-px"><span className="sr-only">{t.teamNotes.openNote}</span></th>
                 </tr>
               </thead>
               <tbody>

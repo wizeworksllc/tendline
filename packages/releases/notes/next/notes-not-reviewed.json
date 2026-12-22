@@ -1,0 +1,18 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "roles": ["owner", "bcba"],
+      "place": "today"
+    }
+  },
+  "requirements": ["APPR-01", "APPR-02", "DASH-03"],
+  "en": {
+    "title": "You review the service log, not the note",
+    "text": "A visit comes to review when the consultant submits it, with or without a note. The individual note shows beside it to read. Notes overdue is now Service logs overdue."
+  },
+  "es": {
+    "title": "Usted revisa el registro de servicio, no la nota",
+    "text": "Una visita llega a revisión cuando el consultor la envía, con o sin nota. La nota individual aparece al lado para leerla. Notas vencidas ahora es Registros de servicio vencidos."
+  }
+}

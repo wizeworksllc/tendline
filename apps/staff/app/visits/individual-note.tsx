@@ -1,5 +1,5 @@
 import { Card, CardBody, MetadataItem, MetadataList, Heading } from "@wizeworks/silicaui-react";
-import type { NoteAnswer, NoteField, SessionNotePage } from "@tendline/contracts";
+import type { NoteAnswer, NoteField, IndividualNotePage } from "@tendline/contracts";
 import { AlertTriangle, CircleCheck } from "@tendline/ui/icons";
 import { Muted } from "@/components/definitions";
 import type { StaffWords } from "@tendline/i18n";
@@ -14,18 +14,18 @@ export function answerText(a: NoteAnswer | undefined, common: StaffWords["common
   return s === "" ? null : s;
 }
 
-/** VISIT-07: the consultant's note, read-only, field by field on its template version. */
-export async function SessionNoteCard({ page, me }: { page: SessionNotePage; me: string | null }) {
+/** VISIT-07, D-128: the consultant's individual note, read-only, field by field on its template version. */
+export async function IndividualNoteCard({ page, me }: { page: IndividualNotePage; me: string | null }) {
   const { t: words, terms, f } = await getWords();
   const t = words.visits.note;
   const { template, note, lock, visit } = page;
   // The consultant reading their own visit is spoken to; anyone else reads their name.
   const mine = me !== null && visit.staff.id === me;
-  const signed = note?.signedAt;
-  const status = signed
-    ? t.signed(f.dateShort(signed.day), f.clock(signed.time), note.signedBy?.name ?? null, note.version)
+  const submitted = note?.submittedAt;
+  const status = submitted
+    ? t.submitted(f.dateShort(submitted.day), f.clock(submitted.time), note.submittedBy?.name ?? null)
     : note
-      ? t.draft(f.dateShort(note.savedAt.day), f.clock(note.savedAt.time)) + (mine ? t.notSignedMine : t.notSigned(visit.staff.name))
+      ? t.draft(f.dateShort(note.savedAt.day), f.clock(note.savedAt.time)) + (mine ? t.notSubmittedMine : t.notSubmitted(visit.staff.name))
       : null;
 
   return (
@@ -40,7 +40,7 @@ export async function SessionNoteCard({ page, me }: { page: SessionNotePage; me:
           ) : (
             <>
               <p className="flex items-start gap-2 text-sm">
-                {signed ? (
+                {submitted ? (
                   <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
                 ) : (
                   <AlertTriangle aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
@@ -69,15 +69,15 @@ export async function SessionNoteCard({ page, me }: { page: SessionNotePage; me:
   );
 }
 
-/** APPR-02: the note in the review panel: answers stacked under their labels, to read next to the checks. */
-export async function NoteAnswers({ page }: { page: SessionNotePage }) {
+/** APPR-02, D-128: the note in the review panel, to read next to the checks. It is not what is approved. */
+export async function NoteAnswers({ page }: { page: IndividualNotePage }) {
   const { t: words, f } = await getWords();
   const t = words.visits.note;
   const { template, note, visit } = page;
   if (!template || !note) return <p className="text-secondary">{t.notWritten(visit.staff.name)}</p>;
   return (
     <>
-      {!note.signedAt && <p className="text-sm text-secondary">{t.draftNotSigned(visit.staff.name)}</p>}
+      {!note.submittedAt && <p className="text-sm text-secondary">{t.draftNotSubmitted(visit.staff.name)}</p>}
       <MetadataList layout="stack">
         {template.fields.map((field) => {
           const text = answerText(note.answers[field.key], words.common, field.kind);
@@ -90,8 +90,9 @@ export async function NoteAnswers({ page }: { page: SessionNotePage }) {
       </MetadataList>
       <p className="text-sm text-secondary">
         {template.name} v{template.version}
-        {note.signedAt && t.signedAt(f.dateShort(note.signedAt.day), f.clock(note.signedAt.time))}
+        {note.submittedAt && t.submittedAt(f.dateShort(note.submittedAt.day), f.clock(note.submittedAt.time))}
       </p>
+      <p className="text-sm text-secondary">{t.notReviewed}</p>
     </>
   );
 }
