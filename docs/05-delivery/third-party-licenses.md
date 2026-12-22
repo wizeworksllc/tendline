@@ -28,7 +28,7 @@ Made by `node tooling/checks/src/licenses.mjs --write`. Do not edit by hand: cha
 | Nominatim | Address to map point, production only, not running yet (D-27) | To be set at production | GPL-2.0 | Runs as its own program, unchanged. Tendline's code is not affected. Its source is public |
 | ffmpeg | Makes training videos play on every phone, in the worker image (Alpine package, with x264) | From Alpine | GPL-2.0-or-later | Runs as its own program, unchanged. Tendline's code is not affected. Its source is public |
 | libvips | Resizes uploaded pictures, inside sharp's native part | Bundled with sharp | LGPL-3.0-or-later | Used unchanged as a library; it may be swapped for another build |
-| Native builds (Next.js SWC and image optimiser, Rolldown, Lightning CSS, sharp) | The machine-specific part of each package; names change per operating system | With each package | MIT; Lightning CSS MPL-2.0; sharp Apache-2.0 | Used unchanged |
+| Native builds (Next.js SWC and image optimiser, sharp) | The machine-specific part of each package; names change per operating system | With each package | MIT; sharp Apache-2.0 with libvips LGPL-3.0-or-later | Used unchanged |
 | OpenTofu | Sets up the Azure resources (`deploy/opentofu`); not shipped in the apps | 1.10 or later | MPL-2.0 | Used unchanged |
 | Kubernetes (Azure Kubernetes Service) and Kustomize | Runs the containers (`deploy/k8s`) | Azure's | Apache-2.0 | Nothing more |
 
@@ -39,7 +39,7 @@ Made by `node tooling/checks/src/licenses.mjs --write`. Do not edit by hand: cha
 | OpenStreetMap data | Map pictures, Valhalla's roads, Nominatim's addresses | ODbL-1.0 | The credit "© OpenStreetMap contributors" on every map. It is in the code (`OSM_CREDIT` in `@tendline/adapter-map`), and a test fails without it |
 | Protomaps basemap | Production map pictures: one PMTiles file in our storage (D-47) | Data ODbL-1.0 (from OpenStreetMap); style BSD-3-Clause | The OpenStreetMap credit above |
 | Fonts: DM Sans, DM Mono, Nunito | Every app, served from the app itself (D-122) | OFL-1.1 | Keep the licence with the files. Fontsource ships it |
-| Can I use (caniuse-lite) | Browser data used when the apps are built | CC-BY-4.0 | Credit in this list |
+| Can I use (caniuse-lite) | Browser data inside Next.js | CC-BY-4.0 | Credit in this list |
 | Stock photos | Agency websites and tendline.app (D-51) | Each photo its own (CC0, public domain or paid) | Credits on each site's Photo credits page |
 
 ## Outside services
@@ -55,21 +55,20 @@ Not open source. Used over the network.
 | Google Calendar, Microsoft 365 | Calendar add-on only (CAL, D-86) | Each person's own account | No: an event names no client |
 | OpenFreeMap | Map pictures on dev and staging only (made-up data) | Free | No: never used with real data |
 
-## Every package (179)
+## Every package (128)
 
-The npm packages the apps run, from `pnpm licenses list --prod`. Native builds per operating system are in the programs table.
+The npm packages the apps run, from each app's own dependencies, as `scripts/runtime-deps.mjs` walks them; optional peers (Vitest, Playwright) are left out. Native builds per operating system are in the programs table.
 
 | Licence | Packages |
 | --- | --- |
-| MIT | 119 |
-| Apache-2.0 | 28 |
-| ISC | 14 |
+| MIT | 75 |
+| Apache-2.0 | 24 |
+| ISC | 12 |
 | BSD-3-Clause | 6 |
 | OFL-1.1 | 3 |
 | BSD-2-Clause | 2 |
 | (MIT OR Apache-2.0) | 1 |
 | CC-BY-4.0 | 1 |
-| MPL-2.0 | 1 |
 | MIT-0 | 1 |
 | (MIT AND Zlib) | 1 |
 | Unlicense | 1 |
@@ -79,7 +78,7 @@ The npm packages the apps run, from `pnpm licenses list --prod`. Native builds p
 | --- | --- | --- | --- |
 | @babel/runtime | 8.1.5 | MIT | https://babel.dev/docs/en/next/babel-runtime |
 | @base-ui/react | 1.9.0 | MIT | https://base-ui.com |
-| @base-ui/utils | 0.5.0 | MIT | https://github.com/mui/base-ui#readme |
+| @base-ui/utils | 0.5.0 | MIT | https://github.com/mui/base-ui |
 | @better-auth/core | 1.7.30 | MIT | https://www.better-auth.com |
 | @better-auth/drizzle-adapter | 1.7.30 | MIT | https://www.better-auth.com/docs/adapters/drizzle |
 | @better-auth/kysely-adapter | 1.7.30 | MIT | https://www.better-auth.com/docs/adapters/kysely |
@@ -87,8 +86,8 @@ The npm packages the apps run, from `pnpm licenses list --prod`. Native builds p
 | @better-auth/mongo-adapter | 1.7.30 | MIT | https://www.better-auth.com/docs/adapters/mongodb |
 | @better-auth/prisma-adapter | 1.7.30 | MIT | https://www.better-auth.com/docs/adapters/prisma |
 | @better-auth/telemetry | 1.7.30 | MIT | https://www.better-auth.com |
-| @better-auth/utils | 0.5.2 | MIT | https://github.com/better-auth/utils#readme |
-| @better-fetch/fetch | 1.3.3 | MIT | https://github.com/better-auth/better-fetch#readme |
+| @better-auth/utils | 0.5.2 | MIT | https://github.com/better-auth/utils |
+| @better-fetch/fetch | 1.3.3 | MIT | https://github.com/better-auth/better-fetch |
 | @floating-ui/core | 1.8.0 | MIT | https://floating-ui.com |
 | @floating-ui/dom | 1.8.0 | MIT | https://floating-ui.com |
 | @floating-ui/react-dom | 2.1.9 | MIT | https://floating-ui.com/docs/react-dom |
@@ -97,21 +96,18 @@ The npm packages the apps run, from `pnpm licenses list --prod`. Native builds p
 | @fontsource/dm-sans | 5.3.1 | OFL-1.1 | https://fontsource.org/fonts/dm-sans |
 | @fontsource/nunito | 5.3.1 | OFL-1.1 | https://fontsource.org/fonts/nunito |
 | @hono/node-server | 1.19.19 | MIT | https://github.com/honojs/node-server |
-| @img/colour | 1.1.0 | MIT | https://github.com/lovell/colour#readme |
-| @jridgewell/resolve-uri | 3.1.3 | MIT | https://github.com/jridgewell/resolve-uri#readme |
-| @jridgewell/sourcemap-codec | 1.6.0 | MIT | https://github.com/jridgewell/sourcemaps/tree/main/packages/sourcemap-codec |
-| @jridgewell/trace-mapping | 0.3.31 | MIT | https://github.com/jridgewell/sourcemaps/tree/main/packages/trace-mapping |
-| @mapbox/jsonlint-lines-primitives | 2.0.3 | MIT | https://github.com/mapbox/jsonlint#readme |
+| @img/colour | 1.1.0 | MIT | https://github.com/lovell/colour |
+| @mapbox/jsonlint-lines-primitives | 2.0.3 | MIT | git://github.com/mapbox/jsonlint |
 | @mapbox/point-geometry | 1.1.0 | ISC | https://github.com/mapbox/point-geometry |
 | @mapbox/tiny-sdf | 2.3.0 | BSD-2-Clause | https://github.com/mapbox/tiny-sdf#readme |
 | @mapbox/unitbezier | 0.0.1, 1.0.0 | BSD-2-Clause | https://github.com/mapbox/unitbezier |
-| @mapbox/vector-tile | 2.0.5 | BSD-3-Clause | https://github.com/mapbox/vector-tile-js#readme |
-| @mapbox/whoots-js | 3.1.0 | ISC | https://github.com/mapbox/whoots-js#readme |
-| @maplibre/geojson-vt | 6.3.3 | ISC | https://github.com/maplibre/geojson-vt#readme |
+| @mapbox/vector-tile | 2.0.5 | BSD-3-Clause | https://github.com/mapbox/vector-tile-js |
+| @mapbox/whoots-js | 3.1.0 | ISC | https://github.com/mapbox/whoots-js |
+| @maplibre/geojson-vt | 6.3.3 | ISC | https://github.com/maplibre/geojson-vt |
 | @maplibre/maplibre-gl-style-spec | 24.10.0 | ISC | https://maplibre.org/maplibre-style-spec/ |
 | @maplibre/mlt | 1.4.0 | (MIT OR Apache-2.0) | https://github.com/maplibre/maplibre-tile-spec/#readme |
-| @maplibre/vt-pbf | 4.3.4 | MIT | https://github.com/maplibre/vt-pbf#readme |
-| @next/env | 16.5.1 | MIT | https://github.com/vercel/next.js#readme |
+| @maplibre/vt-pbf | 4.3.4 | MIT | https://github.com/maplibre/vt-pbf |
+| @next/env | 16.5.1 | MIT | https://github.com/vercel/next.js |
 | @next/safe-image-optimization | 0.0.5 | MIT | https://github.com/vercel-labs/next-safe-image-optimization#readme |
 | @noble/ciphers | 2.5.0 | MIT | https://paulmillr.com/noble/ |
 | @noble/hashes | 2.5.0 | MIT | https://paulmillr.com/noble/ |
@@ -131,22 +127,11 @@ The npm packages the apps run, from `pnpm licenses list --prod`. Native builds p
 | @opentelemetry/sdk-metrics | 3.1.2 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/packages/sdk-metrics |
 | @opentelemetry/sdk-trace | 3.1.2 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/packages/sdk-trace |
 | @opentelemetry/semantic-conventions | 1.45.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/semantic-conventions |
-| @oxc-project/types | 0.161.0 | MIT | https://oxc.rs |
 | @pdf-lib/standard-fonts | 1.0.0 | MIT | https://github.com/Hopding/standard-fonts |
-| @pdf-lib/upng | 1.0.1 | MIT | https://github.com/Hopding/upng#readme |
-| @playwright/test | 1.66.0 | Apache-2.0 | https://playwright.dev |
-| @rolldown/pluginutils | 1.1.2 | MIT | https://github.com/rolldown/plugins/tree/main/packages/pluginutils#readme |
+| @pdf-lib/upng | 1.0.1 | MIT | https://github.com/Hopding/upng |
 | @standard-schema/spec | 1.1.0 | MIT | https://standardschema.dev |
 | @swc/helpers | 0.5.24 | Apache-2.0 | https://swc.rs |
-| @types/chai | 5.2.3 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/chai |
-| @types/deep-eql | 4.0.2 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/deep-eql |
-| @types/estree | 1.0.11 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/estree |
 | @types/geojson | 7946.0.16 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/geojson |
-| @types/node | 26.6.11 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node |
-| @types/pg | 8.15.6 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/pg |
-| @types/react | 19.3.3 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/react |
-| @vitest/mocker | 5.1.2 | MIT | https://github.com/vitest-dev/vitest/tree/main/packages/mocker |
-| @vitest/spy | 5.1.2 | MIT | https://vitest.dev/api/mock |
 | @wizeworks/lens-browser | 1.0.0-rc.2 | MIT | https://github.com/wizeworksllc/wizelens#readme |
 | @wizeworks/lens-core | 1.0.0-rc.2 | MIT | https://github.com/wizeworksllc/wizelens#readme |
 | @wizeworks/lens-react | 1.0.0-rc.2 | MIT | https://github.com/wizeworksllc/wizelens#readme |
@@ -156,103 +141,66 @@ The npm packages the apps run, from `pnpm licenses list --prod`. Native builds p
 | @wizeworks/silicaui-html | 0.62.0 | MIT | https://silicaui.com |
 | @wizeworks/silicaui-panels | 0.62.0 | MIT | https://silicaui.com |
 | @wizeworks/silicaui-react | 0.62.0 | MIT | https://silicaui.com |
-| assertion-error | 2.0.1 | MIT | https://github.com/chaijs/assertion-error#readme |
-| baseline-browser-mapping | 2.11.43 | Apache-2.0 | https://github.com/web-platform-dx/baseline-browser-mapping#readme |
+| baseline-browser-mapping | 2.11.43 | Apache-2.0 | https://github.com/web-platform-dx/baseline-browser-mapping |
 | better-auth | 1.7.30 | MIT | https://better-auth.com |
-| better-call | 1.4.6 | MIT | https://github.com/better-auth/better-call#readme |
-| caniuse-lite | 1.0.30001832 | CC-BY-4.0 | https://github.com/browserslist/caniuse-lite#readme |
-| chai | 6.3.0 | MIT | http://chaijs.com |
+| better-call | 1.4.6 | MIT | https://github.com/better-auth/better-call |
+| caniuse-lite | 1.0.30001832 | CC-BY-4.0 | https://github.com/browserslist/caniuse-lite |
 | cjs-module-lexer | 2.3.0 | MIT | https://github.com/nodejs/cjs-module-lexer#readme |
 | client-only | 0.0.1 | MIT | https://reactjs.org/ |
-| csstype | 3.2.4 | MIT | https://github.com/frenic/csstype#readme |
-| debug | 4.4.3 | MIT | https://github.com/debug-js/debug#readme |
-| defu | 6.1.7 | MIT | https://github.com/unjs/defu#readme |
-| detect-libc | 2.1.2 | Apache-2.0 | https://github.com/lovell/detect-libc#readme |
+| debug | 4.4.3 | MIT | git://github.com/debug-js/debug |
+| defu | 6.1.7 | MIT | https://github.com/unjs/defu |
+| detect-libc | 2.1.2 | Apache-2.0 | git://github.com/lovell/detect-libc |
 | drizzle-orm | 0.45.4 | Apache-2.0 | https://orm.drizzle.team |
-| earcut | 3.2.4 | ISC | https://github.com/mapbox/earcut#readme |
+| earcut | 3.2.4 | ISC | git://github.com/mapbox/earcut |
 | echarts | 5.6.0 | Apache-2.0 | https://echarts.apache.org |
-| es-module-lexer | 2.3.2, 3.0.5 | MIT | https://github.com/guybedford/es-module-lexer#readme |
-| estree-walker | 3.0.3 | MIT | https://github.com/Rich-Harris/estree-walker#readme |
-| expect-type | 1.4.0 | Apache-2.0 | https://github.com/mmkal/expect-type#readme |
-| fdir | 6.5.0 | MIT | https://github.com/thecodrr/fdir#readme |
+| es-module-lexer | 3.0.5 | MIT | https://github.com/guybedford/es-module-lexer#readme |
 | fflate | 0.8.4 | MIT | https://101arrowz.github.io/fflate |
 | forwarded-parse | 2.2.0 | MIT | https://github.com/lpinca/forwarded-parse |
 | gl-matrix | 3.4.4 | MIT | http://glmatrix.net |
 | hono | 4.13.24 | MIT | https://hono.dev |
 | import-in-the-middle | 3.7.1 | Apache-2.0 | https://github.com/nodejs/import-in-the-middle#readme |
-| jiti | 2.7.0 | MIT | https://github.com/unjs/jiti#readme |
 | jose | 6.3.1 | MIT | https://github.com/panva/jose |
-| json-stringify-pretty-compact | 4.0.0 | MIT | https://github.com/lydell/json-stringify-pretty-compact#readme |
-| jsqr | 1.4.0 | Apache-2.0 | https://github.com/cozmo/jsQR#readme |
-| kdbush | 4.1.0 | ISC | https://github.com/mourner/kdbush#readme |
+| json-stringify-pretty-compact | 4.0.0 | MIT | https://github.com/lydell/json-stringify-pretty-compact |
+| jsqr | 1.4.0 | Apache-2.0 | https://github.com/cozmo/jsQR |
+| kdbush | 4.1.0 | ISC | git://github.com/mourner/kdbush |
 | kysely | 0.29.9 | MIT | https://kysely.dev |
-| lightningcss | 1.33.0 | MPL-2.0 | https://github.com/parcel-bundler/lightningcss#readme |
 | lucide-react | 1.89.0 | ISC | https://lucide.dev |
-| magic-string | 1.4.5 | MIT | https://github.com/Rich-Harris/magic-string#readme |
 | maplibre-gl | 5.24.1 | BSD-3-Clause | https://maplibre.org/ |
 | minimist | 1.2.8 | MIT | https://github.com/minimistjs/minimist |
 | module-details-from-path | 1.0.4 | MIT | https://github.com/watson/module-details-from-path#readme |
-| ms | 2.1.3 | MIT | https://github.com/vercel/ms#readme |
-| murmurhash-js | 1.0.0 | MIT | https://github.com/mikolalysenko/murmurhash-js#readme |
-| nanoid | 3.3.20 | MIT | https://github.com/ai/nanoid#readme |
-| nanostores | 1.5.5 | MIT | https://github.com/nanostores/nanostores#readme |
-| napi-windows-process-start-time | 0.1.0 | MIT | https://github.com/sapphi-red/napi-windows-process-start-time#readme |
+| ms | 2.1.3 | MIT | https://github.com/vercel/ms |
+| murmurhash-js | 1.0.0 | MIT | git://github.com/mikolalysenko/murmurhash-js |
+| nanoid | 3.3.20 | MIT | https://github.com/ai/nanoid |
+| nanostores | 1.5.5 | MIT | https://github.com/nanostores/nanostores |
 | next | 16.5.1 | MIT | https://nextjs.org |
 | nodemailer | 7.0.13 | MIT-0 | https://nodemailer.com/ |
-| obug | 3.0.0 | MIT | https://github.com/sxzz/obug#readme |
 | pako | 1.0.11 | (MIT AND Zlib) | https://github.com/nodeca/pako |
 | pbf | 4.0.2, 5.2.1 | BSD-3-Clause | https://github.com/mapbox/pbf |
 | pdf-lib | 1.17.1 | MIT | https://pdf-lib.js.org |
-| pg | 8.23.1 | MIT | https://github.com/brianc/node-postgres |
-| pg-cloudflare | 1.4.1 | MIT | https://github.com/brianc/node-postgres#readme |
-| pg-connection-string | 2.14.1 | MIT | https://github.com/brianc/node-postgres/tree/master/packages/pg-connection-string |
-| pg-int8 | 1.0.1 | ISC | https://github.com/charmander/pg-int8#readme |
-| pg-pool | 3.14.0 | MIT | https://github.com/brianc/node-postgres/tree/master/packages/pg-pool#readme |
-| pg-protocol | 1.16.1 | MIT | https://github.com/brianc/node-postgres#readme |
-| pg-types | 2.2.0 | MIT | https://github.com/brianc/node-pg-types |
-| pgpass | 1.0.5 | MIT | https://github.com/hoegaarden/pgpass#readme |
-| picocolors | 1.1.1 | ISC | https://github.com/alexeyraspopov/picocolors#readme |
-| picomatch | 4.0.7 | MIT | https://github.com/micromatch/picomatch |
-| playwright | 1.66.0 | Apache-2.0 | https://playwright.dev |
-| playwright-core | 1.66.0 | Apache-2.0 | https://playwright.dev |
+| picocolors | 1.1.1 | ISC | https://github.com/alexeyraspopov/picocolors |
 | pmtiles | 4.5.0 | BSD-3-Clause | https://github.com/protomaps/pmtiles |
-| postcss | 8.5.23, 8.5.34 | MIT | https://postcss.org/ |
+| postcss | 8.5.23 | MIT | https://postcss.org/ |
 | postgres | 4.3.0 | Unlicense | https://github.com/porsager/postgres#readme |
-| postgres-array | 2.0.0 | MIT | https://github.com/bendrucker/postgres-array#readme |
-| postgres-bytea | 1.0.1 | MIT | https://github.com/bendrucker/postgres-bytea#readme |
-| postgres-date | 1.0.7 | MIT | https://github.com/bendrucker/postgres-date#readme |
-| postgres-interval | 1.2.0 | MIT | https://github.com/bendrucker/postgres-interval#readme |
 | potpack | 2.1.0 | ISC | https://mapbox.github.io/potpack/ |
 | protocol-buffers-schema | 3.6.1 | MIT | https://github.com/mafintosh/protocol-buffers-schema |
-| quickselect | 3.0.0 | ISC | https://github.com/mourner/quickselect#readme |
+| quickselect | 3.0.0 | ISC | https://github.com/mourner/quickselect |
 | react | 19.3.1 | MIT | https://react.dev/ |
 | react-dom | 19.3.1 | MIT | https://react.dev/ |
-| react-resizable-panels | 2.1.9 | MIT | https://github.com/bvaughn/react-resizable-panels#readme |
+| react-resizable-panels | 2.1.9 | MIT | https://github.com/bvaughn/react-resizable-panels |
 | require-in-the-middle | 8.0.1 | MIT | https://github.com/nodejs/require-in-the-middle#readme |
-| reselect | 5.3.0 | MIT | https://github.com/reduxjs/reselect#readme |
+| reselect | 5.3.0 | MIT | https://github.com/reduxjs/reselect |
 | resolve-protobuf-schema | 2.1.0 | MIT | https://github.com/mafintosh/resolve-protobuf-schema |
-| rolldown | 1.4.0 | MIT | https://rolldown.rs/ |
-| rou3 | 0.9.2 | MIT | https://github.com/h3js/rou3#readme |
+| rou3 | 0.9.2 | MIT | https://github.com/h3js/rou3 |
 | scheduler | 0.28.0 | MIT | https://react.dev/ |
-| semver | 7.8.6 | ISC | https://github.com/npm/node-semver#readme |
+| semver | 7.8.6 | ISC | https://github.com/npm/node-semver |
 | set-cookie-parser | 3.2.3 | MIT | https://github.com/nfriedly/set-cookie-parser |
 | sharp | 0.35.6 | Apache-2.0 | https://sharp.pixelplumbing.com |
 | source-map-js | 1.3.0 | BSD-3-Clause | https://github.com/7rulnik/source-map-js |
-| split2 | 4.2.0 | ISC | https://github.com/mcollina/split2#readme |
-| std-env | 4.3.0 | MIT | https://github.com/unjs/std-env#readme |
-| styled-jsx | 5.1.6 | MIT | https://github.com/vercel/styled-jsx#readme |
+| styled-jsx | 5.1.6 | MIT | https://github.com/vercel/styled-jsx |
 | tailwindcss | 4.3.5 | MIT | https://tailwindcss.com |
-| tinybench | 6.2.5 | MIT | https://github.com/tinylibs/tinybench#readme |
-| tinyexec | 1.5.1 | MIT | https://github.com/tinylibs/tinyexec#readme |
-| tinyglobby | 0.2.17 | MIT | https://superchupu.dev/tinyglobby |
 | tinyqueue | 3.0.0 | ISC | https://github.com/mourner/tinyqueue |
 | tslib | 1.14.1, 2.3.0 | 0BSD | https://www.typescriptlang.org/ |
-| undici-types | 8.9.0 | MIT | https://undici.nodejs.org |
 | uqr | 0.1.3 | MIT | https://github.com/unjs/uqr#readme |
-| use-sync-external-store | 1.7.0 | MIT | https://github.com/react/react#readme |
-| vite | 8.4.2 | MIT | https://vite.dev |
-| vitest | 5.1.2 | MIT | https://vitest.dev |
-| why-is-node-running | 3.2.1 | MIT | https://github.com/mafintosh/why-is-node-running |
-| xtend | 4.0.2 | MIT | https://github.com/Raynos/xtend |
+| use-sync-external-store | 1.7.0 | MIT | https://github.com/react/react |
 | zod | 4.6.7 | MIT | https://zod.dev |
-| zrender | 5.6.1 | BSD-3-Clause | https://github.com/ecomfe/zrender#readme |
+| zrender | 5.6.1 | BSD-3-Clause | https://github.com/ecomfe/zrender |

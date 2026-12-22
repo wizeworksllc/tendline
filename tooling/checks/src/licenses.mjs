@@ -6,12 +6,14 @@
 //                                                  or a package missing from the list
 //   node tooling/checks/src/licenses.mjs --write   write docs/05-delivery/third-party-licenses.md
 //
-// The npm packages come from `pnpm licenses list --prod`. The parts that are
+// The npm packages are the ones the apps load: each app's dependencies, then
+// theirs, the same walk as scripts/runtime-deps.mjs. Optional peers are left
+// out: Better Auth names Vitest and Next.js names Playwright as optional
+// peers, and pnpm links them, but no app loads them. The parts that are
 // not npm packages (containers, programs, data, services) are in OTHER_PARTS
 // below: change them here when a Dockerfile, image or service changes.
-import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, readdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const DOC = "docs/05-delivery/third-party-licenses.md";
@@ -37,17 +39,65 @@ export function allowed(expression) {
   return plain.split(/\s+(?:AND|OR)\s+/).every((l) => ALLOWED.has(l));
 }
 
-/** Every production package, from pnpm: { name, version, license, homepage, native }. */
+/** Node's own lookup: each ancestor's node_modules, nearest first. */
+function find(fromDir, name) {
+  for (let d = fromDir; ; d = dirname(d)) {
+    if (basename(d) !== "node_modules") {
+      const candidate = join(d, "node_modules", name);
+      if (existsSync(join(candidate, "package.json"))) return candidate;
+    }
+    if (dirname(d) === d) return null;
+  }
+}
+
+/** A package.json licence as one SPDX expression. */
+export function licenceOf(pkg) {
+  if (typeof pkg.license === "string") return pkg.license;
+  if (pkg.license?.type) return pkg.license.type;
+  if (Array.isArray(pkg.licenses) && pkg.licenses.length) return pkg.licenses.map((l) => l.type ?? l).join(" OR ");
+  return "Unknown";
+}
+
+/** Every package an app loads: { name, version, license, homepage, native }. */
 export function packages(repo) {
-  const run = spawnSync("pnpm", ["licenses", "list", "--prod", "--json"], { cwd: repo, encoding: "utf8", shell: process.platform === "win32", maxBuffer: 64 * 1024 * 1024 });
-  if (run.status !== 0) throw new Error(`pnpm licenses list failed: ${run.stderr}`);
-  const out = [];
-  for (const [license, list] of Object.entries(JSON.parse(run.stdout))) {
-    for (const p of list) {
-      out.push({ name: p.name, version: p.versions.join(", "), license, homepage: p.homepage ?? "", native: NATIVE.test(p.name) });
+  const found = new Map();
+  const seen = new Set();
+  const visit = (dir) => {
+    const real = realpathSync(dir);
+    if (seen.has(real)) return;
+    seen.add(real);
+    const pkg = JSON.parse(readFileSync(join(real, "package.json"), "utf8"));
+    // Tendline's own workspaces are walked, not listed.
+    if (real.split(sep).includes("node_modules")) {
+      const homepage = pkg.homepage ?? (typeof pkg.repository === "string" ? pkg.repository : pkg.repository?.url ?? "");
+      const key = `${pkg.name}@${pkg.version}`;
+      found.set(key, { name: pkg.name, version: pkg.version, license: licenceOf(pkg), homepage: homepage.replace(/^git\+/, "").replace(/\.git$/, "").replace(/^(github:)?([\w.-]+\/[\w.-]+)$/, "https://github.com/$2"), native: NATIVE.test(pkg.name) });
+    }
+    const optionalPeer = pkg.peerDependenciesMeta ?? {};
+    const names = [
+      ...Object.keys(pkg.dependencies ?? {}),
+      ...Object.keys(pkg.optionalDependencies ?? {}),
+      ...Object.keys(pkg.peerDependencies ?? {}).filter((n) => !optionalPeer[n]?.optional),
+    ];
+    for (const name of names) {
+      const next = find(real, name);
+      if (next) visit(next);
+    }
+  };
+  for (const app of readdirSync(join(repo, "apps"))) {
+    if (existsSync(join(repo, "apps", app, "package.json"))) visit(join(repo, "apps", app));
+  }
+  // One row per package; two versions of one package share it.
+  const byName = new Map();
+  for (const p of found.values()) {
+    const had = byName.get(p.name);
+    if (!had) byName.set(p.name, { ...p });
+    else if (!had.version.split(", ").includes(p.version)) {
+      had.version = [had.version, p.version].join(", ");
+      if (had.license !== p.license) had.license = `(${had.license}) AND (${p.license})`;
     }
   }
-  return out.sort((a, b) => a.name.localeCompare(b.name));
+  return [...byName.values()].sort((a, b) => a.name.localeCompare(b.name));
 }
 
 /** What the check finds wrong; an empty list passes. */
@@ -78,7 +128,7 @@ export const OTHER_PARTS = {
     ["Nominatim", "Address to map point, production only, not running yet (D-27)", "To be set at production", "GPL-2.0", "Runs as its own program, unchanged. Tendline's code is not affected. Its source is public"],
     ["ffmpeg", "Makes training videos play on every phone, in the worker image (Alpine package, with x264)", "From Alpine", "GPL-2.0-or-later", "Runs as its own program, unchanged. Tendline's code is not affected. Its source is public"],
     ["libvips", "Resizes uploaded pictures, inside sharp's native part", "Bundled with sharp", "LGPL-3.0-or-later", "Used unchanged as a library; it may be swapped for another build"],
-    ["Native builds (Next.js SWC and image optimiser, Rolldown, Lightning CSS, sharp)", "The machine-specific part of each package; names change per operating system", "With each package", "MIT; Lightning CSS MPL-2.0; sharp Apache-2.0", "Used unchanged"],
+    ["Native builds (Next.js SWC and image optimiser, sharp)", "The machine-specific part of each package; names change per operating system", "With each package", "MIT; sharp Apache-2.0 with libvips LGPL-3.0-or-later", "Used unchanged"],
     ["OpenTofu", "Sets up the Azure resources (`deploy/opentofu`); not shipped in the apps", "1.10 or later", "MPL-2.0", "Used unchanged"],
     ["Kubernetes (Azure Kubernetes Service) and Kustomize", "Runs the containers (`deploy/k8s`)", "Azure's", "Apache-2.0", "Nothing more"],
   ],
@@ -86,7 +136,7 @@ export const OTHER_PARTS = {
     ["OpenStreetMap data", "Map pictures, Valhalla's roads, Nominatim's addresses", "ODbL-1.0", "The credit \"© OpenStreetMap contributors\" on every map. It is in the code (`OSM_CREDIT` in `@tendline/adapter-map`), and a test fails without it"],
     ["Protomaps basemap", "Production map pictures: one PMTiles file in our storage (D-47)", "Data ODbL-1.0 (from OpenStreetMap); style BSD-3-Clause", "The OpenStreetMap credit above"],
     ["Fonts: DM Sans, DM Mono, Nunito", "Every app, served from the app itself (D-122)", "OFL-1.1", "Keep the licence with the files. Fontsource ships it"],
-    ["Can I use (caniuse-lite)", "Browser data used when the apps are built", "CC-BY-4.0", "Credit in this list"],
+    ["Can I use (caniuse-lite)", "Browser data inside Next.js", "CC-BY-4.0", "Credit in this list"],
     ["Stock photos", "Agency websites and tendline.app (D-51)", "Each photo its own (CC0, public domain or paid)", "Credits on each site's Photo credits page"],
   ],
   services: [
@@ -144,7 +194,7 @@ export function render(pkgs) {
     "",
     `## Every package (${listed.length})`,
     "",
-    "The npm packages the apps run, from `pnpm licenses list --prod`. Native builds per operating system are in the programs table.",
+    "The npm packages the apps run, from each app's own dependencies, as `scripts/runtime-deps.mjs` walks them; optional peers (Vitest, Playwright) are left out. Native builds per operating system are in the programs table.",
     "",
     "| Licence | Packages |",
     "| --- | --- |",

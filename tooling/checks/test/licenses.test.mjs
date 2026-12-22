@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { allowed, problems } from "../src/licenses.mjs";
+import { fileURLToPath } from "node:url";
+import { allowed, packages, problems } from "../src/licenses.mjs";
 
 const pkg = (name, license, native = false) => ({ name, version: "1.0.0", license, homepage: "", native });
 
@@ -24,5 +25,13 @@ describe("MSA 5.4 the third-party licence list", () => {
 
   it("does not ask for native builds by name, as their names change per operating system", () => {
     expect(problems([pkg("@img/sharp-linuxmusl-x64", "Apache-2.0", true)], "")).toEqual([]);
+  });
+});
+
+describe("MSA 5.4 the list holds what the apps load, not test tools", () => {
+  it("leaves out Vitest and Playwright, which Better Auth and Next.js name only as optional peers", () => {
+    const names = packages(fileURLToPath(new URL("../../..", import.meta.url))).map((p) => p.name);
+    expect(names).toContain("better-auth");
+    for (const tool of ["vitest", "@playwright/test", "playwright", "vite"]) expect(names, tool).not.toContain(tool);
   });
 });
