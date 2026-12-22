@@ -12,11 +12,12 @@ import { currentUser } from "@/lib/session";
 import { BARE_HEADER } from "@/lib/bare";
 import { staffLang, visitorLang } from "@/lib/lang";
 import { staffWords } from "@tendline/i18n";
-import { agencyIcons, agencyThemeColor, fontsHref, tenantCss } from "@tendline/ui/theme";
+import { agencyIcons, agencyThemeColor, tenantCss } from "@tendline/ui/theme";
 import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
 import { PausedAgency } from "@tendline/ui/paused-agency";
 import { AppUpdatedDialog, UpdateReady } from "@tendline/ui/app-updated";
+import "@tendline/ui/fonts";
 import "./globals.css";
 import { idleMinutesFrom } from "@tendline/contracts";
 import { IdleSignOut } from "@tendline/ui/auth";
@@ -77,9 +78,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={lang} data-theme="tenant">
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link rel="stylesheet" href={fontsHref(branding)} />
         <style dangerouslySetInnerHTML={{ __html: tenantCss(branding) }} />
       </head>
       <body className="font-sans text-base-content antialiased">

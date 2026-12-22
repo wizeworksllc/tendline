@@ -5,6 +5,13 @@ export interface ApiError {
   error: { code: string; message: string; details?: Record<string, unknown> };
 }
 
+/**
+ * D-122: the faces served from the apps themselves, so no page asks Google or
+ * any other font service. Tendline's own faces first, then the faces agencies
+ * picked. An agency's face must be on this list.
+ */
+export const BUNDLED_FONTS = ["DM Sans", "DM Mono", "Nunito"] as const;
+
 /** GET /api/v1/branding: public, no client data (TEN-03). */
 export interface Branding {
   tenantSlug: string;
@@ -17,6 +24,11 @@ export interface Branding {
     name?: string;
     tokens?: Record<string, string>;
     dark?: Record<string, string>;
+    /**
+     * D-122: `source` is Silica's word for the font catalog the face comes
+     * from, not where it loads from. Every face is a file in the apps
+     * (`@tendline/ui/fonts`); a "google" face must be one of BUNDLED_FONTS.
+     */
     fonts?: { sans?: { family: string; source: "system" | "google"; weights?: number[] } };
   };
   /**

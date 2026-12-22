@@ -32,6 +32,7 @@
     "./goal-chart": "./src/components/goal-chart/goal-chart.tsx",
     "./goal-value": "./src/components/goal-chart/goal-value.ts",
     "./field-message": "./src/components/field-message/field-message.tsx",
+    "./fonts": "./src/fonts.ts",
     "./keep-fields": "./src/components/keep-fields/keep-fields.ts",
     "./domain-setup": "./src/components/domain-setup/domain-setup.tsx",
     "./crisis-frame": "./src/components/crisis-frame/crisis-frame.tsx",
@@ -64,6 +65,9 @@
     "tailwindcss": ">=4.3.0"
   },
   "dependencies": {
+    "@fontsource/dm-mono": "^5.3.1",
+    "@fontsource/dm-sans": "^5.3.1",
+    "@fontsource/nunito": "^5.3.1",
     "@tendline/contracts": "workspace:*",
     "@tendline/i18n": "workspace:*",
     "@wizeworks/silicaui": "^0.62.0",

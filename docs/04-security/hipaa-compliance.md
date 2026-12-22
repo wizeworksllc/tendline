@@ -18,7 +18,7 @@ Status: **Draft**. This is the engineering plan for HIPAA and California privacy
 | Cloud provider (Azure first) | Database, storage, containers, edge, and Azure OpenAI/speech if the AI pack is used | Standard product terms; confirm each service in scope. AWS and Google Cloud offer equivalents |
 | Geocoding provider (unless self-hosted) | Address to coordinates | None needed: self-hosted Nominatim (D-27) |
 | Email provider | Notifications and invites | To select |
-| SMS provider | Sign-in codes and reminders | To select |
+| SMS provider | Sign-in codes and reminders | T&K chooses it, holds the account and signs its BAA (D-123). To select |
 | WizeLens | Monitoring | Receives scrubbed telemetry only; covered by the WizeWorks BAA as a backstop |
 | Telephony provider | Phone add-on only | If add-on purchased |
 | Calendar providers (Google, Microsoft 365) | A person's own work events, calendar sync only (CAL, D-86) | None needed: an event names only its kind, times and an app link, never a client. Tokens kept in our vault |

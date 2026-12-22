@@ -1,0 +1,11 @@
+{
+  "kind": "internal",
+  "requirements": [
+    "MKT-06",
+    "NAV-13"
+  ],
+  "en": {
+    "title": "Fonts come from Tendline itself",
+    "text": "Pages no longer load their fonts from Google. Each app serves its own font files (D-122). The letters look the same."
+  }
+}

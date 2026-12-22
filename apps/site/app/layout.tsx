@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next";
 import { EmptyState, ToastProvider } from "@wizeworks/silicaui-react";
 import { UpdateReady } from "@tendline/ui/app-updated";
-import { agencyIcons, agencyThemeColor, fontsHref, tenantCss } from "@tendline/ui/theme";
+import { agencyIcons, agencyThemeColor, tenantCss } from "@tendline/ui/theme";
 import { TimeZone } from "@/components/time-zone";
 import { getBranding, requestHost } from "@/lib/api";
 import { siteLang } from "@/lib/lang";
 import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
+import "@tendline/ui/fonts";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -47,9 +48,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={lang} data-theme="tenant">
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link rel="stylesheet" href={fontsHref(branding)} />
         <style dangerouslySetInnerHTML={{ __html: tenantCss(branding) }} />
       </head>
       <body className="flex min-h-dvh flex-col bg-base-200 font-sans text-base-content antialiased">
