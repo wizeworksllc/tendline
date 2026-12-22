@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Button } from "@wizeworks/silicaui-react";
-import type { VisitStatus, VisitSummary } from "@tendline/contracts";
+import { VISIT_OPEN_STATUSES, type VisitStatus, type VisitSummary } from "@tendline/contracts";
 import { ConsequenceDialog, type ConsequenceLine } from "@tendline/ui/consequence-dialog";
 import { CircleCheck, Send } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
@@ -16,9 +16,6 @@ import { failedWords, withDeadline } from "@/lib/settle";
 import { submitImpact, submitVisit } from "@/app/visits/[id]/note/actions";
 
 type Visit = Pick<VisitSummary, "id" | "client" | "status" | "checkOut">;
-
-/** The statuses a consultant can still submit from. */
-const OPEN: readonly VisitStatus[] = ["in_progress", "sent_back"];
 
 /**
  * D-127, VISIT-09: Submit visit sends the visit's service log, the billable
@@ -42,7 +39,8 @@ export function SubmitVisit({ visit, panel }: { visit: Visit; panel?: { next: st
   // What this screen just did: the page refreshes around it, and the words must stay.
   const [sent, setSent] = useState<VisitStatus | null>(null);
 
-  const open = OPEN.includes(visit.status) && sent === null;
+  // A visit can be submitted from in progress or sent back.
+  const open = (VISIT_OPEN_STATUSES as readonly VisitStatus[]).includes(visit.status) && sent === null;
 
   async function ask() {
     setImpact(null);
