@@ -117,7 +117,7 @@ export function checkInRoutes(db: Db, routing: RoutingAdapter) {
       if (!l || l.detail.staff.id !== c.var.userId) return null;
       const mine = await myVisit(tx, l, new Date(), c.var.roles);
       // VISIT-20: part of a teammate's note is on the screen too, so the row names that visit.
-      await tx.insert(auditEvents).values(audit(c, "view", "visit", id, l.detail.client.id, { mine: true, ...(mine.lastNote ? { lastNote: mine.lastNote.visitId } : {}) }));
+      await tx.insert(auditEvents).values(audit(c, "view", "visit", id, l.detail.client.id, { mine: true, ...(mine.lastNote ? { lastNote: mine.lastNote.noteId } : {}) }));
       return mine;
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");

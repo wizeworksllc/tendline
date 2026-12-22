@@ -681,7 +681,7 @@ export interface ClientDetail extends ClientSummary {
 }
 
 /** The tabs of a client's record (CLIENT-01, CLIENT-09). Each is its own URL under the record's. */
-export const CLIENT_TABS = ["overview", "profile", "visits", "plans", "goals", "authorizations", "documents", "crisis-calls", "incidents", "team", "contacts"] as const;
+export const CLIENT_TABS = ["overview", "profile", "visits", "notes", "plans", "goals", "authorizations", "documents", "crisis-calls", "incidents", "team", "contacts"] as const;
 export type ClientTab = (typeof CLIENT_TABS)[number];
 
 /** CLIENT-04, CLIENT-06: why a visit code (a row in cards) stopped working. */
@@ -4662,6 +4662,7 @@ export const AUDIT_ENTITIES = [
   "calendar_connection",
   "place_assignment",
   "special_report",
+  "individual_note",
 ] as const;
 export type AuditEntity = (typeof AUDIT_ENTITIES)[number];
 
@@ -4859,6 +4860,7 @@ export interface NotePlanChoices {
 
 /** VISIT-07, D-128: a note about one individual. A draft until it is submitted; then it never changes. */
 export interface IndividualNote {
+  id: string;
   /** 1. Notes written before D-128 have one more for each change after a send-back. */
   version: number;
   answers: NoteAnswers;
@@ -4909,7 +4911,74 @@ export interface IndividualNotePage {
   lock: NoteLock | null;
   /** APPR-02: the latest send-back while the visit is sent back, so the consultant sees what to fix in the service log. */
   sentBack: ApprovalEntry | null;
+  /** VISIT-25: what was added under the submitted note, oldest first. */
+  addenda: NoteAddendum[];
+  /** The reader did the visit and wrote its note, so they add an addendum once it is submitted. */
+  mine: boolean;
 }
+
+/** VISIT-25: an addition under a submitted note, by its writer. It never changes. */
+export interface NoteAddendum {
+  id: string;
+  body: string;
+  at: LocalTime;
+  by: { id: string; name: string };
+}
+/** The most an addendum holds. */
+export const NOTE_ADDENDUM_LIMIT = 5000;
+
+/** POST /api/v1/notes/:id/addenda. The answer is every addendum of the note, oldest first. */
+export interface NoteAddendumInput {
+  body: string;
+}
+
+/**
+ * VISIT-24 (D-128): a note about an individual with no visit, as its writer works on it. GET /api/v1/notes/:id, and
+ * GET /api/v1/me/clients/:id/notes/new?template= for one not saved yet (id and note null). POST /api/v1/me/clients/:id/notes
+ * saves it the first time ({ templateId, answers }); PUT /api/v1/notes/:id saves the draft; POST .../submit submits it.
+ */
+export interface IndividualNoteDraft extends NotePlanChoices {
+  id: string | null;
+  client: { id: string; firstName: string; lastName: string };
+  /** The visit a note of the reader's belongs to: its note is written from the visit. Null for a note with no visit. */
+  visitId: string | null;
+  template: NoteTemplate;
+  note: IndividualNote | null;
+  /** Null when the note can be changed. */
+  lock: NoteLock | null;
+}
+
+/** POST /api/v1/me/clients/:id/notes. */
+export interface NewIndividualNoteInput {
+  templateId: string;
+  answers: NoteAnswers;
+}
+
+/** One of the reader's own individual notes (VISIT-24). */
+export interface MyNoteRow {
+  id: string;
+  /** Null for a note with no visit. */
+  visitId: string | null;
+  client: { id: string; firstName: string; lastName: string };
+  /** The visit's service, or the template's name for a note with no visit. */
+  service: string;
+  /** When the visit started, or when the note was started for one with no visit. */
+  start: LocalTime;
+  savedAt: LocalTime;
+  submittedAt: LocalTime | null;
+  addenda: number;
+}
+
+/** GET /api/v1/me/notes?page: the reader's drafts, all of them, then their submitted notes, newest first, a page at a time. */
+export interface MyNotes {
+  today: string;
+  drafts: MyNoteRow[];
+  submitted: MyNoteRow[];
+  /** How many submitted notes there are. */
+  total: number;
+  page: number;
+}
+export const MY_NOTES_PAGE = 25;
 
 /** PUT /api/v1/visits/:id/note: the draft as it stands. POST .../note/submit takes no body. */
 export interface IndividualNoteInput {
@@ -6672,6 +6741,7 @@ export const RELEASE_PLACES = {
   crisis: { staff: "/crisis", field: "/crisis" },
   customers: { staff: "/billing/private-pay/customers" },
   incidents: { staff: "/incidents", field: "/incidents" },
+  individualNotes: { field: "/notes" },
   payroll: { staff: "/billing/payroll" },
   privatePay: { staff: "/billing/private-pay" },
   referrals: { staff: "/referrals" },

@@ -48,7 +48,7 @@ import { goalsPdfWords, staffFormat, terms, type Lang } from "@tendline/i18n";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { asBody, Invalid, isoDate, oneOf, requiredText } from "./parse.ts";
-import { SIGNED } from "./team-notes.ts";
+import { submittedNotes } from "./team-notes.ts";
 import { addDays, dayOf, minutesApart, viewerToday } from "./time.ts";
 
 const NOT_FOUND = "No goal with that ID";
@@ -167,8 +167,11 @@ export async function familyGoalsOf(tx: Tx, clientIds: readonly string[]): Promi
 /** VISIT-23: the same for a consultant's own individual, whether or not the family sees the goal. */
 export async function fieldGoalsOf(tx: Tx, clientId: string): Promise<MyClientGoals> {
   const { today, items } = await chartedGoals(tx, [clientId], MY_CLIENT_GOAL_MONTHS);
-  const signed = new Set((await tx.select({ id: visits.id }).from(visits).where(and(eq(visits.clientId, clientId), SIGNED))).map((v) => v.id));
-  return { today, items: items.map(({ goal, status, from, metOn, changes, points }): MyClientGoal => ({ ...goal, status, from, metOn, changes, points: points.map((p) => ({ ...p, note: signed.has(p.visitId) })) })) };
+  const notes = await submittedNotes(tx, [...new Set(items.flatMap((g) => g.points.map((p) => p.visitId)))]);
+  return {
+    today,
+    items: items.map(({ goal, status, from, metOn, changes, points }): MyClientGoal => ({ ...goal, status, from, metOn, changes, points: points.map((p) => ({ ...p, noteId: notes.get(p.visitId)?.noteId ?? null })) })),
+  };
 }
 
 /** Active and met goals with their values and changes over the last months, active ones first. */

@@ -224,6 +224,10 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
     // D-102: the list of special reports; never the words reported.
     case "special_report":
       return { text: kind, href: "/incidents?view=special" };
+    // D-128: a note opens on its individual's Notes tab; never the words written.
+    case "individual_note":
+      if (!e.client) return { text: kind, href: null };
+      return { text: `${kind} · ${initials}`, href: e.entityId ? `/individuals/${e.client.id}/notes/${e.entityId}` : `/individuals/${e.client.id}/notes` };
     case "incident_kind":
       return { text: kind, href: "/settings/incident-kinds" };
     case "conversation":

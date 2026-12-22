@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { clientName } from "@/lib/format";
-import { NotesList } from "@/components/team-notes";
+import { newNoteHref, NotesList } from "@/components/team-notes";
 import { getWords } from "@/lib/lang";
 import { myClient } from "../../data";
 import { teamNotes } from "@/lib/team-notes";
@@ -10,7 +10,7 @@ export async function generateMetadata() {
   return { title: (await getWords()).t.teamNotes.title };
 }
 
-/** VISIT-20: every signed note about one individual, for everyone who works with them. `who=mine`: only the reader's own (VISIT-23). */
+/** VISIT-20: every submitted note about one individual, for everyone who works with them. `who=mine`: only the reader's own (VISIT-23). VISIT-24: Write note, for their team. */
 export default async function IndividualNotesPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string; who?: string }> }) {
   const { id } = await params;
   const asked = await searchParams;
@@ -18,5 +18,6 @@ export default async function IndividualNotesPage({ params, searchParams }: { pa
   const mine = asked.who === "mine";
   const [k, notes, words] = await Promise.all([myClient(id), teamNotes(`/me/clients/${encodeURIComponent(id)}/notes?page=${page}${mine ? "&who=mine" : ""}`), getWords()]);
   if (!k || !notes) notFound();
-  return <NotesList notes={notes} base={`/individuals/${id}`} about={clientName(k.client)} text={mine ? words.t.teamNotes.mineText : words.t.teamNotes.aboutText} words={words} />;
+  const newNote = notes.templates.length ? newNoteHref(id, notes.templates) : undefined;
+  return <NotesList notes={notes} base={`/individuals/${id}`} about={clientName(k.client)} text={mine ? words.t.teamNotes.mineText : words.t.teamNotes.aboutText} newNote={newNote} words={words} />;
 }

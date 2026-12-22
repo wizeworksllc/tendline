@@ -64,7 +64,7 @@ export interface MyClient {
   next: { visit: VisitSummary; facility: string | null; first: boolean } | null;
   /** APPR-03: the reader's newest note about this person that was sent back, with the reviewer's words. */
   sentBack: { visitId: string; start: LocalTime; by: string | null; words: string | null } | null;
-  /** VISIT-20: the newest signed note by anyone on the team; null for a role that does not read whole notes. */
+  /** VISIT-20: the newest submitted note by anyone on the team; null for a role that does not read whole notes. */
   lastNote: LastNote | null;
   /** What is left on each open authorization, the one that ends first on top. */
   units: Array<{ service: string; unit: ServiceUnit; left: number; authorized: number; endDate: string }>;
@@ -79,8 +79,8 @@ export interface MyClientGoal extends Pick<Goal, "id" | "name" | "measure" | "me
   /** Where the chart starts: the day it was added or first measured, never more than the months above ago. */
   from: string;
   metOn: string | null;
-  /** `note`: the visit has a signed note, so it opens. */
-  points: (GoalPoint & { note: boolean })[];
+  /** `noteId`: the visit's submitted note, so it opens; null when there is none. */
+  points: (GoalPoint & { noteId: string | null })[];
   changes: Pick<GoalChange, "on" | "kind">[];
 }
 
@@ -121,9 +121,9 @@ export interface MyClientPastVisit {
   minutes: number | null;
   staff: string;
   mine: boolean;
-  /** It has a signed note, so anyone on the team opens it. */
-  signed: boolean;
-  /** The start of the signed note's longest answer. */
+  /** Its submitted note, which anyone on the team opens; null when there is none. */
+  noteId: string | null;
+  /** The start of the submitted note's longest answer. */
   words: string | null;
   /** APPR-03: what the reviewer wrote, on the reader's own note that was sent back. */
   sentBack: { by: string | null; words: string } | null;
@@ -134,9 +134,9 @@ export interface MyClientVisits {
   today: string;
   /** The team's next visits, soonest first. `mine`: only these open. */
   coming: { id: string; start: LocalTime; end: LocalTime; service: string; staff: string; mine: boolean; underWay: boolean; late: boolean }[];
-  /** The last visits with a signed note, and the reader's own without one. Newest first. Empty for a role that does not read whole notes. */
+  /** The last visits with a submitted note, and the reader's own without one. Newest first. Empty for a role that does not read whole notes. */
   past: MyClientPastVisit[];
-  /** How many signed notes there are, for the whole list at /notes. */
+  /** How many submitted notes there are, notes with no visit too, for the whole list at /notes. */
   notes: number;
   /** CLIENT-05: the BCBA and everyone on the team now but the reader, with their work phone. */
   team: { id: string; name: string; role: CaseRole; phone: string | null }[];

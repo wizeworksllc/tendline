@@ -2,9 +2,10 @@ import Link from "next/link";
 import { Button, Card, CardBody, List, ListRow } from "@wizeworks/silicaui-react";
 import type { LastNote, MyVisit } from "@tendline/contracts";
 import { ChevronRight, Clock, MapPin, Navigation, ShieldAlert } from "@tendline/ui/icons";
-import { LateLine, StateLabel, statusTone } from "@/components/state-label";
+import { LateLine, StateLabel } from "@/components/state-label";
 import { CallsCard } from "@/components/call-rows";
 import { CardHead } from "@/components/card-head";
+import { noteState } from "@/components/team-notes";
 import { Fact, stopLine, stopName, type Words } from "@/components/today/top-card";
 import { visitCalls } from "@/lib/individual";
 import { facilityMapHref } from "@tendline/adapter-map";
@@ -93,17 +94,17 @@ export function WorkCard({ mine, words, className }: { mine: MyVisit; words: Wor
   );
 }
 
-/** VISIT-20: the newest signed note about the person, whoever wrote it. `from`: the page to come back to. */
+/** VISIT-20: the newest submitted note about the person, whoever wrote it, with a visit or none. `from`: the page to come back to. */
 export function LastVisitCard({ note: n, clientId, from, words: { t, f, terms }, className = "" }: { note: LastNote | null; clientId: string; from: string; words: Words; className?: string }) {
   if (!n) return null;
   const w = t.visit.last;
   return (
     <Card className={className}>
       <CardBody className="gap-2">
-        <CardHead title={w.title} href={`/notes/${n.visitId}?from=${from}`} link={w.open} />
+        <CardHead title={w.title} href={`/notes/${n.noteId}?from=${from}`} link={w.open} />
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="font-semibold">{f.label(f.longDay(n.start.day))}</span>
-          <StateLabel text={terms.visitStatus[n.status]} tone={statusTone(n.status)} size="sm" />
+          <StateLabel {...noteState(n.status, { t, terms })} size="sm" />
         </span>
         {n.words && <p className="line-clamp-4 text-sm">“{n.words}”</p>}
         <span className="text-sm text-secondary">{w.by(n.staff, n.minutes ? f.duration(n.minutes) : null)}</span>

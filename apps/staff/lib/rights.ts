@@ -43,7 +43,7 @@ export interface Rights {
   /** Sees every client, so filters by BCBA or person make sense. */
   everyone: boolean;
   /** What the reader may open at all, for tabs and links. */
-  see: { visits: boolean; plans: boolean; authorizations: boolean; crisisCalls: boolean; reports: boolean; reportDeadlines: boolean; goals: boolean; diagnoses: boolean; auditLog: boolean; serviceLog: boolean; supervision: boolean };
+  see: { visits: boolean; notes: boolean; plans: boolean; authorizations: boolean; crisisCalls: boolean; reports: boolean; reportDeadlines: boolean; goals: boolean; diagnoses: boolean; auditLog: boolean; serviceLog: boolean; supervision: boolean };
 }
 
 export const rights = cache(async (): Promise<Rights> => {
@@ -72,6 +72,7 @@ export const rights = cache(async (): Promise<Rights> => {
     everyone: clientScopeOf(roles) === "all",
     see: {
       visits: roleCan(roles, "schedule", "read"),
+      notes: roleCan(roles, "individual_notes", "read"),
       plans: roleCan(roles, "plans", "read"),
       authorizations: roleCan(roles, "authorizations", "read"),
       crisisCalls: roleCan(roles, "crisis_log", "read"),

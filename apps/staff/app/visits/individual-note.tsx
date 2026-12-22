@@ -1,6 +1,7 @@
 import { Card, CardBody, MetadataItem, MetadataList, Heading } from "@wizeworks/silicaui-react";
 import type { NoteAnswer, NoteField, IndividualNotePage } from "@tendline/contracts";
 import { AlertTriangle, CircleCheck } from "@tendline/ui/icons";
+import { AddendaList } from "@/components/addenda-list";
 import { Muted } from "@/components/definitions";
 import type { StaffWords } from "@tendline/i18n";
 import { getWords } from "@/lib/lang";
@@ -14,7 +15,7 @@ export function answerText(a: NoteAnswer | undefined, common: StaffWords["common
   return s === "" ? null : s;
 }
 
-/** VISIT-07, D-128: the consultant's individual note, read-only, field by field on its template version. */
+/** VISIT-07, D-128: the consultant's individual note, read-only, field by field on its template version, with its addenda (VISIT-25). */
 export async function IndividualNoteCard({ page, me }: { page: IndividualNotePage; me: string | null }) {
   const { t: words, terms, f } = await getWords();
   const t = words.visits.note;
@@ -61,6 +62,7 @@ export async function IndividualNoteCard({ page, me }: { page: IndividualNotePag
                   );
                 })}
               </MetadataList>
+              <AddendaList addenda={page.addenda} />
             </>
           )}
         </CardBody>

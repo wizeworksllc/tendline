@@ -102,6 +102,9 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [["POST"], p("/visits/:id/note/check"), need("individual_notes", "read")],
   [["POST"], p("/visits/:id/note/voice"), need("individual_notes", "write")],
   [WRITE, p("/visits/:id/note(/submit)?"), need("individual_notes", "write")],
+  // VISIT-24, VISIT-25: a note by its own ID, with no visit or under one: its writer's.
+  [READ, p("/notes/:id"), need("individual_notes", "read")],
+  [WRITE, p("/notes/:id(/submit|/addenda)?"), need("individual_notes", "write")],
   [["POST"], p("/visits/:id/(approve|send-back|reopen|save-place)"), need("approve_visits", "approve")],
   [READ, p("/approvals"), need("approve_visits", "approve")],
   [READ, p("/visits/export"), need("dashboards", "read")],

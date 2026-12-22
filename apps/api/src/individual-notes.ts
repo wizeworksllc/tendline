@@ -1,13 +1,15 @@
-// Individual notes (VISIT-07, VISIT-09, D-128). The consultant writes a visit's
-// note on its template. It is a draft, saved by itself and with Save draft,
+// Individual notes (VISIT-07, VISIT-09, VISIT-24, VISIT-25, D-128). The
+// consultant writes a visit's note on its template, and someone on an
+// individual's team writes a note with no visit on one of the agency's templates. It is a draft, saved by itself and with Save draft,
 // until its writer submits it; then it never changes. A note is clinical: it is
 // never reviewed or approved and never decides what is billed. The visit's
-// service log is submitted on its own (visit-submit.ts). A note names a client,
+// service log is submitted on its own (visit-submit.ts). A correction to a
+// submitted note is an addendum under it, by its writer. A note names a client,
 // so every read and change is audited.
 import { Hono, type Context } from "hono";
-import { and, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
-import { auditEvents, noteTemplates, plans, individualNotes, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { PLAN_TYPES, ROLE_ACCESS, VOICE_NOTE_LIMITS, VOICE_NOTE_TYPES, type NoteAnswers, type VoiceNoteResult, type ClientService, type NoteLock, type NoteTemplate, type PlanRow, type PlanStep, type IndividualNote, type IndividualNotePage, type StaffRole, type VisitSummary } from "@tendline/contracts";
+import { and, asc, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
+import { auditEvents, clients, noteAddenda, noteTemplates, plans, individualNotes, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { CLIENT_SERVICES, NOTE_ADDENDUM_LIMIT, PLAN_TYPES, ROLE_ACCESS, VOICE_NOTE_LIMITS, VOICE_NOTE_TYPES, type NoteAddendum, type NoteAnswers, type VoiceNoteResult, type ClientService, type IndividualNoteDraft, type NoteLock, type NoteTemplate, type PlanRow, type PlanStep, type IndividualNote, type IndividualNotePage, type StaffRole, type VisitSummary } from "@tendline/contracts";
 import { cleanNoteAnswers, shortFields, unansweredFields } from "@tendline/domain";
 import type { ModelAdapter } from "@tendline/adapter-model";
 import { AiFailed, aiFailed, checkNote, draftNote, modelFor, readerLang } from "./ai.ts";
@@ -17,6 +19,7 @@ import { withSpan } from "@tendline/telemetry";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { Invalid } from "./parse.ts";
+import { Forbidden } from "./content.ts";
 import { historyOf, rowsQuery, summaryOut } from "./visits.ts";
 import { dayOf, local, split } from "./time.ts";
 
@@ -34,6 +37,7 @@ const templateOut = (t: TemplateRow): NoteTemplate => ({
 });
 
 const noteOut = (n: NoteRow): IndividualNote => ({
+  id: n.id,
   version: n.version,
   answers: n.answers,
   savedAt: split(n.saved)!,
@@ -45,6 +49,47 @@ const noteOut = (n: NoteRow): IndividualNote => ({
 /** Who reads whole individual notes. Billing reads none (D-128). */
 export const readsWholeNote = (roles: readonly StaffRole[]): boolean =>
   roles.some((role) => ROLE_ACCESS.individual_notes[role]?.can.includes("read") ?? false);
+
+/** Who writes individual notes: their own, about the individuals they work with. */
+export const writesNote = (roles: readonly StaffRole[]): boolean =>
+  roles.some((role) => ROLE_ACCESS.individual_notes[role]?.can.includes("write") ?? false);
+
+/** VISIT-24: on the individual's team now, as their BCBA or on the team list. Only they write a note with no visit. */
+export async function onTeam(tx: Tx, me: string, clientId: string): Promise<boolean> {
+  const rows = await tx.execute(sql`
+    select 1 from app.clients c
+     where c.id = ${clientId}
+       and (c.bcba_id = ${me} or exists (
+         select 1 from app.client_team t
+          where t.client_id = c.id and t.staff_id = ${me} and (t.ended_on is null or t.ended_on > current_date)))`);
+  return rows.length > 0;
+}
+
+/** The newest version of each service's template, in the services' order. */
+async function currentTemplates(tx: Tx): Promise<TemplateRow[]> {
+  const rows = await tx
+    .selectDistinctOn([noteTemplates.service], { ...getTableColumns(noteTemplates), savedOn: sql<string>`${dayOf(noteTemplates.createdAt)}` })
+    .from(noteTemplates)
+    .orderBy(noteTemplates.service, desc(noteTemplates.version));
+  return rows.sort((a, b) => CLIENT_SERVICES.indexOf(a.service) - CLIENT_SERVICES.indexOf(b.service));
+}
+
+/** VISIT-24: the templates this person may start a note on about this individual. None when they may not write one. */
+export async function startableTemplates(tx: Tx, me: string, roles: readonly StaffRole[], clientId: string): Promise<TemplateRow[]> {
+  if (!writesNote(roles) || !(await onTeam(tx, me, clientId))) return [];
+  return currentTemplates(tx);
+}
+
+/** The addenda under a note, oldest first (VISIT-25). */
+export async function addendaOf(tx: Tx, noteId: string): Promise<NoteAddendum[]> {
+  const rows = await tx
+    .select({ id: noteAddenda.id, body: noteAddenda.body, at: local(noteAddenda.createdAt), by: { id: staff.id, name: staff.name } })
+    .from(noteAddenda)
+    .innerJoin(staff, eq(staff.id, noteAddenda.createdBy))
+    .where(eq(noteAddenda.noteId, noteId))
+    .orderBy(asc(noteAddenda.createdAt), asc(noteAddenda.id));
+  return rows.map((r) => ({ ...r, at: split(r.at)! }));
+}
 
 export interface Loaded {
   visit: VisitSummary;
@@ -120,13 +165,64 @@ export async function finalPlanSteps(tx: Tx, clientId: string, service: ClientSe
   return section && steps.length ? { id: p!.id, version: p!.version, title: section.title, steps } : null;
 }
 
-/** VISIT-07: what a note's plan fields pick from, for this visit. */
-async function planChoices(tx: Tx, v: VisitSummary): Promise<{ behaviors: string[]; steps: string[] }> {
-  const [behaviors, steps] = await Promise.all([targetBehaviors(tx, v.client.id), finalPlanSteps(tx, v.client.id, v.service.kind)]);
+/** VISIT-07: what a note's plan fields pick from, for this individual and service. */
+async function choicesFor(tx: Tx, clientId: string, service: ClientService | null): Promise<{ behaviors: string[]; steps: string[] }> {
+  const [behaviors, steps] = await Promise.all([targetBehaviors(tx, clientId), finalPlanSteps(tx, clientId, service)]);
   return { behaviors, steps: [...new Set(steps?.steps.map((s) => s.title.trim()) ?? [])] };
 }
+const planChoices = (tx: Tx, v: VisitSummary) => choicesFor(tx, v.client.id, v.service.kind);
 
-async function page(tx: Tx, l: Loaded): Promise<IndividualNotePage> {
+/** The fields to answer before a note is submitted, in the words the app shows. */
+function readyToSubmit(fields: NoteTemplate["fields"], answers: NoteAnswers, choices: { behaviors: string[]; steps: string[] }) {
+  const missing = unansweredFields(fields, answers, choices);
+  if (missing.length) throw new Invalid(`Answer ${missing.map((f) => f.label).join(", ")} before you submit`);
+  const short = shortFields(fields, answers);
+  if (short.length) throw new Invalid(short.map((f) => `Write at least ${f.minSentences} sentences in ${f.label} before you submit`).join(". "));
+}
+
+interface Draft {
+  note: NoteRow;
+  client: IndividualNoteDraft["client"];
+  template: TemplateRow;
+}
+
+/** VISIT-24: one note by its own ID, with whom it is about and its template. Null when the reader does not see it. */
+async function loadDraft(tx: Tx, id: string): Promise<Draft | null> {
+  const submitter = sql<string | null>`(select s.name from ${staff} s where s.id = ${individualNotes.submittedBy})`;
+  const [found] = await tx
+    .select({
+      n: individualNotes,
+      saved: local(individualNotes.updatedAt),
+      submitted: local(sql`${individualNotes.submittedAt}`),
+      submitterName: submitter,
+      client: { id: clients.id, firstName: clients.firstName, lastName: clients.lastName },
+    })
+    .from(individualNotes)
+    .innerJoin(clients, eq(clients.id, individualNotes.clientId))
+    .where(eq(individualNotes.id, id));
+  if (!found) return null;
+  const [template] = await tx
+    .select({ ...getTableColumns(noteTemplates), savedOn: sql<string>`${dayOf(noteTemplates.createdAt)}` })
+    .from(noteTemplates)
+    .where(eq(noteTemplates.id, found.n.templateId));
+  return { note: { ...found.n, saved: found.saved, submitted: found.submitted, submitterName: found.submitterName }, client: found.client, template: template! };
+}
+
+async function draftOut(tx: Tx, d: { note: NoteRow | null; client: Draft["client"]; template: TemplateRow }): Promise<IndividualNoteDraft> {
+  return {
+    id: d.note?.id ?? null,
+    client: d.client,
+    visitId: d.note?.visitId ?? null,
+    template: templateOut(d.template),
+    note: d.note ? noteOut(d.note) : null,
+    ...(await choicesFor(tx, d.client.id, d.template.service)),
+    lock: d.note?.submittedAt ? "submitted" : null,
+  };
+}
+
+const NOT_ON_TEAM = "Only people on this individual's team write a note about them";
+
+async function page(tx: Tx, l: Loaded, me: string | null | undefined): Promise<IndividualNotePage> {
   return {
     visit: l.visit,
     template: l.template ? templateOut(l.template) : null,
@@ -134,6 +230,8 @@ async function page(tx: Tx, l: Loaded): Promise<IndividualNotePage> {
     ...(await planChoices(tx, l.visit)),
     lock: l.lock,
     sentBack: l.visit.status === "sent_back" ? ((await historyOf(tx, l.visit.id)).findLast((e) => e.decision === "sent_back") ?? null) : null,
+    addenda: l.note?.submittedAt ? await addendaOf(tx, l.note.id) : [],
+    mine: l.visit.staff.id === me,
   };
 }
 
@@ -171,7 +269,7 @@ export function individualNoteRoutes(db: Db, model: ModelAdapter | null = null) 
       const l = await load(tx, id);
       if (!l) return null;
       await tx.insert(auditEvents).values(audit(c, "view", "visit", id, l.visit.client.id, { note: true }));
-      return page(tx, l);
+      return page(tx, l, c.var.userId);
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
   });
@@ -214,7 +312,7 @@ export function individualNoteRoutes(db: Db, model: ModelAdapter | null = null) 
     await tx
       .insert(auditEvents)
       .values(audit(c, l.note ? "update" : "create", "visit", id, l.visit.client.id, { note: version, fields: Object.keys(answers), ...(aiDrafted ? { voice: true } : {}) }));
-    return page(tx, (await load(tx, id))!);
+    return page(tx, (await load(tx, id))!, c.var.userId);
   };
 
   // VISIT-07: the draft as it stands. The app sends it a moment after each change, and when Save draft is pressed.
@@ -280,7 +378,7 @@ export function individualNoteRoutes(db: Db, model: ModelAdapter | null = null) 
         writable(c, l);
         const current = l.note?.answers ?? {};
         const filled = Object.keys(drafted).filter((k) => current[k] === undefined);
-        if (!filled.length) return { page: await page(tx, l), filled };
+        if (!filled.length) return { page: await page(tx, l, c.var.userId), filled };
         const answers = { ...current, ...Object.fromEntries(filled.map((k) => [k, drafted[k]!])) };
         return { page: await store(c, tx, l, answers, true), filled };
       });
@@ -297,16 +395,136 @@ export function individualNoteRoutes(db: Db, model: ModelAdapter | null = null) 
       if (!l) return null;
       writable(c, l);
       if (!l.note) throw new Invalid("Write the note before you submit it");
-      const missing = unansweredFields(l.template.fields, l.note.answers, await planChoices(tx, l.visit));
-      if (missing.length) throw new Invalid(`Answer ${missing.map((f) => f.label).join(", ")} before you submit`);
-      const short = shortFields(l.template.fields, l.note.answers);
-      if (short.length) throw new Invalid(short.map((f) => `Write at least ${f.minSentences} sentences in ${f.label} before you submit`).join(". "));
+      readyToSubmit(l.template.fields, l.note.answers, await planChoices(tx, l.visit));
       const now = new Date();
       await tx.update(individualNotes).set({ submittedAt: now, submittedBy: c.var.userId, updatedAt: now, updatedBy: c.var.userId }).where(eq(individualNotes.id, l.note.id));
       await tx.insert(auditEvents).values(audit(c, "sign", "visit", id, l.visit.client.id, { note: l.note.version, submitted: true }));
-      return page(tx, (await load(tx, id))!);
+      return page(tx, (await load(tx, id))!, c.var.userId);
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
+  });
+
+  // VISIT-24 (D-128): a note about an individual with no visit, by someone on their team.
+  const noteId = visitId;
+  const answersOf = (fields: NoteTemplate["fields"], raw: unknown) => {
+    try {
+      return cleanNoteAnswers(fields, raw);
+    } catch (e) {
+      throw new Invalid((e as Error).message);
+    }
+  };
+  /** The template to start a note on, when the reader may write one about this individual. */
+  const startOn = async (c: Context<Env>, tx: Tx, clientId: string, templateId: string | undefined) => {
+    const [client] = await tx.select({ id: clients.id, firstName: clients.firstName, lastName: clients.lastName }).from(clients).where(eq(clients.id, clientId));
+    if (!client) return null;
+    const templates = await startableTemplates(tx, c.var.userId!, c.var.roles, clientId);
+    if (!templates.length) throw new Forbidden(NOT_ON_TEAM);
+    const template = templates.find((t) => t.id === templateId) ?? (templateId ? null : templates.length === 1 ? templates[0]! : null);
+    if (!template) throw new Invalid("Pick one of the agency's note templates");
+    return { client, template };
+  };
+  /** A draft with no visit that the reader wrote and may still change. */
+  const ownDraft = async (c: Context<Env>, tx: Tx, d: Draft | null): Promise<Draft | null> => {
+    if (!d || d.note.createdBy !== c.var.userId) return null;
+    if (d.note.visitId) throw new Invalid("Change a visit's note from the visit");
+    if (d.note.submittedAt) throw new Invalid(LOCKED.submitted);
+    if (!(await onTeam(tx, c.var.userId!, d.client.id))) throw new Forbidden(NOT_ON_TEAM);
+    return d;
+  };
+
+  r.get("/me/clients/:id/notes/new", async (c) => {
+    const id = visitId(c);
+    if (!id || !c.var.userId) return fail(c, 404, "NOT_FOUND", "Not found");
+    const body = await inTenant(c, async (tx) => {
+      const start = await startOn(c, tx, id, c.req.query("template"));
+      if (!start) return null;
+      await tx.insert(auditEvents).values(audit(c, "view", "individual_note", null, id, { new: true }));
+      return draftOut(tx, { note: null, ...start });
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
+  });
+
+  r.post("/me/clients/:id/notes", async (c) => {
+    const id = visitId(c);
+    if (!id || !c.var.userId) return fail(c, 404, "NOT_FOUND", "Not found");
+    if (!writesNote(c.var.roles)) return fail(c, 403, "FORBIDDEN", "Your role does not write individual notes");
+    const raw = ((await c.req.json().catch(() => null)) ?? {}) as { templateId?: unknown; answers?: unknown };
+    const body = await inTenant(c, async (tx) => {
+      const start = await startOn(c, tx, id, typeof raw.templateId === "string" ? raw.templateId : "");
+      if (!start) return null;
+      const answers = answersOf(start.template.fields, raw.answers);
+      const by = c.var.userId;
+      const [made] = await tx
+        .insert(individualNotes)
+        .values({ clientId: id, visitId: null, version: 1, templateId: start.template.id, answers, createdBy: by, updatedBy: by })
+        .returning({ id: individualNotes.id });
+      await tx.insert(auditEvents).values(audit(c, "create", "individual_note", made!.id, id, { fields: Object.keys(answers) }));
+      return draftOut(tx, (await loadDraft(tx, made!.id))!);
+    });
+    return body ? c.json(body, 201) : fail(c, 404, "NOT_FOUND", "Not found");
+  });
+
+  // The writer's own note by its ID. A visit's note says which visit, to be written there.
+  r.get("/notes/:id", async (c) => {
+    const id = noteId(c);
+    if (!id) return fail(c, 404, "NOT_FOUND", "Not found");
+    const body = await inTenant(c, async (tx) => {
+      const d = await loadDraft(tx, id);
+      if (!d || d.note.createdBy !== c.var.userId) return null;
+      await tx.insert(auditEvents).values(audit(c, "view", "individual_note", id, d.client.id, {}));
+      return draftOut(tx, d);
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
+  });
+
+  r.put("/notes/:id", async (c) => {
+    const id = noteId(c);
+    if (!id) return fail(c, 404, "NOT_FOUND", "Not found");
+    const raw = ((await c.req.json().catch(() => null)) ?? {}) as { answers?: unknown };
+    const body = await inTenant(c, async (tx) => {
+      const d = await ownDraft(c, tx, await loadDraft(tx, id));
+      if (!d) return null;
+      const answers = answersOf(d.template.fields, raw.answers);
+      await tx.update(individualNotes).set({ answers, updatedAt: new Date(), updatedBy: c.var.userId }).where(eq(individualNotes.id, id));
+      await tx.insert(auditEvents).values(audit(c, "update", "individual_note", id, d.client.id, { fields: Object.keys(answers) }));
+      return draftOut(tx, (await loadDraft(tx, id))!);
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
+  });
+
+  r.post("/notes/:id/submit", async (c) => {
+    const id = noteId(c);
+    if (!id) return fail(c, 404, "NOT_FOUND", "Not found");
+    const body = await inTenant(c, async (tx) => {
+      const d = await ownDraft(c, tx, await loadDraft(tx, id));
+      if (!d) return null;
+      readyToSubmit(d.template.fields, d.note.answers, await choicesFor(tx, d.client.id, d.template.service));
+      const now = new Date();
+      await tx.update(individualNotes).set({ submittedAt: now, submittedBy: c.var.userId, updatedAt: now, updatedBy: c.var.userId }).where(eq(individualNotes.id, id));
+      await tx.insert(auditEvents).values(audit(c, "sign", "individual_note", id, d.client.id, { submitted: true }));
+      return draftOut(tx, (await loadDraft(tx, id))!);
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
+  });
+
+  // VISIT-25: the writer adds a dated addendum under a submitted note. The note never changes.
+  r.post("/notes/:id/addenda", async (c) => {
+    const id = noteId(c);
+    if (!id) return fail(c, 404, "NOT_FOUND", "Not found");
+    const raw = ((await c.req.json().catch(() => null)) ?? {}) as { body?: unknown };
+    const text = typeof raw.body === "string" ? raw.body.trim() : "";
+    const body = await inTenant(c, async (tx) => {
+      const d = await loadDraft(tx, id);
+      if (!d) return null;
+      if (!d.note.submittedAt) throw new Invalid("Change the note itself: it is not submitted yet");
+      if (d.note.submittedBy !== c.var.userId) throw new Forbidden("Only the note's writer adds an addendum");
+      if (!text) throw new Invalid("Write the addendum first");
+      if (text.length > NOTE_ADDENDUM_LIMIT) throw new Invalid(`Keep the addendum to ${NOTE_ADDENDUM_LIMIT} characters`);
+      await tx.insert(noteAddenda).values({ noteId: id, body: text, createdBy: c.var.userId! });
+      await tx.insert(auditEvents).values(audit(c, "create", "individual_note", id, d.client.id, { addendum: true }));
+      return addendaOf(tx, id);
+    });
+    return body ? c.json(body, 201) : fail(c, 404, "NOT_FOUND", "Not found");
   });
 
   return r;

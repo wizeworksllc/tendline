@@ -32,7 +32,7 @@ import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { sentBackWords } from "./my-day.ts";
 import { myPlaces } from "./places.ts";
 import { readsWholeNote } from "./individual-notes.ts";
-import { lastNoteAbout, SIGNED, signedCount, signedWords } from "./team-notes.ts";
+import { lastNoteAbout, SUBMITTED_NOTE, submittedCount, submittedNotes } from "./team-notes.ts";
 import { dayOf, dayStart, split, viewerToday, viewerTodayStart } from "./time.ts";
 import { rowsQuery, summaryOut } from "./visits.ts";
 
@@ -151,7 +151,7 @@ export function myClientRoutes(db: Db) {
     const back = (await rowsQuery(tx, and(eq(visits.clientId, id), eq(visits.staffId, me), eq(visits.status, "sent_back")))).at(-1);
     const said = back && (await sentBackWords(tx, [back]))[0];
     const lastNote = readsWholeNote(c.var.roles) ? await lastNoteAbout(tx, id) : null;
-    await tx.insert(auditEvents).values(audit(c, "view", "client", id, id, { screen: "field_client", ...(lastNote ? { lastNote: lastNote.visitId } : {}) }));
+    await tx.insert(auditEvents).values(audit(c, "view", "client", id, id, { screen: "field_client", ...(lastNote ? { lastNote: lastNote.noteId } : {}) }));
     return {
       today,
       client: { id: k.id, firstName: k.firstName, lastName: k.lastName },
@@ -200,14 +200,14 @@ export function myClientRoutes(db: Db) {
     const reads = readsWholeNote(c.var.roles);
     const past = reads
       ? await tx
-          .select({ id: visits.id, signed: sql<boolean>`${SIGNED}` })
+          .select({ id: visits.id })
           .from(visits)
-          .where(about(ne(visits.status, "cancelled"), sql`not ${COMING}`, sql`${visits.scheduledStart} < now()`, mineOnly ? eq(visits.staffId, me) : or(eq(visits.staffId, me), SIGNED)))
+          .where(about(ne(visits.status, "cancelled"), sql`not ${COMING}`, sql`${visits.scheduledStart} < now()`, mineOnly ? eq(visits.staffId, me) : or(eq(visits.staffId, me), SUBMITTED_NOTE)))
           .orderBy(desc(visits.scheduledStart), desc(visits.id))
           .limit(VISITS_SHOWN)
       : [];
     const rows = past.length ? (await rowsQuery(tx, inArray(visits.id, past.map((p) => p.id)))).reverse() : [];
-    const words = await signedWords(tx, rows.map((x) => x.v.id));
+    const notes = await submittedNotes(tx, rows.map((x) => x.v.id));
     const returned = await sentBackWords(tx, rows.filter((x) => x.v.staffId === me));
     const team = await tx
       .select({ id: staff.id, name: staff.name, role: clientTeam.role, phone: staff.phone })
@@ -230,12 +230,12 @@ export function myClientRoutes(db: Db) {
           minutes: summaryOut(x).minutes,
           staff: x.staffName,
           mine: x.v.staffId === me,
-          signed: past.find((p) => p.id === x.v.id)!.signed,
-          words: words.get(x.v.id) ?? null,
+          noteId: notes.get(x.v.id)?.noteId ?? null,
+          words: notes.get(x.v.id)?.words ?? null,
           sentBack: back ? { by: back.by, words: back.words } : null,
         };
       }),
-      notes: reads ? await signedCount(tx, id, mineOnly ? me : undefined) : 0,
+      notes: reads ? await submittedCount(tx, id, mineOnly ? me : undefined) : 0,
       // The BCBA can be on the team list too; each person shows once.
       team: everyone.filter((p, i) => p.id !== me && everyone.findIndex((q) => q.id === p.id) === i),
     };

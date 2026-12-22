@@ -6,7 +6,7 @@ import { flagReason } from "@/lib/visits";
 import { staffWords, type Lang, type Terms } from "@tendline/i18n";
 import { getWords } from "@/lib/lang";
 
-const TONE: Record<VisitStatus, Tone> = {
+export const TONE: Record<VisitStatus, Tone> = {
   scheduled: "muted",
   in_progress: "ok",
   submitted: "warning",
