@@ -1,0 +1,24 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations",
+        "bcba"
+      ],
+      "place": "communityPartners"
+    }
+  },
+  "requirements": [
+    "VISIT-20"
+  ],
+  "en": {
+    "title": "Notes on each community partner",
+    "text": "A community partner’s page shows the newest notes about the people who belong there, with See all for the rest."
+  },
+  "es": {
+    "title": "Notas en cada socio comunitario",
+    "text": "La página de un socio comunitario muestra las notas más recientes sobre las personas que pertenecen allí, con Ver todas para el resto."
+  }
+}

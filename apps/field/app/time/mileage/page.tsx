@@ -29,7 +29,7 @@ export default async function MileagePage({ searchParams }: { searchParams: Prom
   const href = (month: string) => (month === now ? "/time/mileage" : `/time/mileage?month=${month}`);
   const step = (by: number) => monthStep(`${travel.month}-01`, by).slice(0, 7);
   const { miles, mileageCents, expensesCents } = travel.totals;
-  const open = (x: TravelRow) => (x.kind === "visit" ? `/visits/${x.id}/note` : `/sessions/${x.id}`);
+  const open = (x: TravelRow) => (x.kind === "visit" ? `/visits/${x.id}/service-log` : `/sessions/${x.id}`);
   const pay = (x: TravelRow) => (x.mileageCents ?? 0) + x.expenses.reduce((n, e) => n + e.amountCents, 0);
   const days = [...new Set(travel.items.map((x) => x.day))].sort().reverse();
 

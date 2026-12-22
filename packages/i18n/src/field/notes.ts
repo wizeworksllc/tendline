@@ -45,6 +45,18 @@ const en = {
   adding: "Adding…",
   keepWriting: "Keep writing",
   back: "Back",
+  /** D-128: the note's card on the visit's service log. */
+  cardTitle: "Individual note",
+  noNoteYet: "No note yet",
+  cardText: "The note is its own record. Nobody reviews it, and it never goes on the bill. You can submit the visit first.",
+  writeVisitNote: "Write note",
+  openShort: "Open note",
+  /** `when` is a time today, or a day. */
+  submittedWhen: (when: string) => `Submitted ${when}`,
+  /** The side card on a visit's note. */
+  aboutTitle: "About this note",
+  aboutText: "Nobody reviews notes. Once you submit, the note never changes. To correct it later, add an addendum.",
+  openLog: "Open service log",
 };
 
 const es: typeof en = {
@@ -85,6 +97,15 @@ const es: typeof en = {
   adding: "Agregando…",
   keepWriting: "Seguir escribiendo",
   back: "Volver",
+  cardTitle: "Nota individual",
+  noNoteYet: "Aún no hay nota",
+  cardText: "La nota es un registro aparte. Nadie la revisa y nunca va en la factura. Puede enviar la visita antes.",
+  writeVisitNote: "Escribir nota",
+  openShort: "Abrir nota",
+  submittedWhen: (when) => `Enviada ${when}`,
+  aboutTitle: "Sobre esta nota",
+  aboutText: "Nadie revisa las notas. Una vez enviada, la nota no cambia. Para corregirla después, agregue un anexo.",
+  openLog: "Abrir registro de servicio",
 };
 
 export const notes = { en, es };

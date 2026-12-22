@@ -36,7 +36,7 @@ export default async function VisitPage({ params, searchParams }: { params: Prom
   const mine = await myVisit(id);
   const v = mine.visit;
   const running = v.status === "in_progress" && !v.checkOut;
-  if (v.status !== "scheduled" && !running) redirect(`/visits/${id}/note`);
+  if (v.status !== "scheduled" && !running) redirect(`/visits/${id}/service-log`);
   const [branding, words, today] = await Promise.all([getBranding(), getWords(), readerToday()]);
   const { t } = words;
   const crisisLine = branding!.crisisLineNumber;

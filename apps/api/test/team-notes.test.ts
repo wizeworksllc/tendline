@@ -109,9 +109,19 @@ describe("VISIT-20 individual notes for the whole team (D-93)", () => {
   });
 
   it("VISIT-20 gives nothing to someone who is not on the team or assigned to the place", async () => {
-    for (const path of [`/me/clients/${ana}/notes`, `/me/places/partners/${maple}/notes`, `/me/team-notes/${note.ana}`]) expect((await as(outsider, path)).status, path).toBe(404);
+    for (const path of [`/me/clients/${ana}/notes`, `/me/team-notes/${note.ana}`]) expect((await as(outsider, path)).status, path).toBe(404);
+    expect(await json<TeamNotes>(as(outsider, `/me/places/partners/${maple}/notes`))).toMatchObject({ items: [], total: 0 });
     // On one individual's team, at the same facility as another: the second one's notes stay closed.
-    for (const path of [`/me/clients/${bea}/notes`, `/me/places/partners/${maple}/notes`, `/me/team-notes/${note.bea}`]) expect((await as(teammate, path)).status, path).toBe(404);
+    for (const path of [`/me/clients/${bea}/notes`, `/me/team-notes/${note.bea}`]) expect((await as(teammate, path)).status, path).toBe(404);
+    expect((await json<TeamNotes>(as(teammate, `/me/places/partners/${maple}/notes`))).items.map((x) => x.noteId)).toEqual([note.ana]);
+    expect((await as(outsider, "/me/places/partners/00000000-0000-4000-8000-000000000000/notes")).status).toBe(404);
+  });
+
+  it("VISIT-20 shows the office every submitted note at a facility, by name, with no assignment", async () => {
+    expect((await json<TeamNotes>(as(owner, `/me/places/partners/${maple}/notes`))).items).toMatchObject([
+      { noteId: note.ana, client: { firstName: "Ana" } },
+      { noteId: note.bea, client: { firstName: "Bea" } },
+    ]);
   });
 
   it("VISIT-20 shows a person assigned to a facility every submitted note there, by initials, only while the assignment lasts", async () => {
@@ -127,10 +137,12 @@ describe("VISIT-20 individual notes for the whole team (D-93)", () => {
     expect(await json<TeamNote>(as(placed, `/me/team-notes/${note.bea}`))).toMatchObject({ client: null, initials: "B.S.", answers: { what: "Bea waited for a turn." } });
 
     // Only notes open up: not the individual, the visit, or another facility.
-    for (const path of [`/me/clients/${ana}`, `/me/clients/${ana}/notes`, `/clients/${ana}`, `/visits/${visit.ana}`, `/visits/${visit.ana}/note`, `/me/places/partners/${pine}/notes`]) expect((await as(placed, path)).status, path).toBe(404);
+    for (const path of [`/me/clients/${ana}`, `/me/clients/${ana}/notes`, `/clients/${ana}`, `/visits/${visit.ana}`, `/visits/${visit.ana}/note`]) expect((await as(placed, path)).status, path).toBe(404);
+    expect((await json<TeamNotes>(as(placed, `/me/places/partners/${pine}/notes`))).total).toBe(0);
 
     await send(`/place-assignments/${made.items.find((x) => x.staff.id === placed)!.id}/end`, "POST", undefined, ops);
-    for (const path of [`/me/places/partners/${maple}/notes`, `/me/team-notes/${note.ana}`]) expect((await as(placed, path)).status, path).toBe(404);
+    expect((await json<TeamNotes>(as(placed, `/me/places/partners/${maple}/notes`))).total).toBe(0);
+    expect((await as(placed, `/me/team-notes/${note.ana}`)).status).toBe(404);
   });
 
   it("VISIT-20 closes an individual's notes when they leave the facility", async () => {

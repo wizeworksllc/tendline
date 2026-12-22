@@ -44,7 +44,7 @@ export function CheckOutButton({ visitId, client }: { visitId: string; client: s
       if (sent.queued) return openOutbox();
       if (sent.result === null) return fail(t.checkout.failed);
       if (sent.result.error !== null) return fail(sent.result.error);
-      router.replace(`/visits/${visitId}/note`);
+      router.replace(`/visits/${visitId}/service-log`);
     } catch (e) {
       fail(failedWords(e, { failed: t.checkout.failed, updated: t.outbox.updated }));
     }

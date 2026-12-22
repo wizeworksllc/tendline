@@ -21,6 +21,11 @@ beforeAll(async () => {
   db = await createTestDatabase();
   await importTenants({ ownerUrl: db.ownerUrl, tenantsDir: fileURLToPath(new URL("../../../tenants/", import.meta.url)), withLocalDomains: true });
   tk = (await db.owner.db.select().from(tenants)).find((r) => r.slug === "tk")!.id;
+  // Older dev data: the notes asked "Location of session" before the service log had its own (D-129, D-130).
+  const place = { key: "location", label: "Location of session", kind: "choice", required: true, options: ["Home", "School", "Community", "Facility"] };
+  await run((tx) => tx.execute(sql`insert into app.note_templates (service, name, version, fields)
+    select distinct on (service) service, name, version + 1, jsonb_build_array(${JSON.stringify(place)}::jsonb) || fields
+    from app.note_templates order by service, version desc`));
   await seedDev(db.ownerUrl, db.appUrl, { tk: 6, demo: 4 });
 }, 180_000);
 

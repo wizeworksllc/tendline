@@ -20,7 +20,7 @@ import { facilityMapHref } from "@tendline/adapter-map";
 import type { FacilityHours, FacilitySession, FacilitySessionList, PartnerDetail } from "@tendline/contracts";
 import { hoursWords } from "@tendline/i18n";
 import { dayRuns, weekLines } from "@tendline/ui/week-lines";
-import { CalendarDays, Clock, Phone, UserRound, Users } from "@tendline/ui/icons";
+import { CalendarDays, Clock, NotebookPen, Phone, UserRound, Users } from "@tendline/ui/icons";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import { getCustomers } from "@/app/billing/private-pay/data";
 import { customerPage } from "@/app/billing/private-pay/customers";
@@ -29,12 +29,13 @@ import { visitOptions } from "@/app/visits/data";
 import { ActList } from "@/components/act-list";
 import { PersonAvatar } from "@/components/person-avatar";
 import { PhotoMenu } from "@/components/photo-dialog";
+import { NotesTable } from "@/components/notes-table";
 import { PlacePeopleCard } from "@/components/place-people/place-people";
 import { StateLabel } from "@/components/state-label";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { flagReason } from "@/lib/visits";
-import { getFacilityHours, getPartner, getSessions } from "../data";
+import { getFacilityHours, getPartner, getPlaceNotes, getSessions } from "../data";
 import { saveFacilityHours } from "../actions";
 import { WeekHoursDialog } from "@/components/week-hours";
 import { EditFacilityDialog, PayerDialog } from "../dialogs";
@@ -119,6 +120,7 @@ export default async function PartnerPage({ params, searchParams }: Props) {
         <div className="flex min-w-0 flex-col gap-6">
           <Individuals one={one} visits={can.see.visits} all={all === "individuals"} />
           {list && options && <Sessions id={f.id} list={list} staff={options.staff} all={all === "sessions"} canEdit={can.settings} open={open} />}
+          {can.see.notes && <PlaceNotes id={f.id} />}
         </div>
         <div className="flex min-w-0 flex-col gap-6">
           <WhoToCall one={one} />
@@ -224,6 +226,35 @@ async function Individuals({ one: { facility, individuals }, visits, all }: { on
         </CardBody>
       )}
       {individuals.length > PEOPLE_SHOWN && <SeeAll id={facility.id} list="individuals" all={all} count={individuals.length} />}
+    </Card>
+  );
+}
+
+/** VISIT-20 (D-128): the newest notes about the people who belong here, then "See all", for a role that reads notes. */
+async function PlaceNotes({ id }: { id: string }) {
+  const [notes, { t }] = await Promise.all([getPlaceNotes(id), getWords()]);
+  if (!notes) return null;
+  const w = t.clients.notes;
+  return (
+    <Card className="card-table @container">
+      <CardBody className="gap-1 pb-3">
+        <Heading level={2} size={5}>{w.placeTitle}</Heading>
+        <p className="text-sm text-secondary">{w.placeLede}</p>
+      </CardBody>
+      {notes.items.length ? (
+        <NotesTable rows={notes.items.slice(0, SHOWN)} today={notes.today} individual href={(n) => `${partnerPage(id)}/notes/${n.noteId}`} />
+      ) : (
+        <CardBody>
+          <EmptyState size="sm" icon={<NotebookPen aria-hidden />} title={w.placeNone} description={w.noneText} />
+        </CardBody>
+      )}
+      {notes.total > SHOWN && (
+        <CardBody className="py-3">
+          <Link href={`${partnerPage(id)}/notes`} className="link link-primary w-fit font-semibold">
+            {t.office.partners.seeAll(notes.total)}
+          </Link>
+        </CardBody>
+      )}
     </Card>
   );
 }
