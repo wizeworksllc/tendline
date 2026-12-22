@@ -113,7 +113,7 @@ describe("facilities (VISIT-10)", () => {
     expect(after.facility).toEqual({ id: facilityId, name: "Oak Street Home" });
     const options = await json<VisitOptions>(await call("/visits/options"));
     // The booking shows the address check-in is measured from.
-    expect(options.facilities).toContainEqual({ id: facilityId, name: "Oak Street Home", addressLine: "10 Fake Lane", city: "Fresno", phone: null });
+    expect(options.facilities).toContainEqual({ id: facilityId, name: "Oak Street Home", addressLine: "10 Fake Lane", city: "Fresno", phone: null, hours: [] });
     expect(options.clients.find((c) => c.id === clientId)!.facilityId).toBe(facilityId);
   });
 
@@ -531,5 +531,71 @@ describe("community partners for the office (VISIT-17, D-111)", () => {
     expect(one.individuals).toMatchObject([{ lastVisit: null, nextVisit: null }]);
     expect((await call("/partners", { staff: consultant })).status).toBe(403);
     expect((await held(toFix, {})).status).toBe(400);
+  });
+});
+
+describe("facility hours (VISIT-10, D-127)", () => {
+  /** Monday is 1, Sunday 7, as the week editor counts. */
+  const weekday = (day: string) => ((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7) + 1;
+  const open = inDays(20);
+  const shut = inDays(21);
+  let programId: string;
+
+  it("D-127 the office sets the hours a facility is open, a consultant can't, and booking shows them", async () => {
+    const added = await json<FacilityAdded>(
+      await call("/settings/facilities", { method: "POST", body: { name: "Pine Day Program", type: "day_program", addressLine: "30 Fake Lane", city: "Fresno", zip: "93721" } }),
+    );
+    programId = added.items.find((f) => f.name === "Pine Day Program")!.id;
+    expect(added.items.find((f) => f.id === programId)!.hours).toEqual([]);
+    const week = { windows: [{ weekday: weekday(open), starts: "08:00", ends: "15:00" }] };
+    const saved = await call(`/settings/facilities/${programId}/hours`, { method: "PUT", body: week });
+    expect(saved.status).toBe(200);
+    expect(await json(saved)).toEqual({ ...week, zone: AGENCY });
+    expect(await json(await call(`/settings/facilities/${programId}/hours`))).toEqual({ ...week, zone: AGENCY });
+    expect((await call(`/settings/facilities/${programId}/hours`, { method: "PUT", body: { windows: [] }, staff: consultant })).status).toBe(403);
+    expect((await call(`/settings/facilities/${programId}/hours`, { method: "PUT", body: { windows: [{ weekday: 1, starts: "15:00", ends: "08:00" }] } })).status).toBe(400);
+    const options = await json<VisitOptions>(await call("/visits/options"));
+    expect(options.facilities.find((f) => f.id === programId)!.hours).toEqual(week.windows);
+    // A facility with no hours is open at any time.
+    expect(options.facilities.find((f) => f.id === facilityId)!.hours).toEqual([]);
+  });
+
+  it("D-127 booking a visit there when it is closed asks first; open, or at home, it books", async () => {
+    const book = (body: object) =>
+      call("/visits", { method: "POST", body: { clientId, authorizationId, staffId: consultant, day: open, start: "09:00", end: "10:00", location: "facility", facilityId: programId, ...body } });
+    const late = await book({ start: "15:30", end: "16:30" });
+    expect(late.status).toBe(409);
+    expect(await message(late)).toBe("Pine Day Program is closed at this time.");
+    const closedDay = await book({ day: shut });
+    expect(await message(closedDay)).toBe("Pine Day Program is closed at this time.");
+    const home = await book({ day: shut, location: "home", facilityId: null });
+    expect(home.status).toBe(201);
+    const inside = await book({});
+    expect(inside.status).toBe(201);
+    const visit = await json<VisitDetail>(inside);
+    // Moving it past closing asks first too.
+    const moved = await call(`/visits/${visit.id}`, { method: "PATCH", body: { start: "14:30", end: "15:30" } });
+    expect(await message(moved)).toBe("Pine Day Program is closed at this time.");
+    for (const v of [visit.id, (await json<VisitDetail>(home)).id]) {
+      await call(`/visits/${v}`, { method: "PATCH", body: { status: "cancelled", cancelReason: "Test clean-up" } });
+    }
+  });
+
+  it("D-127 a weekly series counts the visits when the facility is closed", async () => {
+    const series = await call("/visits/series", {
+      method: "POST",
+      body: { clientId, authorizationId, staffId: consultant, day: open, start: "11:00", end: "12:00", location: "facility", facilityId: programId, weekdays: [weekday(open), weekday(shut)], every: 1, count: 2 },
+    });
+    expect(series.status).toBe(409);
+    expect(await message(series)).toContain("1 visit is at a time the facility is closed.");
+  });
+
+  it("D-127 booking a session there when it is closed asks first", async () => {
+    const session = await call("/facility-sessions", {
+      method: "POST",
+      body: { facilityId: programId, staffId: consultant, service: "training", topic: "Evening training", day: open, start: "17:00", end: "18:00" },
+    });
+    expect(session.status).toBe(409);
+    expect(await message(session)).toBe("Pine Day Program is closed at this time.");
   });
 });

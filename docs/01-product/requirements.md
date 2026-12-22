@@ -46,7 +46,7 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 | VISIT-07 | M | Session note | Structured note per service type (fields confirmed in discovery), saved as draft automatically |
 | VISIT-08 | M | Behavior data | Quick counters and timers for target behaviors defined in the client's plan |
 | VISIT-09 | M | Sign and submit | Consultant signs electronically; note locks and goes to approval |
-| VISIT-10 | M | Visits without a card | Training sessions and facility consults can be logged without a client card, verified by GPS against the facility address. The office fixes a session whose day passed with no check-in or check-out: it took place, it did not, or it moved (D-111) |
+| VISIT-10 | M | Visits without a card | Training sessions and facility consults can be logged without a client card, verified by GPS against the facility address. The office fixes a session whose day passed with no check-in or check-out: it took place, it did not, or it moved (D-111). A facility has open hours; booking a visit or session there when it is closed asks first, and the booking forms show the hours (D-127) |
 | VISIT-11 | M | Bilingual | Every consultant screen in English and Spanish |
 | VISIT-12 | M | Installable | Installs from the browser to the home screen on iPhone and Android; camera access for scanning |
 | VISIT-13 | A | Voice-to-note | Dictation drafts the session note in T&K's format, English or Spanish; consultant edits and confirms (AI pack) |

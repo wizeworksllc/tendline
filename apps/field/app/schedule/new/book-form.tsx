@@ -69,7 +69,7 @@ export function BookForm({ options, staffId, day, today, clientId }: { options: 
       </div>
       {chosen && <IndividualTimes windows={chosen.times} zone={options.timesZone} />}
       <WhenFields day={day} start="09:00" end="10:00" dayLabel={repeat ? w.firstDay : w.date} min={today} />
-      <PlaceFields key={client} facilities={options.facilities} location={own ? "facility" : "home"} facilityId={own ?? ""} noHome={chosen?.homeOnFile === false} />
+      <PlaceFields key={client} facilities={options.facilities} location={own ? "facility" : "home"} facilityId={own ?? ""} noHome={chosen?.homeOnFile === false} zone={options.timesZone} />
       <RepeatFields day={day} min={today} on={repeat} onChange={setRepeat} />
       {state?.error && <Refused error={state.error} />}
       {state?.warning && <AskFirst key={state.sent} warning={state.warning} title={w.checkFirst} label={w.acknowledge} />}

@@ -4,6 +4,7 @@ import { useId, useMemo, useState } from "react";
 import { Button, Checkbox, Combobox, Fieldset, FieldsetLegend, Label, NativeSelect, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
 import { MISSED_REASONS, SERIES_ENDS, SERIES_EVERY, SERIES_MAX_WEEKS, VISIT_CHANGE_SCOPES, WEEKDAYS, type ClientAvailabilityWindow, type SeriesEnd, type VisitDetail, type VisitOptions } from "@tendline/contracts";
 import { ClientTimes } from "@tendline/ui/client-times";
+import { FacilityOpen } from "@tendline/ui/facility-open";
 import { MoreMenu } from "@tendline/ui/more-menu";
 import { CheckboxesField, FormDialog, TextAreaField, DateTextField, TextField, picked } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
@@ -61,7 +62,7 @@ function ScheduleFields({
       {chosen && <IndividualTimes windows={chosen.times} zone={options.timesZone} />}
       <StaffChoice staff={options.staff} defaultValue={v?.staffId ?? staffId ?? ""} />
       <WhenFields day={v?.day ?? day} start={v?.start ?? "09:00"} end={v?.end ?? "10:00"} />
-      <PlaceFields facilities={options.facilities} location={v?.location ?? (own ? "facility" : "home")} facilityId={v?.facilityId ?? own ?? ""} noHome={chosen?.homeOnFile === false} key={client} />
+      <PlaceFields facilities={options.facilities} location={v?.location ?? (own ? "facility" : "home")} facilityId={v?.facilityId ?? own ?? ""} noHome={chosen?.homeOnFile === false} zone={options.timesZone} key={client} />
       <RepeatFields v={v} day={v?.day ?? day} />
     </>
   );
@@ -76,18 +77,22 @@ function IndividualTimes({ windows, zone }: { windows: readonly ClientAvailabili
   return <ClientTimes lang={lang} windows={windows} zone={zone} range={(from, to) => f.clockRange(from, to)} />;
 }
 
-/** VISIT-10: the facility's address, which check-in is measured from, and its phone. */
-function FacilityFacts({ facility }: { facility: VisitOptions["facilities"][number] }) {
+/** VISIT-10: the facility's address, which check-in is measured from, and its phone; D-127: the hours it is open. */
+function FacilityFacts({ facility, zone }: { facility: VisitOptions["facilities"][number]; zone: string | null }) {
+  const { lang, f } = useWords();
   return (
-    <p className="text-base-content">
-      {facility.addressLine}, {facility.city}
-      {facility.phone && (
-        <>
-          {" · "}
-          <a href={`tel:${facility.phone}`} className="link">{facility.phone}</a>
-        </>
-      )}
-    </p>
+    <>
+      <p className="text-base-content">
+        {facility.addressLine}, {facility.city}
+        {facility.phone && (
+          <>
+            {" · "}
+            <a href={`tel:${facility.phone}`} className="link">{facility.phone}</a>
+          </>
+        )}
+      </p>
+      <FacilityOpen lang={lang} windows={facility.hours} zone={zone} range={(from, to) => f.clockRange(from, to)} />
+    </>
   );
 }
 
@@ -167,7 +172,7 @@ function ScopeField({ visit, v }: { visit: VisitDetail; v: Record<string, string
  * by the facility's address, with no card. The client's own facility comes first.
  * At home, a client with no home address on file is said so: the location check has nothing to compare.
  */
-function PlaceFields({ facilities, location, facilityId, noHome = false }: { facilities: VisitOptions["facilities"]; location: string; facilityId: string; noHome?: boolean }) {
+function PlaceFields({ facilities, location, facilityId, noHome = false, zone }: { facilities: VisitOptions["facilities"]; location: string; facilityId: string; noHome?: boolean; zone: string | null }) {
   const { t: words, terms } = useWords();
   const t = words.visits.dialogs;
   const locationId = useId();
@@ -196,7 +201,7 @@ function PlaceFields({ facilities, location, facilityId, noHome = false }: { fac
             ))}
           </NativeSelect>
           <div id={`${facilityLabel}-hint`} className="field-description flex flex-col gap-0.5">
-            {at && <FacilityFacts facility={at} />}
+            {at && <FacilityFacts facility={at} zone={zone} />}
             <p>{t.facilityHint}</p>
           </div>
         </div>
@@ -311,7 +316,7 @@ export function WhenFields({ day, start, end }: { day: string; start: string; en
 }
 
 /** Move a visit that has not started: day, time, consultant or place. The client and authorization stay. */
-export function MoveVisitDialog({ visit, staff, facilities }: { visit: VisitDetail; staff: VisitOptions["staff"]; facilities: VisitOptions["facilities"] }) {
+export function MoveVisitDialog({ visit, staff, facilities, zone }: { visit: VisitDetail; staff: VisitOptions["staff"]; facilities: VisitOptions["facilities"]; zone: string | null }) {
   const { t: words, f } = useWords();
   const t = words.visits.dialogs;
   return (
@@ -327,7 +332,7 @@ export function MoveVisitDialog({ visit, staff, facilities }: { visit: VisitDeta
         <>
           <StaffChoice staff={staff} defaultValue={v?.staffId ?? visit.staff.id} />
           <WhenFields day={v?.day ?? visit.scheduledStart.day} start={v?.start ?? visit.scheduledStart.time} end={v?.end ?? visit.scheduledEnd.time} />
-          <PlaceFields facilities={facilities} location={v?.location ?? visit.location} facilityId={v?.facilityId ?? visit.facility?.id ?? ""} />
+          <PlaceFields facilities={facilities} location={v?.location ?? visit.location} facilityId={v?.facilityId ?? visit.facility?.id ?? ""} zone={zone} />
           <ScopeField visit={visit} v={v} />
         </>
       )}

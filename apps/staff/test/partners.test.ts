@@ -16,6 +16,7 @@ const place = (name: string, extra: Partial<PartnerPlace> = {}): PartnerPlace =>
   active: true,
   clients: 0,
   photoId: null,
+  hours: [],
   assigned: [],
   schedule: { next: null, toFix: [] },
   unbilled: 0,

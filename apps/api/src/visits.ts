@@ -38,7 +38,8 @@ import { clashFor } from "./facility-sessions.ts";
 import { expensesOf } from "./expenses.ts";
 import { holidayRule } from "./holidays.ts";
 import { recordedBehaviors } from "./behavior.ts";
-import { availabilityWarnings } from "./availability.ts";
+import { availabilityWarnings, facilityWarning } from "./availability.ts";
+import { hoursOf } from "./facilities.ts";
 import { timeOffWarning, whoIsOff } from "./time-off.ts";
 
 /** A visit that has not been checked into this long after its start needs a look. */
@@ -309,7 +310,7 @@ export function visitRoutes(db: Db) {
    */
   async function checkBooking(
     tx: Tx,
-    v: Required<Pick<VisitChanges, "clientId" | "authorizationId" | "staffId" | "day" | "start" | "end">> & { acknowledge?: boolean },
+    v: Required<Pick<VisitChanges, "clientId" | "authorizationId" | "staffId" | "day" | "start" | "end">> & { acknowledge?: boolean; facilityId?: string | null },
     self?: string,
   ) {
     const [when] = await tx.execute<{ today: string; service: string }>(
@@ -361,6 +362,8 @@ export function visitRoutes(db: Db) {
     warnings.push(...(await availabilityWarnings(tx, v.staffId, v.clientId, at(v.day, v.start), at(v.day, v.end))));
     // PTO-03: the person's approved time off asks first.
     warnings.push(await timeOffWarning(tx, v.staffId, at(v.day, v.start), at(v.day, v.end)));
+    // D-127: a facility that is closed then asks first.
+    warnings.push(await facilityWarning(tx, v.facilityId, at(v.day, v.start), at(v.day, v.end)));
     const said = warnings.filter(Boolean);
     if (!v.acknowledge && said.length > 0) throw new NeedsOk(said.join(" "));
   }
@@ -605,10 +608,12 @@ export function visitRoutes(db: Db) {
         .from(facilities)
         .where(eq(facilities.active, true))
         .orderBy(asc(facilities.name));
+      // D-127: the hours each is open, shown under the facility while booking.
+      const open = await hoursOf(tx, places.map((p) => p.id));
       const [z] = await tx.execute<{ zone: string }>(sql`select ${agencyZone} as zone`);
       const reader = zoneOf(c);
       await tx.insert(auditEvents).values(audit(c, "view", "client", null, null, { list: "visit-booking", count: byClient.size }));
-      return { clients: [...byClient.values()], staff: people, facilities: places, timesZone: reader && reader !== z!.zone ? z!.zone : null };
+      return { clients: [...byClient.values()], staff: people, facilities: places.map((p) => ({ ...p, hours: open.get(p.id)! })), timesZone: reader && reader !== z!.zone ? z!.zone : null };
     });
     return c.json(body);
   });
@@ -628,7 +633,7 @@ export function visitRoutes(db: Db) {
     const input = parseVisit(await c.req.json().catch(() => null), true) as Required<Omit<VisitChanges, "cancelReason">>;
     mustBeOwn(c, input.staffId);
     const body = await inTenant(c, async (tx) => {
-      await checkBooking(tx, input);
+      await checkBooking(tx, { ...input, facilityId: input.location === "facility" ? input.facilityId : null });
       const [made] = await tx
         .insert(visits)
         .values({
@@ -702,7 +707,10 @@ export function visitRoutes(db: Db) {
       if (targets.length > 1 && changes.day && changes.day !== current.scheduledStart.day) {
         throw new Invalid("Move the day of one visit at a time. For this and later visits, change the time, the person or the place");
       }
+      const location = changes.location ?? current.location;
+      const place = changes.facilityId !== undefined ? changes.facilityId : current.facility?.id;
       const next = {
+        facilityId: location === "facility" ? (place ?? null) : null,
         clientId: current.client.id,
         authorizationId: current.authorization.id,
         staffId: changes.staffId ?? current.staff.id,
@@ -725,8 +733,7 @@ export function visitRoutes(db: Db) {
       }
       if (refused.length) throw new Invalid(`These visits can't be changed:\n${refused.join("\n")}`);
       if (asks.length) throw new NeedsOk(asks.join("\n"));
-      const location = changes.location ?? current.location;
-      const facilityId = await placeOf(tx, location, changes.facilityId !== undefined ? changes.facilityId : current.facility?.id);
+      const facilityId = await placeOf(tx, location, place);
       for (const t of targets) {
         const day = one ? (changes.day ?? t.day) : t.day;
         await tx

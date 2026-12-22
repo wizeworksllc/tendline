@@ -23,7 +23,7 @@ import {
 } from "@tendline/contracts";
 import { unitsFor } from "@tendline/domain";
 import { audit } from "./audit.ts";
-import { availabilityProblems } from "./availability.ts";
+import { availabilityProblems, facilityClosed } from "./availability.ts";
 import { clashFor } from "./facility-sessions.ts";
 import { holidayRule } from "./holidays.ts";
 import { timeOffWarning } from "./time-off.ts";
@@ -119,6 +119,8 @@ export function seriesRoutes(db: Db) {
     let outside = 0;
     let suits = 0;
     let avoid = 0;
+    let closed = 0;
+    const place = s.location === "facility" ? s.facilityId : null;
     const credentials = new Set<string>();
     for (const day of days) {
       const from = at(day, s.start);
@@ -145,6 +147,7 @@ export function seriesRoutes(db: Db) {
       if (p.staff) outside += 1;
       if (p.clientSuits) suits += 1;
       if (p.clientAvoid) avoid += 1;
+      if (place && (await facilityClosed(tx, place, from, to))) closed += 1;
     }
     const n = (k: number) => (k === 1 ? "1 visit is" : `${k} visits are`);
     const asks = [
@@ -152,6 +155,7 @@ export function seriesRoutes(db: Db) {
       outside ? `${n(outside)} outside the hours ${person.name} can work.` : null,
       suits ? `${n(suits)} outside the times that suit the individual.` : null,
       avoid ? `${n(avoid)} at a time the individual asked to avoid.` : null,
+      closed ? `${n(closed)} at a time the facility is closed.` : null,
     ].filter((x): x is string => x !== null);
     return { dates, asks };
   }

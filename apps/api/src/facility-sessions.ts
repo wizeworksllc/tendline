@@ -14,6 +14,7 @@ import { recordTrip } from "./trips.ts";
 import { agencyRules, holidayRule } from "./holidays.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { Invalid, NeedsOk, parseCheckOut, parseSession, parseSessionHeld, type SessionChanges } from "./parse.ts";
+import { facilityWarning } from "./availability.ts";
 import { credentialWarning } from "./staff.ts";
 import { at, dayOf, dayStart, local, minutesApart, split, viewerToday, viewerTodayStart } from "./time.ts";
 
@@ -145,7 +146,7 @@ export async function clashFor(tx: Tx, staffId: string, from: SQL, to: SQL, self
 
 /**
  * Every rule a booking meets. STAFF-04: an expired credential, and PLAT-07: a
- * holiday (a session is never a crisis visit), throw NeedsOk until acknowledged.
+ * holiday (a session is never a crisis visit), and D-127: a facility closed then, throw NeedsOk until acknowledged.
  */
 async function checkBooking(tx: Tx, v: Required<Pick<SessionChanges, "facilityId" | "staffId" | "day" | "start" | "end">> & { acknowledge?: boolean | undefined }, self?: string) {
   const [when] = await tx.execute<{ today: string; day: string }>(sql`select ${viewerToday} as today, (${at(v.day, v.start)})::date::text as day`);
@@ -160,7 +161,8 @@ async function checkBooking(tx: Tx, v: Required<Pick<SessionChanges, "facilityId
   }
   const clash = await clashFor(tx, v.staffId, at(v.day, v.start), at(v.day, v.end), { session: self });
   if (clash) throw new Invalid(`${person.name} already has ${clash} that day`);
-  const said = [await credentialWarning(tx, v.staffId, when!.day), await holidayRule(tx, when!.day, null)].filter(Boolean);
+  // D-127: a facility that is closed then asks first.
+  const said = [await credentialWarning(tx, v.staffId, when!.day), await holidayRule(tx, when!.day, null), await facilityWarning(tx, v.facilityId, at(v.day, v.start), at(v.day, v.end))].filter(Boolean);
   if (said.length > 0 && !v.acknowledge) throw new NeedsOk(said.join(" "));
 }
 

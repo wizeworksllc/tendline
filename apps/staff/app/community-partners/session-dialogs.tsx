@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { Button, Fieldset, FieldsetLegend, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
-import { PRIVATE_PAY_SERVICES, SESSION_OUTCOMES, type FacilitySession, type SessionOutcome, type VisitOptions } from "@tendline/contracts";
+import { PRIVATE_PAY_SERVICES, SESSION_OUTCOMES, type AvailabilityWindow, type FacilitySession, type SessionOutcome, type VisitOptions } from "@tendline/contracts";
+import { FacilityOpen } from "@tendline/ui/facility-open";
 import { Plus } from "@tendline/ui/icons";
 import { useWords } from "@/components/lang";
 import { ChoiceField, FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
@@ -11,8 +12,14 @@ import { useOpenLink } from "@/lib/use-open-link";
 import { cancelSession, fixSession, moveSession, scheduleSession } from "./actions";
 import { fixForm } from "./partners";
 
-function SessionFields({ v, s, staff, today }: { v: Record<string, string> | null; s?: FacilitySession; staff: VisitOptions["staff"]; today: string }) {
-  const { t, terms } = useWords();
+/** D-127: the hours the facility is open, and the agency's clock when it is not the reader's. */
+export interface OpenHours {
+  hours: AvailabilityWindow[];
+  zone: string | null;
+}
+
+function SessionFields({ v, s, staff, today, open }: { v: Record<string, string> | null; s?: FacilitySession; staff: VisitOptions["staff"]; today: string; open: OpenHours }) {
+  const { lang, t, terms, f } = useWords();
   const w = t.settings.facilities;
   const services = Object.fromEntries(PRIVATE_PAY_SERVICES.map((x) => [x, terms.service[x]]));
   return (
@@ -22,13 +29,16 @@ function SessionFields({ v, s, staff, today }: { v: Record<string, string> | nul
         <ChoiceField label={t.settings.service} name="service" options={services} defaultValue={v?.service ?? s?.service ?? "training"} />
       </div>
       <TextField label={w.topic} name="topic" defaultValue={v?.topic ?? s?.topic ?? ""} maxLength={200} hint={w.topicHint} />
+      <div className="field-description">
+        <FacilityOpen lang={lang} windows={open.hours} zone={open.zone} range={(from, to) => f.clockRange(from, to)} />
+      </div>
       <WhenFields day={v?.day ?? s?.scheduledStart.day ?? today} start={v?.start ?? s?.scheduledStart.time ?? "09:00"} end={v?.end ?? s?.scheduledEnd.time ?? "11:00"} />
     </>
   );
 }
 
 /** VISIT-10: book training or consulting for the facility's staff. No client. */
-export function ScheduleSessionDialog({ facility, staff, today }: { facility: { id: string; name: string }; staff: VisitOptions["staff"]; today: string }) {
+export function ScheduleSessionDialog({ facility, staff, today, open }: { facility: { id: string; name: string }; staff: VisitOptions["staff"]; today: string; open: OpenHours }) {
   const { t } = useWords();
   const w = t.settings.facilities;
   return (
@@ -45,12 +55,12 @@ export function ScheduleSessionDialog({ facility, staff, today }: { facility: { 
       submitLabel={w.scheduleButton}
       size="lg"
     >
-      {(v) => <SessionFields v={v} staff={staff} today={today} />}
+      {(v) => <SessionFields v={v} staff={staff} today={today} open={open} />}
     </FormDialog>
   );
 }
 
-export function MoveSessionDialog({ session, staff, today }: { session: FacilitySession; staff: VisitOptions["staff"]; today: string }) {
+export function MoveSessionDialog({ session, staff, today, open }: { session: FacilitySession; staff: VisitOptions["staff"]; today: string; open: OpenHours }) {
   const { t } = useWords();
   const w = t.settings.facilities;
   return (
@@ -61,7 +71,7 @@ export function MoveSessionDialog({ session, staff, today }: { session: Facility
       submitLabel={t.common.save}
       size="lg"
     >
-      {(v) => <SessionFields v={v} s={session} staff={staff} today={today} />}
+      {(v) => <SessionFields v={v} s={session} staff={staff} today={today} open={open} />}
     </FormDialog>
   );
 }

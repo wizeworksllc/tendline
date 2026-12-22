@@ -1313,6 +1313,8 @@ export interface Facility {
   clients: number;
   /** PLAT-12: a photo of the place; null shows its initials. */
   photoId: string | null;
+  /** D-127: the weekly hours it is open, on the agency's clock (D-80). Empty: open at any time, so nothing is checked. */
+  hours: AvailabilityWindow[];
 }
 
 /** GET /facilities */
@@ -2051,6 +2053,12 @@ export interface StaffAvailability {
   zone: string;
 }
 
+/** GET and PUT /api/v1/settings/facilities/:id/hours (D-127). PUT replaces the whole week. Empty: open at any time, so nothing is checked. */
+export interface FacilityHours {
+  windows: AvailabilityWindow[];
+  zone: string;
+}
+
 /** GET and PUT /api/v1/clients/:id/availability (SCHED-04). */
 export interface ClientAvailability {
   windows: ClientAvailabilityWindow[];
@@ -2432,8 +2440,8 @@ export interface VisitOptions {
   }>;
   staff: Array<{ id: string; name: string; title: string }>;
   /** VISIT-10: the agency's active facilities, with the address check-in is measured from. */
-  facilities: Array<{ id: string; name: string; addressLine: string; city: string; phone: string | null }>;
-  /** D-80: the agency's zone the clients' times are on, when it is not the reader's; null when it is. */
+  facilities: Array<{ id: string; name: string; addressLine: string; city: string; phone: string | null; hours: AvailabilityWindow[] }>;
+  /** D-80: the agency's zone the clients' times and the facilities' hours are on, when it is not the reader's; null when it is. */
   timesZone: string | null;
 }
 

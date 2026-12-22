@@ -46,6 +46,19 @@ const en = {
     /** Under the times on a booking form. */
     bookingHint: "Booking outside the times that suit, or inside a time to avoid, asks first.",
   },
+  /** D-127: the hours a facility is open. */
+  facility: {
+    title: "Open hours",
+    edit: "Edit hours",
+    editTitle: "Hours it is open",
+    editText: "Visits and sessions booked when it is closed ask first. Leave it empty when it is open at any time, as a home is.",
+    none: "Not set. Open at any time.",
+    /** Under the facility on a booking form, before its hours. */
+    open: "Open",
+    /** After the hours on a booking form. */
+    bookingHint: "Booking when it is closed asks first.",
+    days: (first: string, last: string) => `${first} to ${last}`,
+  },
   /** TIME-01 to TIME-03: time outside visits. */
   time: {
     title: "Time",
@@ -354,6 +367,16 @@ const es: HoursWords = {
     suits: "Le conviene",
     avoid: "Evitar",
     bookingHint: "Programar fuera de los horarios que le convienen, o dentro de uno que evitar, pregunta primero.",
+  },
+  facility: {
+    title: "Horario de atención",
+    edit: "Editar horario",
+    editTitle: "Horario en que está abierto",
+    editText: "Las visitas y sesiones programadas cuando está cerrado preguntan primero. Déjelo vacío cuando está abierto a cualquier hora, como un hogar.",
+    none: "Sin definir. Abierto a cualquier hora.",
+    open: "Abierto",
+    bookingHint: "Programar cuando está cerrado pregunta primero.",
+    days: (first, last) => `${first} a ${last}`,
   },
   time: {
     title: "Tiempo",

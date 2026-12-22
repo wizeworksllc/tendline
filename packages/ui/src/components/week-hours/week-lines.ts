@@ -10,6 +10,20 @@ export function weekLines(windows: readonly AvailabilityWindow[], range: (from: 
 }
 
 /**
+ * D-127: a week's lines with the days in a row that share their times joined,
+ * so a day program reads "Mon to Fri: 8:00 AM to 3:00 PM" and not five lines.
+ */
+export function dayRuns(lines: ReadonlyArray<{ weekday: Weekday; times: string }>): Array<{ first: Weekday; last: Weekday; times: string }> {
+  const runs: Array<{ first: Weekday; last: Weekday; times: string }> = [];
+  for (const l of lines) {
+    const prev = runs.at(-1);
+    if (prev && prev.times === l.times && prev.last + 1 === l.weekday) prev.last = l.weekday;
+    else runs.push({ first: l.weekday, last: l.weekday, times: l.times });
+  }
+  return runs;
+}
+
+/**
  * SCHED-04: a client's week as lines to read, one a day, the times that suit
  * then the times to avoid: "Suits: 2:00 PM to 7:00 PM · Avoid: 4:00 PM to 5:00 PM".
  */

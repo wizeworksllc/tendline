@@ -23,6 +23,7 @@ import {
 } from "@wizeworks/silicaui-react";
 import { SERIES_ENDS, SERIES_EVERY, SERIES_MAX_WEEKS, VISIT_CHANGE_SCOPES, VISIT_LOCATIONS, WEEKDAYS, type ClientAvailabilityWindow, type SeriesEnd, type VisitChangeScope, type VisitLocation, type VisitOptions } from "@tendline/contracts";
 import { ClientTimes } from "@tendline/ui/client-times";
+import { FacilityOpen } from "@tendline/ui/facility-open";
 import { DateField } from "@tendline/ui/date-field";
 import { AlertTriangle } from "@tendline/ui/icons";
 import { useWords } from "./lang";
@@ -59,7 +60,7 @@ export function WhenFields({ day, start, end, dayLabel, min, noDay = false }: { 
  * by the facility's address, with no card. At home, a client with no home
  * address on file is said so: the location check has nothing to compare.
  */
-export function PlaceFields({ facilities, location, facilityId, noHome }: { facilities: VisitOptions["facilities"]; location: VisitLocation; facilityId: string; noHome: boolean }) {
+export function PlaceFields({ facilities, location, facilityId, noHome, zone }: { facilities: VisitOptions["facilities"]; location: VisitLocation; facilityId: string; noHome: boolean; zone: string | null }) {
   const { t, terms } = useWords();
   const w = t.book;
   const id = useId();
@@ -87,7 +88,7 @@ export function PlaceFields({ facilities, location, facilityId, noHome }: { faci
             ))}
           </NativeSelect>
           <div id={`${id}-facility-hint`} className="flex flex-col gap-0.5 text-sm text-secondary">
-            {at && <FacilityFacts facility={at} />}
+            {at && <FacilityFacts facility={at} zone={zone} />}
             <p>{w.facilityHint}</p>
           </div>
         </div>
@@ -96,18 +97,22 @@ export function PlaceFields({ facilities, location, facilityId, noHome }: { faci
   );
 }
 
-/** VISIT-10: the facility's address, which check-in is measured from, and its phone. */
-function FacilityFacts({ facility }: { facility: VisitOptions["facilities"][number] }) {
+/** VISIT-10: the facility's address, which check-in is measured from, and its phone; D-127: the hours it is open. */
+function FacilityFacts({ facility, zone }: { facility: VisitOptions["facilities"][number]; zone: string | null }) {
+  const { lang, f } = useWords();
   return (
-    <p className="text-base-content">
-      {facility.addressLine}, {facility.city}
-      {facility.phone && (
-        <>
-          {" · "}
-          <a href={`tel:${facility.phone}`} className="link">{facility.phone}</a>
-        </>
-      )}
-    </p>
+    <>
+      <p className="text-base-content">
+        {facility.addressLine}, {facility.city}
+        {facility.phone && (
+          <>
+            {" · "}
+            <a href={`tel:${facility.phone}`} className="link">{facility.phone}</a>
+          </>
+        )}
+      </p>
+      <FacilityOpen lang={lang} windows={facility.hours} zone={zone} range={(from, to) => f.clockRange(from, to)} />
+    </>
   );
 }
 
