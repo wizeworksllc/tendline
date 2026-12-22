@@ -21,3 +21,6 @@ export function progress(fields: NoteField[], answers: NoteAnswers, plan: NotePl
 export function compact(answers: NoteAnswers): NoteAnswers {
   return Object.fromEntries(Object.entries(answers).filter(([, a]) => answered(a)));
 }
+
+/** A save or submit: the note as it is now, or why it was refused. */
+export type NoteResult<P> = { page: P; error: null } | { page: null; error: string };

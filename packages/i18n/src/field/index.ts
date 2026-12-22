@@ -10,6 +10,7 @@ import { frame } from "./frame.ts";
 import { library } from "./library.ts";
 import { crisis } from "./crisis.ts";
 import { note } from "./note.ts";
+import { notes } from "./notes.ts";
 import { submit } from "./submit.ts";
 import { notices } from "./notices.ts";
 import { outbox } from "./outbox.ts";
@@ -31,6 +32,8 @@ const pick = (lang: Lang) => ({
   checkin: checkin[lang],
   checkout: checkout[lang],
   note: note[lang],
+  /** VISIT-24, VISIT-25: the person's own notes, a note with no visit, addenda. */
+  notes: notes[lang],
   /** D-128: Submit visit, the service log. */
   submit: submit[lang],
   session: session[lang],

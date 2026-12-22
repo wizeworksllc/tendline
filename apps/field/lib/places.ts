@@ -3,7 +3,7 @@
 import type { StaffRole } from "@tendline/contracts";
 import type { NavKey } from "@tendline/i18n";
 import {
-  Bell, Building2, CalendarDays, CalendarOff, CalendarRange, ClipboardCheck, ClipboardList, Clock, Contact, GraduationCap, Landmark, ListTodo, MessagesSquare, Newspaper, PhoneCall, ShieldAlert, Users,
+  Bell, Building2, CalendarDays, CalendarOff, CalendarRange, ClipboardCheck, ClipboardList, Clock, Contact, GraduationCap, Landmark, ListTodo, MessagesSquare, Newspaper, NotebookPen, PhoneCall, ShieldAlert, Users,
   type LucideIcon,
 } from "@tendline/ui/icons";
 
@@ -31,12 +31,14 @@ export const PLACES: readonly FieldPlace[] = [
   { id: "schedule", section: "primary", labelKey: "schedule", href: "/schedule", icon: CalendarRange },
   { id: "tasks", section: "primary", labelKey: "tasks", href: "/tasks", icon: ListTodo, count: { key: "tasks", labelKey: "tasksCount" } },
   { id: "notices", section: "primary", labelKey: "notices", href: "/notifications", icon: Bell, count: { key: "notices", labelKey: "noticesCount" } },
-  { id: "clients", section: "caseload", labelKey: "clients", href: "/individuals", icon: Users, area: ["/plans", "/notes"] },
+  { id: "clients", section: "caseload", labelKey: "clients", href: "/individuals", icon: Users, area: ["/plans"] },
   // VISIT-18: the ones the office assigned the person to, and the ones their individuals are at.
   { id: "regionalCenters", section: "caseload", labelKey: "regionalCenters", href: "/regional-centers", icon: Landmark },
   { id: "communityPartners", section: "caseload", labelKey: "communityPartners", href: "/community-partners", icon: Building2 },
   // D-128: each visit by where its service log stands (VISIT-19).
   { id: "service-logs", section: "caseload", labelKey: "serviceLogs", href: "/service-logs", icon: ClipboardList, count: { key: "serviceLogs", labelKey: "serviceLogsCount" } },
+  // VISIT-24 (D-128): the person's own individual notes, drafts first. A note opened from a list stays here too.
+  { id: "notes", section: "caseload", labelKey: "individualNotes", href: "/notes", icon: NotebookPen },
   { id: "incidents", section: "caseload", labelKey: "incidents", href: "/incidents", icon: ShieldAlert },
   { id: "crisis", section: "caseload", labelKey: "crisis", dockLabelKey: "crisisDock", href: "/crisis", icon: PhoneCall },
   { id: "conversations", section: "team", labelKey: "conversations", dockLabelKey: "conversationsDock", href: "/conversations", icon: MessagesSquare, count: { key: "messages", labelKey: "conversationsCount" } },

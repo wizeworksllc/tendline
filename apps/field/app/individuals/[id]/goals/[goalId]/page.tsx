@@ -47,13 +47,13 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
               </thead>
               <tbody>
                 {g.points.toReversed().map((p) => (
-                  <tr key={p.visitId} className={p.note ? "row-link-host" : undefined}>
+                  <tr key={p.visitId} className={p.noteId ? "row-link-host" : undefined}>
                     <th scope="row" className="font-normal whitespace-nowrap">
-                      {p.note ? <Link href={`/notes/${p.visitId}?from=${here}`} className="row-link font-normal text-base-content no-underline">{f.label(f.shortDay(p.day))}</Link> : f.label(f.shortDay(p.day))}
+                      {p.noteId ? <Link href={`/notes/${p.noteId}?from=${here}`} className="row-link font-normal text-base-content no-underline">{f.label(f.shortDay(p.day))}</Link> : f.label(f.shortDay(p.day))}
                     </th>
                     <td className="text-right font-semibold whitespace-nowrap tabular-nums">{goalAmount(g.method, p.value, { t, f })}</td>
                     {outOf && <td className="text-right whitespace-nowrap text-secondary tabular-nums">{p.of === null ? "" : outOf(p.of)}</td>}
-                    <td className="ps-0">{p.note && <ChevronRight aria-hidden className="size-4 text-secondary" />}</td>
+                    <td className="ps-0">{p.noteId && <ChevronRight aria-hidden className="size-4 text-secondary" />}</td>
                   </tr>
                 ))}
               </tbody>

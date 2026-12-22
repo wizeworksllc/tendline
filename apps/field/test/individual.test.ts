@@ -46,7 +46,7 @@ describe("one individual's page", () => {
   });
 
   it("GOAL-04 a goal's row compares the last value with the first of its last 8 visits", () => {
-    const points = Array.from({ length: 10 }, (_, i) => ({ visitId: `v${i}`, day: `2026-12-${String(i + 1).padStart(2, "0")}`, value: 10 * i, of: 10, note: true }));
+    const points = Array.from({ length: 10 }, (_, i) => ({ visitId: `v${i}`, day: `2026-12-${String(i + 1).padStart(2, "0")}`, value: 10 * i, of: 10, noteId: `n${i}` }));
     const trend = goalTrend({ method: "trials", points }, words);
     expect(trend).toMatchObject({ now: "90%", then: { amount: "20%", day: "2026-12-03" } });
     expect(goalTrend({ method: "trials", points: points.slice(0, 1) }, words)).toMatchObject({ now: "0%", then: null });

@@ -1,0 +1,25 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations",
+        "bcba"
+      ],
+      "place": "clients"
+    }
+  },
+  "requirements": [
+    "VISIT-20",
+    "VISIT-25"
+  ],
+  "en": {
+    "title": "A Notes tab on each individual",
+    "text": "Each individual has a Notes tab: every submitted note, with a visit or none, and the addenda under it. A visit’s note shows its addenda too."
+  },
+  "es": {
+    "title": "Una pestaña Notas en cada persona",
+    "text": "Cada persona tiene una pestaña Notas: todas las notas enviadas, con visita o sin ella, y los anexos debajo. La nota de una visita también muestra sus anexos."
+  }
+}

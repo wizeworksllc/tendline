@@ -119,7 +119,7 @@ describe("VISIT-23 one individual's page in the consultant app", () => {
       coordinator: { name: "Cora Coordinator", phone: "559-555-0100" },
       next: { visit: { id: visit.next }, facility: null, first: false },
       sentBack: { visitId: visit.back, by: "Bo Boss", words: "Say how long." },
-      lastNote: { visitId: visit.mate, staff: "Tia Teammate", words: "Ana asked for a break.", minutes: 50, total: 2 },
+      lastNote: { noteId: expect.any(String), visitId: visit.mate, staff: "Tia Teammate", words: "Ana asked for a break.", minutes: 50, total: 2 },
     });
     expect(k.crisisPlanId).not.toBeNull();
     expect(k.units[0]).toMatchObject({ left: 80, authorized: 80 });
@@ -134,7 +134,7 @@ describe("VISIT-23 one individual's page in the consultant app", () => {
 
   it("VISIT-23 GOAL-04 the goals have their values from the whole team, without paused ones", async () => {
     const { items } = await read<MyClientGoals>("/goals");
-    expect(items).toMatchObject([{ id: goal, name: "Asks for a break", status: "active", target: 80, points: [{ visitId: visit.mate, value: 60, of: 5, note: true }] }]);
+    expect(items).toMatchObject([{ id: goal, name: "Asks for a break", status: "active", target: 80, points: [{ visitId: visit.mate, value: 60, of: 5, noteId: expect.any(String) }] }]);
   });
 
   it("VISIT-23 the plans in use come crisis first with their steps, and a new version names the one to follow", async () => {
@@ -148,9 +148,9 @@ describe("VISIT-23 one individual's page in the consultant app", () => {
     expect(v.coming.map((x) => [x.id, x.mine])).toEqual([[visit.mateNext, false], [visit.next, true]]);
     expect(v.past.map((x) => x.id)).toEqual([visit.mate, visit.back, visit.owed]);
     expect(v.past).toMatchObject([
-      { mine: false, signed: true, words: "Ana asked for a break.", sentBack: null },
-      { mine: true, signed: true, sentBack: { by: "Bo Boss", words: "Say how long." } },
-      { mine: true, signed: false, words: null },
+      { mine: false, noteId: expect.any(String), words: "Ana asked for a break.", sentBack: null },
+      { mine: true, noteId: expect.any(String), sentBack: { by: "Bo Boss", words: "Say how long." } },
+      { mine: true, noteId: null, words: null },
     ]);
     expect(v.notes).toBe(2);
     expect(v.team.map((p) => [p.name, p.role])).toEqual([["Bo Boss", "bcba"], ["Tia Teammate", "consultant"]]);

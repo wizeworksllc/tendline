@@ -111,13 +111,13 @@ describe("VISIT-21 what the visit screen shows around the visit (D-94)", () => {
     await addNote(later, 1, "After this one began.", teammate);
 
     const v = await mine(now);
-    expect(v.lastNote).toMatchObject({ visitId: theirs, staff: "Tia Teammate", status: "submitted", minutes: 50 });
+    expect(v.lastNote).toMatchObject({ noteId: expect.any(String), visitId: theirs, staff: "Tia Teammate", status: "submitted", minutes: 50 });
     expect(v.lastNote!.words).toMatch(/^Waited for a turn\./);
     expect(v.lastNote!.words!.length).toBeLessThanOrEqual(LAST_NOTE_WORDS + 1);
     expect(v.lastTime).toEqual({ goals: [{ goalId, value: 3 }], behaviors: [{ behavior: "Leaves the room", count: 4, seconds: 0 }] });
-    // The row in the audit log names the visit whose note was shown.
+    // The row in the audit log names the note that was shown.
     const [row] = await run<{ after: string }>(sql`select row_to_json(a)::text as after from app.audit_events a where a.action = 'view' and a.entity_id = ${now} order by a.at desc limit 1`);
-    expect(row!.after).toContain(theirs);
+    expect(row!.after).toContain(v.lastNote!.noteId);
     expect(row!.after).not.toContain("Waited for a turn");
   });
 

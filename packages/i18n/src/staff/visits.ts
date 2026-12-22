@@ -268,6 +268,9 @@ const en = {
     submittedAt: (day: string, time: string) => `, submitted ${day} ${time}`,
     /** In the review panel, under the note. */
     notReviewed: "Notes are not reviewed. You approve or send back the visit's service log.",
+    /** VISIT-25: additions under the submitted note, by its writer. */
+    addendaTitle: "Addenda",
+    addedBy: (day: string, time: string, by: string) => `Added ${day}, ${time} by ${by}`,
   },
   /** VISIT-04: where each check stands. */
   checks: {
@@ -1068,6 +1071,8 @@ const es: Words = {
     draftNotSubmitted: (staff) => `Borrador. ${staff} aún no la ha enviado.`,
     submittedAt: (day, time) => `, enviada el ${day} ${time}`,
     notReviewed: "Las notas no se revisan. Usted aprueba o devuelve el registro de servicio de la visita.",
+    addendaTitle: "Anexos",
+    addedBy: (day, time, by) => `Agregado el ${day}, ${time} por ${by}`,
   },
   checks: {
     notRun: "No se hizo",

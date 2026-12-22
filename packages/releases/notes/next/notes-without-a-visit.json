@@ -1,0 +1,25 @@
+{
+  "kind": "new",
+  "apps": {
+    "field": {
+      "roles": [
+        "consultant",
+        "bcba"
+      ],
+      "place": "individualNotes"
+    }
+  },
+  "requirements": [
+    "VISIT-20",
+    "VISIT-24",
+    "VISIT-25"
+  ],
+  "en": {
+    "title": "Notes with no visit, and addenda",
+    "text": "On an individual’s team? Start a note with Write note on their Notes list. Add an addendum under a submitted note to correct it. Individual notes lists your notes."
+  },
+  "es": {
+    "title": "Notas sin visita, y anexos",
+    "text": "¿Está en el equipo de una persona? Empiece una nota con Escribir nota en su lista de Notas. Agregue un anexo bajo una nota enviada para corregirla. Notas individuales muestra sus notas."
+  }
+}

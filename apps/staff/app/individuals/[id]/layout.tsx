@@ -34,8 +34,9 @@ export default async function ClientLayout({ params, children }: { params: Promi
   const options = client.status === "active" && can.schedule && !client.crisisOnly ? await visitOptions() : null;
   // A client seen only from the crisis line shows what the call needs: their plans, calls and contacts.
   const hidden: ClientTab[] = [
-    ...(client.crisisOnly ? (["profile", "visits", "goals", "authorizations", "documents", "team"] as const) : []),
+    ...(client.crisisOnly ? (["profile", "visits", "notes", "goals", "authorizations", "documents", "team"] as const) : []),
     ...(can.see.visits ? [] : (["visits"] as const)),
+    ...(can.see.notes ? [] : (["notes"] as const)),
     ...(can.see.plans ? [] : (["plans"] as const)),
     ...(can.see.goals ? [] : (["goals"] as const)),
     ...(can.see.authorizations ? [] : (["authorizations"] as const)),

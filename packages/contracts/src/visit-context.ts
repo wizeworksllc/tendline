@@ -7,17 +7,21 @@ export type VisitCall =
   /** A contact the reader may see (VISIT-15). */
   | { kind: "contact"; name: string; phone: string; relationship: ContactRelationship; detail: string | null; language: Language };
 
-/** The newest signed note about the person from before this visit, whoever wrote it (VISIT-20). */
+/** The newest submitted note about the person from before this visit, whoever wrote it (VISIT-20). */
 export interface LastNote {
-  visitId: string;
+  noteId: string;
+  /** Null for a note with no visit (D-128). */
+  visitId: string | null;
+  /** When the visit started, or when the note was submitted for one with no visit. */
   start: LocalTime;
-  status: VisitStatus;
+  /** Null for a note with no visit. */
+  status: VisitStatus | null;
   staff: string;
-  /** Check-in to check-out; null when that visit has no times. */
+  /** Check-in to check-out; null when that visit has no times or there is no visit. */
   minutes: number | null;
   /** The start of its longest written answer; null when it has none. */
   words: string | null;
-  /** How many signed notes there are about the person. */
+  /** How many submitted notes there are about the person. */
   total: number;
 }
 /** The most of a note's words the visit screen gets. The note itself has the rest. */
