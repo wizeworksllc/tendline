@@ -55,7 +55,24 @@ export interface AuthOptions {
   background?: (task: Promise<unknown>) => void;
 }
 
+/**
+ * D-124: Better Auth can report how it is used to Better Auth's own servers
+ * (@better-auth/telemetry). Nothing leaves Tendline that T&K has not approved
+ * under the BAA, so it is off in code (`telemetry: { enabled: false }`) and in
+ * every image (BETTER_AUTH_TELEMETRY=0). Better Auth still turns it on when
+ * BETTER_AUTH_TELEMETRY is set true, whatever the code says, so createAuth
+ * refuses to start then. The message names the setting to take away.
+ */
+export function authTelemetryProblem(env: Record<string, string | undefined>): string | null {
+  const on = (env.BETTER_AUTH_TELEMETRY ?? "").trim().toLowerCase();
+  if (on && on !== "0" && on !== "false") return "BETTER_AUTH_TELEMETRY must be 0: Better Auth would send usage reports outside Tendline (D-124)";
+  if (env.BETTER_AUTH_TELEMETRY_ENDPOINT) return "BETTER_AUTH_TELEMETRY_ENDPOINT must not be set: it is where Better Auth sends usage reports (D-124)";
+  return null;
+}
+
 export function createAuth(opts: AuthOptions) {
+  const telemetry = authTelemetryProblem(process.env);
+  if (telemetry) throw new Error(telemetry);
   const { db } = opts;
 
   const consoleHost = opts.consoleHost ? normalizeHost(opts.consoleHost) : null;
@@ -87,6 +104,8 @@ export function createAuth(opts: AuthOptions) {
     appName: opts.issuer ?? "Tendline",
     secret: opts.secret,
     basePath: "/api/v1/auth",
+    // D-124: no usage reports to Better Auth. See authTelemetryProblem.
+    telemetry: { enabled: false },
     baseURL: { allowedHosts: opts.allowedHosts, protocol: opts.secureCookies ? "https" : "http" },
     database: drizzleAdapter(db, { provider: "pg", schema: authSchema.authTables }),
     // The browser's origin must be an address of the agency the request came to.

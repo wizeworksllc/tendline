@@ -31,7 +31,9 @@ RUN node scripts/runtime-deps.mjs apps/api > /tmp/keep \
 
 # Node runs the TypeScript sources itself, as it does in development.
 FROM ${NODE_IMAGE}
+# D-124: Better Auth sends no usage reports.
 ENV NODE_ENV=production \
+    BETTER_AUTH_TELEMETRY=0 \
     API_HOST=0.0.0.0 \
     API_PORT=4000 \
     INTERNAL_PORT=4001

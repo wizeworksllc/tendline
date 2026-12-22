@@ -1,0 +1,10 @@
+{
+  "kind": "internal",
+  "requirements": [
+    "PLAT-11"
+  ],
+  "en": {
+    "title": "Sign-in sends no usage reports",
+    "text": "Better Auth's usage reports are off in the code and in the API image, and the API will not start if a setting turns them on (D-124)."
+  }
+}
