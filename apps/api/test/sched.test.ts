@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
-import type { ClientAvailability, ClientDetail, RegionalCenterDetail, RegionalCenterSummary, StaffAvailability, StaffDetail, VisitDetail, VisitSeriesResult } from "@tendline/contracts";
+import type { ClientAvailability, ClientDetail, RegionalCenterDetail, RegionalCenterSummary, StaffAvailability, StaffDetail, VisitDetail, VisitOptions, VisitSeriesResult } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 import { seriesDays } from "../src/visit-series.ts";
 
@@ -152,6 +152,64 @@ describe("Recurring visits (SCHED-01, SCHED-02)", () => {
     const states = await Promise.all(ids.map(async (v) => (await get<VisitDetail>(`/visits/${v.id}`)).status));
     expect(states).toEqual(["scheduled", "scheduled", "cancelled", "cancelled"]);
     expect((await get<VisitDetail>(`/visits/${second}`)).series!.later).toBe(0);
+  });
+});
+
+describe("A consultant plans their own month (SCHED-06)", () => {
+  const audits = (actor: string, action: string) =>
+    withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ n: number }>(sql`select count(*)::int as n from app.audit_events where entity = 'visit' and action = ${action} and actor_id = ${actor}`),
+    ).then((r) => r[0]!.n);
+
+  it("SCHED-06 a consultant books their own repeating visits, never someone else's, and each one is audited", async () => {
+    const carla = ((await (await send("/staff", "POST", { name: "Carla Ybarra", email: "carla.ybarra@demo.example.test", roles: ["consultant"], title: "Consultant", region: "North", languages: ["en", "es"] })).json()) as StaffDetail).id;
+    expect((await send(`/clients/${clientId}/team`, "POST", { staffId: carla, role: "consultant" })).status).toBe(201);
+    const me = asStaff(carla);
+    const options = await get<VisitOptions>("/visits/options", me);
+    expect(options.staff.map((s) => s.id)).toEqual([carla]);
+    expect(options.clients.map((c) => c.id)).toContain(clientId);
+
+    const start = inDays(112, monday);
+    const rule = { clientId, authorizationId: authId, day: start, start: "09:00", end: "10:00", location: "home", weekdays: [5], every: 1, count: 3 };
+    const before = await audits(carla, "create");
+    const made = await send("/visits/series", "POST", { ...rule, staffId: carla }, me);
+    expect(made.status).toBe(201);
+    const series = (await made.json()) as VisitSeriesResult;
+    expect(series.made).toBe(3);
+    expect(await audits(carla, "create")).toBe(before + 3);
+
+    const forBen = await send("/visits/series", "POST", { ...rule, staffId: ben }, me);
+    expect(forBen.status).toBe(400);
+    expect(((await forBen.json()) as { error: { message: string } }).error.message).toContain("only your own visits");
+    expect((await send("/visits", "POST", { clientId, authorizationId: authId, staffId: ben, day: inDays(1, start), start: "09:00", end: "10:00", location: "home" }, me)).status).toBe(400);
+  });
+
+  it("SCHED-06 a consultant moves and cancels their own visits, cannot hand one to someone else or touch another person's, and the office still can", async () => {
+    const carla = (await get<{ items: { id: string; name: string }[] }>("/staff?q=Carla")).items[0]!.id;
+    const me = asStaff(carla);
+    const start = inDays(140, monday);
+    const series = (await (
+      await send("/visits/series", "POST", { clientId, authorizationId: authId, staffId: carla, day: start, start: "09:00", end: "10:00", location: "home", weekdays: [5], every: 1, count: 3 }, me)
+    ).json()) as VisitSeriesResult;
+    const first = series.firstVisitId;
+    const changes = await audits(carla, "update");
+    expect((await send(`/visits/${first}`, "PATCH", { start: "11:00", end: "12:00", scope: "later" }, me)).status).toBe(200);
+    expect((await get<VisitDetail>(`/visits/${first}`, me)).scheduledStart.time).toBe("11:00");
+    expect((await send(`/visits/${first}`, "PATCH", { staffId: ben }, me)).status).toBe(400);
+
+    const bens = (await (await send("/visits", "POST", { clientId, authorizationId: authId, staffId: ben, day: inDays(1, start), start: "09:00", end: "10:00", location: "home" })).json()) as VisitDetail;
+    expect((await send(`/visits/${bens.id}`, "PATCH", { start: "13:00", end: "14:00" }, me)).status).toBe(404);
+    expect((await send(`/visits/${bens.id}`, "PATCH", { status: "cancelled", cancelReason: "Not mine" }, me)).status).toBe(404);
+
+    expect((await send(`/visits/${first}`, "PATCH", { status: "cancelled", cancelReason: "Family away that week" }, me)).status).toBe(200);
+    expect((await get<VisitDetail>(`/visits/${first}`, me)).status).toBe("cancelled");
+    // The move touched 3 visits and the cancel 1, each with its own audit row.
+    expect(await audits(carla, "update")).toBe(changes + 4);
+
+    const later = await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ id: string }>(sql`select id from app.visits where series_id = ${series.seriesId} and status = 'scheduled' order by scheduled_start limit 1`),
+    );
+    expect((await send(`/visits/${later[0]!.id}`, "PATCH", { staffId: ben })).status).toBe(200);
   });
 });
 

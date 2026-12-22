@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Button } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, Button } from "@wizeworks/silicaui-react";
 import type { MyDay, SessionNotePage } from "@tendline/contracts";
-import { MapPin, QrCode } from "@tendline/ui/icons";
+import { CircleCheck, MapPin, Pencil, QrCode } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { PAGE } from "@/components/app-bar";
 import { PlanSteps } from "@/components/plan-steps";
@@ -31,8 +31,8 @@ export async function generateMetadata() {
  * VISIT-21: one visit, before check-in and while it runs. After check-out the
  * same visit goes on at /note, with the note to sign.
  */
-export default async function VisitPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
-  const [{ id }, { tab }] = await Promise.all([params, searchParams]);
+export default async function VisitPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; changed?: string }> }) {
+  const [{ id }, { tab, changed }] = await Promise.all([params, searchParams]);
   const mine = await myVisit(id);
   const v = mine.visit;
   const running = v.status === "in_progress" && !v.checkOut;
@@ -94,7 +94,28 @@ export default async function VisitPage({ params, searchParams }: { params: Prom
       {/* A phone reads one column, with the last visit before the goals. From 768 px the last visit and who to call are a side column. */}
       <main className={`${PAGE} flex flex-col gap-4 pb-40 md:grid md:grid-cols-[minmax(0,1fr)_18rem] md:items-start md:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-12`}>
         <div className="contents md:flex md:min-w-0 md:flex-col md:gap-5">
-          <ReadyCard mine={mine} stop={stop} today={today} words={words} className="max-md:order-1" />
+          {changed === "1" && (
+            <Alert color="success" variant="soft" role="status" className="max-md:order-1">
+              <CircleCheck aria-hidden />
+              <AlertContent>
+                <AlertDescription>{t.change.saved}</AlertDescription>
+              </AlertContent>
+            </Alert>
+          )}
+          <ReadyCard
+            mine={mine}
+            stop={stop}
+            today={today}
+            words={words}
+            className="max-md:order-1"
+            change={
+              // SCHED-06: the person moves or cancels their own visit before it starts.
+              <Link href={`/visits/${id}/change`} className="btn max-sm:min-h-11">
+                <Pencil aria-hidden />
+                {t.change.open}
+              </Link>
+            }
+          />
           <CrisisPlanButton mine={mine} words={words} className="order-2" />
           <WorkCard mine={mine} words={words} className="max-md:order-4" />
           {plan && <div className="max-md:order-5">{plan}</div>}

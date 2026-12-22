@@ -31,7 +31,7 @@ import { type Env, zoneOf } from "./http.ts";
 import { asBody, clock, id, Invalid, isoDate, NeedsOk, oneOf } from "./parse.ts";
 import { credentialWarning } from "./staff.ts";
 import { addDays, at, minutesApart, viewerToday } from "./time.ts";
-import { placeOf } from "./visits.ts";
+import { mustBeOwn, placeOf } from "./visits.ts";
 
 /** The most visits one rule may name: every day of the week for 26 weeks. */
 const MAX_VISITS = SERIES_MAX_WEEKS * 7;
@@ -158,6 +158,7 @@ export function seriesRoutes(db: Db) {
 
   r.post("/visits/series", async (c) => {
     const s = parseSeries(await c.req.json().catch(() => null));
+    mustBeOwn(c, s.staffId);
     const body = await inTenant(c, async (tx): Promise<VisitSeriesResult> => {
       const { dates, asks } = await plan(tx, s);
       const ok = dates.filter((d) => !d.skip);

@@ -261,6 +261,7 @@ T&K's Statement of Work brief (36 sections, describing what they expected of the
 | SCHED-03 | B | Staff availability | Each person who delivers visits has weekly hours they can work, set by the office or by themselves; booking outside them asks first, and a paid day off pays them (PTO-05) |
 | SCHED-04 | B | Client availability | A client has times that suit them (days and hours) and times that do not; booking outside them asks first. The Clients profile shows them |
 | SCHED-05 | B | My schedule | In the consultant app a person sees their own visits and facility sessions by week, month or list, with the agency's holidays and events and their own days off |
+| SCHED-06 | M | Consultant plans their month | In the consultant app a person who delivers visits books their own visits for their own individuals (on their team, with an open authorization): one visit, or a weekly series (SCHED-01) with the same checks and the list of skipped dates first (SCHED-02, AUTH-05). Before a visit starts they move it (day, time, place) or cancel it with a reason, alone or with its later repeats. A consultant books, changes and cancels only their own visits; Owner, Operations and a BCBA (for their own individuals) still book anyone in the office app ([D-126](../06-decisions/decision-log.md)). Every booking, change and cancel writes an audit event naming who made it |
 
 ### PTO: Time off
 

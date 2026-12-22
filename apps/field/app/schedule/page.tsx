@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Badge, Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, Badge, Button, Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wizeworks/silicaui-react";
 import { SCHEDULE_VIEWS, type CompanyEvent, type ScheduleView, type TimeOff } from "@tendline/contracts";
 import { hoursWords, timeOffKindName } from "@tendline/i18n";
-import { CalendarRange, ChevronLeft, ChevronRight } from "@tendline/ui/icons";
+import { CalendarRange, ChevronLeft, ChevronRight, CircleCheck, Plus } from "@tendline/ui/icons";
 import { ViewSwitch } from "@tendline/ui/view-switch";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { StateLabel } from "@/components/state-label";
@@ -31,7 +31,7 @@ const SHOWN = 3;
  * sit under the days, and beside them from 64rem (80rem for the week, whose
  * seven columns need the room).
  */
-export default async function SchedulePage({ searchParams }: { searchParams: Promise<{ view?: string; on?: string }> }) {
+export default async function SchedulePage({ searchParams }: { searchParams: Promise<{ view?: string; on?: string; booked?: string; cancelled?: string }> }) {
   const q = await searchParams;
   const [today, words] = await Promise.all([readerToday(), getWords()]);
   const view: ScheduleView = SCHEDULE_VIEWS.find((v) => v === q.view) ?? "week";
@@ -42,12 +42,31 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
   const w = t.schedule;
   const period = view === "week" ? w.range(f.label(f.shortDay(from)), f.shortDay(to)) : f.label(f.month(from.slice(0, 7)));
   const here = today >= from && today <= to;
+  // SCHED-06: after booking or cancelling, how many visits that was.
+  const count = (raw: string | undefined) => (raw && /^\d{1,3}$/.test(raw) ? Number(raw) : 0);
+  const booked = count(q.booked);
+  const cancelled = count(q.cancelled);
+  const bookOn = on >= today ? on : today;
 
   return (
     <>
       <AppBar title={w.title} />
       <main className={`${PAGE} @container flex flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
-        <p className="max-w-prose text-sm text-secondary md:text-base">{w.lede}</p>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <p className="max-w-prose text-sm text-secondary md:text-base">{w.lede}</p>
+          <Button render={<Link href={`/schedule/new?on=${bookOn}`} />} color="primary" size="lg" className="max-sm:w-full sm:shrink-0">
+            <Plus aria-hidden />
+            {w.book}
+          </Button>
+        </div>
+        {(booked > 0 || cancelled > 0) && (
+          <Alert color="success" variant="soft" role="status">
+            <CircleCheck aria-hidden />
+            <AlertContent>
+              <AlertDescription>{booked > 0 ? w.booked(booked) : w.cancelled(cancelled)}</AlertDescription>
+            </AlertContent>
+          </Alert>
+        )}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav aria-label={period} className="flex items-center gap-2 max-sm:w-full">
             <Link href={scheduleHref(view, earlier, today)} className="btn btn-square max-sm:size-11" aria-label={view === "week" ? w.earlierWeek : w.earlierMonth}>

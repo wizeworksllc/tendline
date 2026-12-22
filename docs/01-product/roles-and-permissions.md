@@ -42,7 +42,7 @@ A person can hold more than one role (for example a BCBA who also takes crisis c
 | Family member | Only their own client, and only documents shared with family |
 | Platform admin and support | No client data in any tenant; break-glass only, as above |
 
-Built now for staff (migration 0031): "assigned" means the client's BCBA is the person, or they have a team row that has not ended, or they had a visit with the client in the last 30 days. A BCBA also sees the clients of the people they supervise. A crisis line consultant sees crisis-service clients only during a current shift, and then only the client, their plans, their contacts and crisis calls: authorizations, visits, notes and documents stay hidden. Opening a new client record is intake: Owner and Operations only, even though a BCBA edits their own clients.
+Built now for staff (migration 0031): "assigned" means the client's BCBA is the person, or they have a team row that has not ended, or they had a visit with the client in the last 30 days. A BCBA also sees the clients of the people they supervise. A crisis line consultant sees crisis-service clients only during a current shift, and then only the client, their plans, their contacts and crisis calls: authorizations, visits, notes and documents stay hidden. Opening a new client record is intake: Owner and Operations only, even though a BCBA edits their own clients. A consultant's "Schedule visits: R W own" is their own visits for their own clients: they book, move, cancel and mark missed only visits they go to, in the consultant app ([D-126](../06-decisions/decision-log.md), SCHED-06). Owner, Operations and BCBAs book anyone.
 
 ## Permissions matrix
 

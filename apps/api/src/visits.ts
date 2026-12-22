@@ -6,6 +6,7 @@ import { and, arrayOverlaps, asc, eq, gte, inArray, ne, sql, type SQL } from "dr
 import { approvals, auditEvents, authorizations, cards, clientPlaces, clients, facilities, staff, vendorServices, visits, visitSeries, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   BOOKABLE_ROLES,
+  booksOnlyOwn,
   VISIT_DONE_STATUSES,
   VISIT_RANGE_MAX_DAYS,
   VISIT_RANGE_PAGE,
@@ -248,7 +249,7 @@ export async function visitDetail(tx: Tx, id: string): Promise<VisitDetail | nul
 /** SCHED-01: the series' visits still to happen after this one, oldest first. */
 export async function laterInSeries(tx: Tx, seriesId: string, fromVisit: string) {
   return tx
-    .select({ id: visits.id, day: sql<string>`to_char(${visits.scheduledStart} at time zone app.viewer_zone(), 'YYYY-MM-DD')` })
+    .select({ id: visits.id, staffId: visits.staffId, day: sql<string>`to_char(${visits.scheduledStart} at time zone app.viewer_zone(), 'YYYY-MM-DD')` })
     .from(visits)
     .where(
       and(
@@ -285,6 +286,15 @@ function regionFilter(tx: Tx, region: string | undefined) {
 async function regionsOf(tx: Tx): Promise<string[]> {
   const rows = await tx.selectDistinct({ region: staff.region }).from(staff).where(sql`${staff.region} is not null`).orderBy(asc(staff.region));
   return rows.map((x) => x.region!);
+}
+
+/** SCHED-06 (D-126): the signed-in person's staff ID when they may book only their own visits, else null. */
+export const ownOnly = (c: Context<Env>): string | null => (c.var.userId && booksOnlyOwn(c.var.roles) ? c.var.userId : null);
+
+/** SCHED-06: a consultant books and changes visits for themselves only. The office gives a visit to someone else. */
+export function mustBeOwn(c: Context<Env>, staffId: string) {
+  const own = ownOnly(c);
+  if (own && staffId !== own) throw new Invalid("You can book only your own visits. Ask the office to book someone else");
 }
 
 export function visitRoutes(db: Db) {
@@ -535,6 +545,8 @@ export function visitRoutes(db: Db) {
 
   // Who and what a new visit can be booked for: active clients with an open authorization, and consultants and BCBAs.
   r.get("/visits/options", async (c) => {
+    // SCHED-06: a consultant books only themselves, so the only person offered is them.
+    const own = ownOnly(c);
     const body = await inTenant(c, async (tx): Promise<VisitOptions> => {
       const rows = await tx
         .select({
@@ -574,7 +586,7 @@ export function visitRoutes(db: Db) {
       const people = await tx
         .select({ id: staff.id, name: staff.name, title: staff.title })
         .from(staff)
-        .where(and(eq(staff.active, true), arrayOverlaps(staff.roles, [...BOOKABLE_ROLES])))
+        .where(and(eq(staff.active, true), arrayOverlaps(staff.roles, [...BOOKABLE_ROLES]), own ? eq(staff.id, own) : undefined))
         .orderBy(asc(staff.name));
       const places = await tx.select({ id: facilities.id, name: facilities.name }).from(facilities).where(eq(facilities.active, true)).orderBy(asc(facilities.name));
       await tx.insert(auditEvents).values(audit(c, "view", "client", null, null, { list: "visit-booking", count: byClient.size }));
@@ -596,6 +608,7 @@ export function visitRoutes(db: Db) {
 
   r.post("/visits", async (c) => {
     const input = parseVisit(await c.req.json().catch(() => null), true) as Required<Omit<VisitChanges, "cancelReason">>;
+    mustBeOwn(c, input.staffId);
     const body = await inTenant(c, async (tx) => {
       await checkBooking(tx, input);
       const [made] = await tx
@@ -625,10 +638,11 @@ export function visitRoutes(db: Db) {
     const input = parseMissed(await c.req.json().catch(() => null));
     const body = await inTenant(c, async (tx) => {
       const [current] = await tx
-        .select({ status: visits.status, clientId: visits.clientId, started: sql<boolean>`${visits.scheduledStart} <= now()` })
+        .select({ status: visits.status, clientId: visits.clientId, staffId: visits.staffId, started: sql<boolean>`${visits.scheduledStart} <= now()` })
         .from(visits)
         .where(eq(visits.id, id));
-      if (!current) return null;
+      // SCHED-06: a consultant marks only their own visits.
+      if (!current || (ownOnly(c) && current.staffId !== ownOnly(c))) return null;
       if (current.status !== "scheduled") throw new Invalid("Only a visit that has not started can be marked missed");
       if (!current.started) throw new Invalid("A visit can be marked missed once its start time has passed. Cancel it instead");
       await tx
@@ -649,11 +663,15 @@ export function visitRoutes(db: Db) {
     const body = await inTenant(c, async (tx) => {
       const current = await visitDetail(tx, id);
       if (!current) return null;
+      // SCHED-06: a consultant changes only their own visits, and keeps them.
+      const own = ownOnly(c);
+      if (own && current.staff.id !== own) return null;
+      if (changes.staffId) mustBeOwn(c, changes.staffId);
       if (current.status !== "scheduled") throw new Invalid("Only a visit that has not started can be moved or cancelled");
       if (changes.scope === "later" && !current.series) throw new Invalid("This visit does not repeat. Change it on its own");
       const targets = [
         { id, day: current.scheduledStart.day },
-        ...(changes.scope === "later" && current.series ? await laterInSeries(tx, current.series.id, id) : []),
+        ...(changes.scope === "later" && current.series ? (await laterInSeries(tx, current.series.id, id)).filter((v) => !own || v.staffId === own) : []),
       ];
       if (changes.cancelReason) {
         await tx
