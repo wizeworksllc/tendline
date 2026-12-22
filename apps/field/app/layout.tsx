@@ -18,11 +18,12 @@ import { authWords, calendarSyncWords, hoursWords, navText, terms, whatsNewWords
 import { getMyCalendar } from "./settings/calendar/data";
 import type { Branding } from "@tendline/contracts";
 import { LangProvider } from "@/components/lang";
-import { agencyIcons, agencyThemeColor, fontsHref, tenantCss } from "@tendline/ui/theme";
+import { agencyIcons, agencyThemeColor, tenantCss } from "@tendline/ui/theme";
 import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
 import { PausedAgency } from "@tendline/ui/paused-agency";
 import { AppUpdatedDialog, UpdateReady } from "@tendline/ui/app-updated";
+import "@tendline/ui/fonts";
 import "./globals.css";
 import { lockMinutesFrom } from "@tendline/contracts";
 import { AppLock } from "@tendline/ui/auth";
@@ -86,9 +87,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     // suppressHydrationWarning: the app lock's head script may set data-locked before React loads (PLAT-01).
     <html lang={lang} data-theme="tenant" suppressHydrationWarning>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link rel="stylesheet" href={fontsHref(branding)} />
         <style dangerouslySetInnerHTML={{ __html: tenantCss(branding) }} />
         {me && <script dangerouslySetInnerHTML={{ __html: lockScript(lockMinutesFrom(process.env)) }} />}
       </head>

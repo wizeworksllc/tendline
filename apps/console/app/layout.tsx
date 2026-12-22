@@ -4,13 +4,12 @@ import { ConsoleSidebar } from "@/components/sidebar/console-sidebar";
 import { TimeZone } from "@/components/time-zone";
 import { currentOperator } from "@/lib/api";
 import { BARE_HEADER } from "@/lib/bare";
-import { TENDLINE } from "@/lib/brand";
-import { fontsHref } from "@tendline/ui/theme";
 import { consoleWords } from "@tendline/i18n";
 import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
 import { ToastProvider } from "@wizeworks/silicaui-react";
 import { AppUpdatedDialog, UpdateReady } from "@tendline/ui/app-updated";
+import "@tendline/ui/fonts";
 import "./globals.css";
 import { idleMinutesFrom } from "@tendline/contracts";
 import { IdleSignOut } from "@tendline/ui/auth";
@@ -28,11 +27,6 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const operator = bare ? null : await currentOperator();
   return (
     <html lang="en" data-theme="tendline">
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link rel="stylesheet" href={fontsHref(TENDLINE)} />
-      </head>
       <body className="font-sans text-base-content antialiased">
         <Hud on={hudOn()} />
         <TimeZone />
