@@ -121,7 +121,7 @@ The consultant app's places, in order (NAV-15, D-91). Every staff role may sign 
 | Individuals | Caseload | `Users` | `/individuals` (stays current on a plan) | Everyone | – | VISIT-15 |
 | Regional Centers | Caseload | `Landmark` | `/regional-centers` | Everyone | – | VISIT-18 |
 | Community partners | Caseload | `Building2` | `/community-partners` | Everyone | – | VISIT-18 |
-| Service logs | Caseload | `NotebookPen` | `/notes` | Everyone | Notes to finish or sent back | VISIT-19 |
+| Session notes | Caseload | `NotebookPen` | `/notes` | Everyone | Notes to finish or sent back | VISIT-19 |
 | Incidents | Caseload | `ShieldAlert` | `/incidents` | Everyone | – | QA-02 |
 | Crisis line | Caseload | `PhoneCall` | `/crisis`; the dock says Crisis | Everyone | Green "On call until 8 PM" during their shift | CRISIS-01 |
 | Team messages | Team | `MessagesSquare` | `/conversations`; the dock says Chat | Everyone | Messages they have not read | MSG-03 |
