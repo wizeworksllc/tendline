@@ -1,0 +1,19 @@
+{
+  "kind": "changed",
+  "apps": {
+    "field": {
+      "place": "sessionNotes"
+    }
+  },
+  "requirements": [
+    "VISIT-19"
+  ],
+  "en": {
+    "title": "Session notes is now Service logs",
+    "text": "The place in the Caseload menu that holds your notes to finish, in review and approved is now called Service logs."
+  },
+  "es": {
+    "title": "Notas de sesión ahora es Registros de servicio",
+    "text": "El lugar del menú Casos que tiene sus notas por terminar, en revisión y aprobadas ahora se llama Registros de servicio."
+  }
+}
