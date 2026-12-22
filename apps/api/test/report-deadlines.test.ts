@@ -120,7 +120,9 @@ describe("report schedules (RPT-01, RPT-02)", () => {
     // Three months after the first due day, not after the day it was met.
     const next = after.items[0]!.next!;
     const [y, m, d] = firstDue.split("-").map(Number) as [number, number, number];
-    const expected = new Date(Date.UTC(y, m - 1 + 3, d)).toISOString().slice(0, 10);
+    // A day the later month lacks (Jan 31 to April) is that month's last day, as Postgres adds months.
+    const lastOfMonth = new Date(Date.UTC(y, m - 1 + 4, 0)).getUTCDate();
+    const expected = new Date(Date.UTC(y, m - 1 + 3, Math.min(d, lastOfMonth))).toISOString().slice(0, 10);
     expect(next).toMatchObject({ dueOn: expected, state: "not_started", planId: null });
   });
 
