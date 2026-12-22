@@ -18,7 +18,7 @@ import { crisisPlanHref } from "./visit-bar";
  * starts; then the hours, the address and the units left. `stop` is the visit
  * on Today, when it is today.
  */
-export function ReadyCard({ mine, stop, today, words, className }: { mine: MyVisit; stop: Stop | undefined; today: string; words: Words; className: string }) {
+export function ReadyCard({ mine, stop, today, words, className, change }: { mine: MyVisit; stop: Stop | undefined; today: string; words: Words; className: string; change?: React.ReactNode }) {
   const { t, f } = words;
   const v = mine.visit;
   const drive = stop?.drive;
@@ -40,12 +40,15 @@ export function ReadyCard({ mine, stop, today, words, className }: { mine: MyVis
             {big.under && <span className="text-secondary">{big.under}</span>}
           </div>
           {/* A facility is a business, so its address may go to a map app. A client's home never does. */}
-          {v.facility && address && (
-            <a href={facilityMapHref(address!)} target="_blank" rel="noopener noreferrer" className="btn">
-              <Navigation aria-hidden />
-              {t.home.directions}
-            </a>
-          )}
+          <div className="flex flex-wrap gap-2">
+            {v.facility && address && (
+              <a href={facilityMapHref(address!)} target="_blank" rel="noopener noreferrer" className="btn max-sm:min-h-11">
+                <Navigation aria-hidden />
+                {t.home.directions}
+              </a>
+            )}
+            {change}
+          </div>
         </div>
         <div className={FACTS}>
           <Fact icon={<Clock aria-hidden />}>{f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)}</Fact>

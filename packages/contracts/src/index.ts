@@ -1529,6 +1529,15 @@ export const VISIT_REVIEWABLE_STATUSES = ["in_progress", "submitted", "sent_back
 /** The roles a visit can be booked for. */
 export const BOOKABLE_ROLES = ["consultant", "bcba"] as const satisfies readonly StaffRole[];
 
+/**
+ * SCHED-06 (D-126): the roles that book, change and cancel visits for other people.
+ * Anyone else who may book (a consultant) books, changes and cancels only their own visits.
+ */
+export const BOOKS_FOR_OTHERS_ROLES = ["owner", "operations", "bcba"] as const satisfies readonly StaffRole[];
+
+/** SCHED-06: whether these roles book only their own visits. */
+export const booksOnlyOwn = (roles: readonly StaffRole[]) => !roles.some((r) => (BOOKS_FOR_OTHERS_ROLES as readonly StaffRole[]).includes(r));
+
 /** One failed check, with the numbers that explain it. Never client details. */
 export interface VisitFlag {
   code: VisitFlagCode;

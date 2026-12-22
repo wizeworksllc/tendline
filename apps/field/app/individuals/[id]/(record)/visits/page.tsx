@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Card, CardBody, List, ListRow } from "@wizeworks/silicaui-react";
-import { NOTE_WRITERS, type MyClientPastVisit } from "@tendline/contracts";
-import { ChevronRight } from "@tendline/ui/icons";
+import { NOTE_WRITERS, roleCan, type MyClientPastVisit } from "@tendline/contracts";
+import { ChevronRight, Plus } from "@tendline/ui/icons";
 import { person, personVisits } from "@/app/individuals/data";
 import { CallRows } from "@/components/call-rows";
 import { CardHead } from "@/components/card-head";
@@ -12,12 +12,13 @@ import { StateLabel, statusTone } from "@/components/state-label";
 import type { Words } from "@/components/today/top-card";
 import { reviewerSaid } from "@/lib/individual";
 import { getWords } from "@/lib/lang";
+import { signedIn } from "@/lib/session";
 
 /** VISIT-20, VISIT-23: the team's next visits, then the last ones with what the notes say. A teammate's booked visit has nothing to open. */
 export default async function VisitsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ who?: string }> }) {
   const [{ id }, asked] = await Promise.all([params, searchParams]);
   const who = NOTE_WRITERS.find((x) => x === asked.who) ?? "everyone";
-  const [k, visits, words] = await Promise.all([person(id), personVisits(id, who), getWords()]);
+  const [k, visits, words, me] = await Promise.all([person(id), personVisits(id, who), getWords(), signedIn()]);
   const { t, f, terms } = words;
   const w = t.clients.visits;
   const base = `/individuals/${id}`;
@@ -59,6 +60,13 @@ export default async function VisitsPage({ params, searchParams }: { params: Pro
               );
             })}
           </List>
+          {/* SCHED-06: book this individual's visits from here, the individual already chosen. */}
+          {roleCan(me.roles, "schedule", "write") && (
+            <Link href={`/schedule/new?client=${id}`} className="btn mt-2 self-start max-sm:min-h-11">
+              <Plus aria-hidden />
+              {t.schedule.book}
+            </Link>
+          )}
         </CardBody>
       </Card>
 

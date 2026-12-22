@@ -1,0 +1,21 @@
+{
+  "kind": "new",
+  "apps": {
+    "field": {
+      "roles": ["consultant", "bcba"],
+      "place": "visits"
+    }
+  },
+  "requirements": [
+    "SCHED-06",
+    "SCHED-01"
+  ],
+  "en": {
+    "title": "Book your own visits for the month",
+    "text": "In Schedule, Book visits books one visit or a weekly series for your individuals. On a visit that has not started, Change visit moves it or cancels it, alone or with the later ones."
+  },
+  "es": {
+    "title": "Programe sus propias visitas del mes",
+    "text": "En Horario, Programar visitas programa una visita o una serie semanal para sus personas. En una visita que no ha empezado, Cambiar visita la mueve o la cancela, sola o con las siguientes."
+  }
+}
