@@ -21,7 +21,8 @@ import {
   RadioGroup,
   RadioOption,
 } from "@wizeworks/silicaui-react";
-import { SERIES_ENDS, SERIES_EVERY, SERIES_MAX_WEEKS, VISIT_CHANGE_SCOPES, VISIT_LOCATIONS, WEEKDAYS, type SeriesEnd, type VisitChangeScope, type VisitLocation, type VisitOptions } from "@tendline/contracts";
+import { SERIES_ENDS, SERIES_EVERY, SERIES_MAX_WEEKS, VISIT_CHANGE_SCOPES, VISIT_LOCATIONS, WEEKDAYS, type ClientAvailabilityWindow, type SeriesEnd, type VisitChangeScope, type VisitLocation, type VisitOptions } from "@tendline/contracts";
+import { ClientTimes } from "@tendline/ui/client-times";
 import { DateField } from "@tendline/ui/date-field";
 import { AlertTriangle } from "@tendline/ui/icons";
 import { useWords } from "./lang";
@@ -63,6 +64,8 @@ export function PlaceFields({ facilities, location, facilityId, noHome }: { faci
   const w = t.book;
   const id = useId();
   const [place, setPlace] = useState<VisitLocation>(location);
+  const [facility, setFacility] = useState(facilityId);
+  const at = facilities.find((x) => x.id === facility);
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div className="flex flex-col gap-1.5">
@@ -77,17 +80,44 @@ export function PlaceFields({ facilities, location, facilityId, noHome }: { faci
       {place === "facility" && (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${id}-facility`} className="font-semibold">{w.facility}</Label>
-          <NativeSelect id={`${id}-facility`} name="facilityId" size="lg" defaultValue={facilityId} required aria-describedby={`${id}-facility-hint`}>
+          <NativeSelect id={`${id}-facility`} name="facilityId" size="lg" value={facility} onChange={(e) => setFacility(e.target.value)} required aria-describedby={`${id}-facility-hint`}>
             <option value="">{w.chooseFacility}</option>
             {facilities.map((f) => (
               <option key={f.id} value={f.id}>{f.name}</option>
             ))}
           </NativeSelect>
-          <p id={`${id}-facility-hint`} className="text-sm text-secondary">{w.facilityHint}</p>
+          <div id={`${id}-facility-hint`} className="flex flex-col gap-0.5 text-sm text-secondary">
+            {at && <FacilityFacts facility={at} />}
+            <p>{w.facilityHint}</p>
+          </div>
         </div>
       )}
     </div>
   );
+}
+
+/** VISIT-10: the facility's address, which check-in is measured from, and its phone. */
+function FacilityFacts({ facility }: { facility: VisitOptions["facilities"][number] }) {
+  return (
+    <p className="text-base-content">
+      {facility.addressLine}, {facility.city}
+      {facility.phone && (
+        <>
+          {" · "}
+          <a href={`tel:${facility.phone}`} className="link">{facility.phone}</a>
+        </>
+      )}
+    </p>
+  );
+}
+
+/**
+ * SCHED-04: the individual's times that suit and times to avoid, read before
+ * the date is picked rather than after the booking asks first.
+ */
+export function IndividualTimes({ windows, zone }: { windows: readonly ClientAvailabilityWindow[]; zone: string | null }) {
+  const { lang, f } = useWords();
+  return <ClientTimes lang={lang} windows={windows} zone={zone} range={(from, to) => f.clockRange(from, to)} />;
 }
 
 /**

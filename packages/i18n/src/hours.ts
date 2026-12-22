@@ -43,6 +43,8 @@ const en = {
     none: "Not set. Visits can be booked at any time.",
     suits: "Suits",
     avoid: "Avoid",
+    /** Under the times on a booking form. */
+    bookingHint: "Booking outside the times that suit, or inside a time to avoid, asks first.",
   },
   /** TIME-01 to TIME-03: time outside visits. */
   time: {
@@ -351,6 +353,7 @@ const es: HoursWords = {
     none: "Sin definir. Se pueden programar visitas a cualquier hora.",
     suits: "Le conviene",
     avoid: "Evitar",
+    bookingHint: "Programar fuera de los horarios que le convienen, o dentro de uno que evitar, pregunta primero.",
   },
   time: {
     title: "Tiempo",

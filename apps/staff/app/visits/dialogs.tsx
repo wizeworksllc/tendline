@@ -2,7 +2,8 @@
 
 import { useId, useMemo, useState } from "react";
 import { Button, Checkbox, Combobox, Fieldset, FieldsetLegend, Label, NativeSelect, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
-import { MISSED_REASONS, SERIES_ENDS, SERIES_EVERY, SERIES_MAX_WEEKS, VISIT_CHANGE_SCOPES, WEEKDAYS, type SeriesEnd, type VisitDetail, type VisitOptions } from "@tendline/contracts";
+import { MISSED_REASONS, SERIES_ENDS, SERIES_EVERY, SERIES_MAX_WEEKS, VISIT_CHANGE_SCOPES, WEEKDAYS, type ClientAvailabilityWindow, type SeriesEnd, type VisitDetail, type VisitOptions } from "@tendline/contracts";
+import { ClientTimes } from "@tendline/ui/client-times";
 import { MoreMenu } from "@tendline/ui/more-menu";
 import { CheckboxesField, FormDialog, TextAreaField, DateTextField, TextField, picked } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
@@ -57,11 +58,36 @@ function ScheduleFields({
   return (
     <>
       <ClientAndAuthorization options={options} client={client} setClient={setClient} authorizationId={v?.authorizationId} />
+      {chosen && <IndividualTimes windows={chosen.times} zone={options.timesZone} />}
       <StaffChoice staff={options.staff} defaultValue={v?.staffId ?? staffId ?? ""} />
       <WhenFields day={v?.day ?? day} start={v?.start ?? "09:00"} end={v?.end ?? "10:00"} />
       <PlaceFields facilities={options.facilities} location={v?.location ?? (own ? "facility" : "home")} facilityId={v?.facilityId ?? own ?? ""} noHome={chosen?.homeOnFile === false} key={client} />
       <RepeatFields v={v} day={v?.day ?? day} />
     </>
+  );
+}
+
+/**
+ * SCHED-04: the individual's times that suit and times to avoid, read before
+ * the date is picked rather than after the booking asks first.
+ */
+function IndividualTimes({ windows, zone }: { windows: readonly ClientAvailabilityWindow[]; zone: string | null }) {
+  const { lang, f } = useWords();
+  return <ClientTimes lang={lang} windows={windows} zone={zone} range={(from, to) => f.clockRange(from, to)} />;
+}
+
+/** VISIT-10: the facility's address, which check-in is measured from, and its phone. */
+function FacilityFacts({ facility }: { facility: VisitOptions["facilities"][number] }) {
+  return (
+    <p className="text-base-content">
+      {facility.addressLine}, {facility.city}
+      {facility.phone && (
+        <>
+          {" · "}
+          <a href={`tel:${facility.phone}`} className="link">{facility.phone}</a>
+        </>
+      )}
+    </p>
   );
 }
 
@@ -147,6 +173,8 @@ function PlaceFields({ facilities, location, facilityId, noHome = false }: { fac
   const locationId = useId();
   const facilityLabel = useId();
   const [place, setPlace] = useState(location);
+  const [facility, setFacility] = useState(facilityId);
+  const at = facilities.find((x) => x.id === facility);
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div className="flex flex-col gap-1.5">
@@ -161,13 +189,16 @@ function PlaceFields({ facilities, location, facilityId, noHome = false }: { fac
       {place === "facility" && (
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={facilityLabel}>{t.facility}</Label>
-          <NativeSelect key={facilityId} id={facilityLabel} name="facilityId" defaultValue={facilityId} required aria-describedby={`${facilityLabel}-hint`}>
+          <NativeSelect id={facilityLabel} name="facilityId" value={facility} onChange={(e) => setFacility(e.target.value)} required aria-describedby={`${facilityLabel}-hint`}>
             <option value="">{t.chooseFacility}</option>
             {facilities.map((f) => (
               <option key={f.id} value={f.id}>{f.name}</option>
             ))}
           </NativeSelect>
-          <p id={`${facilityLabel}-hint`} className="field-description">{t.facilityHint}</p>
+          <div id={`${facilityLabel}-hint`} className="field-description flex flex-col gap-0.5">
+            {at && <FacilityFacts facility={at} />}
+            <p>{t.facilityHint}</p>
+          </div>
         </div>
       )}
     </div>

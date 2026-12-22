@@ -112,7 +112,8 @@ describe("facilities (VISIT-10)", () => {
     expect(after.mapped).toBe(true);
     expect(after.facility).toEqual({ id: facilityId, name: "Oak Street Home" });
     const options = await json<VisitOptions>(await call("/visits/options"));
-    expect(options.facilities).toContainEqual({ id: facilityId, name: "Oak Street Home" });
+    // The booking shows the address check-in is measured from.
+    expect(options.facilities).toContainEqual({ id: facilityId, name: "Oak Street Home", addressLine: "10 Fake Lane", city: "Fresno", phone: null });
     expect(options.clients.find((c) => c.id === clientId)!.facilityId).toBe(facilityId);
   });
 

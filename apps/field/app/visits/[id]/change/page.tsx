@@ -14,10 +14,11 @@ export async function generateMetadata() {
   return { title: (await getWords()).t.change.title };
 }
 
-async function facilities(): Promise<VisitOptions["facilities"]> {
+/** The facilities, and the individuals' times that suit (SCHED-04). */
+async function bookingOptions(): Promise<VisitOptions> {
   const res = await api("/visits/options");
   if (!res.ok) throw new Error(`GET /visits/options failed with ${res.status}`);
-  return ((await res.json()) as VisitOptions).facilities;
+  return (await res.json()) as VisitOptions;
 }
 
 /**
@@ -27,7 +28,7 @@ async function facilities(): Promise<VisitOptions["facilities"]> {
  */
 export default async function ChangeVisitPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [mine, places, today, { t, f }] = await Promise.all([myVisit(id), facilities(), readerToday(), getWords()]);
+  const [mine, options, today, { t, f }] = await Promise.all([myVisit(id), bookingOptions(), readerToday(), getWords()]);
   const w = t.change;
   const v = mine.visit;
   const when = `${f.label(f.longDay(v.scheduledStart.day))}, ${f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)}`;
@@ -50,7 +51,7 @@ export default async function ChangeVisitPage({ params }: { params: Promise<{ id
               <Heading level={2} size={5} id="when">{w.when}</Heading>
               <Card>
                 <CardBody>
-                  <ChangeForm visit={v} facilities={places} today={today} />
+                  <ChangeForm visit={v} facilities={options.facilities} times={options.clients.find((c) => c.id === v.client.id)?.times ?? []} timesZone={options.timesZone} today={today} />
                 </CardBody>
               </Card>
             </section>

@@ -2,8 +2,9 @@ import Link from "next/link";
 import {
   Alert, AlertActions, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, Heading, List, ListRow,
 } from "@wizeworks/silicaui-react";
-import { CLIENT_AVAILABILITY_KINDS, WEEKDAYS, type Authorization, type ClientAvailability, type ClientContacts, type ClientDetail, type ClientDiagnoses, type ClientOverview, type ClientTeam, type VendorService } from "@tendline/contracts";
+import { type Authorization, type ClientAvailability, type ClientContacts, type ClientDetail, type ClientDiagnoses, type ClientOverview, type ClientTeam, type VendorService } from "@tendline/contracts";
 import { hoursWords } from "@tendline/i18n";
+import { clientWeekLines } from "@tendline/ui/week-lines";
 import { WeekHoursDialog } from "@/components/week-hours";
 import { saveClientHours } from "./actions";
 import { CalendarDays, FileText } from "@tendline/ui/icons";
@@ -364,15 +365,7 @@ export async function coordinatorRows(client: ClientDetail): Promise<[string, Re
 async function ClientHours({ hours }: { hours: ClientAvailability }) {
   const { lang, terms, f } = await getWords();
   const w = hoursWords(lang).client;
-  const rows = WEEKDAYS.flatMap((d) => {
-    const on = hours.windows.filter((x) => x.weekday === d);
-    if (!on.length) return [];
-    const parts = CLIENT_AVAILABILITY_KINDS.flatMap((kind) => {
-      const of = on.filter((x) => x.kind === kind).map((x) => f.clockRange(x.starts, x.ends));
-      return of.length ? [`${kind === "suits" ? w.suits : w.avoid}: ${of.join(", ")}`] : [];
-    });
-    return [[terms.weekday[d], parts.join(" · ")] as [string, React.ReactNode]];
-  });
+  const rows = clientWeekLines(hours.windows, (from, to) => f.clockRange(from, to), w).map((l) => [terms.weekday[l.weekday], l.times] as [string, React.ReactNode]);
   if (!rows.length) {
     return (
       <Card>

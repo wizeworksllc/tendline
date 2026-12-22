@@ -1,11 +1,29 @@
 // SCHED-03, SCHED-04: a week of times as lines to read, one a day in week
 // order, each day's stretches joined: "9:00 AM to 12:00 PM, 1:00 PM to 5:00 PM".
-import { WEEKDAYS, type AvailabilityWindow, type ClientAvailabilityKind, type Weekday } from "@tendline/contracts";
+import { CLIENT_AVAILABILITY_KINDS, WEEKDAYS, type AvailabilityWindow, type ClientAvailabilityKind, type ClientAvailabilityWindow, type Weekday } from "@tendline/contracts";
 
 export function weekLines(windows: readonly AvailabilityWindow[], range: (from: string, to: string) => string): Array<{ weekday: Weekday; times: string }> {
   return WEEKDAYS.flatMap((d) => {
     const on = windows.filter((w) => w.weekday === d).sort((a, b) => a.starts.localeCompare(b.starts));
     return on.length ? [{ weekday: d, times: on.map((w) => range(w.starts, w.ends)).join(", ") }] : [];
+  });
+}
+
+/**
+ * SCHED-04: a client's week as lines to read, one a day, the times that suit
+ * then the times to avoid: "Suits: 2:00 PM to 7:00 PM · Avoid: 4:00 PM to 5:00 PM".
+ */
+export function clientWeekLines(
+  windows: readonly ClientAvailabilityWindow[],
+  range: (from: string, to: string) => string,
+  words: { suits: string; avoid: string },
+): Array<{ weekday: Weekday; times: string; parts: string[] }> {
+  return WEEKDAYS.flatMap((d) => {
+    const parts = CLIENT_AVAILABILITY_KINDS.flatMap((kind) => {
+      const of = windows.filter((w) => w.weekday === d && w.kind === kind).sort((a, b) => a.starts.localeCompare(b.starts));
+      return of.length ? [`${words[kind]}: ${of.map((w) => range(w.starts, w.ends)).join(", ")}`] : [];
+    });
+    return parts.length ? [{ weekday: d, times: parts.join(" · "), parts }] : [];
   });
 }
 
