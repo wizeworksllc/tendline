@@ -2427,10 +2427,14 @@ export interface VisitOptions {
     homeOnFile: boolean;
     /** noteForm: whether the service has a note template, so the consultant can write the visit's note (VISIT-04). */
     authorizations: Array<{ id: string; number: string; serviceName: string; unit: ServiceUnit; startDate: string; endDate: string; unitsLeft: number; noteForm: boolean }>;
+    /** SCHED-04: the times that suit the client and the times to avoid, shown while booking. Empty: none set, so nothing is checked. */
+    times: ClientAvailabilityWindow[];
   }>;
   staff: Array<{ id: string; name: string; title: string }>;
-  /** VISIT-10: the agency's active facilities. */
-  facilities: Array<{ id: string; name: string }>;
+  /** VISIT-10: the agency's active facilities, with the address check-in is measured from. */
+  facilities: Array<{ id: string; name: string; addressLine: string; city: string; phone: string | null }>;
+  /** D-80: the agency's zone the clients' times are on, when it is not the reader's; null when it is. */
+  timesZone: string | null;
 }
 
 // Plans (CLIENT-02, CLIENT-03, CLIENT-04). Each plan is built from the agency's

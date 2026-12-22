@@ -7,7 +7,7 @@ import { guardAction } from "@tendline/ui/app-updated";
 import { useKeepFields } from "@tendline/ui/keep-fields";
 import { useWords } from "@/components/lang";
 import { PickField } from "@/components/pick-field";
-import { AskFirst, PlaceFields, Refused, RepeatFields, WhenFields } from "@/components/visit-booking";
+import { AskFirst, IndividualTimes, PlaceFields, Refused, RepeatFields, WhenFields } from "@/components/visit-booking";
 import { bookVisits } from "../actions";
 
 /**
@@ -67,6 +67,7 @@ export function BookForm({ options, staffId, day, today, clientId }: { options: 
           )}
         </div>
       </div>
+      {chosen && <IndividualTimes windows={chosen.times} zone={options.timesZone} />}
       <WhenFields day={day} start="09:00" end="10:00" dayLabel={repeat ? w.firstDay : w.date} min={today} />
       <PlaceFields key={client} facilities={options.facilities} location={own ? "facility" : "home"} facilityId={own ?? ""} noHome={chosen?.homeOnFile === false} />
       <RepeatFields day={day} min={today} on={repeat} onChange={setRepeat} />

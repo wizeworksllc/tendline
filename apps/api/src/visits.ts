@@ -3,7 +3,7 @@
 // client, so every read and change writes an audit event (PLAT-03).
 import { Hono, type Context } from "hono";
 import { and, arrayOverlaps, asc, eq, gte, inArray, ne, sql, type SQL } from "drizzle-orm";
-import { approvals, auditEvents, authorizations, cards, clientPlaces, clients, facilities, staff, vendorServices, visits, visitSeries, withTenant, type Db, type Tx } from "@tendline/db";
+import { approvals, auditEvents, authorizations, cards, clientAvailability, clientPlaces, clients, facilities, staff, vendorServices, visits, visitSeries, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   BOOKABLE_ROLES,
   booksOnlyOwn,
@@ -30,7 +30,7 @@ import {
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { Invalid, NeedsOk, parseMissed, parseVisit, type VisitChanges } from "./parse.ts";
-import { addDays, at, dayStart, local, minutesApart, split, viewerToday } from "./time.ts";
+import { addDays, agencyZone, at, dayStart, local, minutesApart, split, viewerToday } from "./time.ts";
 import { metersBetween, unitsFor } from "@tendline/domain";
 import { tripOf } from "./trips.ts";
 import { credentialWarning } from "./staff.ts";
@@ -570,7 +570,7 @@ export function visitRoutes(db: Db) {
         .orderBy(asc(clients.lastName), asc(clients.firstName), asc(authorizations.endDate));
       const byClient = new Map<string, VisitOptions["clients"][number]>();
       for (const x of rows) {
-        const entry = byClient.get(x.client.id) ?? { ...x.client, authorizations: [] };
+        const entry = byClient.get(x.client.id) ?? { ...x.client, authorizations: [], times: [] };
         entry.authorizations.push({
           id: x.auth.id,
           number: x.auth.number,
@@ -588,9 +588,27 @@ export function visitRoutes(db: Db) {
         .from(staff)
         .where(and(eq(staff.active, true), arrayOverlaps(staff.roles, [...BOOKABLE_ROLES]), own ? eq(staff.id, own) : undefined))
         .orderBy(asc(staff.name));
-      const places = await tx.select({ id: facilities.id, name: facilities.name }).from(facilities).where(eq(facilities.active, true)).orderBy(asc(facilities.name));
+      // SCHED-04: each client's times, so the booking shows them before it asks first.
+      const ids = [...byClient.keys()];
+      const times = ids.length
+        ? await tx
+            .select({ clientId: clientAvailability.clientId, kind: clientAvailability.kind, weekday: clientAvailability.weekday, starts: clientAvailability.starts, ends: clientAvailability.ends })
+            .from(clientAvailability)
+            .where(inArray(clientAvailability.clientId, ids))
+            .orderBy(asc(clientAvailability.weekday), asc(clientAvailability.starts))
+        : [];
+      for (const t of times) {
+        byClient.get(t.clientId)!.times.push({ kind: t.kind, weekday: t.weekday as Weekday, starts: t.starts.slice(0, 5), ends: t.ends.slice(0, 5) });
+      }
+      const places = await tx
+        .select({ id: facilities.id, name: facilities.name, addressLine: facilities.addressLine, city: facilities.city, phone: facilities.phone })
+        .from(facilities)
+        .where(eq(facilities.active, true))
+        .orderBy(asc(facilities.name));
+      const [z] = await tx.execute<{ zone: string }>(sql`select ${agencyZone} as zone`);
+      const reader = zoneOf(c);
       await tx.insert(auditEvents).values(audit(c, "view", "client", null, null, { list: "visit-booking", count: byClient.size }));
-      return { clients: [...byClient.values()], staff: people, facilities: places };
+      return { clients: [...byClient.values()], staff: people, facilities: places, timesZone: reader && reader !== z!.zone ? z!.zone : null };
     });
     return c.json(body);
   });

@@ -48,6 +48,7 @@
     "./view-switch": "./src/components/view-switch/view-switch.tsx",
     "./week-hours": "./src/components/week-hours/week-hours.tsx",
     "./week-lines": "./src/components/week-hours/week-lines.ts",
+    "./client-times": "./src/components/week-hours/client-times.tsx",
     "./icons": "./src/icons.ts",
     "./open-notice": "./src/components/notice-link/open-notice.ts",
     "./qr-image": "./src/components/qr-image/qr-image.tsx",

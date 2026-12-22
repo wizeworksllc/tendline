@@ -246,6 +246,13 @@ describe("Availability (SCHED-03, SCHED-04)", () => {
     const week = { windows: [{ kind: "suits", weekday: 3, starts: "14:00", ends: "18:00" }, { kind: "avoid", weekday: 3, starts: "16:00", ends: "17:00" }] };
     expect((await send(`/clients/${clientId}/availability`, "PUT", week)).status).toBe(200);
     expect((await get<ClientAvailability>(`/clients/${clientId}/availability`)).windows).toEqual(week.windows);
+    // The booking form shows them under the individual, before it asks first; on the agency's clock, the zone is not named.
+    const options = await get<VisitOptions>("/visits/options");
+    expect(options.clients.find((c) => c.id === clientId)!.times).toEqual(week.windows);
+    expect(options.timesZone).toBeNull();
+    // A reader on another clock is told the times are on the agency's.
+    const away = await get<VisitOptions>("/visits/options", { "x-time-zone": "America/New_York" });
+    expect(away.timesZone).toBe("America/Los_Angeles");
     const day = inDays(2, inDays(126, monday));
     const book = (start: string, end: string) => send("/visits", "POST", { clientId, authorizationId: authId, staffId: ben, day, start, end, location: "home" });
     expect((await book("14:00", "15:00")).status).toBe(201);
