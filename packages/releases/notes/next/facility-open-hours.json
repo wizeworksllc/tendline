@@ -1,0 +1,31 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations",
+        "bcba"
+      ],
+      "place": "visits"
+    },
+    "field": {
+      "roles": [
+        "consultant",
+        "bcba"
+      ],
+      "place": "visits"
+    }
+  },
+  "requirements": [
+    "VISIT-10"
+  ],
+  "en": {
+    "title": "Facilities have open hours",
+    "text": "On a community partner's page, Edit hours sets when the facility is open. Booking a visit or session there shows those hours, and booking when it is closed asks first."
+  },
+  "es": {
+    "title": "Los centros tienen horario de atención",
+    "text": "En la página de un socio comunitario, Editar horario define cuándo está abierto el centro. Al programar una visita o sesión allí se ve ese horario, y programar cuando está cerrado pregunta primero."
+  }
+}

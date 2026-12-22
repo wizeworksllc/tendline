@@ -4,11 +4,12 @@
 // saved or changed. The list is open to all staff, to name a client's
 // facility and book visits there; only those who change settings change it.
 import { Hono, type Context } from "hono";
-import { asc, desc, eq, sql } from "drizzle-orm";
-import { auditEvents, clients, customers, facilities, withTenant, type Db, type Tx } from "@tendline/db";
-import { roleCan, type Facility, type FacilityAdded, type FacilityList } from "@tendline/contracts";
+import { asc, desc, eq, inArray, sql } from "drizzle-orm";
+import { auditEvents, clients, customers, facilities, facilityHours, withTenant, type Db, type Tx } from "@tendline/db";
+import { roleCan, type AvailabilityWindow, type Facility, type FacilityAdded, type FacilityHours, type FacilityList, type Weekday } from "@tendline/contracts";
 import type { GeocodingAdapter } from "@tendline/adapter-geocoding";
 import { audit, changedFields } from "./audit.ts";
+import { parseWeek, zone } from "./availability.ts";
 import { type Env, fail, pgCode, pgTable, UUID, zoneOf } from "./http.ts";
 import { Invalid, parseFacility, parseNewFacility } from "./parse.ts";
 import { photosOf } from "./photos.ts";
@@ -17,6 +18,19 @@ import { addCustomer } from "./private-pay.ts";
 const NOT_FOUND = "No facility with that ID";
 const DUPLICATE = "There is already a facility with that name";
 const DUPLICATE_CUSTOMER = "There is already a private-pay customer with that name. Choose Another customer, then pick it";
+
+/** D-127: the hours each of these facilities is open, in week order. */
+export async function hoursOf(tx: Tx, ids: string[]): Promise<Map<string, AvailabilityWindow[]>> {
+  const out = new Map<string, AvailabilityWindow[]>(ids.map((id) => [id, []]));
+  if (!ids.length) return out;
+  const rows = await tx
+    .select({ facilityId: facilityHours.facilityId, weekday: facilityHours.weekday, starts: facilityHours.starts, ends: facilityHours.ends })
+    .from(facilityHours)
+    .where(inArray(facilityHours.facilityId, ids))
+    .orderBy(asc(facilityHours.weekday), asc(facilityHours.starts));
+  for (const h of rows) out.get(h.facilityId)!.push({ weekday: h.weekday as Weekday, starts: h.starts.slice(0, 5), ends: h.ends.slice(0, 5) });
+  return out;
+}
 
 /** Every facility, active ones first, or the one with an ID. */
 export async function listFacilities(tx: Tx, only?: string): Promise<Facility[]> {
@@ -31,6 +45,7 @@ export async function listFacilities(tx: Tx, only?: string): Promise<Facility[]>
     .where(only ? eq(facilities.id, only) : undefined)
     .orderBy(desc(facilities.active), asc(facilities.name));
   const photos = await photosOf(tx, "facilityId", rows.map((r) => r.f.id));
+  const hours = await hoursOf(tx, rows.map((r) => r.f.id));
   return rows.map(({ f, customerName, clients: count }) => ({
     id: f.id,
     name: f.name,
@@ -45,6 +60,7 @@ export async function listFacilities(tx: Tx, only?: string): Promise<Facility[]>
     active: f.active,
     clients: count,
     photoId: photos.get(f.id) ?? null,
+    hours: hours.get(f.id)!,
   }));
 }
 
@@ -134,6 +150,35 @@ export function facilityRoutes(db: Db, geocoding: GeocodingAdapter) {
       if (pgCode(e) === "23505") return fail(c, 400, "DUPLICATE", DUPLICATE);
       throw e;
     }
+  });
+
+  // D-127: the hours it is open, on the agency's clock.
+  const week = async (tx: Tx, id: string): Promise<FacilityHours> => ({ windows: (await hoursOf(tx, [id])).get(id)!, zone: await zone(tx) });
+
+  r.get("/facilities/:id/hours", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const body = await inTenant(c, async (tx) => {
+      const [was] = await tx.select({ id: facilities.id }).from(facilities).where(eq(facilities.id, id));
+      return was ? week(tx, id) : null;
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // The whole week at once. Empty: open at any time.
+  r.put("/facilities/:id/hours", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const windows = parseWeek(await c.req.json().catch(() => null));
+    const body = await inTenant(c, async (tx) => {
+      const [was] = await tx.select({ id: facilities.id }).from(facilities).where(eq(facilities.id, id));
+      if (!was) return null;
+      await tx.delete(facilityHours).where(eq(facilityHours.facilityId, id));
+      if (windows.length) await tx.insert(facilityHours).values(windows.map((w) => ({ facilityId: id, ...w })));
+      await tx.insert(auditEvents).values(audit(c, "update", "facility", id, null, { hours: windows.length }));
+      return week(tx, id);
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   });
 
   return r;

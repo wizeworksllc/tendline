@@ -37,7 +37,7 @@ export function ChangeForm({
       {later && <p className="text-sm text-secondary">{w.laterDay}</p>}
       <IndividualTimes windows={times} zone={timesZone} />
       <WhenFields day={visit.scheduledStart.day} start={visit.scheduledStart.time} end={visit.scheduledEnd.time} dayLabel={t.book.date} min={today} noDay={later} />
-      <PlaceFields facilities={facilities} location={visit.location} facilityId={visit.facility?.id ?? ""} noHome={false} />
+      <PlaceFields facilities={facilities} location={visit.location} facilityId={visit.facility?.id ?? ""} noHome={false} zone={timesZone} />
       {state?.error && <Refused error={state.error} />}
       {state?.warning && <AskFirst key={state.sent} warning={state.warning} title={w.checkFirst} label={w.acknowledge} />}
       <Button type="submit" color="primary" size="lg" disabled={pending} className="w-full md:w-auto md:self-start md:px-8">

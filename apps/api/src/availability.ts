@@ -5,7 +5,7 @@
 // first (NeedsOk); with nothing set, nothing is checked.
 import { Hono, type Context } from "hono";
 import { asc, eq, sql, type SQL } from "drizzle-orm";
-import { auditEvents, clientAvailability, clients, staff, staffAvailability, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, clientAvailability, clients, facilities, staff, staffAvailability, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   AVAILABILITY_MAX_WINDOWS,
   CLIENT_AVAILABILITY_KINDS,
@@ -41,7 +41,13 @@ function parseWindows<K extends boolean>(raw: unknown, withKind: K): K extends t
   return out.sort(byTime) as K extends true ? ClientAvailabilityWindow[] : AvailabilityWindow[];
 }
 
-async function zone(tx: Tx): Promise<string> {
+/** D-127: a facility's week, sent whole: weekday, starts and ends, as a person's hours. */
+export function parseWeek(raw: unknown): AvailabilityWindow[] {
+  return parseWindows(raw, false);
+}
+
+/** The agency's zone the weekly times are on (D-80), as an IANA name. */
+export async function zone(tx: Tx): Promise<string> {
   const [z] = await tx.execute<{ zone: string }>(sql`select ${agencyZone} as zone`);
   return z!.zone;
 }
@@ -98,6 +104,26 @@ export async function availabilityWarnings(tx: Tx, staffId: string, clientId: st
     p.clientSuits ? "This is outside the times that suit the individual." : null,
     p.clientAvoid ? "The individual asked to avoid this time." : null,
   ].filter((x): x is string => x !== null);
+}
+
+/**
+ * D-127: whether a visit or session from one moment to another falls outside
+ * the hours a facility is open. A facility with none set is open at any time.
+ */
+export async function facilityClosed(tx: Tx, facilityId: string, from: SQL, to: SQL): Promise<boolean> {
+  const [r] = await tx.execute<{ closed: boolean }>(sql`
+    with v as (select (${from})::timestamptz as s, (${to})::timestamptz as e),
+    w as (select extract(isodow from v.s)::int as dow, v.s::time as st, v.e::time as et, v.s::date = v.e::date as same from v)
+    select exists (select 1 from app.facility_hours h where h.facility_id = ${facilityId})
+      and not exists (select 1 from app.facility_hours h, w where h.facility_id = ${facilityId} and w.same and h.weekday = w.dow and h.starts <= w.st and h.ends >= w.et) as closed`);
+  return r!.closed;
+}
+
+/** D-127: the words a booking's NeedsOk carries when the facility is closed then; null when it is open. */
+export async function facilityWarning(tx: Tx, facilityId: string | null | undefined, from: SQL, to: SQL): Promise<string | null> {
+  if (!facilityId || !(await facilityClosed(tx, facilityId, from, to))) return null;
+  const [place] = await tx.select({ name: facilities.name }).from(facilities).where(eq(facilities.id, facilityId));
+  return `${place!.name} is closed at this time.`;
 }
 
 export function availabilityRoutes(db: Db) {

@@ -29,7 +29,7 @@ import { repairVisits, seedVisits } from "./visits.ts";
 import { seedSchedules } from "./schedules.ts";
 import { seedTime } from "./time.ts";
 import { seedTimeOff } from "./time-off.ts";
-import { seedFacilities, seedFacilitySessions } from "./facilities.ts";
+import { seedFacilities, seedFacilityHours, seedFacilitySessions } from "./facilities.ts";
 import { seedNotes } from "./notes.ts";
 import { seedPeople } from "./people.ts";
 import { seedDiagnoses } from "./diagnoses.ts";
@@ -436,6 +436,9 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       // SCHED-01, SCHED-03, SCHED-04: hours, client times and one repeating booking.
       const hoursSet = await withTenant(db, { tenantId: t.id }, (tx) => seedSchedules(tx, t.slug));
       lines.push(hoursSet ? `${t.slug}: ${hoursSet} hours, client times and series visits` : `${t.slug}: already has hours, left as is`);
+      // D-127: the hours a day program is open.
+      const open = await withTenant(db, { tenantId: t.id }, (tx) => seedFacilityHours(tx));
+      if (open) lines.push(`${t.slug}: ${open} facility opening hours`);
       // TIME-01 to TIME-03: time outside visits, some approved, some waiting.
       const logged = await withTenant(db, { tenantId: t.id }, (tx) => seedTime(tx, t.slug));
       lines.push(logged ? `${t.slug}: ${logged} entries of time outside visits` : `${t.slug}: already has time outside visits, left as is`);

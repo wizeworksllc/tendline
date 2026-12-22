@@ -17,7 +17,9 @@ import {
   Table,
 } from "@wizeworks/silicaui-react";
 import { facilityMapHref } from "@tendline/adapter-map";
-import type { FacilitySession, FacilitySessionList, PartnerDetail } from "@tendline/contracts";
+import type { FacilityHours, FacilitySession, FacilitySessionList, PartnerDetail } from "@tendline/contracts";
+import { hoursWords } from "@tendline/i18n";
+import { dayRuns, weekLines } from "@tendline/ui/week-lines";
 import { CalendarDays, Clock, Phone, UserRound, Users } from "@tendline/ui/icons";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import { getCustomers } from "@/app/billing/private-pay/data";
@@ -32,10 +34,12 @@ import { StateLabel } from "@/components/state-label";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { flagReason } from "@/lib/visits";
-import { getPartner, getSessions } from "../data";
+import { getFacilityHours, getPartner, getSessions } from "../data";
+import { saveFacilityHours } from "../actions";
+import { WeekHoursDialog } from "@/components/week-hours";
 import { EditFacilityDialog, PayerDialog } from "../dialogs";
 import { noPayer, partnerPage, partnerTodo, sessionState, splitSessions } from "../partners";
-import { CancelSessionDialog, FixSessionDialog, MoveSessionDialog, ScheduleSessionDialog } from "../session-dialogs";
+import { CancelSessionDialog, FixSessionDialog, MoveSessionDialog, ScheduleSessionDialog, type OpenHours } from "../session-dialogs";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -60,17 +64,20 @@ export default async function PartnerPage({ params, searchParams }: Props) {
   const [{ id }, { all }, can] = await Promise.all([params, searchParams, rights()]);
   const one = await getPartner(id);
   if (!one) notFound();
-  const [sessions, { customers }, { rules }, { lang, t, terms }] = await Promise.all([
+  const [sessions, { customers }, { rules }, { lang, t, terms }, week] = await Promise.all([
     // Sessions are part of the schedule, which billing does not read.
     can.see.visits ? Promise.all([getSessions(id), visitOptions()]) : null,
     getCustomers(),
     getVerification(),
     getWords(),
+    getFacilityHours(id),
   ]);
   const f = one.facility;
   const w = t.office.partners;
   const payers = customers.filter((c) => c.active);
   const [list, options] = sessions ?? [];
+  const open: OpenHours = { hours: week.windows, zone: options?.timesZone ?? null };
+  const hw = hoursWords(lang).facility;
 
   return (
     <article aria-labelledby="partner-title" className="flex flex-col gap-6">
@@ -96,7 +103,7 @@ export default async function PartnerPage({ params, searchParams }: Props) {
         </div>
         {can.settings && (
           <div className="flex gap-2.5 max-sm:w-full max-sm:*:first:flex-1">
-            {f.active && list && options && <ScheduleSessionDialog facility={f} staff={options.staff} today={list.today} />}
+            {f.active && list && options && <ScheduleSessionDialog facility={f} staff={options.staff} today={list.today} open={open} />}
             {/* PLAT-12: a photo of the place, for those who change settings. */}
             <PhotoMenu whose={{ owner: "facilities", id: f.id, name: f.name, photoId: f.photoId }} />
           </div>
@@ -111,7 +118,7 @@ export default async function PartnerPage({ params, searchParams }: Props) {
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <div className="flex min-w-0 flex-col gap-6">
           <Individuals one={one} visits={can.see.visits} all={all === "individuals"} />
-          {list && options && <Sessions id={f.id} list={list} staff={options.staff} all={all === "sessions"} canEdit={can.settings} />}
+          {list && options && <Sessions id={f.id} list={list} staff={options.staff} all={all === "sessions"} canEdit={can.settings} open={open} />}
         </div>
         <div className="flex min-w-0 flex-col gap-6">
           <WhoToCall one={one} />
@@ -122,6 +129,16 @@ export default async function PartnerPage({ params, searchParams }: Props) {
                 {can.settings && <EditFacilityDialog facility={f} customers={payers} radius={rules.checkInRadiusMeters} />}
               </div>
               <Details f={f} radius={f.radiusMeters ?? rules.checkInRadiusMeters} />
+            </CardBody>
+          </Card>
+          {/* D-127: the hours it is open. Booking when it is closed asks first. */}
+          <Card>
+            <CardBody className="gap-3">
+              <div className="flex items-center justify-between gap-3">
+                <Heading level={2} size={5}>{hw.title}</Heading>
+                {can.settings && <WeekHoursDialog who="facility" windows={week.windows} zone={week.zone} action={saveFacilityHours.bind(null, f.id)} />}
+              </div>
+              <OpenHours windows={week.windows} />
             </CardBody>
           </Card>
           {can.placeAssignments && <PlacePeopleCard kind="facility" id={f.id} name={f.name} path={partnerPage(f.id)} active={f.active} />}
@@ -230,10 +247,11 @@ interface SessionsProps {
   staff: SessionStaff;
   all: boolean;
   canEdit: boolean;
+  open: OpenHours;
 }
 
 /** VISIT-10: training and consulting for the partner's own staff: what is ahead, then what is behind, three of each until "See all". */
-async function Sessions({ id, list: { items, today }, staff, all, canEdit }: SessionsProps) {
+async function Sessions({ id, list: { items, today }, staff, all, canEdit, open }: SessionsProps) {
   const { t } = await getWords();
   const w = t.office.partners;
   const { ahead, earlier } = splitSessions(items);
@@ -270,7 +288,7 @@ async function Sessions({ id, list: { items, today }, staff, all, canEdit }: Ses
                 <th scope="rowgroup" colSpan={5} className="text-start">{g.title}</th>
               </tr>
               {(all ? g.rows : g.rows.slice(0, SHOWN)).map((s) => (
-                <SessionRow key={s.id} s={s} staff={staff} today={today} canEdit={canEdit} />
+                <SessionRow key={s.id} s={s} staff={staff} today={today} canEdit={canEdit} open={open} />
               ))}
             </tbody>
           ))}
@@ -285,7 +303,7 @@ async function Sessions({ id, list: { items, today }, staff, all, canEdit }: Ses
   );
 }
 
-async function SessionRow({ s, staff, today, canEdit }: { s: FacilitySession; staff: SessionStaff; today: string; canEdit: boolean }) {
+async function SessionRow({ s, staff, today, canEdit, open }: { s: FacilitySession; staff: SessionStaff; today: string; canEdit: boolean; open: OpenHours }) {
   const { lang, t, terms, f } = await getWords();
   const w = t.office.partners;
   const what = terms.service[s.service];
@@ -330,7 +348,7 @@ async function SessionRow({ s, staff, today, canEdit }: { s: FacilitySession; st
           ) : (
             s.status === "scheduled" && (
               <span className="flex justify-end gap-1.5">
-                <MoveSessionDialog session={s} staff={staff} today={today} />
+                <MoveSessionDialog session={s} staff={staff} today={today} open={open} />
                 <CancelSessionDialog session={s} />
               </span>
             )
@@ -377,6 +395,23 @@ async function WhoToCall({ one: { managers, onShift } }: { one: PartnerDetail })
         )}
       </CardBody>
     </Card>
+  );
+}
+
+/** D-127: the hours it is open, days in a row with the same hours joined; or that it is open at any time. */
+async function OpenHours({ windows }: { windows: FacilityHours["windows"] }) {
+  const { lang, terms, f } = await getWords();
+  const w = hoursWords(lang).facility;
+  const runs = dayRuns(weekLines(windows, (from, to) => f.clockRange(from, to)));
+  if (!runs.length) return <p className="text-secondary">{w.none}</p>;
+  return (
+    <MetadataList layout="stack">
+      {runs.map((r) => (
+        <MetadataItem key={r.first} label={r.first === r.last ? terms.weekday[r.first] : w.days(terms.weekday[r.first], terms.weekday[r.last])}>
+          {r.times}
+        </MetadataItem>
+      ))}
+    </MetadataList>
   );
 }
 

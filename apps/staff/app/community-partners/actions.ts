@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import type { FacilityAdded, FacilityInput, FacilitySessionInput, NewCustomerInput, NewFacilityInput, SessionHeldInput, SessionOutcome } from "@tendline/contracts";
 import { staffWords } from "@tendline/i18n";
+import { readWeek } from "@tendline/ui/week-lines";
 import { customerPage } from "@/app/billing/private-pay/customers";
 import type { FormState } from "@/lib/form-state";
 import { staffLang } from "@/lib/lang";
@@ -73,6 +74,12 @@ export async function updateFacility(id: string, prev: FormState, form: FormData
   const body = facility(form);
   if (!body) return refused(prev, form, await notANumber());
   return (await submit(prev, form, { path: `${BASE}/${encodeURIComponent(id)}`, method: "PATCH", body, refresh: PAGE })).state;
+}
+
+/** D-127: the hours a facility is open, the whole week at once. */
+export async function saveFacilityHours(id: string, prev: FormState, form: FormData): Promise<FormState> {
+  const body = { windows: readWeek(form, false) };
+  return (await submit(prev, form, { path: `${BASE}/${encodeURIComponent(id)}/hours`, method: "PUT", body, refresh: `${PAGE}/${id}` })).state;
 }
 
 const SESSIONS = "/facility-sessions";

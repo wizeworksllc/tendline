@@ -3,7 +3,7 @@
 // every seeded visit at a facility names that client's facility, or one of them.
 import { and, eq, isNull, sql } from "drizzle-orm";
 import type { Tx } from "../client.ts";
-import { clients, facilities, facilitySessions, staff, visits } from "../schema.ts";
+import { clients, facilities, facilityHours, facilitySessions, staff, visits } from "../schema.ts";
 import { random } from "./random.ts";
 import { pointNear, seededMeters } from "./visits.ts";
 
@@ -13,6 +13,19 @@ const PLACES = [
   { name: "Willow Bend Residence", type: "group_home", addressLine: "47 Willow Bend Rd", city: "Fresno", zip: "93711" },
   { name: "Harbor Lane Supported Living", type: "supported_living", addressLine: "309 Harbor Ln", city: "Madera", zip: "93637" },
 ] as const;
+
+/**
+ * D-127: a day program is open on weekdays, 8 AM to 3 PM; a home is open all
+ * the time and sets none. Once: an agency with any hours is left as it is.
+ */
+export async function seedFacilityHours(tx: Tx): Promise<number> {
+  const [had] = await tx.select({ id: facilityHours.id }).from(facilityHours).limit(1);
+  if (had) return 0;
+  const programs = await tx.select({ id: facilities.id }).from(facilities).where(eq(facilities.type, "day_program"));
+  const rows = programs.flatMap((p) => [1, 2, 3, 4, 5].map((weekday) => ({ facilityId: p.id, weekday, starts: "08:00", ends: "15:00" })));
+  if (rows.length) await tx.insert(facilityHours).values(rows);
+  return rows.length;
+}
 
 /** Returns how many facilities were made; an agency that has any is left as it is. */
 export async function seedFacilities(tx: Tx, slug: string): Promise<number> {

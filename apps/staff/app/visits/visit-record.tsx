@@ -24,6 +24,7 @@ export async function VisitRecord({
   visit: v,
   staff,
   facilities,
+  zone,
   note,
   goals,
   me,
@@ -33,6 +34,8 @@ export async function VisitRecord({
   visit: VisitDetail;
   staff: VisitOptions["staff"];
   facilities: VisitOptions["facilities"];
+  /** D-80: the agency's clock for facility hours, when it is not the reader's. */
+  zone: string | null;
   note: SessionNotePage | null;
   /** GOAL-03: the goal data taken in the visit. */
   goals: VisitGoalValues["items"];
@@ -90,7 +93,7 @@ export async function VisitRecord({
           {scheduled && (
             <>
               {v.late && <MarkMissedDialog visit={v} />}
-              <MoveVisitDialog visit={v} staff={staff} facilities={facilities} />
+              <MoveVisitDialog visit={v} staff={staff} facilities={facilities} zone={zone} />
             </>
           )}
           {waiting && canApprove && <Link href={`/approvals?visit=${v.id}`} className="btn">{t.openInApprovals}</Link>}

@@ -1894,6 +1894,16 @@ export const staffAvailability = app.table("staff_availability", {
   ends: time("ends").notNull(),
 });
 
+/** 0183 (VISIT-10, D-127): the weekly hours a facility is open, on the agency's clock. None: open at any time. */
+export const facilityHours = app.table("facility_hours", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  facilityId: uuid("facility_id").notNull(),
+  weekday: smallint("weekday").notNull(),
+  starts: time("starts").notNull(),
+  ends: time("ends").notNull(),
+});
+
 /** 0120 (SCHED-04): the times that suit a client, and the times that do not. */
 export const clientAvailability = app.table("client_availability", {
   id: uuid("id").primaryKey().defaultRandom(),

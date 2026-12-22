@@ -1,7 +1,8 @@
 "use client";
 
 // SCHED-03, SCHED-04: the dialog that edits a week of times, for a staff
-// member (their hours) or a client (times that suit and times to avoid).
+// member (their hours), a client (times that suit and times to avoid) or a
+// facility (the hours it is open, D-127).
 import { Button } from "@wizeworks/silicaui-react";
 import type { AvailabilityWindow, ClientAvailabilityKind } from "@tendline/contracts";
 import { hoursWords } from "@tendline/i18n";
@@ -16,7 +17,7 @@ export function WeekHoursDialog({
   zone,
   action,
 }: {
-  who: "staff" | "client";
+  who: "staff" | "client" | "facility";
   windows: Array<AvailabilityWindow & { kind?: ClientAvailabilityKind }>;
   zone: string;
   action: (prev: FormState, form: FormData) => Promise<FormState>;

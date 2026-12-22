@@ -25,6 +25,7 @@ import {
   timeOffKinds,
   timeOffPaid,
   clientAvailability,
+  facilityHours,
   textsSent,
   storageSnapshots,
   payrollPushes,
@@ -330,6 +331,11 @@ export const fixtures: Record<string, Fixture> = {
   client_availability: async (tx, tenantId) => {
     const client = await fixtures.clients!(tx, tenantId);
     const [r] = await tx.insert(clientAvailability).values({ clientId: client, kind: "suits", weekday: 2, starts: "14:00", ends: "18:00", ...withTenantId(tenantId) }).returning({ id: clientAvailability.id });
+    return r!.id;
+  },
+  facility_hours: async (tx, tenantId) => {
+    const facility = await fixtures.facilities!(tx, tenantId);
+    const [r] = await tx.insert(facilityHours).values({ facilityId: facility, weekday: 1, starts: "08:00", ends: "15:00", ...withTenantId(tenantId) }).returning({ id: facilityHours.id });
     return r!.id;
   },
   time_kinds: async (tx, tenantId) => {
