@@ -32,7 +32,7 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
   const mine = await myVisit(id);
   const v = mine.visit;
   // After check-out the miles and expenses are beside the note, until the visit is submitted (EXP-02, D-128).
-  if (v.checkOut) redirect(`/visits/${id}/note`);
+  if (v.checkOut) redirect(`/visits/${id}/service-log`);
   if (v.status !== "in_progress" || !v.checkIn) redirect(`/visits/${id}`);
   const [noteRes, dayRes, branding, words] = await Promise.all([api(`/visits/${id}/note`), api("/me/day"), getBranding(), getWords()]);
   const note = noteRes.ok ? ((await noteRes.json()) as IndividualNotePage) : null;

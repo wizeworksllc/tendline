@@ -71,7 +71,7 @@ export function SentBackAlert({ k, words: { t, f } }: { k: MyClient; words: Word
         {back.words && <AlertDescription className="line-clamp-3">{reviewerSaid({ by: back.by, words: back.words }, t)}</AlertDescription>}
       </AlertContent>
       <AlertActions className="max-sm:ms-0 max-sm:w-full">
-        <Button render={<Link href={`/visits/${back.visitId}/note`} />} className="max-sm:min-h-11 max-sm:w-full">
+        <Button render={<Link href={`/visits/${back.visitId}/service-log`} />} className="max-sm:min-h-11 max-sm:w-full">
           <Pencil aria-hidden />
           {t.clients.fixNote}
         </Button>

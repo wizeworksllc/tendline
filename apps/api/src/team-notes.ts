@@ -215,8 +215,15 @@ export function teamNoteRoutes(db: Db) {
     const id = c.req.param("id");
     if (!me || !UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
     if (!readsWholeNote(c.var.roles)) return fail(c, 403, "FORBIDDEN", NOT_YOUR_ROLE);
-    if (!(await inTenant(c, (tx) => assignedFacilities(tx, me))).includes(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
-    const { rows, total, page } = await atPlace(c, (tx) => pageOf(tx, thereNow([id]), asked(c)));
+    // VISIT-20 (D-93): someone the office assigned here reads every note about the people here now. Anyone else,
+    // the office app's facility page included, reads the notes about the people here that their own access opens.
+    const where = await inTenant(c, async (tx) => ({
+      assigned: (await assignedFacilities(tx, me)).includes(id),
+      known: (await tx.select({ id: facilities.id }).from(facilities).where(eq(facilities.id, id)).limit(1)).length > 0,
+    }));
+    if (!where.known) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const list = (tx: Tx) => pageOf(tx, thereNow([id]), asked(c));
+    const { rows, total, page } = where.assigned ? await atPlace(c, list) : await inTenant(c, list);
     const body = await inTenant(c, async (tx): Promise<TeamNotes> => {
       const mine = await seen(tx, [...new Set(rows.map((x) => x.client.id))]);
       await tx.insert(auditEvents).values(audit(c, "view", "facility", id, null, { list: "team_notes", count: rows.length }));

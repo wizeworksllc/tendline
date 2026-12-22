@@ -43,7 +43,7 @@ export function ToSubmitCard({ owed, day, words: { t, f } }: { owed: VisitSummar
           {owed.slice(0, ROWS_SHOWN).map((v) => {
             const back = day.sentBack.find((x) => x.visitId === v.id);
             return (
-              <Row key={v.id} href={`/visits/${v.id}/note`} title={clientName(v.client)} badge={v.status === "sent_back" && <StateLabel text={t.home.sentBack} tone="error" />}>
+              <Row key={v.id} href={`/visits/${v.id}/service-log`} title={clientName(v.client)} badge={v.status === "sent_back" && <StateLabel text={t.home.sentBack} tone="error" />}>
                 <span>{f.label(f.dayTime(v.scheduledStart, day.today))}</span>
                 {back && <span className="line-clamp-2 text-base-content">{back.by ? t.home.reviewer(back.by.split(" ")[0]!, back.words) : back.words}</span>}
               </Row>

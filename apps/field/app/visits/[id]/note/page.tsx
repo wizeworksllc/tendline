@@ -1,21 +1,14 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody } from "@wizeworks/silicaui-react";
-import { VISIT_OPEN_STATUSES, type MyDay, type MyVisit, type IndividualNotePage } from "@tendline/contracts";
-import { CircleAlert, Clock, MapPin } from "@tendline/ui/icons";
+import { Button, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
+import type { IndividualNotePage } from "@tendline/contracts";
+import { ClipboardList } from "@tendline/ui/icons";
 import { PAGE } from "@/components/app-bar";
-import { StateLabel, statusTone } from "@/components/state-label";
-import { Fact, type Words } from "@/components/today/top-card";
-import { Checks, FACTS, UnitsFact } from "@/components/visit/facts";
-import { LocationCard } from "@/components/visit/location-card";
-import { RecordedCard } from "@/components/visit/recorded-card";
-import { CostsCard } from "@/components/visit/costs-card";
-import { UpNextCard } from "@/components/visit/side-cards";
-import { SubmitVisit } from "@/components/visit/submit-visit";
+import { StateLabel } from "@/components/state-label";
+import { LastVisitCard } from "@/components/visit/side-cards";
 import { VisitBar } from "@/components/visit/visit-bar";
-import { api, getAiAvailable, getBranding, getServiceLogLocation } from "@/lib/api";
-import { clientName } from "@/lib/format";
+import { api, getAiAvailable, getBranding } from "@/lib/api";
 import { getWords } from "@/lib/lang";
-import { dayStops, nextAfter } from "@/lib/today";
 import { myVisit } from "@/lib/visit";
 import { readerToday } from "@/lib/zone";
 import { NoteForm } from "./note-form";
@@ -25,89 +18,64 @@ export async function generateMetadata() {
 }
 
 /**
- * VISIT-21, D-128: the visit after check-out: its note, what was recorded, the
- * miles and expenses, and the next stop. The note and the service log are two
- * records: the note card saves and submits itself, and the footer submits the
- * visit.
+ * VISIT-07, VISIT-09, VISIT-25, D-128: the visit's individual note, on its own
+ * page. It saves as a draft and is submitted on its own; nobody reviews it and
+ * it never goes on the bill. Its writer adds addenda once it is submitted. The
+ * visit's service log is at `/visits/[id]/service-log`.
  */
-export default async function NotePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function VisitNotePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const mine = await myVisit(id);
   const v = mine.visit;
-  // While the visit runs, the note is a part of the visit.
-  if (v.status === "scheduled" || (v.status === "in_progress" && !v.checkOut)) redirect(`/visits/${id}?tab=note`);
+  if (v.status === "scheduled") redirect(`/visits/${id}`);
+  // While the visit runs, the note is a tab of the visit.
+  if (v.status === "in_progress" && !v.checkOut) redirect(`/visits/${id}?tab=note`);
   const res = await api(`/visits/${id}/note`);
   if (res.status === 404) notFound();
   if (!res.ok) throw new Error(`GET /visits/:id/note failed with ${res.status}`);
   const page = (await res.json()) as IndividualNotePage;
+  // A service with no note template has no note to write.
+  if (!page.template) redirect(`/visits/${id}/service-log`);
   const [today, ai, branding, words] = await Promise.all([readerToday(), page.lock ? false : getAiAvailable(), getBranding(), getWords()]);
-  const dayRes = v.scheduledStart.day === today ? await api("/me/day") : null;
-  const next = dayRes?.ok ? nextAfter(dayStops((await dayRes.json()) as MyDay), id) : undefined;
-  const { t, f, terms } = words;
-  const place = v.checkIn && (VISIT_OPEN_STATUSES as readonly string[]).includes(v.status) ? await getServiceLogLocation(id) : null;
-  // What was recorded, the miles and the expenses close when the visit is submitted.
-  const open = (VISIT_OPEN_STATUSES as readonly string[]).includes(v.status);
-  const state = v.status === "in_progress" ? <StateLabel text={t.visit.notSubmitted} tone="warning" /> : <StateLabel text={terms.visitStatus[v.status]} tone={statusTone(v.status)} />;
-  const back = v.status === "sent_back" ? page.sentBack : null;
+  const { t, f } = words;
+  const w = t.notes;
+  const n = page.note;
+  const state = n?.submittedAt ? <StateLabel text={w.done} tone="ok" /> : <StateLabel text={w.draft} tone="warning" />;
   return (
     <>
       <VisitBar mine={mine} state={state} crisisLine={branding!.crisisLineNumber} words={words} />
-      <main className={`${PAGE} grid content-start gap-4 pb-36 md:grid-cols-[minmax(0,1fr)_18rem] md:items-start md:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-12`}>
+      <main className={`${PAGE} grid content-start gap-4 pb-12 md:grid-cols-[minmax(0,1fr)_18rem] md:items-start md:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]`}>
         <div className="flex min-w-0 flex-col gap-4 md:gap-5">
-          <TimeDone mine={mine} today={today} words={words} />
-          {back && (
-            <Alert color="warning" variant="soft">
-              <CircleAlert aria-hidden />
-              <AlertContent>
-                <AlertTitle>
-                  {back.by ? t.submit.sentBackBy(back.by.name) : t.submit.sentBackOffice}
-                  {`, ${f.shortDay(back.at.day)}`}
-                </AlertTitle>
-                <AlertDescription>
-                  {back.comment && <span className="mb-1 block whitespace-pre-line font-semibold">“{back.comment}”</span>}
-                  {t.submit.sentBackText}
-                </AlertDescription>
-              </AlertContent>
-            </Alert>
-          )}
-          {place && <LocationCard key={`location-${id}`} visitId={id} location={place.location} facilities={place.facilities} />}
           <NoteForm key={id} initial={page} today={today} ai={ai} />
         </div>
         <div className="flex min-w-0 flex-col gap-4 md:gap-5">
-          {v.checkIn && <RecordedCard visitId={id} client={clientName(v.client)} goals={mine.goals} behaviors={mine.behaviors} last={mine.lastTime} open={open} />}
-          {/* Miles and expenses close with the first submit; a visit sent back opens only what was recorded. */}
-          {v.checkIn && <CostsCard visit={v} flagPercent={mine.limits.mileageFlagPercent} open={v.status === "in_progress"} />}
-          <UpNextCard stop={next} words={words} />
+          <Card>
+            <CardBody className="gap-3">
+              <Heading level={2} size={5}>
+                {w.aboutTitle}
+              </Heading>
+              <dl className="flex flex-col gap-2">
+                <div>
+                  <dt className="text-sm text-secondary">{w.service}</dt>
+                  <dd className="font-semibold">{page.template.name}</dd>
+                </div>
+                <div>
+                  <dt className="text-sm text-secondary">{w.when}</dt>
+                  <dd className="font-semibold">{f.label(f.longDay(v.scheduledStart.day))}</dd>
+                </div>
+              </dl>
+              <p className="text-sm text-secondary">{w.aboutText}</p>
+              <div>
+                <Button render={<Link href={`/visits/${id}/service-log`} />}>
+                  <ClipboardList aria-hidden />
+                  {w.openLog}
+                </Button>
+              </div>
+            </CardBody>
+          </Card>
+          <LastVisitCard note={mine.lastNote} clientId={v.client.id} from={`/visits/${id}/note`} words={words} />
         </div>
       </main>
-      <SubmitVisit visit={v} />
     </>
-  );
-}
-
-/** How long the visit was and what it bills, when it was, the checks and the units left. A visit nobody checked into shows its booking. */
-function TimeDone({ mine, today, words }: { mine: MyVisit; today: string; words: Words }) {
-  const { t, f, terms } = words;
-  const v = mine.visit;
-  const range = v.checkIn && v.checkOut ? f.clockRange(v.checkIn.time, v.checkOut.time) : t.home.booked(f.clockRange(v.scheduledStart.time, v.scheduledEnd.time));
-  return (
-    <Card className="@container">
-      <CardBody className="gap-3">
-        {v.minutes !== null && (
-          <span className="flex flex-wrap items-baseline gap-x-2">
-            <span className="text-3xl font-semibold tabular-nums">{f.duration(v.minutes)}</span>
-            {v.units !== null && <span className="text-secondary">{t.visit.bills(f.billed(v.units, v.service.unit))}</span>}
-          </span>
-        )}
-        <div className={FACTS}>
-          <Fact icon={<Clock aria-hidden />}>{v.scheduledStart.day === today ? range : `${f.label(f.shortDay(v.scheduledStart.day))}, ${range}`}</Fact>
-          {v.serviceLogLocation && !(VISIT_OPEN_STATUSES as readonly string[]).includes(v.status) && (
-            <Fact icon={<MapPin aria-hidden />}>{v.serviceLogLocation.facility?.name ?? terms.serviceLogPlace[v.serviceLogLocation.place]}</Fact>
-          )}
-          <Checks mine={mine} words={words} />
-          {v.status === "in_progress" && <UnitsFact mine={mine} words={words} />}
-        </div>
-      </CardBody>
-    </Card>
   );
 }

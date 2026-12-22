@@ -210,7 +210,7 @@ function EndVisit({ visitId, client, beforeEnd, onNotSaved }: { visitId: string;
       setPending(false);
       return;
     }
-    router.replace(`/visits/${visitId}/note`);
+    router.replace(`/visits/${visitId}/service-log`);
   }
 
   return (

@@ -20,7 +20,7 @@ export const isOwn = (n: Pick<Notification, "kind">) => OWN.includes(n.kind);
 export function fieldHref(n: Notification): string | null {
   if (isOwn(n)) return n.href;
   if (!n.subject) return null;
-  if (n.kind === "visit_sent_back") return `${n.href}/note`;
+  if (n.kind === "visit_sent_back") return `${n.href}/service-log`;
   if (n.kind === "course_given") return n.href.replace(/^\/my-training/, "/training");
   return SAME.includes(n.kind) ? n.href : null;
 }

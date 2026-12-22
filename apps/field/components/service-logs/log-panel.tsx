@@ -2,13 +2,13 @@ import Link from "next/link";
 import { Button, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import { VISIT_OPEN_STATUSES, type MyServiceLogRow, type MyServiceLogs, type MyVisit, type IndividualNotePage } from "@tendline/contracts";
 import { CalendarDays, CircleCheck, Clock, Download } from "@tendline/ui/icons";
-import { NoteForm } from "@/app/visits/[id]/note/note-form";
+import { NoteCard } from "@/components/note/note-card";
 import { StateLabel, statusTone } from "@/components/state-label";
 import type { Words } from "@/components/today/top-card";
 import { LocationCard } from "@/components/visit/location-card";
 import { RecordedCard } from "@/components/visit/recorded-card";
 import { SubmitVisit } from "@/components/visit/submit-visit";
-import { api, getAiAvailable, getServiceLogLocation } from "@/lib/api";
+import { api, getServiceLogLocation } from "@/lib/api";
 import { clientName } from "@/lib/format";
 import { MessageButton } from "./message-button";
 
@@ -36,14 +36,13 @@ type Props = {
  * VISIT-19 (D-99, D-128): one visit's service log, beside the list from 1280 px
  * and its own screen under that. A visit owed shows what was recorded, its note
  * and Submit visit; a submitted one says who reviews it, or who approved it.
- * The note is its own record: it saves and submits on its own card.
+ * The note is its own record on its own page: here only its card.
  */
 export async function LogPanel({ page, mine, row, reviewer, next, today, words }: Props) {
   const { t, f, terms } = words;
   const w = t.serviceLogs;
   const v = page.visit;
   const owed = (VISIT_OPEN_STATUSES as readonly string[]).includes(v.status);
-  const ai = page.lock === null ? await getAiAvailable() : false;
   const place = owed && v.checkIn ? await getServiceLogLocation(v.id) : null;
   const day = (v.checkIn ?? v.scheduledStart).day;
   const range = v.checkIn && v.checkOut ? f.clockRange(v.checkIn.time, v.checkOut.time) : f.clockRange(v.scheduledStart.time, v.scheduledEnd.time);
@@ -68,7 +67,7 @@ export async function LogPanel({ page, mine, row, reviewer, next, today, words }
                 <span className="text-sm text-secondary">{v.serviceLogLocation.facility?.name ?? terms.serviceLogPlace[v.serviceLogLocation.place]}</span>
               )}
             </div>
-            <Button render={<Link href={`/visits/${v.id}/note`} />}>
+            <Button render={<Link href={`/visits/${v.id}/service-log`} />}>
               <CalendarDays aria-hidden />
               {w.openVisit}
             </Button>
@@ -107,7 +106,7 @@ export async function LogPanel({ page, mine, row, reviewer, next, today, words }
                 {!approved && reviewer && <MessageButton staffId={reviewer.id} />}
                 {approved && (
                   // A file, not a page: a plain link with Silica's button class, so the browser downloads it.
-                  <a href={`/visits/${v.id}/service-log`} className="btn">
+                  <a href={`/visits/${v.id}/service-log/pdf`} className="btn">
                     <Download aria-hidden />
                     {w.downloadPdf}
                   </a>
@@ -124,7 +123,7 @@ export async function LogPanel({ page, mine, row, reviewer, next, today, words }
         <RecordedCard visitId={v.id} client={clientName(v.client)} goals={mine.goals} behaviors={mine.behaviors} last={mine.lastTime} open={owed} />
       )}
 
-      {page.template && <NoteForm key={v.id} initial={page} today={today} ai={ai} />}
+      <NoteCard page={page} today={today} words={words} />
       <SubmitVisit visit={v} panel={{ next, reviewer: reviewer?.name ?? null }} />
     </div>
   );

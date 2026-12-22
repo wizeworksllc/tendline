@@ -94,7 +94,7 @@ function PastVisit({ visit: v, from, words: { t, f, terms } }: { visit: MyClient
   const owed = v.status === "in_progress";
   // A visit nobody came to has no note: it opens as the visit.
   const noNote = v.status === "missed" || v.status === "scheduled";
-  const href = !v.mine && v.noteId ? `/notes/${v.noteId}?from=${from}` : noNote ? `/visits/${v.id}` : `/visits/${v.id}/note`;
+  const href = !v.mine && v.noteId ? `/notes/${v.noteId}?from=${from}` : noNote ? `/visits/${v.id}` : `/visits/${v.id}/service-log`;
   return (
     <ListRow className="row-link-host items-start gap-3 px-2 py-3">
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 @xl:grid @xl:grid-cols-[14rem_minmax(0,1fr)_auto] @xl:items-start @xl:gap-x-4 @xl:gap-y-0">

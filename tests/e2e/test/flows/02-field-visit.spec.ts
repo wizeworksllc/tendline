@@ -77,8 +77,11 @@ async function checkOutAndSubmit(page: Page, visitId: string): Promise<void> {
   await expect(page.getByRole("heading", { name: "Miles and expenses" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Change the miles" })).toBeVisible();
   await page.getByRole("button", { name: "Check out" }).click();
-  await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/note$`));
+  await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/service-log$`));
 
+  // D-128: the note is its own record on its own page. The service log only has its card.
+  await page.getByRole("link", { name: "Write note" }).click();
+  await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/note$`));
   // VISIT-07: the note saves itself as a draft while it is written.
   await page.getByRole("textbox", { name: "Narrative" }).fill("Practised asking for a break with the picture card. Waited two minutes for a snack without help.");
   await expect(page.getByText("1 of 1 answered")).toBeVisible();
@@ -88,6 +91,8 @@ async function checkOutAndSubmit(page: Page, visitId: string): Promise<void> {
   await confirmNote.getByRole("button", { name: "Submit note" }).click();
   await expect(confirmNote).toBeHidden();
   await expect(page.getByText("can't change now")).toBeVisible();
+  await page.getByRole("link", { name: "Open service log" }).click();
+  await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/service-log$`));
   // D-128: Submit visit sends the service log on. The consultant is told what it does: a flagged visit goes to the office.
   // VISIT-26: the log says where the service took place before it is submitted.
   await page.getByRole("combobox", { name: "Location", exact: true }).selectOption({ label: "On-Site" });
@@ -214,10 +219,11 @@ test.describe("flow 2: a field visit", () => {
     await page.getByRole("link", { name: "End visit" }).click();
     await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/check-out$`));
     await page.getByRole("button", { name: "Check out" }).click();
-    await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/note$`));
+    await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/service-log$`));
+    await page.getByRole("link", { name: "Write note" }).click();
 
     // T&K's FBS note asks which target behaviors happened, from the same plan. Fields by their labels.
-    await page.getByRole("group", { name: "Location of session" }).getByText("Home", { exact: true }).click();
+    // Where the service took place is on the service log, not the note (D-129).
     await page.getByRole("textbox", { name: "Who was present" }).fill("Mother");
     const observed = page.getByRole("group", { name: "Target behaviors" });
     for (const b of [first, second]) {
@@ -228,6 +234,7 @@ test.describe("flow 2: a field visit", () => {
     await page.getByRole("textbox", { name: "Narrative" }).fill("Practised asking for a break. Two short episodes ended with the calm-down routine.");
     await page.getByRole("button", { name: "Submit note" }).click();
     await page.getByRole("alertdialog", { name: /^Submit the note about / }).getByRole("button", { name: "Submit note" }).click();
+    await page.getByRole("link", { name: "Open service log" }).click();
     // VISIT-26: the log says where the service took place before it is submitted.
     await page.getByRole("combobox", { name: "Location", exact: true }).selectOption({ label: "On-Site" });
     await page.getByRole("button", { name: "Submit visit" }).click();

@@ -1,0 +1,21 @@
+{
+  "kind": "changed",
+  "apps": {
+    "field": {
+      "place": "sessionNotes"
+    }
+  },
+  "requirements": [
+    "VISIT-07",
+    "VISIT-21",
+    "VISIT-26"
+  ],
+  "en": {
+    "title": "The service log and the note each have a page",
+    "text": "After check-out you land on the service log: time, location, miles and Submit visit. The note has its own page: open it from the note card. The note no longer asks for the location."
+  },
+  "es": {
+    "title": "El registro de servicio y la nota tienen cada uno su página",
+    "text": "Después de la salida llega al registro de servicio: tiempo, lugar, millas y Enviar visita. La nota tiene su propia página: ábrala desde la tarjeta de la nota. La nota ya no pide el lugar."
+  }
+}

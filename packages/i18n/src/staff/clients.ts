@@ -459,6 +459,12 @@ const en = {
     submitted: (day: string, time: string, by: string) => `Submitted ${day}, ${time} by ${by}`,
     visitOn: (day: string) => `Visit on ${day}`,
     openVisit: "Open the visit",
+    /** VISIT-20 (D-128): the notes on a facility page, about the people who belong there now. */
+    individual: "Individual",
+    placeTitle: "Notes",
+    placeLede: "Submitted notes about the people who belong here now, newest first. Nobody reviews them, and they are not on the bill.",
+    placeNone: "No submitted notes about the people here yet",
+    placePageTitle: "Notes at this place",
   },
   /** CLIENT-01: the Visits tab and the visits table on Overview. */
   visits: {
@@ -1523,6 +1529,11 @@ const es: Words = {
     submitted: (day, time, by) => `Enviada el ${day}, ${time} por ${by}`,
     visitOn: (day) => `Visita del ${day}`,
     openVisit: "Abrir la visita",
+    individual: "Persona",
+    placeTitle: "Notas",
+    placeLede: "Notas enviadas sobre las personas que pertenecen aquí ahora, las más recientes primero. Nadie las revisa y no van en la factura.",
+    placeNone: "Aún no hay notas enviadas sobre las personas de aquí",
+    placePageTitle: "Notas de este lugar",
   },
   visits: {
     pageTitle: "Visitas de la persona",
