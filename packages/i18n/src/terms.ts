@@ -86,6 +86,7 @@ import type {
   UnitRounding,
   VisitCheck,
   VisitFlagCode,
+  ServiceLogPlace,
   VisitLocation,
   ExpenseCategory,
   FacilitySessionStatus,
@@ -169,6 +170,8 @@ export interface Terms {
   contentBlock: Record<ContentBlockKind, string>;
   contentConfirmView: Record<ContentConfirmView, string>;
   visitLocation: Record<VisitLocation, string>;
+  /** VISIT-26: the places on a service log. */
+  serviceLogPlace: Record<ServiceLogPlace, string>;
   facilityType: Record<FacilityType, string>;
   facilitySessionStatus: Record<FacilitySessionStatus, string>;
   /** D-111: what happened to a session nobody checked in to. */
@@ -474,6 +477,7 @@ const en: Terms = {
   contentBlock: { heading: "Heading", text: "Text", list: "List", link: "Link", image: "Image", file: "File" },
   contentConfirmView: { not_yet: "Not confirmed", confirmed: "Confirmed", all: "Everyone" },
   visitLocation: { home: "Home", community: "Community", facility: "Facility" },
+  serviceLogPlace: { facility: "Facility", on_site: "On-Site", community_outing: "Community Outing", telephone: "Telephone", telehealth: "Telehealth", office: "Office", other: "Other" },
   facilityType: { group_home: "Group home", day_program: "Day program", supported_living: "Supported living", other: "Other" },
   facilitySessionStatus: { scheduled: "Booked", in_progress: "In progress", done: "Done", cancelled: "Cancelled" },
   sessionOutcome: { held: "It took place", not_held: "It did not take place", moved: "It moved to another day" },
@@ -1226,6 +1230,7 @@ const es: Terms = {
   contentBlock: { heading: "Título", text: "Texto", list: "Lista", link: "Enlace", image: "Imagen", file: "Archivo" },
   contentConfirmView: { not_yet: "Sin confirmar", confirmed: "Confirmado", all: "Todos" },
   visitLocation: { home: "Hogar", community: "Comunidad", facility: "Centro" },
+  serviceLogPlace: { facility: "Centro", on_site: "En el sitio", community_outing: "Salida a la comunidad", telephone: "Teléfono", telehealth: "Telesalud", office: "Oficina", other: "Otro" },
   facilityType: { group_home: "Hogar grupal", day_program: "Programa de día", supported_living: "Vida con apoyo", other: "Otro" },
   facilitySessionStatus: { scheduled: "Reservada", in_progress: "En curso", done: "Terminada", cancelled: "Cancelada" },
   sessionOutcome: { held: "Se realizó", not_held: "No se realizó", moved: "Pasó a otro día" },

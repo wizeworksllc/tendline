@@ -1,17 +1,18 @@
 import { notFound, redirect } from "next/navigation";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody } from "@wizeworks/silicaui-react";
 import { VISIT_OPEN_STATUSES, type MyDay, type MyVisit, type IndividualNotePage } from "@tendline/contracts";
-import { CircleAlert, Clock } from "@tendline/ui/icons";
+import { CircleAlert, Clock, MapPin } from "@tendline/ui/icons";
 import { PAGE } from "@/components/app-bar";
 import { StateLabel, statusTone } from "@/components/state-label";
 import { Fact, type Words } from "@/components/today/top-card";
 import { Checks, FACTS, UnitsFact } from "@/components/visit/facts";
+import { LocationCard } from "@/components/visit/location-card";
 import { RecordedCard } from "@/components/visit/recorded-card";
 import { CostsCard } from "@/components/visit/costs-card";
 import { UpNextCard } from "@/components/visit/side-cards";
 import { SubmitVisit } from "@/components/visit/submit-visit";
 import { VisitBar } from "@/components/visit/visit-bar";
-import { api, getAiAvailable, getBranding } from "@/lib/api";
+import { api, getAiAvailable, getBranding, getServiceLogLocation } from "@/lib/api";
 import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { dayStops, nextAfter } from "@/lib/today";
@@ -43,6 +44,7 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
   const dayRes = v.scheduledStart.day === today ? await api("/me/day") : null;
   const next = dayRes?.ok ? nextAfter(dayStops((await dayRes.json()) as MyDay), id) : undefined;
   const { t, f, terms } = words;
+  const place = v.checkIn && (VISIT_OPEN_STATUSES as readonly string[]).includes(v.status) ? await getServiceLogLocation(id) : null;
   // What was recorded, the miles and the expenses close when the visit is submitted.
   const open = (VISIT_OPEN_STATUSES as readonly string[]).includes(v.status);
   const state = v.status === "in_progress" ? <StateLabel text={t.visit.notSubmitted} tone="warning" /> : <StateLabel text={terms.visitStatus[v.status]} tone={statusTone(v.status)} />;
@@ -68,6 +70,7 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
               </AlertContent>
             </Alert>
           )}
+          {place && <LocationCard key={`location-${id}`} visitId={id} location={place.location} facilities={place.facilities} />}
           <NoteForm key={id} initial={page} today={today} ai={ai} />
         </div>
         <div className="flex min-w-0 flex-col gap-4 md:gap-5">
@@ -84,7 +87,7 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
 
 /** How long the visit was and what it bills, when it was, the checks and the units left. A visit nobody checked into shows its booking. */
 function TimeDone({ mine, today, words }: { mine: MyVisit; today: string; words: Words }) {
-  const { t, f } = words;
+  const { t, f, terms } = words;
   const v = mine.visit;
   const range = v.checkIn && v.checkOut ? f.clockRange(v.checkIn.time, v.checkOut.time) : t.home.booked(f.clockRange(v.scheduledStart.time, v.scheduledEnd.time));
   return (
@@ -98,6 +101,9 @@ function TimeDone({ mine, today, words }: { mine: MyVisit; today: string; words:
         )}
         <div className={FACTS}>
           <Fact icon={<Clock aria-hidden />}>{v.scheduledStart.day === today ? range : `${f.label(f.shortDay(v.scheduledStart.day))}, ${range}`}</Fact>
+          {v.serviceLogLocation && !(VISIT_OPEN_STATUSES as readonly string[]).includes(v.status) && (
+            <Fact icon={<MapPin aria-hidden />}>{v.serviceLogLocation.facility?.name ?? terms.serviceLogPlace[v.serviceLogLocation.place]}</Fact>
+          )}
           <Checks mine={mine} words={words} />
           {v.status === "in_progress" && <UnitsFact mine={mine} words={words} />}
         </div>

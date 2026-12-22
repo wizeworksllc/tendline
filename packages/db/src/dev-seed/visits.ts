@@ -210,7 +210,14 @@ export async function seedVisits(tx: Tx, slug: string): Promise<number> {
               checkOutCardId: card,
             }),
         // D-128: the service log was submitted a little after check-out.
-        ...(status === "in_progress" ? {} : { submittedAt: new Date(checkOut.getTime() + r.int(5, 40) * 60_000), submittedBy: p.consultant.id }),
+        ...(status === "in_progress"
+          ? {}
+          : {
+              submittedAt: new Date(checkOut.getTime() + r.int(5, 40) * 60_000),
+              submittedBy: p.consultant.id,
+              // VISIT-26: a facility visit gets its facility when facilities are seeded.
+              serviceLogPlace: base.locationType === "home" ? "on_site" : base.locationType === "community" ? "community_outing" : null,
+            }),
         deviceId: `dev-${p.consultant.id.slice(0, 8)}`,
         offline: r.next() < 0.08,
         verification: flagged ? "flagged" : "verified",

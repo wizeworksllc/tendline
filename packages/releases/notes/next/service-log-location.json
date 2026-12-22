@@ -1,0 +1,16 @@
+{
+  "kind": "new",
+  "apps": {
+    "field": { "roles": ["consultant", "bcba"], "place": "sessionNotes" },
+    "staff": { "roles": ["owner", "operations", "bcba"], "place": "visits" }
+  },
+  "requirements": ["VISIT-26"],
+  "en": {
+    "title": "Location on the service log",
+    "text": "After check-out, choose where the service took place: a facility, or a place such as On-Site or Telehealth. Choose it before you submit the visit."
+  },
+  "es": {
+    "title": "Lugar en el registro de servicio",
+    "text": "Después de la salida, elija dónde se dio el servicio: un centro, u otro lugar como En el sitio o Telesalud. Elíjalo antes de enviar la visita."
+  }
+}

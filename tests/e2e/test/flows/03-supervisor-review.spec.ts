@@ -54,8 +54,9 @@ test.describe("flow 3: supervisor review", () => {
     const fix = await field.newPage();
     await fix.goto(`${ORIGINS.field}/`);
     await fix.locator(`a[href="/visits/${visitId}/note"]`).first().click();
+    await expect(fix).toHaveURL(new RegExp(`/visits/${visitId}/note$`));
     await expect(fix.getByText(comment)).toBeVisible();
-    await expect(fix.getByText("A submitted note never changes.")).toBeVisible();
+    await expect(fix.getByText("can't change now")).toBeVisible();
     await fix.getByRole("button", { name: "Submit visit" }).click();
     const confirm = fix.getByRole("alertdialog", { name: /^Submit the visit with / });
     await confirm.getByRole("button", { name: "Submit visit" }).click();

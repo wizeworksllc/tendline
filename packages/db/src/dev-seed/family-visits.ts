@@ -151,6 +151,7 @@ export async function fillFamilyCharts(tx: Tx, slug: string, email: string): Pro
           // D-128: the consultant submitted it a few minutes after check-out.
           submittedAt: at(day, slot + late + minutes + 5),
           submittedBy: model.staff_id,
+          serviceLogPlace: "on_site",
         })
         .returning({ id: visits.id });
       made.push({ id: v!.id, day, minutes });

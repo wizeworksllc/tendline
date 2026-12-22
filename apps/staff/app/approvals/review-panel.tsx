@@ -100,6 +100,13 @@ export async function ReviewPanel({ visit: v, note: individualNote, view, next, 
           </section>
         )}
 
+        {v.serviceLogLocation && (
+          <section aria-labelledby="review-location" className="flex flex-col gap-1.5">
+            <Heading level={3} size={6} id="review-location">{words.visits.record.serviceLogLocation}</Heading>
+            <p>{v.serviceLogLocation.facility?.name ?? terms.serviceLogPlace[v.serviceLogLocation.place]}</p>
+          </section>
+        )}
+
         <section aria-labelledby="review-checks" className="flex flex-col gap-1.5">
           <Heading level={3} size={6} id="review-checks">{t.checks}</Heading>
           <div className="-mx-4">

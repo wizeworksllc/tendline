@@ -95,6 +95,8 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   // D-128: the service log is the visit, submitted by the consultant who checked in and out. Its PDF (VISIT-16) is read like the visit.
   [READ, p("/visits/:id/submit/impact"), need("check_in", "write")],
   [["POST"], p("/visits/:id/submit"), need("check_in", "write")],
+  // VISIT-26: the service log's location is the consultant's to say.
+  [["GET", "PUT"], p("/visits/:id/service-log/location"), need("check_in", "write")],
   // GOAL-03: the goal data taken in a visit.
   [READ, p("/visits/:id/goals"), need("goals", "read")],
   [["POST"], p("/visits/:id/note/check"), need("individual_notes", "read")],

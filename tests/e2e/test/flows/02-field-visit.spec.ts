@@ -87,8 +87,10 @@ async function checkOutAndSubmit(page: Page, visitId: string): Promise<void> {
   const confirmNote = page.getByRole("alertdialog", { name: /^Submit the note about / });
   await confirmNote.getByRole("button", { name: "Submit note" }).click();
   await expect(confirmNote).toBeHidden();
-  await expect(page.getByText("A submitted note never changes.")).toBeVisible();
+  await expect(page.getByText("can't change now")).toBeVisible();
   // D-128: Submit visit sends the service log on. The consultant is told what it does: a flagged visit goes to the office.
+  // VISIT-26: the log says where the service took place before it is submitted.
+  await page.getByRole("combobox", { name: "Location", exact: true }).selectOption({ label: "On-Site" });
   await page.getByRole("button", { name: "Submit visit" }).click();
   const confirm = page.getByRole("alertdialog", { name: /^Submit the visit with / });
   await expect(confirm.getByText("The visit goes to the office for review")).toBeVisible();
@@ -226,6 +228,8 @@ test.describe("flow 2: a field visit", () => {
     await page.getByRole("textbox", { name: "Narrative" }).fill("Practised asking for a break. Two short episodes ended with the calm-down routine.");
     await page.getByRole("button", { name: "Submit note" }).click();
     await page.getByRole("alertdialog", { name: /^Submit the note about / }).getByRole("button", { name: "Submit note" }).click();
+    // VISIT-26: the log says where the service took place before it is submitted.
+    await page.getByRole("combobox", { name: "Location", exact: true }).selectOption({ label: "On-Site" });
     await page.getByRole("button", { name: "Submit visit" }).click();
     await page.getByRole("alertdialog", { name: /^Submit the visit with / }).getByRole("button", { name: "Submit visit" }).click();
     await expect(page.getByRole("status").filter({ hasText: /Submitted (for review|and approved)/ })).toBeVisible();

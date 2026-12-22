@@ -85,6 +85,7 @@ export function serviceLogRoutes(db: Db, opts: ServiceLogOptions) {
           [w.service, v.service.name],
           [w.day, f.longDay(day)],
           [w.booked, f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)],
+          ...(v.serviceLogLocation ? [[w.location, v.serviceLogLocation.facility?.name ?? words.serviceLogPlace[v.serviceLogLocation.place]] as [string, string]] : []),
           ...(v.checkIn
             ? [[w.checkIn, `${f.clock(v.checkIn.time)} · ${w.how(v.checkInMethod ? words.checkInMethod[v.checkInMethod] : "", v.manualReasonCode ? words.manualReason[v.manualReasonCode] : null)}`] as [string, string]]
             : []),

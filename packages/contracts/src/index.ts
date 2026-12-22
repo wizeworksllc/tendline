@@ -1484,6 +1484,25 @@ export const VISIT_VERIFICATIONS = ["verified", "flagged"] as const;
 export type VisitVerification = (typeof VISIT_VERIFICATIONS)[number];
 export const VISIT_LOCATIONS = ["home", "community", "facility"] as const;
 export type VisitLocation = (typeof VISIT_LOCATIONS)[number];
+/** VISIT-26 (D-129): where the service took place, as the consultant says on the service log. `facility` names one of the agency's. The words live in i18n. */
+export const SERVICE_LOG_PLACES = ["facility", "on_site", "community_outing", "telephone", "telehealth", "office", "other"] as const;
+export type ServiceLogPlace = (typeof SERVICE_LOG_PLACES)[number];
+export interface FacilityName {
+  id: string;
+  name: string;
+}
+export interface ServiceLogLocation {
+  place: ServiceLogPlace;
+  /** The facility, when the place is one; else null. */
+  facility: FacilityName | null;
+}
+/** PUT /api/v1/visits/:id/service-log/location. A facility is named with `facilityId`. */
+export type ServiceLogLocationInput = { place: Exclude<ServiceLogPlace, "facility"> } | { place: "facility"; facilityId: string };
+/** GET /api/v1/visits/:id/service-log/location: what is chosen, and the facilities to choose from. */
+export interface ServiceLogLocationChoice {
+  location: ServiceLogLocation | null;
+  facilities: FacilityName[];
+}
 /** `site`: at a facility with no card, by the phone's location only (VISIT-10). */
 export const CHECK_IN_METHODS = ["qr", "manual", "nfc", "site"] as const;
 export type CheckInMethod = (typeof CHECK_IN_METHODS)[number];
@@ -1605,6 +1624,8 @@ export interface VisitSummary {
   /** kind: which note template the visit uses; null until the service has one (0021). */
   service: { name: string; unit: ServiceUnit; kind: ClientService | null };
   location: VisitLocation;
+  /** VISIT-26: where the service took place. Until it is submitted, a visit booked at a facility starts with that one. Null when nobody has said. */
+  serviceLogLocation: ServiceLogLocation | null;
   scheduledStart: LocalTime;
   scheduledEnd: LocalTime;
   checkIn: LocalTime | null;

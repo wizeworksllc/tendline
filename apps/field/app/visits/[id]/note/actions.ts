@@ -1,6 +1,6 @@
 "use server";
 
-import type { ApiError, Impact, ImpactLine, IndividualNotePage, NoteAnswers, VisitDetail } from "@tendline/contracts";
+import type { ApiError, Impact, ImpactLine, IndividualNotePage, NoteAnswers, ServiceLogLocationInput, VisitDetail } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
 export type NoteResult = { page: IndividualNotePage; error: null } | { page: null; error: string };
@@ -35,6 +35,14 @@ export async function submitImpact(visitId: string): Promise<ImpactResult> {
 }
 
 export type SubmitResult = { visit: VisitDetail; error: null } | { visit: null; error: string };
+
+/** VISIT-26: where the service took place, on the visit's service log. */
+export async function saveLocation(visitId: string, input: ServiceLogLocationInput): Promise<SubmitResult> {
+  const res = await api(`/visits/${visitId}/service-log/location`, { method: "PUT", body: JSON.stringify(input) });
+  if (res.status === 400) return { visit: null, error: ((await res.json()) as ApiError).error.message };
+  if (!res.ok) throw new Error(`PUT /visits/:id/service-log/location failed with ${res.status}`);
+  return { visit: (await res.json()) as VisitDetail, error: null };
+}
 
 /** D-128: submit the visit's service log. It goes to review, or approves itself (APPR-01). */
 export async function submitVisit(visitId: string): Promise<SubmitResult> {

@@ -15,7 +15,7 @@ import { serviceLogsHref } from "@/lib/service-logs";
 import { failedWords, withDeadline } from "@/lib/settle";
 import { submitImpact, submitVisit } from "@/app/visits/[id]/note/actions";
 
-type Visit = Pick<VisitSummary, "id" | "client" | "status" | "checkOut">;
+type Visit = Pick<VisitSummary, "id" | "client" | "status" | "checkOut" | "serviceLogLocation">;
 
 /**
  * D-127, VISIT-09: Submit visit sends the visit's service log, the billable
@@ -99,8 +99,8 @@ export function SubmitVisit({ visit, panel }: { visit: Visit; panel?: { next: st
     />
   );
 
-  const row = !visit.checkOut ? (
-    <p className="text-sm text-secondary max-md:text-center">{w.needsCheckOut}</p>
+  const row = !visit.checkOut || !visit.serviceLogLocation ? (
+    <p className="text-sm text-secondary max-md:text-center">{visit.checkOut ? w.needsLocation : w.needsCheckOut}</p>
   ) : (
     <>
       <p className="text-sm text-secondary max-md:text-center">{visit.status === "sent_back" ? w.resubmitText : w.submitText}</p>

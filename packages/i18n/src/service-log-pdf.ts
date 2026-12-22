@@ -9,6 +9,8 @@ export interface ServiceLogPdfWords {
   service: string;
   day: string;
   booked: string;
+  /** VISIT-26: where the service took place. */
+  location: string;
   checkIn: string;
   checkOut: string;
   verification: string;
@@ -44,6 +46,7 @@ const words: Record<Lang, ServiceLogPdfWords> = {
     service: "Service",
     day: "Date",
     booked: "Booked",
+    location: "Location",
     checkIn: "Check-in",
     checkOut: "Check-out",
     verification: "Verification",
@@ -73,6 +76,7 @@ const words: Record<Lang, ServiceLogPdfWords> = {
     service: "Servicio",
     day: "Fecha",
     booked: "Programada",
+    location: "Lugar",
     checkIn: "Llegada",
     checkOut: "Salida",
     verification: "Verificación",

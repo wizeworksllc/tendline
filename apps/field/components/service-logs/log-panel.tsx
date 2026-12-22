@@ -5,9 +5,10 @@ import { CalendarDays, CircleCheck, Clock, Download } from "@tendline/ui/icons";
 import { NoteForm } from "@/app/visits/[id]/note/note-form";
 import { StateLabel, statusTone } from "@/components/state-label";
 import type { Words } from "@/components/today/top-card";
+import { LocationCard } from "@/components/visit/location-card";
 import { RecordedCard } from "@/components/visit/recorded-card";
 import { SubmitVisit } from "@/components/visit/submit-visit";
-import { api, getAiAvailable } from "@/lib/api";
+import { api, getAiAvailable, getServiceLogLocation } from "@/lib/api";
 import { clientName } from "@/lib/format";
 import { MessageButton } from "./message-button";
 
@@ -43,6 +44,7 @@ export async function LogPanel({ page, mine, row, reviewer, next, today, words }
   const v = page.visit;
   const owed = (VISIT_OPEN_STATUSES as readonly string[]).includes(v.status);
   const ai = page.lock === null ? await getAiAvailable() : false;
+  const place = owed && v.checkIn ? await getServiceLogLocation(v.id) : null;
   const day = (v.checkIn ?? v.scheduledStart).day;
   const range = v.checkIn && v.checkOut ? f.clockRange(v.checkIn.time, v.checkOut.time) : f.clockRange(v.scheduledStart.time, v.scheduledEnd.time);
   const when = (x: { day: string; time: string }) => f.dayTime(x, today);
@@ -62,6 +64,9 @@ export async function LogPanel({ page, mine, row, reviewer, next, today, words }
               </span>
               <span>{`${f.label(f.longDay(day))}, ${range}`}</span>
               <span className="text-sm text-secondary">{v.service.name}</span>
+              {!owed && v.serviceLogLocation && (
+                <span className="text-sm text-secondary">{v.serviceLogLocation.facility?.name ?? terms.serviceLogPlace[v.serviceLogLocation.place]}</span>
+              )}
             </div>
             <Button render={<Link href={`/visits/${v.id}/note`} />}>
               <CalendarDays aria-hidden />
@@ -112,6 +117,8 @@ export async function LogPanel({ page, mine, row, reviewer, next, today, words }
           )}
         </CardBody>
       </Card>
+
+      {place && <LocationCard key={`location-${v.id}`} visitId={v.id} location={place.location} facilities={place.facilities} />}
 
       {v.checkIn && (
         <RecordedCard visitId={v.id} client={clientName(v.client)} goals={mine.goals} behaviors={mine.behaviors} last={mine.lastTime} open={owed} />

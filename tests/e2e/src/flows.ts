@@ -375,6 +375,7 @@ export async function finishVisit(visitId: string, narrative = "Practised the mo
   await consultant.post(`/visits/${visitId}/check-out`, { point: null, deviceTime: new Date().toISOString() });
   await consultant.put(`/visits/${visitId}/note`, { answers: { narrative } });
   await consultant.post(`/visits/${visitId}/note/submit`);
+  await consultant.put(`/visits/${visitId}/service-log/location`, { place: "on_site" });
   await consultant.post(`/visits/${visitId}/submit`);
   await consultant.dispose();
 }
