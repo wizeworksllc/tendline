@@ -78,7 +78,7 @@ const NAV: Partial<Record<ReleasePlace, NavKey>> = {
   referrals: "referrals",
   regionalCenters: "regionalCenters",
   reports: "reports",
-  sessionNotes: "sessionNotes",
+  sessionNotes: "serviceLogs",
   settings: "settings",
   tasks: "tasks",
   time: "time",

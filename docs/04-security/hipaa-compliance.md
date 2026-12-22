@@ -45,7 +45,7 @@ Status: **Draft**. This is the engineering plan for HIPAA and California privacy
 | Encryption in transit | TLS 1.2+ everywhere; HSTS |
 | Encryption at rest | Cloud-managed encryption for database and storage; device cache encrypted |
 | Audit controls | Append-only audit log of every view, change, export, share, sign-in and break-glass, retained 6+ years |
-| Integrity | Signed notes and plans lock; changes create versions; month lock on billed visits |
+| Integrity | Submitted notes and signed plans lock; a note is fixed with an addendum; changes create versions; month lock on billed visits |
 | Device control | Remote wipe of cached data on deactivation; cache expires after 7 days offline |
 | Transmission security | No PHI in URLs, push notifications, text messages, email bodies or QR codes. One exception: a visit reminder gives the visit's day and time and the consultant's name, never the place or the client (D-38). Calendar events name only the kind of event, its times and an app link (D-86) |
 | Break-glass | Platform operator access to a tenant's data requires a reason, is time-limited, logged, and visible to that tenant's Owner |

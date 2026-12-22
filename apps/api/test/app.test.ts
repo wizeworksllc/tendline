@@ -4,8 +4,8 @@ import { importTenants, resolveTenant, withTenant, type Tx } from "@tendline/db"
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { fileURLToPath } from "node:url";
-import type { CenterPage, ClientCardSheet, ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PrivateReminderPreview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, SessionNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits, KnownCoordinator, SamePerson } from "@tendline/contracts";
-import { NOTE_OVERDUE_HOURS } from "@tendline/contracts";
+import type { CenterPage, ClientCardSheet, ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PrivateReminderPreview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, IndividualNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits, KnownCoordinator, SamePerson } from "@tendline/contracts";
+import { SUBMIT_OVERDUE_HOURS } from "@tendline/contracts";
 import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
 import { leaveBy } from "../src/my-day.ts";
@@ -174,7 +174,7 @@ describe("visit verification settings (VISIT-02, APPR-01, PLAT-07)", () => {
 
   it("VISIT-02 APPR-01 starts from the documented limits and changes them within their ranges", async () => {
     expect((await page()).rules).toMatchObject({
-      checkInRadiusMeters: 150, gpsAccuracyMeters: 100, scheduleWindowMinutes: 60, clockSkewMinutes: 5, autoApprove: true, reviewFirstVisits: 0, noteOverdueHours: 24,
+      checkInRadiusMeters: 150, gpsAccuracyMeters: 100, scheduleWindowMinutes: 60, clockSkewMinutes: 5, autoApprove: true, reviewFirstVisits: 0, submitOverdueHours: 24,
     });
     expect((await rules({ checkInRadiusMeters: 200, clockSkewMinutes: 3, autoApprove: false, reviewFirstVisits: 3 })).status).toBe(200);
     expect((await page()).rules).toMatchObject({ checkInRadiusMeters: 200, gpsAccuracyMeters: 100, clockSkewMinutes: 3, autoApprove: false, reviewFirstVisits: 3 });
@@ -1307,7 +1307,7 @@ describe("visits (VISIT-01)", () => {
   });
 
   /** VISIT-07, VISIT-09: the consultant's note. Answers for every field of the template, by kind. */
-  const fill = (page: SessionNotePage): Record<string, unknown> =>
+  const fill = (page: IndividualNotePage): Record<string, unknown> =>
     Object.fromEntries(
       page.template!.fields.map((f) => [
         f.key,
@@ -1316,12 +1316,13 @@ describe("visits (VISIT-01)", () => {
       ]),
     );
   const asStaff = (id: string) => ({ "x-tendline-dev-staff": id });
-  const noteOf = async (id: string, who = consultant) => json<SessionNotePage>(await call(app(), `/visits/${id}/note`, host, { headers: asStaff(who) }));
+  const noteOf = async (id: string, who = consultant) => json<IndividualNotePage>(await call(app(), `/visits/${id}/note`, host, { headers: asStaff(who) }));
   const putNote = (id: string, answers: object, who = consultant, as = host) =>
     call(app(), `/visits/${id}/note`, as, { method: "PUT", body: JSON.stringify({ answers }), headers: asStaff(who) });
-  const signNote = (id: string, who = consultant, as = host) => call(app(), `/visits/${id}/note/sign`, as, { method: "POST", headers: asStaff(who) });
+  const submitNote = (id: string, who = consultant, as = host) => call(app(), `/visits/${id}/note/submit`, as, { method: "POST", headers: asStaff(who) });
+  const submitVisit = (id: string, who = consultant, as = host) => call(app(), `/visits/${id}/submit`, as, { method: "POST", headers: { cookie: "tl_lang=en", ...asStaff(who) } });
 
-  it("VISIT-07 saves a draft note on the template of the visit's service, and only for a started visit", async () => {
+  it("VISIT-07 D-128 saves a draft note on the template of the visit's service, and only for a started visit", async () => {
     const booked = await json<VisitDetail>(await book({ day: inDays(7), start: "08:00", end: "08:45" }));
     expect((await noteOf(booked.id)).lock).toBe("not_started");
     expect(await error(await putNote(booked.id, {}))).toMatch(/Check in/);
@@ -1333,10 +1334,10 @@ describe("visits (VISIT-01)", () => {
     expect(page.template?.service).toBe(page.visit.service.kind);
 
     const first = page.template!.fields[0]!;
-    const saved = await json<SessionNotePage>(await putNote(id, { [first.key]: fill(page)[first.key] }));
-    expect(saved.note).toMatchObject({ version: 1, signedAt: null });
+    const saved = await json<IndividualNotePage>(await putNote(id, { [first.key]: fill(page)[first.key] }));
+    expect(saved.note).toMatchObject({ version: 1, submittedAt: null });
     expect(Object.keys(saved.note!.answers)).toEqual([first.key]);
-    const again = await json<SessionNotePage>(await putNote(id, fill(page)));
+    const again = await json<IndividualNotePage>(await putNote(id, fill(page)));
     expect(again.note!.version).toBe(1);
     expect(Object.keys(again.note!.answers).sort()).toEqual(page.template!.fields.map((f) => f.key).sort());
   });
@@ -1349,7 +1350,7 @@ describe("visits (VISIT-01)", () => {
     expect(await error(await putNote(id, fill(page), peer))).toMatch(/Only Visit Consultant/);
     // PLAT-01: a consultant outside the client's team does not find the visit at all.
     expect((await putNote(id, fill(page), stranger)).status).toBe(404);
-    // PLAT-01: a role without session notes is stopped before the visit is read.
+    // PLAT-01, D-128: Billing reads and writes no notes, and is stopped before the visit is read.
     expect(await error(await putNote(id, fill(page), biller))).toMatch(/Your role can't/);
   });
 
@@ -1438,41 +1439,61 @@ describe("visits (VISIT-01)", () => {
   });
 
   // The demo agency reads Spanish by default; this device chose English.
-  const impactOf = (id: string) => call(app(), `/visits/${id}/note/impact`, host, { headers: { cookie: "tl_lang=en", ...asStaff(consultant) } });
+  const impactOf = (id: string) => call(app(), `/visits/${id}/submit/impact`, host, { headers: { cookie: "tl_lang=en", ...asStaff(consultant) } });
 
-  it("VISIT-09 signs only a finished note on a checked-out visit, then locks it", async () => {
+  it("VISIT-09 D-128 submits only a finished note, locks it for good, and leaves the visit as it is", async () => {
     const { id, tenantId } = await finished({ status: "in_progress", flagged: true });
     const page = await noteOf(id);
-    expect(await error(await signNote(id))).toMatch(/Write the note/);
+    expect(await error(await submitNote(id))).toMatch(/Write the note/);
     const required = page.template!.fields.filter((f) => f.required);
     await putNote(id, { [required[0]!.key]: fill(page)[required[0]!.key] });
-    if (required.length > 1) expect(await error(await signNote(id))).toContain(required[1]!.label);
-
-    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.visits set check_out_at = null where id = ${id}`));
+    if (required.length > 1) expect(await error(await submitNote(id))).toContain(required[1]!.label);
     await putNote(id, fill(page));
-    expect(await error(await signNote(id))).toMatch(/Check out/);
+    expect(await error(await submitNote(id, peer))).toMatch(/Only Visit Consultant/);
+
+    const done = await json<IndividualNotePage>(await submitNote(id));
+    expect(done.lock).toBe("submitted");
+    expect(done.note!.submittedBy?.id).toBe(consultant);
+    // A note is clinical: it never submits the visit, and nobody reviews it.
+    expect(done.visit.status).toBe("in_progress");
+    expect((await get<ApprovalList>("/approvals")).items.map((v) => v.id)).not.toContain(id);
+    expect(await error(await putNote(id, fill(page)))).toMatch(/never changes/);
+    // The database keeps a submitted note as it is.
+    await expect(withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.individual_notes set answers = '{}' where visit_id = ${id}`))).rejects.toThrow();
+    await expect(withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`delete from app.individual_notes where visit_id = ${id}`))).rejects.toThrow();
+  });
+
+  it("VISIT-09 D-128 submits a checked-out visit with or without a note, and says first what that changes", async () => {
+    const { id, tenantId } = await finished({ status: "in_progress", flagged: true });
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.visits set check_out_at = null where id = ${id}`));
+    expect(await error(await submitVisit(id))).toMatch(/Check out/);
     expect(await error(await impactOf(id))).toMatch(/Check out/);
     await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.visits set check_out_at = scheduled_end where id = ${id}`));
+    expect(await error(await submitVisit(id, peer))).toMatch(/Only Visit Consultant/);
 
-    // Before signing, the server says what signing changes: first the lock, last what stays.
+    // A draft note does not hold the visit back. The dialog says what submitting changes, first the lock, last what stays.
+    const page = await noteOf(id);
+    const first = page.template!.fields[0]!;
+    await putNote(id, { [first.key]: fill(page)[first.key] });
     const { lines } = await json<Impact>(await impactOf(id));
-    expect(lines[0]).toMatchObject({ tone: "main", result: "The note locks" });
+    expect(lines[0]).toMatchObject({ tone: "main", result: "The service log locks" });
     // VISIT-09: with no choice on the device, the agency's Spanish.
-    const spanish = await json<{ lines: { result: string }[] }>(await call(app(), `/visits/${id}/note/impact`, host, { headers: asStaff(consultant) }));
-    expect(spanish.lines[0]!.result).toBe("La nota se bloquea");
+    const spanish = await json<{ lines: { result: string }[] }>(await call(app(), `/visits/${id}/submit/impact`, host, { headers: asStaff(consultant) }));
+    expect(spanish.lines[0]!.result).toBe("El registro de servicio se bloquea");
     expect(lines.map((l) => l.result)).toContain("The visit goes to the office for review");
     expect(lines.find((l) => l.tone === "resolve")?.result).toMatch(/flagged/);
+    expect(lines.map((l) => l.result)).toContain("Your note stays a draft");
     expect(lines.at(-1)).toMatchObject({ tone: "none", result: "Nothing else changes" });
 
-    const signed = await json<SessionNotePage>(await signNote(id));
-    expect(signed.visit.status).toBe("submitted"); // flagged: a person reviews it
-    expect(signed.lock).toBe("signed");
-    expect(signed.note!.signedBy?.id).toBe(consultant);
-    expect((await putNote(id, fill(page))).status).toBe(400);
+    const sent = await json<VisitDetail>(await submitVisit(id));
+    expect(sent.status).toBe("submitted"); // flagged: a person reviews it
     expect((await get<ApprovalList>("/approvals")).items.map((v) => v.id)).toContain(id);
-    // The database keeps a signed note as it is.
-    await expect(withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.session_notes set answers = '{}' where visit_id = ${id}`))).rejects.toThrow();
-    await expect(withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`delete from app.session_notes where visit_id = ${id}`))).rejects.toThrow();
+    expect(await error(await submitVisit(id))).toMatch(/already waiting/);
+    const [row] = await withTenant(t.app.db, { tenantId }, (tx) => tx.execute<{ by: string | null; at: string | null }>(sql`select submitted_by::text as by, submitted_at::text as at from app.visits where id = ${id}`));
+    expect(row).toMatchObject({ by: consultant });
+    expect(row!.at).not.toBeNull();
+    // The note is still the consultant's draft, and can still change.
+    expect((await putNote(id, fill(page))).status).toBe(200);
   });
 
   it("APPR-01 approves a clean visit on its own when the agency allows it, and adds its units", async () => {
@@ -1482,9 +1503,9 @@ describe("visits (VISIT-01)", () => {
     try {
       const { id } = await finished({ status: "in_progress", flagged: false, units: 2 });
       const used = await units();
-      await putNote(id, fill(await noteOf(id)));
-      const signed = await json<SessionNotePage>(await signNote(id));
-      expect(signed.visit.status).toBe("approved");
+      // D-128: no note is needed.
+      const sent = await json<VisitDetail>(await submitVisit(id));
+      expect(sent.status).toBe("approved");
       expect((await get<VisitDetail>(`/visits/${id}`)).history.map((h) => h.decision)).toEqual(["auto_approved"]);
       expect(await units()).toBe(used + 2);
     } finally {
@@ -1492,10 +1513,10 @@ describe("visits (VISIT-01)", () => {
     }
   });
 
-  it("VISIT-07 holds signing until a long answer has the sentences its field asks for", async () => {
+  it("VISIT-07 holds submitting a note until a long answer has the sentences its field asks for", async () => {
     const { id } = await finished({ status: "in_progress", flagged: false });
     const page = await noteOf(id);
-    // Two sentences, as the fill text has, so the other tests still sign.
+    // Two sentences, as the fill text has, so the other tests still submit.
     const fields = page.template!.fields.map((f) => (f.kind === "long_text" ? { ...f, minSentences: 2 } : f));
     const saved = await call(app(), `/settings/note-templates/${page.visit.service.kind}`, host, { method: "PUT", body: JSON.stringify({ name: page.template!.name, fields }) });
     expect(saved.status).toBe(200);
@@ -1503,23 +1524,23 @@ describe("visits (VISIT-01)", () => {
     const long = fresh.template!.fields.find((f) => f.kind === "long_text")!;
     expect(long.minSentences).toBe(2);
     await putNote(id, { ...fill(fresh), [long.key]: "Calm all visit" });
-    expect(await error(await signNote(id))).toBe(`Write at least 2 sentences in ${long.label} before you sign`);
+    expect(await error(await submitNote(id))).toBe(`Write at least 2 sentences in ${long.label} before you submit`);
     await putNote(id, fill(fresh));
-    expect((await signNote(id)).status).toBe(200);
+    expect((await submitNote(id)).status).toBe(200);
   });
 
-  it("VISIT-09 a sent-back visit gets a new note version; the signed one stays, and the reason shows", async () => {
+  it("APPR-03 D-128 a sent-back visit is submitted again; its submitted note stays as it was", async () => {
     const { id } = await finished({ status: "in_progress", flagged: true });
     const page = await noteOf(id);
     await putNote(id, fill(page));
-    await signNote(id);
+    await submitNote(id);
+    await submitVisit(id);
     await send(`/visits/${id}/send-back`, "POST", { comment: "Say who was there" });
     const back = await noteOf(id);
-    expect(back.lock).toBeNull();
+    expect(back.lock).toBe("submitted");
+    expect(back.note!.version).toBe(1);
     expect(back.sentBack).toMatchObject({ decision: "sent_back", comment: "Say who was there" });
-    const v2 = await json<SessionNotePage>(await putNote(id, fill(page)));
-    expect(v2.note).toMatchObject({ version: 2, signedAt: null });
-    expect((await json<SessionNotePage>(await signNote(id))).visit.status).toBe("submitted");
+    expect((await json<VisitDetail>(await submitVisit(id))).status).toBe("submitted");
   });
 
   it("VISIT-07 lists the consultant's own day and the notes still to finish", async () => {
@@ -1532,7 +1553,7 @@ describe("visits (VISIT-01)", () => {
     );
     const day = await json<MyDay>(await call(app(), "/me/day", host, { headers: asStaff(consultant) }));
     expect(day.person.id).toBe(consultant);
-    expect(day.notesToFinish.map((v) => v.id)).toContain(id);
+    expect(day.toSubmit.map((v) => v.id)).toContain(id);
     expect(day.visits.every((v) => v.staff.id === consultant && v.scheduledStart.day === day.today)).toBe(true);
     expect((await call(app(), "/me/day", host)).status).toBe(401);
   });
@@ -1632,7 +1653,8 @@ describe("visits (VISIT-01)", () => {
     expect((await call(app(), `/visits/${id}/note`, tk)).status).toBe(404);
     // TEN-02: this agency's consultant is nobody on another agency's address.
     expect((await putNote(id, {}, consultant, tk)).status).toBe(404);
-    expect((await signNote(id, consultant, tk)).status).toBe(404);
+    expect((await submitNote(id, consultant, tk)).status).toBe(404);
+    expect((await submitVisit(id, consultant, tk)).status).toBe(404);
     const tkDay = await call(app(), "/me/day", tk, { headers: asStaff(consultant) });
     expect(tkDay.status).toBe(401);
   });
@@ -1673,7 +1695,7 @@ describe("visits (VISIT-01)", () => {
     expect(entry!.detail).toEqual({ behavior: true, counted: 2 });
   });
 
-  it("VISIT-08 refuses a behavior not in the plan, a bad count, another person, and a signed note", async () => {
+  it("VISIT-08 refuses a behavior not in the plan, a bad count, another person, and a submitted visit", async () => {
     const { id, tenantId } = await finished({ status: "in_progress", flagged: false });
     await finalPlan(tenantId);
     expect(await error(await putBehavior(id, [{ behavior: "Spitting", count: 1, seconds: 0 }]))).toMatch(/not a target behavior/);
@@ -1683,8 +1705,7 @@ describe("visits (VISIT-01)", () => {
     expect(await error(await putBehavior(id, [{ behavior: "Hitting", count: 1, seconds: 0 }], peer))).toMatch(/Only the consultant/);
     expect((await putBehavior(id, [], consultant, "app.tk.localhost")).status).toBe(404);
 
-    await putNote(id, fill(await noteOf(id)));
-    await signNote(id);
+    await submitVisit(id);
     expect(await error(await putBehavior(id, [{ behavior: "Hitting", count: 1, seconds: 0 }]))).toMatch(/locked/);
   });
 
@@ -3120,8 +3141,8 @@ describe("reports (DASH-01, DASH-04)", () => {
     const authId = (await get<ClientDetail>(`/clients/${clientId}`)).authorizations[0]!.id;
     await withTenant(t.app.db, { tenantId }, (tx) =>
       tx.execute(sql`insert into app.visits (client_id, staff_id, authorization_id, scheduled_start, scheduled_end, check_in_at, check_out_at, check_in_method, verification, status)
-        values (${clientId}, ${staffId}, ${authId}, now() - interval '${sql.raw(String(NOTE_OVERDUE_HOURS + 3))} hours', now() - interval '${sql.raw(String(NOTE_OVERDUE_HOURS + 2))} hours',
-                now() - interval '${sql.raw(String(NOTE_OVERDUE_HOURS + 3))} hours', now() - interval '${sql.raw(String(NOTE_OVERDUE_HOURS + 2))} hours', 'qr', 'verified', 'in_progress'),
+        values (${clientId}, ${staffId}, ${authId}, now() - interval '${sql.raw(String(SUBMIT_OVERDUE_HOURS + 3))} hours', now() - interval '${sql.raw(String(SUBMIT_OVERDUE_HOURS + 2))} hours',
+                now() - interval '${sql.raw(String(SUBMIT_OVERDUE_HOURS + 3))} hours', now() - interval '${sql.raw(String(SUBMIT_OVERDUE_HOURS + 2))} hours', 'qr', 'verified', 'in_progress'),
                (${clientId}, ${staffId}, ${authId}, now() - interval '2 hours', now() - interval '1 hour', now() - interval '2 hours', now() - interval '1 hour', 'qr', 'verified', 'in_progress')`),
     );
     const notes = await as<NotesOverdueReport>(bcba, "/reports/notes-overdue?team=me");
@@ -3140,10 +3161,10 @@ describe("reports (DASH-01, DASH-04)", () => {
     // Without team, everyone the reader may see.
     expect((await get<NotesOverdueReport>("/reports/notes-overdue")).items.map((n) => n.staff.id)).toContain(staffId);
     // D-42: the agency sets the deadline. Two days, and the note is not overdue yet.
-    expect((await send("/settings/rules", "PATCH", { noteOverdueHours: 48 })).status).toBe(200);
+    expect((await send("/settings/rules", "PATCH", { submitOverdueHours: 48 })).status).toBe(200);
     expect(await as<NotesOverdueReport>(bcba, "/reports/notes-overdue?team=me")).toEqual({ hours: 48, items: [] });
-    expect((await send("/settings/rules", "PATCH", { noteOverdueHours: 2 })).status).toBe(400);
-    expect((await send("/settings/rules", "PATCH", { noteOverdueHours: 24 })).status).toBe(200);
+    expect((await send("/settings/rules", "PATCH", { submitOverdueHours: 2 })).status).toBe(400);
+    expect((await send("/settings/rules", "PATCH", { submitOverdueHours: 24 })).status).toBe(200);
   });
 
   it("DASH-01 answers every report, and audits each read without names", async () => {

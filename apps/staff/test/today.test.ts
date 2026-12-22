@@ -124,7 +124,7 @@ describe("Today, layout A (DASH-01, DASH-02, DASH-03, D-63)", () => {
 
   it("DASH-01 D-63 on a phone each panel is one row whose name says its count", () => {
     const t = staffWords("en").visits.today;
-    expect(t.counted(t.notesOverdue, 21)).toBe("Notes overdue · 21");
+    expect(t.counted(t.notesOverdue, 21)).toBe("Service logs overdue · 21");
     expect(staffWords("es").visits.today.counted(staffWords("es").visits.today.referralsLate, 4)).toBe("Referidos vencidos · 4");
   });
 

@@ -17,21 +17,15 @@ export interface ServiceLogPdfWords {
   flagged: (why: string) => string;
   units: string;
   consultant: string;
-  note: string;
-  noAnswer: string;
-  yes: string;
-  no: string;
-  noneSeen: string;
-  noneUsed: string;
   behaviors: string;
   /** "3 times", with how long it lasted when timed. */
   times: (n: number) => string;
   lasted: (what: string) => string;
   noneCounted: string;
   goals: string;
-  signed: string;
+  submitted: string;
   /** "Ana Ruiz, Dec 3, 2026 at 4:10 PM". */
-  signedBy: (name: string, day: string, time: string) => string;
+  submittedBy: (name: string, day: string, time: string) => string;
   approved: string;
   approvedBy: (name: string, day: string) => string;
   approvedAuto: (day: string) => string;
@@ -57,19 +51,13 @@ const words: Record<Lang, ServiceLogPdfWords> = {
     flagged: (why) => `Flagged: ${why}`,
     units: "Units",
     consultant: "Consultant",
-    note: "Session note",
-    noAnswer: "No answer",
-    yes: "Yes",
-    no: "No",
-    noneSeen: "None seen",
-    noneUsed: "None used",
     behaviors: "Behaviors counted",
     times: (n) => (n === 1 ? "1 time" : `${n} times`),
     lasted: (what) => `, ${what} in all`,
     noneCounted: "None counted",
     goals: "Goal data",
-    signed: "Signed",
-    signedBy: (name, day, time) => `${name}, ${day} at ${time}`,
+    submitted: "Submitted",
+    submittedBy: (name, day, time) => `${name}, ${day} at ${time}`,
     approved: "Approved",
     approvedBy: (name, day) => `${name}, ${day}`,
     approvedAuto: (day) => `Automatically, ${day}`,
@@ -92,19 +80,13 @@ const words: Record<Lang, ServiceLogPdfWords> = {
     flagged: (why) => `Marcada: ${why}`,
     units: "Unidades",
     consultant: "Consultor",
-    note: "Nota de sesión",
-    noAnswer: "Sin respuesta",
-    yes: "Sí",
-    no: "No",
-    noneSeen: "Ninguna observada",
-    noneUsed: "Ninguno usado",
     behaviors: "Conductas contadas",
     times: (n) => (n === 1 ? "1 vez" : `${n} veces`),
     lasted: (what) => `, ${what} en total`,
     noneCounted: "Ninguna contada",
     goals: "Datos de metas",
-    signed: "Firmada",
-    signedBy: (name, day, time) => `${name}, ${day} a las ${time}`,
+    submitted: "Enviado",
+    submittedBy: (name, day, time) => `${name}, ${day} a las ${time}`,
     approved: "Aprobada",
     approvedBy: (name, day) => `${name}, ${day}`,
     approvedAuto: (day) => `Automáticamente, ${day}`,

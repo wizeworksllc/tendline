@@ -43,13 +43,13 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 | VISIT-04 | M | Verification result | Each visit gets Verified, or Flagged with the failed check named (visit code mismatch, outside distance, outside authorized time, no scan) |
 | VISIT-05 | M | Manual fallback | When a card is missing, the consultant can check in with a stated reason; the visit is always flagged |
 | VISIT-06 | M | Offline | Check-in, check-out, notes and data entry work with no signal and sync later with original timestamps and locations |
-| VISIT-07 | M | Session note | Structured note per service type (fields confirmed in discovery), saved as draft automatically |
+| VISIT-07 | M | Individual note | Structured note per service type (fields confirmed in discovery) about one individual, with or without a visit. It saves as a draft by itself and with Save draft, and can be changed later until it is submitted (D-128) |
 | VISIT-08 | M | Behavior data | Quick counters and timers for target behaviors defined in the client's plan |
-| VISIT-09 | M | Sign and submit | Consultant signs electronically; note locks and goes to approval |
+| VISIT-09 | M | Submit note and visit | The writer submits the note and it locks for good; a correction is an addendum (VISIT-25). A note is never reviewed or approved. The visit's service log is submitted on its own with Submit visit and goes to approval (D-128) |
 | VISIT-10 | M | Visits without a card | Training sessions and facility consults can be logged without a client card, verified by GPS against the facility address. The office fixes a session whose day passed with no check-in or check-out: it took place, it did not, or it moved (D-111). A facility has open hours; booking a visit or session there when it is closed asks first, and the booking forms show the hours (D-127) |
 | VISIT-11 | M | Bilingual | Every consultant screen in English and Spanish |
 | VISIT-12 | M | Installable | Installs from the browser to the home screen on iPhone and Android; camera access for scanning |
-| VISIT-13 | A | Voice-to-note | Dictation drafts the session note in T&K's format, English or Spanish; consultant edits and confirms (AI pack) |
+| VISIT-13 | A | Voice-to-note | Dictation drafts the individual note in T&K's format, English or Spanish; consultant edits and confirms (AI pack) |
 | VISIT-14 | P4 | NFC tap check-in | Signed NFC card tap as an alternative to QR |
 | VISIT-15 | M | My clients | A Clients tab lists the consultant's own clients (on the team, or a visit in the last 30 days). One client shows the address, who to call (only people who speak for the client or have a current release), the plan steps with a link to the whole final plan, units left and the visits (VISIT-23). The age, never the birth date, and no authorization numbers |
 
@@ -67,7 +67,7 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
-| APPR-01 | M | Auto-approval | Visits that pass all checks (verified, within authorization, note complete, no flagged edits) are approved automatically, if T&K turns it on |
+| APPR-01 | M | Auto-approval | Submitted visits that pass all checks (verified, within authorization, no flagged edits) are approved automatically, if T&K turns it on. The note is not one of the checks (D-128) |
 | APPR-02 | M | Review queue | Flagged visits listed with the reason; approve or send back with a comment |
 | APPR-03 | M | Send back | Consultant gets the comment, fixes, resubmits; history kept |
 | APPR-04 | M | Bulk view of auto-approved | Supervisors can review and reverse any auto-approval before month-end lock |
@@ -126,7 +126,7 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 | --- | --- | --- | --- |
 | DASH-01 | M | Owner | Active clients, hours against target (by month and region), referrals and response time, authorizations ending, billing status by Regional Center, items needing attention |
 | DASH-02 | M | Operations | Referral queue with clock, authorizations ending, month-end readiness, staff compliance due |
-| DASH-03 | M | BCBA supervisor | Team hours against target, notes overdue, flagged visits, crisis calls and on-call status |
+| DASH-03 | M | BCBA supervisor | Team hours against target, service logs not submitted in time, flagged visits, crisis calls and on-call status |
 | DASH-04 | M | Targets | Hour targets set per consultant and region, effective-dated |
 | DASH-05 | S | Monthly report | Owner report downloadable as PDF |
 
@@ -347,14 +347,16 @@ Working answer ([D-76](../06-decisions/decision-log.md), [D-81](../06-decisions/
 
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
-| VISIT-16 | B | Service log PDF | A visit with a signed note downloads as one PDF in the agency's look (WEB-08): agency, client name and UCI, service, date, check-in and check-out times and how each was verified, units, the note field by field, behaviors counted, goal data (GOAL-03), who signed and when, and who approved. The file name and PDF title carry no client name. Opening it is audited |
+| VISIT-16 | B | Service log PDF | A submitted visit downloads as one PDF in the agency's look (WEB-08): agency, client name and UCI, service, date, check-in and check-out times and how each was verified, units, behaviors counted, goal data (GOAL-03), who submitted it and when, and who approved. It holds no individual note (D-128). The file name and PDF title carry no client name. Opening it is audited |
 | VISIT-17 | M | Community partners | One page lists every group home, day program, supported living site and private-pay customer (D-89), filtered by kind; a place billed to a customer shows once. A place opens its page, a customer with no place opens its billing page. The list and each page say first what to act on: sessions to fix, work nobody pays for, an address the map can't find (D-111) |
 | VISIT-18 | B | Assigned places | Owner and Operations assign a staff member to a Regional Center or community partner, and end it. In the consultant app a person sees the places they are assigned to and the places of the individuals they work with now, only while either lasts. At a place they see their own individuals in full and everyone else by initials (D-91) |
-| VISIT-19 | B | Session notes list | In the consultant app a person sees their own notes by where each stands: to finish, sent back, in review, approved. The sidebar counts the ones to finish or fix |
-| VISIT-20 | M | Team's session notes | Everyone on an individual's team reads every signed session note about them, and everyone the office assigned to a facility reads every signed note about the people there now, whoever wrote it (D-93). In the consultant app the notes are on the individual's page and the facility's page, each with its whole list. A draft stays its writer's. At a facility, someone the reader does not work with shows by initials. Billing does not read whole notes |
-| VISIT-21 | M | Visit screen | In the consultant app one screen carries a visit from start to end. Before: when to leave, what to work on and what it came to last time. During: the time, everything to record in one card, the session note, the plan's steps. After: the note to sign, what was recorded, miles and expenses, the next stop. Before and during, it shows the last signed note by anyone on the team (VISIT-20) and who to call (D-94) |
+| VISIT-19 | B | Service logs list | In the consultant app a person sees their own service logs by where each stands: to submit, sent back, in review, approved. The sidebar counts the ones to submit or fix (D-128) |
+| VISIT-20 | M | Team's individual notes | Everyone on an individual's team reads every submitted note about them, and everyone the office assigned to a facility reads every submitted note about the people there now, whoever wrote it (D-93). In the consultant app the notes are on the individual's page and the facility's page, each with its whole list. A draft stays its writer's. At a facility, someone the reader does not work with shows by initials. Billing reads no notes (D-128) |
+| VISIT-21 | M | Visit screen | In the consultant app one screen carries a visit from start to end. Before: when to leave, what to work on and what it came to last time. During: the time, everything to record in one card, the individual note, the plan's steps. After: the service log to submit (Submit visit), the note to finish or submit, what was recorded, miles and expenses, the next stop. Before and during, it shows the last submitted note by anyone on the team (VISIT-20) and who to call (D-94) |
 | VISIT-22 | M | Check-in and check-out screens | Before check-in the consultant sees what will be checked: the place, the time and the units left, worked out on the phone so it is right with no signal. At check-out they see what the visit bills, what is not recorded yet, the miles and expenses, and each check with the number behind a flag. A check that does not pass never stops the step; the screen says the supervisor reviews it (D-95) |
-| VISIT-23 | M | Individual's page | In the consultant app an individual has five tabs. Overview: the next visit, a note sent back, how each goal is doing, the last signed note, who to call, hours left, where they are and the newest incidents. Goals: a chart of each goal's values and the goals met. Plans: the steps of every plan in use, the crisis plan first, and a new version on its way. Visits: the team's next visits and past visits with what the notes say. Profile: diagnoses, the age, language, home, Regional Center and services, read only. The crisis line is one tap away on every tab (D-96) |
+| VISIT-23 | M | Individual's page | In the consultant app an individual has five tabs. Overview: the next visit, a service log sent back, how each goal is doing, the last submitted note, who to call, hours left, where they are and the newest incidents. Goals: a chart of each goal's values and the goals met. Plans: the steps of every plan in use, the crisis plan first, and a new version on its way. Visits: the team's next visits and past visits with what the notes say. Profile: diagnoses, the age, language, home, Regional Center and services, read only. The crisis line is one tap away on every tab (D-96) |
+| VISIT-24 | B | Individual notes list | In the consultant app a person sees their own individual notes: drafts first, then the submitted ones. New note starts one from an individual's page, for someone on their team, on one of the agency's note templates; a visit's note starts from the visit (D-128) |
+| VISIT-25 | B | Addendum | The writer of a submitted note adds a dated addendum under it to correct or add to it. The note itself never changes. An addendum is submitted when it is saved and never changes either (D-128) |
 ### RPT: Clinical report deadlines
 
 Working answer to brief sections 17 and 18 ([D-69](../06-decisions/decision-log.md)).

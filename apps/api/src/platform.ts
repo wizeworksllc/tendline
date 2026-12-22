@@ -265,7 +265,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     return withTenant(db, { tenantId }, async (tx) => {
       const [row] = await tx.execute<{ visits: number; notes: number; trips: number; texts: number }>(sql`
         select (select count(*) from app.visits where status <> 'cancelled' and scheduled_start >= ${from}::date and scheduled_start < ${to}::date)::int as visits,
-               (select count(*) from app.session_notes where signed_at >= ${from}::date and signed_at < ${to}::date)::int as notes,
+               (select count(*) from app.individual_notes where submitted_at >= ${from}::date and submitted_at < ${to}::date)::int as notes,
                (select count(*) from app.trips where created_at >= ${from}::date and created_at < ${to}::date)::int as trips,
                (select count(*) from app.texts_sent where sent_at >= ${from}::date and sent_at < ${to}::date)::int as texts`);
       const fileBytes = filesToday ? await storedBytes(tx) : ((await monthEndBytes(tx, month)) ?? (addedAfter ? 0 : null));

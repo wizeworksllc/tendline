@@ -141,7 +141,7 @@ export interface RegionalCenter {
 /** GET /api/v1/settings/regional-centers */
 export interface RegionalCenterSummary extends RegionalCenter {
   serviceCount: number;
-  /** The kinds of its active services: each needs a session note template (VISIT-07). */
+  /** The kinds of its active services: each needs a individual note template (VISIT-07). */
   serviceKinds: ClientService[];
   /** Clients with status active whose Regional Center this is. */
   activeClients: number;
@@ -380,7 +380,7 @@ export interface StaffInput {
  * (a test keeps the two the same). Roles are fixed; an agency may rename them.
  */
 export const ROLE_CAPABILITIES = [
-  "referrals", "client_details", "authorizations", "schedule", "check_in", "session_notes", "behavior_data",
+  "referrals", "client_details", "authorizations", "schedule", "check_in", "individual_notes", "behavior_data",
   "approve_visits", "plans", "signatures", "crisis_log", "billing_worksheets", "payroll_export", "dashboards",
   "staff_records", "user_management", "audit_log", "settings", "training", "data_export", "record_retention", "content", "web_addresses",
   "staff_documents", "onboarding", "staff_directory", "tasks",
@@ -400,7 +400,7 @@ export const ACCESS_LEVELS = ["read", "write", "approve"] as const;
 export type AccessLevel = (typeof ACCESS_LEVELS)[number];
 /** Narrows an access level to some clients, records or views. */
 export const ACCESS_SCOPES = [
-  "own", "crisis", "own_team", "self", "billing_fields", "own_units_left", "non_owner_roles",
+  "own", "crisis", "own_team", "self", "own_units_left", "non_owner_roles",
   "owner_dashboard", "operations_dashboard", "supervisor_dashboard",
 ] as const;
 export type AccessScope = (typeof ACCESS_SCOPES)[number];
@@ -419,7 +419,7 @@ export const ROLE_ACCESS: Record<RoleCapability, Partial<Record<StaffRole, RoleA
   authorizations: { owner: grant("read", "write"), operations: grant("read", "write"), billing: grant("read"), bcba: only("own", "read"), consultant: only("own_units_left", "read") },
   schedule: { owner: grant("read", "write"), operations: grant("read", "write"), bcba: only("own", "read", "write"), consultant: only("own", "read", "write") },
   check_in: { bcba: only("own", "write"), consultant: only("own", "write") },
-  session_notes: { owner: grant("read"), operations: grant("read"), billing: only("billing_fields", "read"), bcba: only("own", "read", "write", "approve"), consultant: only("own", "read", "write"), crisis: only("crisis", "read") },
+  individual_notes: { owner: grant("read"), operations: grant("read"), bcba: only("own", "read", "write"), consultant: only("own", "read", "write"), crisis: only("crisis", "read") },
   behavior_data: { owner: grant("read"), bcba: only("own", "read", "write"), consultant: only("own", "read", "write") },
   approve_visits: { owner: grant("approve"), bcba: only("own", "approve") },
   plans: { owner: grant("read", "write"), operations: grant("read"), bcba: only("own", "read", "write"), consultant: only("own", "read"), crisis: only("crisis", "read") },
@@ -2503,7 +2503,7 @@ export interface PlanSectionTemplate {
   required?: boolean;
   /** For steps: how many print on the H.E.L.P. card. */
   onCard?: number;
-  /** For rows: the client's target behaviors, offered by a session note's behaviors field (VISIT-07). */
+  /** For rows: the client's target behaviors, offered by a individual note's behaviors field (VISIT-07). */
   targets?: boolean;
   /** D-40: the heading and hint in Spanish, shown to families who read Spanish. */
   es?: { title: string; hint?: string };
@@ -3456,10 +3456,10 @@ export const REPORT_BILLING_MONTHS = [6, 12] as const;
 export type ReportBillingMonths = (typeof REPORT_BILLING_MONTHS)[number];
 
 /**
- * DASH-03: until the agency sets its own, a visit's note not signed this many
- * hours after check-out is overdue (AgencyRules.noteOverdueHours, D-42).
+ * DASH-03: until the agency sets its own, a visit not submitted this many
+ * hours after check-out is late (AgencyRules.submitOverdueHours, D-42, D-128).
  */
-export const NOTE_OVERDUE_HOURS = 24;
+export const SUBMIT_OVERDUE_HOURS = 24;
 
 /** One overdue note: the visit, who owes it, the client as initials. */
 export interface OverdueNote {
@@ -3867,7 +3867,7 @@ export interface AgencyRules {
   /** A client's first this-many visits go to a supervisor even when they pass. 0 is off. */
   reviewFirstVisits: number;
   /** DASH-03: a note not signed this many hours after check-out is overdue (D-42). */
-  noteOverdueHours: number;
+  submitOverdueHours: number;
   /** Q-29: the drive to a facility session is paid as mileage, and the next trip starts at the facility. */
   mileageFacilitySessions: boolean;
   /** PAY-01 (Q-09): how the payroll file is laid out. */
@@ -3908,7 +3908,7 @@ export const RULE_RANGES = {
   scheduleWindowMinutes: [5, 240],
   clockSkewMinutes: [1, 60],
   reviewFirstVisits: [0, 10],
-  noteOverdueHours: [4, 168],
+  submitOverdueHours: [4, 168],
 } as const satisfies Partial<Record<keyof AgencyRules, readonly [number, number]>>;
 export type NumberRule = keyof typeof RULE_RANGES;
 
@@ -3956,10 +3956,10 @@ export interface RetentionPage {
 }
 
 // ---------------------------------------------------------------------------
-// Session note templates (VISIT-07, PLAT-07)
+// Individual note templates (VISIT-07, PLAT-07)
 
 /**
- * The kinds of field a session note can have. behaviors picks from the target
+ * The kinds of field a individual note can have. behaviors picks from the target
  * behaviors in the client's plan; plan_steps picks from the steps of the
  * client's final plan for the visit's service (a crisis visit: the crisis
  * plan's de-escalation steps).
@@ -3972,7 +3972,7 @@ export const NOTE_CHOICE_KINDS = ["choice", "multi_choice"] as const satisfies r
 /** Limits on a template, checked by the API and shown in the editor. */
 export const NOTE_TEMPLATE_LIMITS = { fields: 40, label: 80, hint: 160, options: 20, option: 60, name: 80, minSentences: 10 } as const;
 
-/** One field of a session note. The key stays the same across versions, so answers line up. */
+/** One field of a individual note. The key stays the same across versions, so answers line up. */
 export interface NoteField {
   key: string;
   label: string;
@@ -4822,7 +4822,7 @@ export interface AuditLog {
 }
 
 /**
- * VISIT-07: one answer on a session note. Text for short and long text and a
+ * VISIT-07: one answer on a individual note. Text for short and long text and a
  * choice; a list for several choices and behaviors; a number; true or false for yes/no.
  */
 export type NoteAnswer = string | string[] | number | boolean;
@@ -4830,27 +4830,28 @@ export type NoteAnswer = string | string[] | number | boolean;
 export type NoteAnswers = Record<string, NoteAnswer>;
 export const NOTE_ANSWER_LIMITS = { shortText: 200, longText: 5000, behaviors: 30, behavior: 80, steps: 30, step: 200 } as const;
 
-/** What a note's plan fields pick from: the plan's target behaviors and its steps. SessionNotePage carries both. */
+/** What a note's plan fields pick from: the plan's target behaviors and its steps. IndividualNotePage carries both. */
 export interface NotePlanChoices {
   behaviors: readonly string[];
   steps: readonly string[];
 }
 
-export interface SessionNote {
-  /** 1, then one more each time the visit is sent back and the note is changed. */
+/** VISIT-07, D-128: a note about one individual. A draft until it is submitted; then it never changes. */
+export interface IndividualNote {
+  /** 1. Notes written before D-128 have one more for each change after a send-back. */
   version: number;
   answers: NoteAnswers;
   savedAt: LocalTime;
-  signedAt: LocalTime | null;
-  signedBy: { id: string; name: string } | null;
+  submittedAt: LocalTime | null;
+  submittedBy: { id: string; name: string } | null;
   aiDrafted: boolean;
 }
 
-/** Visit statuses whose note the consultant can still write. A sent-back visit reopens its note as a new version. */
-export const NOTE_OPEN_STATUSES = ["in_progress", "sent_back"] as const satisfies readonly VisitStatus[];
+/** Visit statuses whose service log the consultant can still change: what was recorded, before it is submitted or after a send-back. */
+export const VISIT_OPEN_STATUSES = ["in_progress", "sent_back"] as const satisfies readonly VisitStatus[];
 
-/** Why a visit's note can't be changed now. */
-export const NOTE_LOCKS = ["no_kind", "no_template", "not_started", "signed", "closed"] as const;
+/** Why a visit's note can't be changed now: no service kind, no template, submitted, the visit not started, or cancelled. */
+export const NOTE_LOCKS = ["no_kind", "no_template", "not_started", "submitted", "closed"] as const;
 export type NoteLock = (typeof NOTE_LOCKS)[number];
 
 /** GET /api/v1/visits/:id/note. Every read is audited (PLAT-03). */
@@ -4874,23 +4875,23 @@ export interface Impact {
   lines: ImpactLine[];
 }
 
-export interface SessionNotePage {
+export interface IndividualNotePage {
   visit: VisitSummary;
   /** The template version the note is written on: the note's own, or the current one for a new note. */
   template: NoteTemplate | null;
-  note: SessionNote | null;
+  note: IndividualNote | null;
   /** Target behaviors from the client's newest final plan, for a behaviors field. */
   behaviors: string[];
   /** The step titles of the client's newest final plan for the visit's service, for a plan_steps field. */
   steps: string[];
   /** Null when the note can be changed. */
   lock: NoteLock | null;
-  /** APPR-02: the latest send-back while the visit is sent back, so the consultant sees what to fix. */
+  /** APPR-02: the latest send-back while the visit is sent back, so the consultant sees what to fix in the service log. */
   sentBack: ApprovalEntry | null;
 }
 
-/** PUT /api/v1/visits/:id/note: the draft as it stands. POST .../note/sign takes no body. */
-export interface SessionNoteInput {
+/** PUT /api/v1/visits/:id/note: the draft as it stands. POST .../note/submit takes no body. */
+export interface IndividualNoteInput {
   answers: NoteAnswers;
 }
 
@@ -5059,9 +5060,9 @@ export interface MyDay {
   newAddress: string[];
   /** This week, Monday to Sunday: minutes of checked-in work, visits and facility sessions, the one under way so far; the minutes booked; and the miles recorded at check-out. */
   week: { minutes: number; booked: number; miles: number };
-  /** Earlier visits checked out whose note is not signed yet, oldest first. */
-  notesToFinish: VisitSummary[];
-  /** APPR-03: what the reviewer wrote on each note sent back, today's and earlier. */
+  /** Earlier visits checked out and not submitted yet, oldest first (D-128). */
+  toSubmit: VisitSummary[];
+  /** APPR-03: what the reviewer wrote on each visit sent back, today's and earlier. */
   sentBack: { visitId: string; by: string | null; words: string }[];
   /** CRISIS-01: the person's on-call shift now, or their next one in the coming week. */
   onCall: { start: LocalTime; end: LocalTime; now: boolean } | null;
@@ -5923,10 +5924,10 @@ export const VOICE_NOTE_TYPES = ["audio/webm", "audio/mp4", "audio/ogg", "audio/
 /**
  * POST /api/v1/visits/:id/note/voice (VISIT-13, AI pack): the note after a
  * dictation filled its empty fields. The note is marked AI drafted; the
- * consultant reads each answer and signs as usual.
+ * consultant reads each answer and submits the note when it is done.
  */
 export interface VoiceNoteResult {
-  page: SessionNotePage;
+  page: IndividualNotePage;
   /** The field keys the dictation filled. */
   filled: string[];
 }
@@ -6655,7 +6656,8 @@ export const RELEASE_PLACES = {
   referrals: { staff: "/referrals" },
   regionalCenters: { staff: "/regional-centers", field: "/regional-centers" },
   reports: { staff: "/reports" },
-  sessionNotes: { field: "/notes" },
+  // The key is the old name, kept for the release notes that use it (D-128).
+  sessionNotes: { field: "/service-logs" },
   settings: { staff: "/settings" },
   tasks: { staff: "/tasks", field: "/tasks" },
   time: { staff: "/time", field: "/time" },

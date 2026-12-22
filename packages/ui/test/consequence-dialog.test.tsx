@@ -38,7 +38,7 @@ describe("ConsequenceDialog", () => {
   });
 
   it("VISIT-09 shows why the effects could not be read, with no list", () => {
-    const out = html({ lines: null, error: "Check out of the visit before you sign the note" });
+    const out = html({ lines: null, error: "Check out of the visit before you submit it" });
     expect(out).toContain('role="alert"');
     expect(out).toContain("Check out of the visit");
     expect(out).not.toContain("aria-busy");

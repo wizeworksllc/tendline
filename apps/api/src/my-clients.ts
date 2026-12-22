@@ -31,7 +31,7 @@ import { fieldGoalsOf } from "./goals.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { sentBackWords } from "./my-day.ts";
 import { myPlaces } from "./places.ts";
-import { readsWholeNote } from "./session-notes.ts";
+import { readsWholeNote } from "./individual-notes.ts";
 import { lastNoteAbout, SIGNED, signedCount, signedWords } from "./team-notes.ts";
 import { dayOf, dayStart, split, viewerToday, viewerTodayStart } from "./time.ts";
 import { rowsQuery, summaryOut } from "./visits.ts";

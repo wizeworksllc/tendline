@@ -9,7 +9,7 @@ const fields: NoteField[] = [
   { key: "seen", label: "Behaviors", kind: "behaviors", required: true },
 ];
 
-describe("session note form (VISIT-07)", () => {
+describe("individual note form (VISIT-07)", () => {
   it("VISIT-07 counts only real answers to required fields", () => {
     const plan = { behaviors: ["Elopement"], steps: [] };
     expect(progress(fields, {}, plan)).toEqual({ done: 0, of: 3 });
@@ -19,7 +19,7 @@ describe("session note form (VISIT-07)", () => {
     expect(progress(fields, { where: "Home", what: "Calm by 8:40.", seen: ["Elopement"] }, plan)).toEqual({ done: 3, of: 3 });
   });
 
-  it("VISIT-07 does not count an answer that is too short to sign", () => {
+  it("VISIT-07 does not count an answer that is too short to submit", () => {
     const long: NoteField[] = [{ key: "what", label: "What happened", kind: "long_text", required: true, minSentences: 2 }];
     const plan = { behaviors: [], steps: [] };
     expect(progress(long, { what: "Calm by 8:40." }, plan)).toEqual({ done: 0, of: 1 });

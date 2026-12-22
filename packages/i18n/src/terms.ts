@@ -324,9 +324,9 @@ export interface Terms {
   mileageStartNote: Record<MileageStart, string>;
   /** TEN-03: what each of the agency's web addresses serves. */
   domainKind: Record<DomainKind, string>;
-  /** VISIT-07: the kinds of field a session note can have. */
+  /** VISIT-07: the kinds of field an individual note can have. */
   noteFieldKind: Record<NoteFieldKind, string>;
-  /** VISIT-07: why a session note can't be changed now, as one sentence. */
+  /** VISIT-07: why an individual note can't be changed now, as one sentence. */
   noteLock: Record<NoteLock, string>;
   /** PLAT-01: the rows of the roles table. */
   roleCapability: Record<RoleCapability, string>;
@@ -941,7 +941,7 @@ const en: Terms = {
     authorizations: "Authorizations",
     schedule: "Schedule visits",
     check_in: "Check in and out",
-    session_notes: "Session notes",
+    individual_notes: "Individual notes",
     behavior_data: "Behavior data",
     approve_visits: "Approve visits and expenses",
     plans: "Individuals' plans and documents",
@@ -980,7 +980,6 @@ const en: Terms = {
     crisis: "On the crisis line",
     own_team: "Own team",
     self: "Self only",
-    billing_fields: "Billing fields only",
     own_units_left: "Own individuals, units left only",
     non_owner_roles: "Not the Owner role",
     owner_dashboard: "Owner dashboard",
@@ -1013,8 +1012,8 @@ const en: Terms = {
     no_kind: "This visit's service has no kind set, so it has no note. Ask the office to set the kind under Regional Centers.",
     no_template: "This service has no note template yet. Ask the office to add one under Note templates.",
     not_started: "Check in first. You can write the note once the visit starts.",
-    signed: "You signed this note. It can change only if the visit is sent back.",
-    closed: "This visit is closed. Its note can't change.",
+    submitted: "You submitted this note. A submitted note never changes.",
+    closed: "This visit is cancelled, so it has no note.",
   },
   auditAction: {
     view: "Viewed",
@@ -1694,7 +1693,7 @@ const es: Terms = {
     authorizations: "Autorizaciones",
     schedule: "Programar visitas",
     check_in: "Registrar entrada y salida",
-    session_notes: "Notas de sesión",
+    individual_notes: "Notas individuales",
     behavior_data: "Datos de conducta",
     approve_visits: "Aprobar visitas y gastos",
     plans: "Planes y documentos de la persona",
@@ -1733,7 +1732,6 @@ const es: Terms = {
     crisis: "En la línea de crisis",
     own_team: "Su equipo",
     self: "Solo lo suyo",
-    billing_fields: "Solo campos de facturación",
     own_units_left: "Las que atiende, solo unidades restantes",
     non_owner_roles: "Excepto el rol de Dueño",
     owner_dashboard: "Panel del propietario",
@@ -1766,8 +1764,8 @@ const es: Terms = {
     no_kind: "El servicio de esta visita no tiene tipo, así que no tiene nota. Pida a la oficina que lo indique en Centros regionales.",
     no_template: "Este servicio aún no tiene plantilla de nota. Pida a la oficina que agregue una en Plantillas de notas.",
     not_started: "Primero registre la llegada. Puede escribir la nota cuando empiece la visita.",
-    signed: "Usted firmó esta nota. Solo puede cambiar si la visita se devuelve.",
-    closed: "Esta visita está cerrada. Su nota no puede cambiar.",
+    submitted: "Usted envió esta nota. Una nota enviada no cambia nunca.",
+    closed: "Esta visita se canceló, así que no tiene nota.",
   },
   auditAction: {
     view: "Vio",

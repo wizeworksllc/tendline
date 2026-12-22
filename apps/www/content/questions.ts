@@ -25,12 +25,12 @@ const faq = [
   {
     title: "How does Tendline verify a visit?",
     text:
-      "Four checks run on every visit: the consultant scans the visit code in the client’s binder, the check-in must be within the agency’s distance of the client’s address, inside the window around the scheduled time, and within the client’s authorization. A visit that passes all four, with a signed note, can approve itself; one that fails goes to a supervisor with the reason.",
+      "Four checks run on every visit: the consultant scans the visit code in the client’s binder, the check-in must be within the agency’s distance of the client’s address, inside the window around the scheduled time, and within the client’s authorization. A submitted visit that passes all four can approve itself; one that fails goes to a supervisor with the reason.",
   },
   {
     title: "Does the consultant app work without signal?",
     text:
-      "Yes. Check-in, the session note and check-out are saved on the phone, encrypted, and sent in order with their original times when the signal returns. The app installs from the browser on iPhone and Android, with no app store.",
+      "Yes. Check-in, the individual note and check-out are saved on the phone, encrypted, and sent in order with their original times when the signal returns. The app installs from the browser on iPhone and Android, with no app store.",
   },
   {
     title: "Do families need a password?",

@@ -1,4 +1,4 @@
-// VISIT-20 (D-93): session notes for everyone who works with a person or a
+// VISIT-20 (D-93): individual notes for everyone who works with a person or a
 // place, whoever wrote them. Only signed notes: a draft is its writer's.
 //
 // Two ways in. A note about an individual the reader works with is inside
@@ -9,18 +9,18 @@
 // authorization. Someone they do not work with keeps their initials (D-91).
 import { Hono, type Context } from "hono";
 import { and, desc, eq, inArray, isNotNull, isNull, lt, ne, sql, type SQL } from "drizzle-orm";
-import { auditEvents, authorizations, clients, facilities, noteTemplates, placeAssignments, sessionNotes, staff, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, authorizations, clients, facilities, noteTemplates, placeAssignments, individualNotes, staff, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import { LAST_NOTE_WORDS, TEAM_NOTES_PAGE, type LastNote, type TeamNote, type TeamNoteRow, type TeamNotes } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
-import { readsWholeNote } from "./session-notes.ts";
+import { readsWholeNote } from "./individual-notes.ts";
 import { local, minutesApart, split, viewerToday } from "./time.ts";
 
-const NOT_FOUND = "No session notes of yours with that ID";
-const NOT_YOUR_ROLE = "Your role does not read whole session notes";
+const NOT_FOUND = "No individual notes of yours with that ID";
+const NOT_YOUR_ROLE = "Your role does not read whole individual notes";
 
 /** The visit has a signed note. Plain SQL, so the column keeps its table's name in a count too. */
-export const SIGNED = sql`exists (select 1 from app.session_notes n where n.visit_id = visits.id and n.signed_at is not null)`;
+export const SIGNED = sql`exists (select 1 from app.individual_notes n where n.visit_id = visits.id and n.submitted_at is not null)`;
 
 /** The facilities the office has this person assigned to now. */
 async function assignedFacilities(tx: Tx, me: string): Promise<string[]> {
@@ -35,11 +35,11 @@ async function assignedFacilities(tx: Tx, me: string): Promise<string[]> {
 /** The newest signed version of a visit's note. */
 async function signedNote(tx: Tx, visitId: string) {
   const [note] = await tx
-    .select({ version: sessionNotes.version, answers: sessionNotes.answers, fields: noteTemplates.fields, signed: local(sql`${sessionNotes.signedAt}`) })
-    .from(sessionNotes)
-    .innerJoin(noteTemplates, eq(noteTemplates.id, sessionNotes.templateId))
-    .where(and(eq(sessionNotes.visitId, visitId), sql`${sessionNotes.signedAt} is not null`))
-    .orderBy(desc(sessionNotes.version))
+    .select({ version: individualNotes.version, answers: individualNotes.answers, fields: noteTemplates.fields, signed: local(sql`${individualNotes.submittedAt}`) })
+    .from(individualNotes)
+    .innerJoin(noteTemplates, eq(noteTemplates.id, individualNotes.templateId))
+    .where(and(eq(individualNotes.visitId, visitId), sql`${individualNotes.submittedAt} is not null`))
+    .orderBy(desc(individualNotes.version))
     .limit(1);
   return note!;
 }
@@ -51,16 +51,16 @@ async function signedNote(tx: Tx, visitId: string) {
 export async function signedWords(tx: Tx, visitIds: string[]): Promise<Map<string, string>> {
   if (!visitIds.length) return new Map();
   const notes = await tx
-    .selectDistinctOn([sessionNotes.visitId], { visitId: sessionNotes.visitId, answers: sessionNotes.answers, fields: noteTemplates.fields })
-    .from(sessionNotes)
-    .innerJoin(noteTemplates, eq(noteTemplates.id, sessionNotes.templateId))
-    .where(and(inArray(sessionNotes.visitId, visitIds), isNotNull(sessionNotes.signedAt)))
-    .orderBy(sessionNotes.visitId, desc(sessionNotes.version));
+    .selectDistinctOn([individualNotes.visitId], { visitId: individualNotes.visitId, answers: individualNotes.answers, fields: noteTemplates.fields })
+    .from(individualNotes)
+    .innerJoin(noteTemplates, eq(noteTemplates.id, individualNotes.templateId))
+    .where(and(inArray(individualNotes.visitId, visitIds), isNotNull(individualNotes.submittedAt)))
+    .orderBy(individualNotes.visitId, desc(individualNotes.version));
   return new Map(
     notes.flatMap(({ visitId, answers, fields }) => {
       const written = fields.filter((f) => f.kind === "long_text").map((f) => answers[f.key]).filter((a) => typeof a === "string").map((a) => a.trim());
       const words = written.sort((a, b) => b.length - a.length)[0];
-      return words ? [[visitId, words.length > LAST_NOTE_WORDS ? `${words.slice(0, LAST_NOTE_WORDS).trimEnd()}…` : words] as const] : [];
+      return words && visitId ? [[visitId, words.length > LAST_NOTE_WORDS ? `${words.slice(0, LAST_NOTE_WORDS).trimEnd()}…` : words] as const] : [];
     }),
   );
 }

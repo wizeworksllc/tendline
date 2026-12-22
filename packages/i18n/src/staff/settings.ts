@@ -658,11 +658,11 @@ const en = {
     codeHint: "Use the code your payroll system has for it. Letters, digits, dashes and underscores",
   },
 
-  /** VISIT-07: session note templates. */
+  /** VISIT-07: individual note templates. */
   noteTemplates: {
     lede: "The note form for each service. Notes already written keep their version.",
     none: "No note templates yet",
-    noneText: "Add a template for each service. Consultants can't write a session note for a service without one.",
+    noneText: "Add a template for each service. Consultants can't write an individual note for a service without one.",
     /** VISIT-07: what a field that picks from the plan lists. */
     planStepsText: "Lists the steps of the individual's signed plan for the visit's service, such as the de-escalation steps of a crisis plan.",
     templates: "Templates",
@@ -697,7 +697,7 @@ const en = {
     atLeast: (n: number) => (n === 1 ? "At least 1 sentence" : `At least ${n} sentences`),
     options: "Options",
     optionsHint: "One a line, at least 2",
-    requiredBefore: "Required before the note can be signed",
+    requiredBefore: "Required before the note can be submitted",
     unreadable: "The fields could not be read. Close the dialog and try again",
   },
 
@@ -721,7 +721,7 @@ const en = {
     kinds: { text: "Text", list: "List", steps: "Steps", rows: "Table" },
     kindText: { text: "A paragraph or more", list: "Short items, one a line", steps: "Numbered steps, each with what to do and what to say", rows: "Rows, each with a label and details" },
     onCard: (n: number): string => (n === 1 ? "The first step prints on the H.E.L.P. card" : `The first ${n} steps print on the H.E.L.P. card`),
-    targets: "Holds the individual's target behaviors, which session notes count",
+    targets: "Holds the individual's target behaviors, which individual notes count",
     noTargets: "Visits have no behavior counters yet",
     noTargetsText: "Consultants count and time behaviors from a plan table that holds the individual's target behaviors. Edit a template, make a section a Table, and tick \"This table holds the individual's target behaviors\". Plans started after that use it.",
     spanish: (title: string): string => `Spanish: ${title}`,
@@ -843,9 +843,9 @@ const en = {
     firstVisitsText: "A supervisor checks a new individual's first visits even when every check passes.",
     firstN: (n: number) => `First ${n}`,
     off: "Off",
-    overdue: "When a note is overdue",
-    overdueText: "A note not signed this long after check-out shows on the supervisor's Today page.",
-    overdueDialogText: "A note not signed this long after check-out shows as overdue on the supervisor's Today page.",
+    overdue: "When a service log is overdue",
+    overdueText: "A visit not submitted this long after check-out shows on the supervisor's Today page.",
+    overdueDialogText: "A visit not submitted this long after check-out shows as overdue on the supervisor's Today page.",
     hours: (n: number) => `${n} hours`,
     radius: "Check-in radius (m)",
     accuracy: "Worst GPS accuracy (m)",
@@ -937,7 +937,7 @@ const en = {
     holds: "What the download holds",
     records: "Every record",
     recordsText:
-      "One CSV file a table: individuals, visits, session notes, authorizations, billing, payroll, staff, training and the audit log. Excel and any database can open them.",
+      "One CSV file a table: individuals, visits, individual notes, authorizations, billing, payroll, staff, training and the audit log. Excel and any database can open them.",
     files: "Every file",
     filesText: "Individuals' documents, referral files, expense receipts and training lesson videos.",
     readme: "A README",
@@ -1631,7 +1631,7 @@ const es: Words = {
   noteTemplates: {
     lede: "El formulario de nota de cada servicio. Las notas ya escritas conservan su versión.",
     none: "Aún no hay plantillas de notas",
-    noneText: "Agregue una plantilla para cada servicio. Los consultores no pueden escribir una nota de sesión de un servicio sin plantilla.",
+    noneText: "Agregue una plantilla para cada servicio. Los consultores no pueden escribir una nota individual de un servicio sin plantilla.",
     planStepsText: "Muestra los pasos del plan firmado de la persona para el servicio de la visita, como los pasos para calmar la situación de un plan de crisis.",
     templates: "Plantillas",
     template: "Plantilla",
@@ -1663,7 +1663,7 @@ const es: Words = {
     atLeast: (n) => (n === 1 ? "Al menos 1 oración" : `Al menos ${n} oraciones`),
     options: "Opciones",
     optionsHint: "Una por línea, al menos 2",
-    requiredBefore: "Obligatorio antes de poder firmar la nota",
+    requiredBefore: "Obligatorio antes de poder enviar la nota",
     unreadable: "No se pudieron leer los campos. Cierre el cuadro y vuelva a intentarlo",
   },
 
@@ -1686,7 +1686,7 @@ const es: Words = {
     kinds: { text: "Texto", list: "Lista", steps: "Pasos", rows: "Tabla" },
     kindText: { text: "Uno o más párrafos", list: "Puntos cortos, uno por línea", steps: "Pasos numerados, cada uno con qué hacer y qué decir", rows: "Filas, cada una con un nombre y detalles" },
     onCard: (n) => (n === 1 ? "El primer paso se imprime en la tarjeta H.E.L.P." : `Los primeros ${n} pasos se imprimen en la tarjeta H.E.L.P.`),
-    targets: "Contiene las conductas objetivo de la persona, que las notas de sesión cuentan",
+    targets: "Contiene las conductas objetivo de la persona, que las notas individuales cuentan",
     noTargets: "Las visitas aún no tienen contadores de conductas",
     noTargetsText: "Los consultores cuentan y miden conductas desde una tabla del plan que contiene las conductas objetivo de la persona. Edite una plantilla, haga una sección Tabla y marque \"Esta tabla contiene las conductas objetivo de la persona\". Los planes que empiecen después la usan.",
     spanish: (title) => `En español: ${title}`,
@@ -1803,9 +1803,9 @@ const es: Words = {
     firstVisitsText: "Un supervisor revisa las primeras visitas de una persona nueva aunque pasen todos los controles.",
     firstN: (n) => `Las primeras ${n}`,
     off: "Desactivado",
-    overdue: "Cuándo una nota está vencida",
-    overdueText: "Una nota sin firmar este tiempo después de la salida aparece en la página Hoy del supervisor.",
-    overdueDialogText: "Una nota sin firmar este tiempo después de la salida aparece como vencida en la página Hoy del supervisor.",
+    overdue: "Cuándo un registro de servicio está vencido",
+    overdueText: "Una visita sin enviar este tiempo después de la salida aparece en la página Hoy del supervisor.",
+    overdueDialogText: "Una visita sin enviar este tiempo después de la salida aparece como vencida en la página Hoy del supervisor.",
     hours: (n) => `${n} horas`,
     radius: "Radio de llegada (m)",
     accuracy: "Peor precisión de GPS (m)",
@@ -1893,7 +1893,7 @@ const es: Words = {
     holds: "Qué contiene la descarga",
     records: "Cada registro",
     recordsText:
-      "Un archivo CSV por tabla: personas, visitas, notas de sesión, autorizaciones, facturación, nómina, personal, capacitación y el registro de auditoría. Excel y cualquier base de datos pueden abrirlos.",
+      "Un archivo CSV por tabla: personas, visitas, notas individuales, autorizaciones, facturación, nómina, personal, capacitación y el registro de auditoría. Excel y cualquier base de datos pueden abrirlos.",
     files: "Cada archivo",
     filesText: "Documentos de las personas, archivos de referidos, recibos de gastos y videos de lecciones de capacitación.",
     readme: "Un README",

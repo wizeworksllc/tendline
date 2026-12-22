@@ -369,12 +369,13 @@ export async function bookToday(owner: Api, v: { clientId: string; authorization
   throw new Error(`no free ${VISIT_MINUTES} minutes left today for staff ${v.staffId}`);
 }
 
-/** Checks the consultant out of a visit and signs a short note, as setup or to leave the day tidy. */
+/** Checks the consultant out of a visit, submits a short note and then the visit (D-128), as setup or to leave the day tidy. */
 export async function finishVisit(visitId: string, narrative = "Practised the morning routine with one reminder."): Promise<void> {
   const consultant = await staffApi("consultant");
   await consultant.post(`/visits/${visitId}/check-out`, { point: null, deviceTime: new Date().toISOString() });
   await consultant.put(`/visits/${visitId}/note`, { answers: { narrative } });
-  await consultant.post(`/visits/${visitId}/note/sign`);
+  await consultant.post(`/visits/${visitId}/note/submit`);
+  await consultant.post(`/visits/${visitId}/submit`);
   await consultant.dispose();
 }
 

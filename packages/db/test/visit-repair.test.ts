@@ -32,7 +32,7 @@ describe("VISIT-01 VISIT-02 VISIT-07 D-55 repairing synthetic visits", () => {
   it("VISIT-01 VISIT-02 VISIT-07 D-55 puts each kind of wrong row right", async () => {
     // A passed home visit with its check-in 13 km away, booked as community while its note says Home.
     const passed = await one<{ id: string }>(sql`
-      select v.id from app.visits v join app.session_notes n on n.visit_id = v.id
+      select v.id from app.visits v join app.individual_notes n on n.visit_id = v.id
       where v.location_type = 'home' and v.facility_id is null and v.flags = '[]'::jsonb and v.check_in_lat is not null
         and n.answers->>'location' = 'Home' limit 1`);
     await run((tx) => tx.execute(sql`update app.visits set check_in_lat = check_in_lat + 0.12, check_in_lng = check_in_lng + 0.12 where id = ${passed.id}`));
@@ -49,7 +49,7 @@ describe("VISIT-01 VISIT-02 VISIT-07 D-55 repairing synthetic visits", () => {
     const fixed = await one<{ lat: number; lng: number; home_lat: number; home_lng: number; place: string }>(sql`
       select v.check_in_lat::float8 as lat, v.check_in_lng::float8 as lng, c.address_lat::float8 as home_lat, c.address_lng::float8 as home_lng,
              v.location_type as place
-      from app.visits v join app.clients c on c.id = v.client_id join app.session_notes n on n.visit_id = v.id where v.id = ${passed.id}`);
+      from app.visits v join app.clients c on c.id = v.client_id join app.individual_notes n on n.visit_id = v.id where v.id = ${passed.id}`);
     expect(metersBetween({ lat: fixed.lat, lng: fixed.lng }, { lat: fixed.home_lat, lng: fixed.home_lng })).toBeLessThan(150);
     expect(fixed.place).toBe("home");
 

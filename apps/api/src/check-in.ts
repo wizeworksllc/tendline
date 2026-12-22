@@ -18,7 +18,7 @@ import { recordTrip } from "./trips.ts";
 import { visitDetail } from "./visits.ts";
 import { behaviorsFor } from "./behavior.ts";
 import { visitGoalsFor } from "./goals.ts";
-import { finalPlanSteps } from "./session-notes.ts";
+import { finalPlanSteps } from "./individual-notes.ts";
 import { visitContext } from "./visit-context.ts";
 
 const shortDay = (iso: string) =>

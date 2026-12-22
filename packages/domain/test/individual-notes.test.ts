@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { NoteField } from "@tendline/contracts";
-import { cleanNoteAnswers, sentenceCount, shortFields, unansweredFields } from "../src/session-notes.ts";
+import { cleanNoteAnswers, sentenceCount, shortFields, unansweredFields } from "../src/individual-notes.ts";
 
 const FIELDS: NoteField[] = [
   { key: "where", label: "Where was the session?", kind: "choice", required: true, options: ["Home", "School"] },
@@ -11,7 +11,7 @@ const FIELDS: NoteField[] = [
   { key: "safe", label: "Everyone safe at the end?", kind: "yes_no", required: false },
 ];
 
-describe("session notes (VISIT-07, VISIT-09)", () => {
+describe("individual notes (VISIT-07, VISIT-09)", () => {
   it("VISIT-07 keeps each answer in its field's shape and drops empty ones and unknown keys", () => {
     expect(
       cleanNoteAnswers(FIELDS, {
@@ -41,7 +41,7 @@ describe("session notes (VISIT-07, VISIT-09)", () => {
     expect(unansweredFields(FIELDS, { where: "Home", behaviors: ["Elopement"], story: "Calm by 8:40." }, plan)).toEqual([]);
   });
 
-  it("VISIT-09 takes 'none of these happened' as an answer, so a quiet visit can be signed truthfully", () => {
+  it("VISIT-09 takes 'none of these happened' as an answer, so a quiet visit can be submitted truthfully", () => {
     const plan = { behaviors: ["Elopement"], steps: ["Give space"] };
     const kept = cleanNoteAnswers([...FIELDS, ...STEPS], { where: "Home", used: [], behaviors: [], tried: [], story: "Calm." });
     // An empty pick from a fixed list is still no answer; from the plan's list it is "none".

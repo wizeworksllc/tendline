@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Breadcrumb, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
-import type { SessionNotePage, VisitDetail, VisitGoalValues, VisitOptions } from "@tendline/contracts";
+import type { IndividualNotePage, VisitDetail, VisitGoalValues, VisitOptions } from "@tendline/contracts";
 import { goalValue } from "@/lib/goals";
 import { Definitions, Muted } from "@/components/definitions";
 import { MaskedUci } from "@/components/masked-uci";
@@ -12,7 +12,7 @@ import { distance, lasted, visitState } from "@/lib/visits";
 import { getWords } from "@/lib/lang";
 import { ApproveButton, SendBackDialog } from "../approvals/decisions";
 import { MarkMissedDialog, MoveVisitDialog, VisitMoreMenu } from "./dialogs";
-import { SessionNoteCard } from "./session-note";
+import { IndividualNoteCard } from "./individual-note";
 import { VisitChecks } from "./visit-checks";
 import { VisitCosts } from "./visit-costs";
 
@@ -36,7 +36,7 @@ export async function VisitRecord({
   facilities: VisitOptions["facilities"];
   /** D-80: the agency's clock for facility hours, when it is not the reader's. */
   zone: string | null;
-  note: SessionNotePage | null;
+  note: IndividualNotePage | null;
   /** GOAL-03: the goal data taken in the visit. */
   goals: VisitGoalValues["items"];
   me: string | null;
@@ -98,8 +98,8 @@ export async function VisitRecord({
           )}
           {waiting && canApprove && <Link href={`/approvals?visit=${v.id}`} className="btn">{t.openInApprovals}</Link>}
           <Link href={`/individuals/${v.client.id}`} className="btn">{t.openClient}</Link>
-          {/* VISIT-16: once the note is signed, the visit as one PDF. */}
-          {canServiceLog && note?.note?.signedAt && (
+          {/* VISIT-16, D-128: once the visit is submitted, its service log as one PDF. */}
+          {canServiceLog && ["submitted", "approved", "billed", "locked"].includes(v.status) && (
             <a href={`/visits/${v.id}/service-log`} target="_blank" rel="noopener" className="btn">
               {words.clinical.visit.serviceLog}
             </a>
@@ -238,7 +238,7 @@ export async function VisitRecord({
           />
         </section>
 
-        {note && <SessionNoteCard page={note} me={me} />}
+        {note && <IndividualNoteCard page={note} me={me} />}
 
         {v.behaviors.length > 0 && (
           <section aria-labelledby="behaviors" className="flex flex-col gap-3">

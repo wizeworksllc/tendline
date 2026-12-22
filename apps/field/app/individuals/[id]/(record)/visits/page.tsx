@@ -90,7 +90,8 @@ export default async function VisitsPage({ params, searchParams }: { params: Pro
 function PastVisit({ visit: v, from, words: { t, f, terms } }: { visit: MyClientPastVisit; from: string; words: Words }) {
   const w = t.clients.visits;
   const by = v.mine ? w.you : v.staff;
-  const owed = v.status === "in_progress" && !v.signed;
+  // D-128: a visit over and not submitted is still owed, whatever its note.
+  const owed = v.status === "in_progress";
   // A visit nobody came to has no note: it opens as the visit.
   const noNote = v.status === "missed" || v.status === "scheduled";
   const href = !v.mine ? `/notes/${v.id}?from=${from}` : noNote ? `/visits/${v.id}` : `/visits/${v.id}/note`;
@@ -99,7 +100,7 @@ function PastVisit({ visit: v, from, words: { t, f, terms } }: { visit: MyClient
       <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 @xl:grid @xl:grid-cols-[14rem_minmax(0,1fr)_auto] @xl:items-start @xl:gap-x-4 @xl:gap-y-0">
         <Link href={href} className="row-link w-full font-semibold text-base-content no-underline">{f.label(f.longDay(v.start.day))}</Link>
         <span className="text-sm text-secondary @xl:col-start-1 @xl:row-start-2">{v.minutes === null ? by : w.by(by, f.duration(v.minutes))}</span>
-        <StateLabel text={owed ? t.visit.notSigned : terms.visitStatus[v.status]} tone={owed ? "warning" : statusTone(v.status)} size="sm" />
+        <StateLabel text={owed ? t.visit.notSubmitted : terms.visitStatus[v.status]} tone={owed ? "warning" : statusTone(v.status)} size="sm" />
         {/* What the reviewer asks for when the note came back, else the start of the note. */}
         <span className="line-clamp-3 w-full text-sm @xl:col-start-2 @xl:row-span-2 @xl:row-start-1 @xl:line-clamp-2">{v.sentBack ? reviewerSaid(v.sentBack, t) : v.words && `“${v.words}”`}</span>
       </span>

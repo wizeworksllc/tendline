@@ -34,7 +34,8 @@ import {
   clientPlaces,
   contentReads,
   contentVersions,
-  sessionNotes,
+  individualNotes,
+  noteAddenda,
   siteImages,
   websiteTeam,
   websiteBlocks,
@@ -576,16 +577,28 @@ export const fixtures: Record<string, Fixture> = {
       .returning({ id: noteTemplates.id });
     return r!.id;
   },
-  session_notes: async (tx, tenantId) => {
+  individual_notes: async (tx, tenantId) => {
     const visit = await fixtures.visits!(tx, tenantId);
     const [template] = await tx
       .insert(noteTemplates)
       .values({ service: "fbs", version: 1000 + Math.floor(Math.random() * 1e6), name: "Fixture note", fields: [], ...withTenantId(tenantId) })
       .returning({ id: noteTemplates.id });
+    const [v] = await tx.select({ clientId: visits.clientId }).from(visits).where(eq(visits.id, visit));
     const [r] = await tx
-      .insert(sessionNotes)
-      .values({ visitId: visit, templateId: template!.id, answers: { narrative: "Calm all session." }, ...withTenantId(tenantId) })
-      .returning({ id: sessionNotes.id });
+      .insert(individualNotes)
+      .values({ clientId: v!.clientId, visitId: visit, templateId: template!.id, answers: { narrative: "Calm all session." }, ...withTenantId(tenantId) })
+      .returning({ id: individualNotes.id });
+    return r!.id;
+  },
+  // D-128: an addendum goes only on a submitted note.
+  note_addenda: async (tx, tenantId) => {
+    const note = await fixtures.individual_notes!(tx, tenantId);
+    await tx.update(individualNotes).set({ submittedAt: new Date() }).where(eq(individualNotes.id, note));
+    const [author] = await tx.select({ id: staff.id }).from(staff).limit(1);
+    const [r] = await tx
+      .insert(noteAddenda)
+      .values({ noteId: note, body: "Mom called after the visit: calm all evening.", createdBy: author!.id, ...withTenantId(tenantId) })
+      .returning({ id: noteAddenda.id });
     return r!.id;
   },
   trips: async (tx, tenantId) => {

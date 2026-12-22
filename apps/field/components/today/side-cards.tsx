@@ -33,12 +33,12 @@ function Row({ href, title, badge, children }: { href: string; title: string; ba
 
 const LIST = "-mx-2";
 
-/** VISIT-07, APPR-03: the notes owed, sent-back ones first with what the reviewer wrote. */
-export function NotesCard({ owed, day, words: { t, f } }: { owed: VisitSummary[]; day: MyDay; words: Words }) {
+/** VISIT-09, APPR-03, D-128: the visits still to submit, sent-back ones first with what the reviewer wrote. */
+export function ToSubmitCard({ owed, day, words: { t, f } }: { owed: VisitSummary[]; day: MyDay; words: Words }) {
   return (
     <Card>
       <CardBody className="gap-1">
-        <CardHead title={t.home.notesToFinish} count={owed.length} />
+        <CardHead title={t.home.toSubmit} count={owed.length} />
         <List className={LIST}>
           {owed.slice(0, ROWS_SHOWN).map((v) => {
             const back = day.sentBack.find((x) => x.visitId === v.id);
@@ -51,7 +51,7 @@ export function NotesCard({ owed, day, words: { t, f } }: { owed: VisitSummary[]
           })}
         </List>
         {owed.length > ROWS_SHOWN && (
-          <Link href="/notes" className="link link-hover inline-flex min-h-11 items-center self-start text-sm font-semibold text-primary">{t.home.seeNotes}</Link>
+          <Link href="/service-logs" className="link link-hover inline-flex min-h-11 items-center self-start text-sm font-semibold text-primary">{t.home.seeServiceLogs}</Link>
         )}
       </CardBody>
     </Card>

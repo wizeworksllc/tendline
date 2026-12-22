@@ -69,8 +69,8 @@ async function consultantPage(browser: Browser): Promise<Page> {
   return context.newPage();
 }
 
-/** Check out from the visit screen, then write the note and sign it. */
-async function checkOutAndSign(page: Page, visitId: string): Promise<void> {
+/** Check out from the visit screen, write the note and submit it, then submit the visit (D-128). */
+async function checkOutAndSubmit(page: Page, visitId: string): Promise<void> {
   await page.getByRole("link", { name: "End visit" }).click();
   await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/check-out$`));
   // EXP-01: the miles from the last place are filled in.
@@ -82,12 +82,17 @@ async function checkOutAndSign(page: Page, visitId: string): Promise<void> {
   // VISIT-07: the note saves itself as a draft while it is written.
   await page.getByRole("textbox", { name: "Narrative" }).fill("Practised asking for a break with the picture card. Waited two minutes for a snack without help.");
   await expect(page.getByText("1 of 1 answered")).toBeVisible();
-  // VISIT-09: signing locks the note and sends the visit on, after the consultant confirms.
-  await page.getByRole("button", { name: "Sign and submit" }).click();
-  const confirm = page.getByRole("alertdialog", { name: /^Sign the note for / });
-  // The consultant is told what signing does: a flagged visit goes to the office.
+  // VISIT-09: submitting the note locks it, after the consultant confirms. The visit does not move.
+  await page.getByRole("button", { name: "Submit note" }).click();
+  const confirmNote = page.getByRole("alertdialog", { name: /^Submit the note about / });
+  await confirmNote.getByRole("button", { name: "Submit note" }).click();
+  await expect(confirmNote).toBeHidden();
+  await expect(page.getByText("A submitted note never changes.")).toBeVisible();
+  // D-128: Submit visit sends the service log on. The consultant is told what it does: a flagged visit goes to the office.
+  await page.getByRole("button", { name: "Submit visit" }).click();
+  const confirm = page.getByRole("alertdialog", { name: /^Submit the visit with / });
   await expect(confirm.getByText("The visit goes to the office for review")).toBeVisible();
-  await confirm.getByRole("button", { name: "Sign and submit" }).click();
+  await confirm.getByRole("button", { name: "Submit visit" }).click();
   await expect(confirm).toBeHidden();
 }
 
@@ -128,8 +133,8 @@ test.describe("flow 2: a field visit", () => {
     await expect(page.getByText("Your supervisor reviews this visit.").filter({ visible: true })).toBeVisible();
 
     // VISIT-03, VISIT-07, VISIT-09.
-    await checkOutAndSign(page, visitId);
-    await expect(page.getByText("Signed and sent for review")).toBeVisible();
+    await checkOutAndSubmit(page, visitId);
+    await expect(page.getByRole("status").filter({ hasText: "Submitted for review" })).toBeVisible();
     await page.context().close();
 
     // APPR-02: not every check passed, so the visit waits for the supervisor, with the reason.
@@ -154,8 +159,8 @@ test.describe("flow 2: a field visit", () => {
     await showChecks(page);
     await expect(page.getByText(/Code not scanned/).filter({ visible: true })).toBeVisible();
 
-    await checkOutAndSign(page, visitId);
-    await expect(page.getByText("Signed and sent for review")).toBeVisible();
+    await checkOutAndSubmit(page, visitId);
+    await expect(page.getByRole("status").filter({ hasText: "Submitted for review" })).toBeVisible();
     await page.context().close();
     await inReview(browser, visitId, /Code not scanned: manual check-in/);
 
@@ -171,7 +176,7 @@ test.describe("flow 2: a field visit", () => {
     await ops.close();
   });
 
-  test("VISIT-08 VISIT-09 the consultant counts the target behaviors from the client's plan during the visit, and the counts are on the signed visit", async ({ browser }) => {
+  test("VISIT-08 VISIT-09 the consultant counts the target behaviors from the client's plan during the visit, and the counts are on the submitted visit", async ({ browser }) => {
     const { visitId, firstName, card, targets } = await bookTkVisit();
     const [first, second] = targets as [string, string];
     const context = await onDevice(browser, "tkConsultant");
@@ -219,9 +224,11 @@ test.describe("flow 2: a field visit", () => {
     }
     await page.getByRole("textbox", { name: "Goals worked on" }).fill("Asking for a break with the picture card.");
     await page.getByRole("textbox", { name: "Narrative" }).fill("Practised asking for a break. Two short episodes ended with the calm-down routine.");
-    await page.getByRole("button", { name: "Sign and submit" }).click();
-    await page.getByRole("alertdialog", { name: /^Sign the note for / }).getByRole("button", { name: "Sign and submit" }).click();
-    await expect(page.getByText(/^Signed and (sent for review|approved)$/)).toBeVisible();
+    await page.getByRole("button", { name: "Submit note" }).click();
+    await page.getByRole("alertdialog", { name: /^Submit the note about / }).getByRole("button", { name: "Submit note" }).click();
+    await page.getByRole("button", { name: "Submit visit" }).click();
+    await page.getByRole("alertdialog", { name: /^Submit the visit with / }).getByRole("button", { name: "Submit visit" }).click();
+    await expect(page.getByRole("status").filter({ hasText: /Submitted (for review|and approved)/ })).toBeVisible();
     await context.close();
 
     // The counts saved with the visit: the BCBA's visit record lists them.

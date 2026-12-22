@@ -10,7 +10,7 @@ import type {
   NoteTemplatesPage,
   RegionalCenterDetail,
   RegionalCenterSummary,
-  SessionNotePage,
+  IndividualNotePage,
   StaffDetail,
   VisitDetail,
 } from "@tendline/contracts";
@@ -81,7 +81,7 @@ describe("Note fields from the plan's steps (VISIT-07)", () => {
     expect(crisis.fields.map((f) => f.kind)).toEqual(["long_text", "plan_steps"]);
 
     const visit = (await (await book(crisisAuth, inDays(3), "08:00")).json()) as VisitDetail;
-    const before = await get<SessionNotePage>(`/visits/${visit.id}/note`);
+    const before = await get<IndividualNotePage>(`/visits/${visit.id}/note`);
     expect(before.template?.fields.find((f) => f.key === "steps_tried")?.kind).toBe("plan_steps");
     expect(before.steps).toEqual([]);
 
@@ -91,8 +91,8 @@ describe("Note fields from the plan's steps (VISIT-07)", () => {
       value: ["Give space", "Lower your voice", "Offer the blue blanket"].map((title) => ({ title, do: "Do it", say: "" })),
     });
     // Not final yet: nothing to pick.
-    expect((await get<SessionNotePage>(`/visits/${visit.id}/note`)).steps).toEqual([]);
+    expect((await get<IndividualNotePage>(`/visits/${visit.id}/note`)).steps).toEqual([]);
     await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.plans set status = 'final', sent_at = now(), final_at = now() where id = ${plan.id}`));
-    expect((await get<SessionNotePage>(`/visits/${visit.id}/note`)).steps).toEqual(["Give space", "Lower your voice", "Offer the blue blanket"]);
+    expect((await get<IndividualNotePage>(`/visits/${visit.id}/note`)).steps).toEqual(["Give space", "Lower your voice", "Offer the blue blanket"]);
   });
 });

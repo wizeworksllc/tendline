@@ -1,7 +1,7 @@
 // VISIT-01 (D-92): what Today makes of the day the API sends. Synthetic people only.
 import { describe, expect, it } from "vitest";
 import type { FacilitySession, MyDay, Task, TimeOff, VisitSummary } from "@tendline/contracts";
-import { bookedMinutes, dayEnd, dayStops, dueSoon, nextDays, notesOwed, topStop } from "@/lib/today";
+import { bookedMinutes, dayEnd, dayStops, dueSoon, nextDays, visitsToSubmit, topStop } from "@/lib/today";
 
 const TODAY = "2026-12-18";
 const at = (time: string, day = TODAY) => ({ day, time });
@@ -18,7 +18,7 @@ const day = (x: Partial<MyDay>): MyDay => ({
   next: null,
   newAddress: [],
   week: { minutes: 0, booked: 0, miles: 0 },
-  notesToFinish: [],
+  toSubmit: [],
   sentBack: [],
   onCall: null,
   sessions: [],
@@ -56,10 +56,10 @@ describe("VISIT-01 the day on the consultant's Today (D-92)", () => {
   });
 
   it("VISIT-07 APPR-03 lists notes sent back before notes owed, oldest first", () => {
-    const owed = notesOwed(
+    const owed = visitsToSubmit(
       day({
         visits: [visit("today", "08:30", "10:00", { status: "in_progress", ...out }), visit("open", "11:00", "12:00", { status: "in_progress", checkIn: at("11:00") })],
-        notesToFinish: [visit("old", "09:00", "10:00", { status: "in_progress", ...out }, "2026-12-14"), visit("back", "09:00", "10:00", { status: "sent_back", ...out }, "2026-12-16")],
+        toSubmit: [visit("old", "09:00", "10:00", { status: "in_progress", ...out }, "2026-12-14"), visit("back", "09:00", "10:00", { status: "sent_back", ...out }, "2026-12-16")],
       }),
     );
     expect(owed.map((v) => v.id)).toEqual(["back", "old", "today"]);

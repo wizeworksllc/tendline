@@ -91,14 +91,15 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [["PUT"], p("/visits/:id/behavior"), need("behavior_data", "write")],
   // GOAL-02: goal data is taken like behavior data, by the consultant on the visit.
   [["PUT"], p("/visits/:id/goals"), need("behavior_data", "write")],
-  [READ, p("/visits/:id/note(/impact)?"), need("session_notes", "read")],
-  // VISIT-16: the service log is the signed note with the visit around it, read like the note.
-  [READ, p("/visits/:id/service-log"), need("session_notes", "read")],
+  [READ, p("/visits/:id/note"), need("individual_notes", "read")],
+  // D-128: the service log is the visit, submitted by the consultant who checked in and out. Its PDF (VISIT-16) is read like the visit.
+  [READ, p("/visits/:id/submit/impact"), need("check_in", "write")],
+  [["POST"], p("/visits/:id/submit"), need("check_in", "write")],
   // GOAL-03: the goal data taken in a visit.
   [READ, p("/visits/:id/goals"), need("goals", "read")],
-  [["POST"], p("/visits/:id/note/check"), need("session_notes", "read")],
-  [["POST"], p("/visits/:id/note/voice"), need("session_notes", "write")],
-  [WRITE, p("/visits/:id/note(/sign)?"), need("session_notes", "write")],
+  [["POST"], p("/visits/:id/note/check"), need("individual_notes", "read")],
+  [["POST"], p("/visits/:id/note/voice"), need("individual_notes", "write")],
+  [WRITE, p("/visits/:id/note(/submit)?"), need("individual_notes", "write")],
   [["POST"], p("/visits/:id/(approve|send-back|reopen|save-place)"), need("approve_visits", "approve")],
   [READ, p("/approvals"), need("approve_visits", "approve")],
   [READ, p("/visits/export"), need("dashboards", "read")],

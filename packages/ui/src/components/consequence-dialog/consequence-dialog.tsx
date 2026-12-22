@@ -81,7 +81,7 @@ export function ConsequenceBody({ lines, error, loadingLabel }: { lines: Consequ
 export interface ConsequenceDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** The question, naming the object: "Sign the note for Camila M.?" */
+  /** The question, naming the object: "Submit the visit with Camila M.?" */
   title: string;
   /** From the server's impact read; null while it loads. */
   lines: ConsequenceLine[] | null;

@@ -3,7 +3,7 @@
 // checks every request (apps/api/src/access.ts), so this is about not offering
 // a button that can only fail.
 import { cache } from "react";
-import { ROLE_ACCESS, clientScopeOf, roleCan } from "@tendline/contracts";
+import { clientScopeOf, roleCan } from "@tendline/contracts";
 import { currentUser } from "./session";
 
 export interface Rights {
@@ -81,8 +81,8 @@ export const rights = cache(async (): Promise<Rights> => {
       diagnoses: roleCan(roles, "diagnoses", "read"),
       auditLog: roleCan(roles, "audit_log", "read"),
       supervision: roleCan(roles, "supervision", "read"),
-      // VISIT-16: the log prints the whole note, which billing (billing fields only) does not read.
-      serviceLog: roles.some((r) => ROLE_ACCESS.session_notes[r]?.can.includes("read") && ROLE_ACCESS.session_notes[r]?.scope !== "billing_fields"),
+      // VISIT-16, D-128: the service log is the visit's record, with no note in it, for whoever reads visits.
+      serviceLog: roleCan(roles, "schedule", "read"),
     },
   };
 });

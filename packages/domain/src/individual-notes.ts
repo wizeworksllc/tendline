@@ -1,5 +1,5 @@
-// VISIT-07, VISIT-09: a session note's answers, checked against the template
-// version the note is written on. A draft may be half done; a signed note has
+// VISIT-07, VISIT-09: an individual note's answers, checked against the template
+// version the note is written on. A draft may be half done; a submitted note has
 // every required field answered.
 import { NOTE_ANSWER_LIMITS as L, type NoteAnswer, type NoteAnswers, type NoteField, type NotePlanChoices } from "@tendline/contracts";
 
@@ -82,7 +82,7 @@ export function needsAnswer(f: NoteField, plan: NotePlanChoices): boolean {
   return true;
 }
 
-/** The required fields with no answer yet. A note is signed only when this is empty. */
+/** The required fields with no answer yet. A note is submitted only when this is empty. */
 export function unansweredFields(fields: NoteField[], answers: NoteAnswers, plan: NotePlanChoices): NoteField[] {
   return fields.filter((f) => needsAnswer(f, plan) && answers[f.key] === undefined);
 }

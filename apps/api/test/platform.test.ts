@@ -448,7 +448,7 @@ describe("operator console (TEN-06, D-32)", () => {
     expect(res.headers.get("content-disposition")).toContain(`usage-${last}.csv`);
     expect(res.headers.get("cache-control")).toContain("no-store");
     const lines = (await res.text()).replace(/^\uFEFF/, "").trimEnd().split("\r\n");
-    expect(lines[0]).toBe('"Tenant","Active staff","Visits","Notes signed","Files at month end (bytes)","Route lookups","Texts sent"');
+    expect(lines[0]).toBe('"Tenant","Active staff","Visits","Notes submitted","Files at month end (bytes)","Route lookups","Texts sent"');
     const page = await json<UsagePage>(await call(`/platform/usage?month=${last}`, ops.support));
     expect(lines).toHaveLength(page.items.length + 2);
     const demo = page.items.find((x) => x.tenant.slug === "demo")!;

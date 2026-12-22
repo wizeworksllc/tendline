@@ -12,7 +12,7 @@ const ROWS: Record<string, RoleCapability> = {
   Authorizations: "authorizations",
   "Schedule visits": "schedule",
   "Check in/out": "check_in",
-  "Session notes": "session_notes",
+  "Individual notes": "individual_notes",
   "Behavior data": "behavior_data",
   "Approve visits/expenses": "approve_visits",
   "Client plans and documents": "plans",
@@ -47,7 +47,7 @@ const ROWS: Record<string, RoleCapability> = {
 };
 const COLUMNS: Record<string, StaffRole> = { Owner: "owner", Ops: "operations", Billing: "billing", BCBA: "bcba", Consultant: "consultant", "Crisis (on call)": "crisis" };
 const LETTER = { read: "R", write: "W", approve: "A" } as const;
-const SUFFIX = { own: "own", crisis: "crisis", own_team: "own team", self: "self", billing_fields: "(billing fields)", own_units_left: "own (units left)", non_owner_roles: "(non-owner roles)" } as const;
+const SUFFIX = { own: "own", crisis: "crisis", own_team: "own team", self: "self", own_units_left: "own (units left)", non_owner_roles: "(non-owner roles)" } as const;
 const DASHBOARD = { owner_dashboard: "Owner", operations_dashboard: "Ops", supervisor_dashboard: "Supervisor" } as const;
 
 /** One cell as the doc writes it: "R W own", "—", "Supervisor". */

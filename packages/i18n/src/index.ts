@@ -14,7 +14,7 @@ export { pausedAgencyWords, type PausedAgencyWords } from "./paused-agency.ts";
 export { appUpdatedWords, type AppUpdatedWords } from "./app-updated.ts";
 export { releasePlaceName, whatsNewWords, type WhatsNewWords } from "./whats-new.ts";
 export { aiPackWords, type AiPackWords } from "./ai-pack.ts";
-export { signImpactWords, type SignImpactWords } from "./sign-impact.ts";
+export { submitImpactWords, type SubmitImpactWords } from "./submit-impact.ts";
 export { callForHelpWords, planVersion, type CallForHelpWords } from "./call-for-help.ts";
 export { hoursWords, timeKindName, timeOffKindName, type HoursWords } from "./hours.ts";
 export { calendarSyncWords, type CalendarSyncWords } from "./calendar-sync.ts";
@@ -93,8 +93,8 @@ const nav = {
     onCallUntil: "On call until",
     // The consultant app's own places (D-91).
     schedule: "Schedule",
-    sessionNotes: "Session notes",
-    sessionNotesCount: "to finish",
+    serviceLogs: "Service logs",
+    serviceLogsCount: "to submit",
     crisisDock: "Crisis",
     team: "Team",
     myJob: "My job",
@@ -164,8 +164,8 @@ const nav = {
     inactive: "Inactivo",
     onCallUntil: "De guardia hasta",
     schedule: "Horario",
-    sessionNotes: "Notas de sesión",
-    sessionNotesCount: "por terminar",
+    serviceLogs: "Registros de servicio",
+    serviceLogsCount: "por enviar",
     crisisDock: "Crisis",
     team: "Equipo",
     myJob: "Mi trabajo",

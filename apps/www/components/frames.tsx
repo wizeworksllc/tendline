@@ -205,7 +205,7 @@ export function VisitResult() {
         </div>
         <CheckStrip results={{}} />
         <StateLabel text="Auto-approved" tone="ok" />
-        <span className="text-sm text-secondary">Code scanned, location matched, on time, within the authorization. Note signed.</span>
+        <span className="text-sm text-secondary">Code scanned, location matched, on time, within the authorization. Visit submitted.</span>
       </CardBody>
     </Card>
   );

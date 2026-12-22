@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Alert, AlertContent, AlertDescription, Button } from "@wizeworks/silicaui-react";
-import type { MyDay, SessionNotePage } from "@tendline/contracts";
+import type { MyDay, IndividualNotePage } from "@tendline/contracts";
 import { CircleCheck, MapPin, Pencil, QrCode } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { PAGE } from "@/components/app-bar";
@@ -139,8 +139,8 @@ export default async function VisitPage({ params, searchParams }: { params: Prom
   );
 }
 
-/** The session note for a running visit, or null when the visit has none to write. */
-async function notePage(id: string): Promise<SessionNotePage | null> {
+/** The individual note for a running visit, or null when the visit has none to write. */
+async function notePage(id: string): Promise<IndividualNotePage | null> {
   const res = await api(`/visits/${id}/note`);
-  return res.ok ? ((await res.json()) as SessionNotePage) : null;
+  return res.ok ? ((await res.json()) as IndividualNotePage) : null;
 }

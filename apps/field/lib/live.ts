@@ -18,7 +18,7 @@ export interface FieldLive {
   whatsNew: WhatsNewCount | null;
 }
 
-const NOTHING: FieldLive = { counts: { tasks: 0, notices: 0, notes: 0, messages: 0 }, underWay: null, onCall: null, whatsNew: null };
+const NOTHING: FieldLive = { counts: { tasks: 0, notices: 0, serviceLogs: 0, messages: 0 }, underWay: null, onCall: null, whatsNew: null };
 
 /** Never fails a page: a count that cannot load shows nothing. */
 export async function fieldLive(): Promise<FieldLive> {
@@ -34,7 +34,7 @@ export async function fieldLive(): Promise<FieldLive> {
   const status = (await statusRes.json()) as MyStatus;
   const word = (key: Parameters<typeof navText>[0]) => navText(key, lang, branding?.terminology);
   return {
-    counts: { tasks: nav.tasks ?? 0, notices: nav.notices ?? 0, notes: status.notes, messages: nav.staffMessages ?? 0 },
+    counts: { tasks: nav.tasks ?? 0, notices: nav.notices ?? 0, serviceLogs: status.serviceLogs, messages: nav.staffMessages ?? 0 },
     underWay: status.underWay && { label: word(status.underWay.kind === "visit" ? "visitUnderWay" : "sessionUnderWay"), minutes: status.underWay.minutes },
     onCall: nav.onCallUntil ? `${word("onCallUntil")} ${f.when(nav.onCallUntil, today)}` : null,
     whatsNew: nav.whatsNew ?? null,

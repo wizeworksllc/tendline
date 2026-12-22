@@ -1061,7 +1061,7 @@ const RULE_NAMES: Record<NumberRule | "holidaysLowerTargets" | "holidayCrisisVis
   scheduleWindowMinutes: "The schedule window (minutes)",
   clockSkewMinutes: "The clock difference (minutes)",
   reviewFirstVisits: "The first visits to review",
-  noteOverdueHours: "The hours before a note is overdue",
+  submitOverdueHours: "The hours before a visit not submitted is late",
 };
 
 /** PLAT-07: agency rules from any settings page. Only the rules sent change. */

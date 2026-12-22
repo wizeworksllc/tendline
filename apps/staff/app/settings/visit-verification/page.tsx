@@ -100,7 +100,7 @@ export default async function VisitVerificationPage() {
                 <span className="text-secondary">{w.overdueText}</span>
               </span>
               <span className="flex items-center gap-3">
-                <span className="font-semibold">{w.hours(rules.noteOverdueHours)}</span>
+                <span className="font-semibold">{w.hours(rules.submitOverdueHours)}</span>
                 <EditNoteDeadlineDialog rules={rules} />
               </span>
             </div>

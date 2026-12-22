@@ -145,7 +145,7 @@ describe("moving an agency to its own database (TEN-09)", () => {
     await expect(purgeTenantCopy({ ...options(), slug: "tk", from: REF })).rejects.toThrow(/never purged/);
     const removed = await purgeTenantCopy({ ...options(), slug: "tk", from: null });
     expect(removed.find((t) => t.table === "audit_events")!.rows).toBeGreaterThan(0);
-    for (const table of ["clients", "visits", "audit_events", "session_notes"]) expect(await count(shared.owner.db, tk, table)).toBe(0);
+    for (const table of ["clients", "visits", "audit_events", "individual_notes"]) expect(await count(shared.owner.db, tk, table)).toBe(0);
     expect(await count(shared.owner.db, demo, "clients")).toBeGreaterThan(0);
   });
 

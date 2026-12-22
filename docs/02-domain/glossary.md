@@ -25,6 +25,7 @@ Status: **Draft**
 | Visit code | The QR code consultants scan to check in and out. It is on a printed page in the binder at the client's home, never on the H.E.L.P. card. The code and the database call it a card (`cards`, `CARD_MISMATCH`) |
 | HIPAA | Health Insurance Portability and Accountability Act |
 | Individual | The person served. The staff and consultant apps say individual ("persona" in Spanish; D-89, D-90); the family portal, the website, emails, PDFs, code and these docs say client. In Spanish, "cliente" in the staff app is only a private-pay customer |
+| Individual note | A clinical note about one individual (D-128). It may name a visit, or none. A draft until it is submitted; then it never changes, and a fix is an addendum. Nobody approves it, and it is never on a bill. Was "session note" |
 | IPP | Individual Program Plan, the Regional Center's plan for a client |
 | Month lock | The point after billing when a month's approved visits can no longer change without a logged override |
 | NFC | Near-field communication. Tap cards planned for Phase 4 |
@@ -35,6 +36,7 @@ Status: **Draft**
 | Regional Center | One of California's nonprofit agencies that coordinate and fund services for people with developmental disabilities |
 | Service code | The DDS code identifying a type of vendored service |
 | Service Coordinator | The Regional Center staff member responsible for a client; the usual source of referrals |
+| Service log | The billable record of one visit (D-128): its times, checks, units, goal and behavior data, miles and expenses. The consultant submits it with Submit visit; a supervisor approves it or sends it back; billing reads it. It holds no note |
 | Service record | The documentation that supports a billed service (Title 17) |
 | Tendline | The platform's name. Agencies' users see their agency's brand; Tendline appears on the operator console and as a "Powered by Tendline" credit |
 | Tenant | One agency on the platform, with its own users, clients, settings and brand. T&K is the first |

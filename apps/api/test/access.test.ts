@@ -61,11 +61,15 @@ describe("route access (PLAT-01)", () => {
     expect(allowed("GET", "/approvals", "operations")).toBe(false);
   });
 
-  it("PLAT-01 keeps notes from billing and crisis staff writing them", () => {
+  it("PLAT-01 D-128 keeps notes from billing, and from crisis staff writing them; only the visit's people submit it", () => {
     expect(allowed("PUT", "/visits/x/note", "consultant")).toBe(true);
     expect(allowed("PUT", "/visits/x/note", "billing")).toBe(false);
-    expect(allowed("GET", "/visits/x/note", "billing")).toBe(true);
+    expect(allowed("GET", "/visits/x/note", "billing")).toBe(false);
     expect(allowed("PUT", "/visits/x/note", "crisis")).toBe(false);
+    expect(allowed("POST", "/visits/x/note/submit", "consultant")).toBe(true);
+    expect(allowed("POST", "/visits/x/submit", "consultant")).toBe(true);
+    expect(allowed("POST", "/visits/x/submit", "billing")).toBe(false);
+    expect(allowed("GET", "/visits/x/submit/impact", "operations")).toBe(false);
   });
 
   it("PLAT-01 lets only the owner and operations manage users, settings and the audit log", () => {

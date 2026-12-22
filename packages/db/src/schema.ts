@@ -539,6 +539,9 @@ export const visits = app.table("visits", {
   payPeriodId: uuid("pay_period_id"),
   /** 0120 (SCHED-01): the repeating booking this visit came from. */
   seriesId: uuid("series_id"),
+  /** 0184 (D-128): when and by whom the service log was last submitted. */
+  submittedAt: timestamp("submitted_at", { withTimezone: true }),
+  submittedBy: uuid("submitted_by"),
   ...audit,
 });
 
@@ -1184,7 +1187,8 @@ export const agencySettings = app.table("agency_settings", {
   clockSkewMinutes: integer("clock_skew_minutes").notNull().default(5),
   autoApprove: boolean("auto_approve").notNull().default(true),
   reviewFirstVisits: integer("review_first_visits").notNull().default(0),
-  noteOverdueHours: integer("note_overdue_hours").notNull().default(24),
+  /** 0184 (DASH-03, D-128): hours after check-out before a visit not yet submitted is late. */
+  submitOverdueHours: integer("submit_overdue_hours").notNull().default(24),
   /** 0054 (Q-14): records are kept this many years after discharge, and a minor's until this age. */
   retentionYears: integer("retention_years").notNull().default(7),
   retentionMinorAge: integer("retention_minor_age").notNull().default(19),
@@ -1223,7 +1227,7 @@ export const agencySettings = app.table("agency_settings", {
   updatedBy: uuid("updated_by"),
 });
 
-/** VISIT-07: one row per version of a service's session note template. Rows are never changed. */
+/** VISIT-07: one row per version of a service's individual note template. Rows are never changed. */
 export const noteTemplates = app.table("note_templates", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: tenantId(),
@@ -1235,18 +1239,33 @@ export const noteTemplates = app.table("note_templates", {
   createdBy: uuid("created_by"),
 });
 
-/** 0022 (VISIT-07, VISIT-09): a visit's note. A signed row is never changed; a send-back adds a version. */
-export const sessionNotes = app.table("session_notes", {
+/**
+ * 0022, 0184 (VISIT-07, VISIT-09, D-128): a note about one individual, for a
+ * visit or on its own. A submitted row is never changed. Before D-128 a
+ * send-back added a version; those rows are kept.
+ */
+export const individualNotes = app.table("individual_notes", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: tenantId(),
-  visitId: uuid("visit_id").notNull(),
+  clientId: uuid("client_id").notNull(),
+  visitId: uuid("visit_id"),
   version: integer("version").notNull().default(1),
   templateId: uuid("template_id").notNull(),
   answers: jsonb("answers").$type<NoteAnswers>().notNull().default({}),
   aiDrafted: boolean("ai_drafted").notNull().default(false),
-  signedAt: timestamp("signed_at", { withTimezone: true }),
-  signedBy: uuid("signed_by"),
+  submittedAt: timestamp("submitted_at", { withTimezone: true }),
+  submittedBy: uuid("submitted_by"),
   ...audit,
+});
+
+/** 0184 (VISIT-25, D-128): a dated addendum under a submitted note. Insert only. */
+export const noteAddenda = app.table("note_addenda", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  noteId: uuid("note_id").notNull(),
+  body: text("body").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by").notNull(),
 });
 
 export const mileageRates = app.table("mileage_rates", {

@@ -117,7 +117,7 @@ export default async function UsagePageView({ searchParams }: { searchParams: Pr
       ) : (
         <Card>
           <CardBody>
-            <EmptyState icon={<ChartColumn aria-hidden />} title="No tenants yet" description="Each agency's month shows here once it exists: people signed in, visits, signed notes, files, route lookups and texts." />
+            <EmptyState icon={<ChartColumn aria-hidden />} title="No tenants yet" description="Each agency's month shows here once it exists: people signed in, visits, submitted notes, files, route lookups and texts." />
           </CardBody>
         </Card>
       )}

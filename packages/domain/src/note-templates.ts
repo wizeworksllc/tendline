@@ -1,4 +1,4 @@
-// VISIT-07: the rules a session note template must keep, for the API and the
+// VISIT-07: the rules an individual note template must keep, for the API and the
 // tenant import alike.
 import { NOTE_CHOICE_KINDS, NOTE_FIELD_KINDS, NOTE_TEMPLATE_LIMITS as L, type NoteField, type NoteFieldKind } from "@tendline/contracts";
 

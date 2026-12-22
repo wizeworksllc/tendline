@@ -9,7 +9,7 @@ import { expect, test } from "@playwright/test";
 import { ORIGINS } from "../../src/places.ts";
 import { atDesk, bookToday, finishVisit, newClient, onDevice, runMark, staffApi, staffId } from "../../src/flows.ts";
 
-/** A visit Nhia checked into by hand, checked out of and signed: waiting for review. */
+/** A visit Nhia checked into by hand, checked out of and submitted: waiting for review. */
 async function flaggedVisit(): Promise<{ visitId: string; client: string }> {
   const [owner, consultant] = await Promise.all([staffApi("owner"), staffApi("consultant")]);
   const [nhia, priya] = await Promise.all([staffId(owner, "Nhia Vue"), staffId(owner, "Priya Natarajan")]);
@@ -49,17 +49,17 @@ test.describe("flow 3: supervisor review", () => {
     await review.goto(`${ORIGINS.staff}/approvals?view=sent_back`);
     await expect(review.getByRole("row").filter({ has: review.locator(`a[href*="visit=${visitId}"]`) })).toBeVisible();
 
-    // The consultant gets the comment, fixes the note and signs again.
+    // The consultant gets the comment and submits the visit again. The submitted note stays as it was (D-128).
     const field = await onDevice(browser, "consultant");
     const fix = await field.newPage();
     await fix.goto(`${ORIGINS.field}/`);
     await fix.locator(`a[href="/visits/${visitId}/note"]`).first().click();
     await expect(fix.getByText(comment)).toBeVisible();
-    await fix.getByRole("textbox", { name: "Narrative" }).fill("Practised the morning routine. One spoken reminder before shoes; no other help needed.");
-    await fix.getByRole("button", { name: "Sign and submit" }).click();
-    const confirm = fix.getByRole("alertdialog", { name: /^Sign the note for / });
-    await confirm.getByRole("button", { name: "Sign and submit" }).click();
-    await expect(fix.getByText("Signed and sent for review")).toBeVisible();
+    await expect(fix.getByText("A submitted note never changes.")).toBeVisible();
+    await fix.getByRole("button", { name: "Submit visit" }).click();
+    const confirm = fix.getByRole("alertdialog", { name: /^Submit the visit with / });
+    await confirm.getByRole("button", { name: "Submit visit" }).click();
+    await expect(fix.getByRole("status").filter({ hasText: "Submitted for review" })).toBeVisible();
     await field.close();
 
     // Back in the queue: the BCBA approves it, and the history keeps the send-back.

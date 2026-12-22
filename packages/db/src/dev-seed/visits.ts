@@ -170,9 +170,9 @@ export async function seedVisits(tx: Tx, slug: string): Promise<number> {
       const ongoing = checkOut.getTime() > now.getTime();
       const units = ongoing ? null : unitsFor(minutesBetween(checkIn, checkOut), p.unit);
       const ageDays = (now.getTime() - start.getTime()) / 86_400_000;
-      // Checked out in the last day and the note not signed yet: still in progress (VISIT-09).
-      const noteToWrite = !ongoing && now.getTime() - checkOut.getTime() < 26 * 3_600_000 && r.next() < 0.6;
-      const status: Insert["status"] = ongoing || noteToWrite
+      // Checked out in the last day and not submitted yet: still in progress (VISIT-09, D-128).
+      const toSubmit = !ongoing && now.getTime() - checkOut.getTime() < 26 * 3_600_000 && r.next() < 0.6;
+      const status: Insert["status"] = ongoing || toSubmit
         ? "in_progress"
         : !flagged
           ? "approved"
@@ -209,6 +209,8 @@ export async function seedVisits(tx: Tx, slug: string): Promise<number> {
               checkOutAccuracyM: r.int(4, 35),
               checkOutCardId: card,
             }),
+        // D-128: the service log was submitted a little after check-out.
+        ...(status === "in_progress" ? {} : { submittedAt: new Date(checkOut.getTime() + r.int(5, 40) * 60_000), submittedBy: p.consultant.id }),
         deviceId: `dev-${p.consultant.id.slice(0, 8)}`,
         offline: r.next() < 0.08,
         verification: flagged ? "flagged" : "verified",
@@ -247,7 +249,7 @@ export const DAY_CLOSES = "19:00";
  * - A booked visit on an earlier day nobody checked into is missed (D-55).
  * - A check-in or check-out point lands where the visit's checks say: near its
  *   place, or as far out as its OUTSIDE_RADIUS flag (VISIT-02).
- * - A visit's place is the place its session note gives (VISIT-07).
+ * - A visit's place is the place its individual note gives (VISIT-07).
  * Returns how many rows it changed.
  */
 export async function repairVisits(tx: Tx, slug: string): Promise<number> {
@@ -286,7 +288,7 @@ export async function repairVisits(tx: Tx, slug: string): Promise<number> {
   const placed = await tx.execute<{ id: string }>(sql`
     update app.visits v
     set location_type = case lower(n.answers->>'location') when 'home' then 'home' else 'community' end
-    from app.session_notes n
+    from app.individual_notes n
     where n.visit_id = v.id and v.facility_id is null
       and lower(n.answers->>'location') in ('home', 'community', 'school')
       and v.location_type <> case lower(n.answers->>'location') when 'home' then 'home' else 'community' end

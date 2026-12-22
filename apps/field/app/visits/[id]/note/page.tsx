@@ -1,13 +1,15 @@
 import { notFound, redirect } from "next/navigation";
-import { Card, CardBody } from "@wizeworks/silicaui-react";
-import type { MyDay, MyVisit, SessionNotePage } from "@tendline/contracts";
-import { Clock } from "@tendline/ui/icons";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody } from "@wizeworks/silicaui-react";
+import { VISIT_OPEN_STATUSES, type MyDay, type MyVisit, type IndividualNotePage } from "@tendline/contracts";
+import { CircleAlert, Clock } from "@tendline/ui/icons";
+import { PAGE } from "@/components/app-bar";
 import { StateLabel, statusTone } from "@/components/state-label";
 import { Fact, type Words } from "@/components/today/top-card";
 import { Checks, FACTS, UnitsFact } from "@/components/visit/facts";
 import { RecordedCard } from "@/components/visit/recorded-card";
 import { CostsCard } from "@/components/visit/costs-card";
 import { UpNextCard } from "@/components/visit/side-cards";
+import { SubmitVisit } from "@/components/visit/submit-visit";
 import { VisitBar } from "@/components/visit/visit-bar";
 import { api, getAiAvailable, getBranding } from "@/lib/api";
 import { clientName } from "@/lib/format";
@@ -21,7 +23,12 @@ export async function generateMetadata() {
   return { title: (await getWords()).t.note.title };
 }
 
-/** VISIT-21: the visit after check-out: the note to sign, what was recorded, the miles and expenses, and the next stop. */
+/**
+ * VISIT-21, D-128: the visit after check-out: its note, what was recorded, the
+ * miles and expenses, and the next stop. The note and the service log are two
+ * records: the note card saves and submits itself, and the footer submits the
+ * visit.
+ */
 export default async function NotePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const mine = await myVisit(id);
@@ -31,32 +38,47 @@ export default async function NotePage({ params }: { params: Promise<{ id: strin
   const res = await api(`/visits/${id}/note`);
   if (res.status === 404) notFound();
   if (!res.ok) throw new Error(`GET /visits/:id/note failed with ${res.status}`);
-  const page = (await res.json()) as SessionNotePage;
+  const page = (await res.json()) as IndividualNotePage;
   const [today, ai, branding, words] = await Promise.all([readerToday(), page.lock ? false : getAiAvailable(), getBranding(), getWords()]);
   const dayRes = v.scheduledStart.day === today ? await api("/me/day") : null;
   const next = dayRes?.ok ? nextAfter(dayStops((await dayRes.json()) as MyDay), id) : undefined;
-  const { t, terms } = words;
-  const open = page.lock === null;
-  const state = v.status === "in_progress" ? <StateLabel text={t.visit.notSigned} tone="warning" /> : <StateLabel text={terms.visitStatus[v.status]} tone={statusTone(v.status)} />;
+  const { t, f, terms } = words;
+  // What was recorded, the miles and the expenses close when the visit is submitted.
+  const open = (VISIT_OPEN_STATUSES as readonly string[]).includes(v.status);
+  const state = v.status === "in_progress" ? <StateLabel text={t.visit.notSubmitted} tone="warning" /> : <StateLabel text={terms.visitStatus[v.status]} tone={statusTone(v.status)} />;
+  const back = v.status === "sent_back" ? page.sentBack : null;
   return (
-    <NoteForm
-      key={id}
-      initial={page}
-      today={today}
-      ai={ai}
-      frame={{
-        bar: <VisitBar mine={mine} state={state} crisisLine={branding!.crisisLineNumber} words={words} />,
-        time: <TimeDone mine={mine} today={today} words={words} />,
-        side: (
-          <>
-            {v.checkIn && <RecordedCard visitId={id} client={clientName(v.client)} goals={mine.goals} behaviors={mine.behaviors} last={mine.lastTime} open={open} />}
-            {/* Miles and expenses close with the first signature; a visit sent back opens only its note and what was recorded. */}
-            {v.checkIn && <CostsCard visit={v} flagPercent={mine.limits.mileageFlagPercent} open={open && v.status === "in_progress"} />}
-            <UpNextCard stop={next} words={words} />
-          </>
-        ),
-      }}
-    />
+    <>
+      <VisitBar mine={mine} state={state} crisisLine={branding!.crisisLineNumber} words={words} />
+      <main className={`${PAGE} grid content-start gap-4 pb-36 md:grid-cols-[minmax(0,1fr)_18rem] md:items-start md:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-12`}>
+        <div className="flex min-w-0 flex-col gap-4 md:gap-5">
+          <TimeDone mine={mine} today={today} words={words} />
+          {back && (
+            <Alert color="warning" variant="soft">
+              <CircleAlert aria-hidden />
+              <AlertContent>
+                <AlertTitle>
+                  {back.by ? t.submit.sentBackBy(back.by.name) : t.submit.sentBackOffice}
+                  {`, ${f.shortDay(back.at.day)}`}
+                </AlertTitle>
+                <AlertDescription>
+                  {back.comment && <span className="mb-1 block whitespace-pre-line font-semibold">“{back.comment}”</span>}
+                  {t.submit.sentBackText}
+                </AlertDescription>
+              </AlertContent>
+            </Alert>
+          )}
+          <NoteForm key={id} initial={page} today={today} ai={ai} />
+        </div>
+        <div className="flex min-w-0 flex-col gap-4 md:gap-5">
+          {v.checkIn && <RecordedCard visitId={id} client={clientName(v.client)} goals={mine.goals} behaviors={mine.behaviors} last={mine.lastTime} open={open} />}
+          {/* Miles and expenses close with the first submit; a visit sent back opens only what was recorded. */}
+          {v.checkIn && <CostsCard visit={v} flagPercent={mine.limits.mileageFlagPercent} open={v.status === "in_progress"} />}
+          <UpNextCard stop={next} words={words} />
+        </div>
+      </main>
+      <SubmitVisit visit={v} />
+    </>
   );
 }
 

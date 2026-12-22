@@ -10,6 +10,7 @@ import { frame } from "./frame.ts";
 import { library } from "./library.ts";
 import { crisis } from "./crisis.ts";
 import { note } from "./note.ts";
+import { submit } from "./submit.ts";
 import { notices } from "./notices.ts";
 import { outbox } from "./outbox.ts";
 import { plan } from "./plan.ts";
@@ -30,6 +31,8 @@ const pick = (lang: Lang) => ({
   checkin: checkin[lang],
   checkout: checkout[lang],
   note: note[lang],
+  /** D-128: Submit visit, the service log. */
+  submit: submit[lang],
   session: session[lang],
   outbox: outbox[lang],
   crisis: crisis[lang],
@@ -44,7 +47,7 @@ const pick = (lang: Lang) => ({
   supervision: supervision[lang],
   /** Team messages (MSG-01 to MSG-04): the same words as the staff app. */
   chat: chat[lang],
-  /** Schedule, session notes, places, mileage and settings (D-91). */
+  /** Schedule, service logs, places, mileage and settings (D-91, D-128). */
   ...work[lang],
   /** STAFF-05 to STAFF-07: own documents and steps, and the directory: the same words as the staff app. */
   people: people[lang],
