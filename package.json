@@ -14,6 +14,8 @@
     "lint:root": "eslint .",
     "release:cut": "pnpm --filter @tendline/releases cut",
     "check:slop": "node tooling/checks/src/no-slop.mjs .",
+    "check:licenses": "node tooling/checks/src/licenses.mjs",
+    "licenses": "node tooling/checks/src/licenses.mjs --write",
     "dev:setup": "node scripts/dev-setup.mjs",
     "dev:reset": "node scripts/dev-setup.mjs --reset"
   },

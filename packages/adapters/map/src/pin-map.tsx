@@ -7,7 +7,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import type { Map as MapLibreMap, Marker } from "maplibre-gl";
-import { boundsOf, type MapPin, type MapTiles } from "./index.ts";
+import { boundsOf, mapCredits, type MapPin, type MapTiles } from "./index.ts";
 
 export interface PinMapProps<P extends MapPin> {
   tiles: MapTiles;
@@ -61,7 +61,8 @@ export function PinMap<P extends MapPin>({ tiles, pins, renderPin, focus, label,
         style: tiles.styleUrl,
         center: [home.lng, home.lat],
         zoom: home.zoom,
-        attributionControl: tiles.attribution ? { compact: true, customAttribution: tiles.attribution } : { compact: true },
+        // REQUIRED: the OpenStreetMap credit (OSM_CREDIT in index.ts).
+        attributionControl: { compact: true, customAttribution: mapCredits(tiles) },
         cooperativeGestures: cooperative,
       });
       m.addControl(new maplibre.NavigationControl({ showCompass: false }), "top-right");

@@ -42,6 +42,8 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm check:slop
+      # MSA 5.4: every package is on the licence list, and none needs Tendline to publish its code.
+      - run: pnpm check:licenses
       # REL-17: a change to an app or a package says what changed.
       - name: Release note
         if: github.event_name == 'pull_request'

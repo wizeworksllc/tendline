@@ -56,6 +56,7 @@ Everything here is **Draft** until the discovery session.
 | [Persona testing](personas/README.md) | Ten people, set up from nothing, driving the real screens; every defect filed, fixed and re-proved; every screen scored |
 | [Data migration](05-delivery/data-migration.md) | Moving off SharePoint without retyping |
 | [Release](05-delivery/release.md) | Release requirements (REL-), pipelines, gates, and what must exist before the first release and the pilot |
+| [Third-party licences](05-delivery/third-party-licenses.md) | Every open-source part and outside service, with its licence and what it asks (MSA 5.4). Made by `pnpm licenses`; checked in CI |
 | [Operations](05-delivery/operations.md) | Environments, deployment, monitoring, backups, support |
 | [Training and rollout](05-delivery/training-and-rollout.md) | Pilot, go-live and getting every role using it |
 | [Page review](05-delivery/page-review.md) | Every page in every app, reviewed with Brandon to 9 out of 10; [how each page is tested](05-delivery/page-review-guide.md) |
