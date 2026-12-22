@@ -22,7 +22,7 @@ Status: **Draft**. This is the engineering plan for HIPAA and California privacy
 | WizeLens | Monitoring | Receives scrubbed telemetry only; covered by the WizeWorks BAA as a backstop |
 | Telephony provider | Phone add-on only | If add-on purchased |
 | Calendar providers (Google, Microsoft 365) | A person's own work events, calendar sync only (CAL, D-86) | None needed: an event names only its kind, times and an app link, never a client. Tokens kept in our vault |
-| Better Auth, Valhalla | Open source running inside our own containers | No BAA needed: no third party sees the data |
+| Better Auth, Valhalla | Open source running inside our own containers | No BAA needed: no third party sees the data. Better Auth's usage reports are off, and the API will not start with them on (D-124) |
 
 ## Administrative safeguards
 
