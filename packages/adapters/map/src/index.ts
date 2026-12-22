@@ -18,8 +18,21 @@ export interface MapPin {
 /** Where the map pictures come from: a MapLibre style document. */
 export interface MapTiles {
   styleUrl: string;
-  /** Credit shown in the map's corner when the style does not carry its own, as the tile licence asks. */
+  /** A credit beside OSM_CREDIT, for tiles whose licence asks for one more (MAP_ATTRIBUTION). */
   attribution?: string;
+}
+
+/**
+ * REQUIRED, never remove: every map picture, road mile and address point in
+ * Tendline comes from OpenStreetMap data, and its licence (ODbL) requires this
+ * credit on every map. It is in the code, not a setting, so no environment can
+ * leave it out. packages/adapters/map/test/map.test.ts fails without it.
+ */
+export const OSM_CREDIT = '<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">&copy; OpenStreetMap contributors</a>';
+
+/** The credits in the map's corner: always OSM_CREDIT, then the tiles' own, if any. */
+export function mapCredits(tiles: MapTiles): string[] {
+  return tiles.attribution ? [OSM_CREDIT, tiles.attribution] : [OSM_CREDIT];
 }
 
 /** LOCAL DEVELOPMENT ONLY: OpenFreeMap's public tiles. Made-up data only ever looks at them. */

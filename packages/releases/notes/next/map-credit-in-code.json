@@ -1,0 +1,10 @@
+{
+  "kind": "internal",
+  "requirements": [
+    "Q-26"
+  ],
+  "en": {
+    "title": "Every map credits OpenStreetMap",
+    "text": "The OpenStreetMap credit is now in the map code, so no setting can leave it out. The licence list in docs/05-delivery is made by pnpm licenses and checked in CI."
+  }
+}
