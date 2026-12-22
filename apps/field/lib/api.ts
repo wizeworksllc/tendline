@@ -7,7 +7,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { PATH_HEADER } from "@/lib/bare";
 import { readerZone } from "@/lib/zone";
-import { TIME_ZONE_HEADER, type AiStatus, type Branding } from "@tendline/contracts";
+import { TIME_ZONE_HEADER, type AiStatus, type Branding, type ServiceLogLocationChoice } from "@tendline/contracts";
 
 export const API = process.env.TENDLINE_API_URL ?? "http://127.0.0.1:4000/api/v1";
 
@@ -71,6 +71,13 @@ export const getAiAvailable = cache(async (): Promise<boolean> => {
   const res = await apiRaw("/ai/status");
   return res.ok ? ((await res.json()) as AiStatus).available : false;
 });
+
+/** VISIT-26: where one of the person's visits took place, and the facilities to choose from. */
+export async function getServiceLogLocation(visitId: string): Promise<ServiceLogLocationChoice> {
+  const res = await api(`/visits/${visitId}/service-log/location`);
+  if (!res.ok) throw new Error(`GET /visits/:id/service-log/location failed with ${res.status}`);
+  return (await res.json()) as ServiceLogLocationChoice;
+}
 
 /** This request's agency brand, or null when no agency owns the address. Fetched once per request. */
 export const getBranding = cache(async (): Promise<Branding | null> => {

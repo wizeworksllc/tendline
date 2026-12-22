@@ -8,6 +8,7 @@ import {
   BOOKABLE_ROLES,
   booksOnlyOwn,
   VISIT_DONE_STATUSES,
+  VISIT_OPEN_STATUSES,
   VISIT_RANGE_MAX_DAYS,
   VISIT_RANGE_PAGE,
   VISIT_REVIEWABLE_STATUSES,
@@ -24,6 +25,7 @@ import {
   type VisitSummary,
   type VisitView,
   type VisitLocation,
+  type ServiceLogLocation,
   type Weekday,
   type SeriesEvery,
 } from "@tendline/contracts";
@@ -61,6 +63,7 @@ export function rowsQuery(tx: Tx, where: SQL | undefined) {
       staffPhone: staff.phone,
       approverId: sql<string | null>`(select a.decided_by from app.approvals a where a.visit_id = ${visits.id} and a.decision = 'approved' order by a.decided_at desc limit 1)`,
       approverName: sql<string | null>`(select s.name from app.approvals a join app.staff s on s.id = a.decided_by where a.visit_id = ${visits.id} and a.decision = 'approved' order by a.decided_at desc limit 1)`,
+      serviceLogFacility: sql<string | null>`(select f.name from app.facilities f where f.id = coalesce(${visits.serviceLogFacilityId}, ${visits.facilityId}))`,
       serviceName: vendorServices.name,
       unit: vendorServices.unit,
       serviceKind: vendorServices.kind,
@@ -82,6 +85,18 @@ export function rowsQuery(tx: Tx, where: SQL | undefined) {
 }
 export type Row = Awaited<ReturnType<typeof rowsQuery>>[number];
 
+/**
+ * VISIT-26: where the service took place. Until the log is submitted, a visit
+ * booked at a facility starts with that facility, so nobody chooses it twice.
+ */
+function serviceLogLocation(r: Row): ServiceLogLocation | null {
+  const facility = (id: string): ServiceLogLocation => ({ place: "facility", facility: { id, name: r.serviceLogFacility ?? "" } });
+  if (r.v.serviceLogFacilityId) return facility(r.v.serviceLogFacilityId);
+  if (r.v.serviceLogPlace) return { place: r.v.serviceLogPlace, facility: null };
+  const open = (VISIT_OPEN_STATUSES as readonly string[]).includes(r.v.status);
+  return open && r.v.facilityId ? facility(r.v.facilityId) : null;
+}
+
 export function summaryOut(r: Row): VisitSummary {
   return {
     id: r.v.id,
@@ -91,6 +106,7 @@ export function summaryOut(r: Row): VisitSummary {
     approvedBy: r.approverId && r.approverName ? { id: r.approverId, name: r.approverName } : null,
     service: { name: r.serviceName, unit: r.unit, kind: r.serviceKind },
     location: r.v.locationType,
+    serviceLogLocation: serviceLogLocation(r),
     scheduledStart: split(r.start)!,
     scheduledEnd: split(r.end)!,
     checkIn: split(r.checkIn),

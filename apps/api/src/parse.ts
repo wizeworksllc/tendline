@@ -83,6 +83,7 @@ import {
   SIGNER_ROLES,
   STAFF_ROLES,
   UNIT_ROUNDINGS,
+  SERVICE_LOG_PLACES,
   VISIT_LOCATIONS,
   VISIT_CHANGE_SCOPES,
   type VisitChangeScope,
@@ -112,6 +113,7 @@ import {
   type SignMethod,
   type StaffRole,
   type UnitRounding,
+  type ServiceLogLocationInput,
   type VisitLocation,
   type WorksheetGrouping,
   type InvoiceEnterInput,
@@ -613,6 +615,15 @@ export function parseMileageClaim(raw: unknown, calculated: number | null): { cl
   const claimedMiles = Math.round(m * 10) / 10;
   if (claimedMiles === (calculated ?? 0)) return { claimedMiles, reason: null };
   return { claimedMiles, reason: requiredText(b.reason, "Reason", 1, 500) };
+}
+
+/** VISIT-26: PUT /visits/:id/service-log/location. */
+export function parseServiceLogLocation(raw: unknown): ServiceLogLocationInput {
+  const b = asBody(raw);
+  const place = oneOf(b.place, SERVICE_LOG_PLACES, "Location");
+  if (place !== "facility") return { place };
+  if (typeof b.facilityId !== "string" || !UUID_RE.test(b.facilityId)) throw new Invalid("Choose the facility");
+  return { place, facilityId: b.facilityId };
 }
 
 /** POST /visits/:id/check-out. */

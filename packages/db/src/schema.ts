@@ -88,6 +88,7 @@ import {
   SIGNER_ROLES,
   STAFF_ROLES,
   UNIT_ROUNDINGS,
+  SERVICE_LOG_PLACES,
   VISIT_LOCATIONS,
   VISIT_STATUSES,
   VISIT_VERIFICATIONS,
@@ -542,6 +543,9 @@ export const visits = app.table("visits", {
   /** 0184 (D-128): when and by whom the service log was last submitted. */
   submittedAt: timestamp("submitted_at", { withTimezone: true }),
   submittedBy: uuid("submitted_by"),
+  /** 0185 (VISIT-26): where the service took place, on the service log. The facility only when the place is one. */
+  serviceLogPlace: text("service_log_place", { enum: SERVICE_LOG_PLACES }),
+  serviceLogFacilityId: uuid("service_log_facility_id"),
   ...audit,
 });
 

@@ -208,6 +208,9 @@ export async function VisitRecord({
                 t.checkedOut,
                 v.checkOut ? f.clock(v.checkOut.time) : <Muted key="o">{notHeld ? t.never : t.notYet}</Muted>,
               ],
+              ...(v.serviceLogLocation && v.checkIn
+                ? ([[t.serviceLogLocation, v.serviceLogLocation.facility?.name ?? terms.serviceLogPlace[v.serviceLogLocation.place]]] as [string, string][])
+                : []),
               [
                 t.length,
                 v.checkIn && v.checkOut ? (

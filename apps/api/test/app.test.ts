@@ -4,7 +4,7 @@ import { importTenants, resolveTenant, withTenant, type Tx } from "@tendline/db"
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { fileURLToPath } from "node:url";
-import type { CenterPage, ClientCardSheet, ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PrivateReminderPreview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, IndividualNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits, KnownCoordinator, SamePerson } from "@tendline/contracts";
+import type { CenterPage, ClientCardSheet, ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PrivateReminderPreview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, IndividualNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, ServiceLogLocationChoice, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits, KnownCoordinator, SamePerson } from "@tendline/contracts";
 import { SUBMIT_OVERDUE_HOURS } from "@tendline/contracts";
 import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
@@ -1162,7 +1162,7 @@ describe("visits (VISIT-01)", () => {
   const finish = async (id: string, set: { status?: string; flagged?: boolean; units?: number } = {}) => {
     const tenant = (await resolveTenant(t.app.db, host))!;
     await withTenant(t.app.db, { tenantId: tenant.tenantId }, (tx) =>
-      tx.execute(sql`update app.visits set check_in_at = scheduled_start, check_out_at = scheduled_end, check_in_method = 'qr',
+      tx.execute(sql`update app.visits set check_in_at = scheduled_start, check_out_at = scheduled_end, check_in_method = 'qr', service_log_place = 'on_site',
         units = ${set.units ?? 1}, status = ${set.status ?? "submitted"},
         verification = ${set.flagged === false ? "verified" : "flagged"},
         flags = ${set.flagged === false ? "[]" : '[{"code":"OUTSIDE_RADIUS","meters":380,"radiusMeters":150}]'}::jsonb
@@ -1645,6 +1645,53 @@ describe("visits (VISIT-01)", () => {
     expect(visits.coming.map((v) => v.id)).toContain(today.id);
     expect(visits.past.map((v) => v.id)).not.toContain(today.id);
     await send(`/visits/${today.id}`, "PATCH", { status: "cancelled", cancelReason: "Test clean-up" });
+  });
+
+  it("VISIT-26 the consultant chooses a facility or another place on the service log, and cannot submit without one", async () => {
+    const { id, tenantId } = await finished({ status: "in_progress", flagged: true });
+    const path = `/visits/${id}/service-log/location`;
+    const choose = (body: object, who = consultant, as = host) => call(app(), path, as, { method: "PUT", body: JSON.stringify(body), headers: asStaff(who) });
+    const choice = async () => json<ServiceLogLocationChoice>(await call(app(), path, host, { headers: asStaff(consultant) }));
+    const db = <T extends Record<string, unknown>>(q: ReturnType<typeof sql>) => withTenant(t.app.db, { tenantId }, (tx) => tx.execute<T>(q));
+    const [open] = await db<{ id: string }>(sql`insert into app.facilities (name, type, address_line, city, zip) values ('Location Fixture House', 'group_home', '1 Test St', 'Fresno', '93701') returning id`);
+    const [closed] = await db<{ id: string }>(sql`insert into app.facilities (name, type, address_line, city, zip, active) values ('Location Fixture Closed', 'group_home', '2 Test St', 'Fresno', '93701', false) returning id`);
+
+    await db(sql`update app.visits set service_log_place = null where id = ${id}`);
+    expect((await choice()).location).toBeNull();
+    expect(await error(await submitVisit(id))).toMatch(/Choose the location/);
+    expect(await error(await impactOf(id))).toMatch(/Choose the location/);
+
+    const names = (await choice()).facilities.map((f) => f.name);
+    expect(names).toContain("Location Fixture House");
+    expect(names).not.toContain("Location Fixture Closed");
+    expect((await choose({ place: "moon" })).status).toBe(400);
+    expect(await error(await choose({ place: "facility" }))).toMatch(/Choose the facility/);
+    expect(await error(await choose({ place: "facility", facilityId: closed!.id }))).toMatch(/active facilities/);
+    expect(await error(await choose({ place: "office" }, peer))).toMatch(/Only Visit Consultant/);
+    expect((await choose({ place: "office" }, consultant, "app.tk.localhost")).status).toBe(404);
+
+    const facility = { id: open!.id, name: "Location Fixture House" };
+    const at = await json<VisitDetail>(await choose({ place: "facility", facilityId: open!.id }));
+    expect(at.serviceLogLocation).toEqual({ place: "facility", facility });
+    // Where the visit was booked, which the check-in is measured against, stays.
+    expect(at).toMatchObject({ location: "home", facility: null });
+    const phone = await json<VisitDetail>(await choose({ place: "telephone" }));
+    expect(phone.serviceLogLocation).toEqual({ place: "telephone", facility: null });
+
+    expect((await json<VisitDetail>(await submitVisit(id))).serviceLogLocation).toEqual({ place: "telephone", facility: null });
+    expect(await error(await choose({ place: "office" }))).toMatch(/locked/);
+  });
+
+  it("VISIT-26 VISIT-10 a visit booked at a facility starts with that facility, and submitting writes it down", async () => {
+    const { id, tenantId } = await finished({ status: "in_progress", flagged: true });
+    const db = <T extends Record<string, unknown>>(q: ReturnType<typeof sql>) => withTenant(t.app.db, { tenantId }, (tx) => tx.execute<T>(q));
+    const [f] = await db<{ id: string }>(sql`insert into app.facilities (name, type, address_line, city, zip) values ('Booked Fixture House', 'group_home', '3 Test St', 'Fresno', '93701') returning id`);
+    await db(sql`update app.visits set service_log_place = null, location_type = 'facility', facility_id = ${f!.id} where id = ${id}`);
+    const location = { place: "facility", facility: { id: f!.id, name: "Booked Fixture House" } };
+    expect((await get<VisitDetail>(`/visits/${id}`)).serviceLogLocation).toEqual(location);
+    expect((await json<VisitDetail>(await submitVisit(id))).serviceLogLocation).toEqual(location);
+    const [row] = await db<{ place: string; facility: string }>(sql`select service_log_place as place, service_log_facility_id::text as facility from app.visits where id = ${id}`);
+    expect(row).toEqual({ place: "facility", facility: f!.id });
   });
 
   it("VISIT-07 does not show or change another agency's note", async () => {

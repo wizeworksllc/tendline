@@ -51,7 +51,7 @@ export async function seedFacilities(tx: Tx, slug: string): Promise<number> {
   // A visit at a facility is at the client's own, when they have one.
   // Its check-in and check-out land at that facility, as its location check says (VISIT-02, VISIT-10).
   const atFacility = await tx
-    .select({ id: visits.id, own: clients.facilityId, flags: visits.flags, checkedIn: visits.checkInLat, checkedOut: visits.checkOutLat })
+    .select({ id: visits.id, own: clients.facilityId, submittedAt: visits.submittedAt, flags: visits.flags, checkedIn: visits.checkInLat, checkedOut: visits.checkOutLat })
     .from(visits)
     .innerJoin(clients, eq(clients.id, visits.clientId))
     .where(and(eq(visits.locationType, "facility"), isNull(visits.facilityId)));
@@ -65,6 +65,7 @@ export async function seedFacilities(tx: Tx, slug: string): Promise<number> {
       .update(visits)
       .set({
         facilityId,
+        ...(v.submittedAt ? { serviceLogPlace: "facility" as const, serviceLogFacilityId: facilityId } : {}),
         ...(into ? { checkInLat: into.lat, checkInLng: into.lng } : {}),
         ...(out ? { checkOutLat: out.lat, checkOutLng: out.lng } : {}),
       })

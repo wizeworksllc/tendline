@@ -261,6 +261,7 @@ describe("visits list and export (VISIT-01, PAY)", () => {
     const v: VisitSummary = {
       id: "00000000-0000-4000-8000-000000000001",
       location: "home",
+      serviceLogLocation: null,
       flags: [],
       late: false,
       scheduledStart: { day: "2026-01-05", time: "09:00" },
