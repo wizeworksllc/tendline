@@ -48,7 +48,7 @@ import { clientPlans, currentPlans } from "./plans.ts";
 import { endCard, issueCard, type CardPlaceOf } from "./cards.ts";
 import { cell, rowsQuery, summaryOut as visitOut } from "./visits.ts";
 import { dayOf, local, split, viewerTodayStart } from "./time.ts";
-import { photosOf } from "./photos.ts";
+import { clientPhoto, photosOf } from "./photos.ts";
 
 type ClientRow = typeof clients.$inferSelect;
 type CenterRow = Pick<typeof regionalCenters.$inferSelect, "id" | "name" | "shortName">;
@@ -213,7 +213,7 @@ async function loadDetail(tx: Tx, id: string): Promise<ClientDetail | null> {
           .orderBy(desc(plans.finalAt))
           .limit(1)
       )[0]?.id ?? null,
-    photoId: (await photosOf(tx, "clientId", [id])).get(id) ?? null,
+    ...(await clientPhoto(tx, id)),
     createdAt: c.createdAt.toISOString(),
     updatedAt: c.updatedAt.toISOString(),
   };

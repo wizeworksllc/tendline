@@ -4,6 +4,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
+import { sql } from "drizzle-orm";
 import { importTenants } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { memoryStorage } from "@tendline/adapter-storage";
@@ -26,12 +27,15 @@ async function picture(width: number, height: number, format: "jpeg" | "png" = "
   return new Uint8Array(await (format === "png" ? p.png() : p.jpeg()).toBuffer());
 }
 
-const upload = (path: string, bytes: Uint8Array, headers: Record<string, string> = {}, as = host) => {
+const upload = (path: string, bytes: Uint8Array, headers: Record<string, string> = {}, as = host, fields: Record<string, string> = {}) => {
   const form = new FormData();
+  for (const [k, v] of Object.entries(fields)) form.set(k, v);
   form.set("file", new File([bytes as Uint8Array<ArrayBuffer>], "photo.jpg"));
   return call(path, { method: "PUT", body: form, headers }, as);
 };
 
+/** D-131: the consent an individual's photo is kept with. */
+const consent = { consentFrom: "guardian", consentOn: "2026-11-02" };
 let owner: string;
 let consultant: string;
 let clientId: string;
@@ -107,10 +111,12 @@ describe("profile photos (PLAT-12)", () => {
   });
 
   it("PLAT-12 shows a client's photo only to staff who see the client, and keeps it out of every cache", async () => {
-    const res = await upload(`/clients/${clientId}/photo`, await picture(900, 1200));
+    const res = await upload(`/clients/${clientId}/photo`, await picture(900, 1200), {}, host, consent);
     expect(res.status).toBe(200);
     const { photoId } = (await res.json()) as PhotoAnswer;
-    expect(((await (await call(`/clients/${clientId}`)).json()) as ClientDetail).photoId).toBe(photoId);
+    const detail = (await (await call(`/clients/${clientId}`)).json()) as ClientDetail;
+    expect(detail.photoId).toBe(photoId);
+    expect(detail.photoConsent).toEqual({ from: "guardian", on: "2026-11-02" });
     // D-131: the list's rows carry it too, for the table and the cards.
     const row = ((await (await call("/clients")).json()) as ClientList).items.find((i) => i.id === clientId);
     expect(row?.photoId).toBe(photoId);
@@ -122,7 +128,7 @@ describe("profile photos (PLAT-12)", () => {
 
     // A consultant who does not work with the client can neither open nor change it.
     expect((await call(`/photos/${photoId}`, { headers: asStaff(consultant) })).status).toBe(404);
-    expect((await upload(`/clients/${clientId}/photo`, await picture(400, 400), asStaff(consultant))).status).toBe(403);
+    expect((await upload(`/clients/${clientId}/photo`, await picture(400, 400), asStaff(consultant), host, consent)).status).toBe(403);
 
     // Another agency never reaches it.
     expect((await call(`/photos/${photoId}`, {}, other)).status).toBe(404);
@@ -131,6 +137,27 @@ describe("profile photos (PLAT-12)", () => {
     const log = (await (await call(`/settings/audit?client=${clientId}`)).json()) as AuditLog;
     const entry = log.items.find((e) => e.entityId === photoId);
     expect(entry?.client?.initials).toBe("P.F.");
+  });
+
+  it("PLAT-12 D-131 keeps an individual's photo only with consent on file: who agreed, and a day that has come", async () => {
+    const without = await upload(`/clients/${clientId}/photo`, await picture(400, 400));
+    expect(without.status).toBe(400);
+    expect(await message(without)).toContain("Say who agreed to this photo");
+    const someone = await upload(`/clients/${clientId}/photo`, await picture(400, 400), {}, host, { consentFrom: "neighbour", consentOn: "2026-11-02" });
+    expect(someone.status).toBe(400);
+    const noDay = await upload(`/clients/${clientId}/photo`, await picture(400, 400), {}, host, { consentFrom: "self" });
+    expect(await message(noDay)).toContain("The day they agreed");
+    const later = await upload(`/clients/${clientId}/photo`, await picture(400, 400), {}, host, { consentFrom: "self", consentOn: "2999-01-01" });
+    expect(await message(later)).toBe("The day they agreed can't be after today");
+    // A staff member's own photo needs none.
+    expect((await upload("/me/photo", await picture(400, 400), asStaff(consultant))).status).toBe(200);
+    // The database refuses a client's photo row without consent, whatever the API does.
+    const bare = t.owner.db.execute(sql`
+      with c as (select tenant_id, gen_random_uuid() as id from app.clients where id = ${clientId})
+      insert into app.profile_photos (id, tenant_id, client_id, blob_key, content_type, size_bytes, sha256)
+      select c.id, c.tenant_id, ${clientId}, 'tenants/' || c.tenant_id || '/photos/' || c.id, 'image/webp', 1, repeat('a', 64) from c`);
+    await expect(bare).rejects.toThrow();
+    await bare.catch((e: { cause?: { constraint_name?: string } }) => expect(e.cause?.constraint_name).toBe("profile_photos_consent"));
   });
 
   it("PLAT-12 keeps a facility's photo, for those who change settings", async () => {

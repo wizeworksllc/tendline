@@ -98,7 +98,7 @@ export default async function ClientLayout({ params, children }: { params: Promi
           {(canPin || can.clientEdit) && (
             <div className="flex gap-2 max-sm:[&>:first-child:not(:last-child)]:flex-1">
               {can.clientEdit && <StatusMenu client={client} />}
-              <ClientMoreMenu clientId={client.id} pinned={pinned} canPin={canPin} photo={can.clientEdit ? { name: fullName(client), photoId: client.photoId } : null} />
+              <ClientMoreMenu clientId={client.id} pinned={pinned} canPin={canPin} photo={can.clientEdit ? { name: fullName(client), photoId: client.photoId, consent: client.photoConsent } : null} />
             </div>
           )}
         </div>

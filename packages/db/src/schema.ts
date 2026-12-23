@@ -118,6 +118,7 @@ import {
   type WebsitePoint,
   BRAND_IMAGE_TYPES,
   type SirWritten,
+  PHOTO_CONSENT_FROM,
 } from "@tendline/contracts";
 
 export const platform = pgSchema("platform");
@@ -336,6 +337,9 @@ export const profilePhotos = app.table("profile_photos", {
   contentType: text("content_type", { enum: ["image/webp"] }).notNull(),
   sizeBytes: integer("size_bytes").notNull(),
   sha256: text("sha256").notNull(),
+  /** D-131 (0186): who agreed to an individual's photo, and the day. Required on a client's photo, null on any other. */
+  consentFrom: text("consent_from", { enum: PHOTO_CONSENT_FROM }),
+  consentOn: date("consent_on"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   createdBy: uuid("created_by"),
 });

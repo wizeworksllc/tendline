@@ -6,6 +6,7 @@ import { Pin, PinOff } from "@tendline/ui/icons";
 import { MoreMenu } from "@tendline/ui/more-menu";
 import { pinClient, unpinClient } from "@/app/me-actions";
 import { initialFormState } from "@/lib/form-state";
+import type { PhotoConsent } from "@tendline/contracts";
 import { useWords } from "./lang";
 import { PhotoMenu } from "./photo-dialog";
 
@@ -27,7 +28,7 @@ export function PinButton({ clientId, pinned, size }: { clientId: string; pinned
  * More menu and keeps the header to three buttons. PLAT-12: so does the
  * client's photo, for those who edit the client.
  */
-export function ClientMoreMenu({ clientId, pinned, canPin, photo }: { clientId: string; pinned: boolean; canPin: boolean; photo: { name: string; photoId: string | null } | null }) {
+export function ClientMoreMenu({ clientId, pinned, canPin, photo }: { clientId: string; pinned: boolean; canPin: boolean; photo: { name: string; photoId: string | null; consent: PhotoConsent | null } | null }) {
   const { t } = useWords();
   const [, start] = useTransition();
   const toggle = () => start(async () => void (await (pinned ? unpinClient : pinClient)(clientId, initialFormState, new FormData())));
