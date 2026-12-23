@@ -1,0 +1,16 @@
+{
+  "kind": "new",
+  "apps": {
+    "console": {}
+  },
+  "requirements": [
+    "TEN-06",
+    "TEN-10",
+    "TEN-11",
+    "MKT-07"
+  ],
+  "en": {
+    "title": "Today, a home page for operators",
+    "text": "The console opens on Today: requests to review, platform health, walkthroughs to answer and agencies still setting up, with the numbers and panels under them."
+  }
+}

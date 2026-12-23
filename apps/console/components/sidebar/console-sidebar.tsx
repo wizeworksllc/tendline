@@ -3,6 +3,7 @@ import type { BreakGlassPage, Operator, WalkthroughList } from "@tendline/contra
 import { authWords, consoleWords, navText } from "@tendline/i18n";
 import { initials } from "@tendline/ui";
 import { apiRaw } from "@/lib/api";
+import { HOME } from "@/lib/brand";
 import { NAV } from "@/lib/nav";
 import { openRequests } from "@/lib/requests";
 import { SidebarClient, type SidebarData } from "./sidebar-client";
@@ -33,7 +34,7 @@ export async function ConsoleSidebar({ operator }: { operator: Operator }) {
     countOf<WalkthroughList>("/platform/walkthroughs", (p) => p.waiting),
   ]);
   const data: SidebarData = {
-    tenant: { name: "Tendline console", initials: "TL", logoUrl: "/brand/tendline-symbol.svg", switchable: false, href: "/tenants" },
+    tenant: { name: "Tendline console", initials: "TL", logoUrl: "/brand/tendline-symbol.svg", switchable: false, href: HOME },
     sections: [
       {
         id: "main",

@@ -11,6 +11,7 @@ import type {
   TenantFlag,
   TenantStatus,
 } from "@tendline/contracts";
+import { homeParts } from "./home-parts.ts";
 
 const USAGE_NAMES = { tenant: "Tenant", activeStaff: "Active staff", visits: "Visits", notesSigned: "Notes submitted", fileBytes: "Files stored", routeLookups: "Route lookups", textsSent: "Texts sent" };
 
@@ -18,7 +19,7 @@ export const consoleWords = {
   product: "Operator console",
   /** C10: an older log row that did not keep its facts. The log is append-only, so it stays as it was written. */
   detailNotRecorded: "Not recorded",
-  nav: { main: "Console", tenants: "Tenants", training: "Training", walkthroughs: "Walkthroughs", walkthroughsCount: "not answered yet", usage: "Usage", breakGlass: "Break-glass", breakGlassCount: "waiting for a second operator", releases: "Releases", auditLog: "Audit log" },
+  nav: { main: "Console", home: "Today", tenants: "Tenants", training: "Training", walkthroughs: "Walkthroughs", walkthroughsCount: "not answered yet", usage: "Usage", breakGlass: "Break-glass", breakGlassCount: "waiting for a second operator", releases: "Releases", auditLog: "Audit log" },
   /** TEN-10: the Tenants page's count of what is open on Break-glass, read from the same list as the sidebar's badge. */
   openRequests: {
     none: "No support access",
@@ -322,6 +323,54 @@ export const consoleWords = {
   moving: {
     now: (since: string) => `Moving since ${since}. Changes in this agency are paused until the copy is checked, usually a few minutes. Reading still works.`,
     how: "An engineer moves an agency with the move tool, at a quiet time. Changes pause for a few minutes while the data is copied and checked. The console never holds the database passwords a move needs.",
+  },
+  /** D-132: the console's home, Today: what needs an operator now, then the panels. */
+  home: {
+    title: "Today",
+    line: (day: string, live: number) => `${day} · ${live === 1 ? "1 live tenant" : `${live} live tenants`}`,
+    parts: homeParts.en,
+    loading: "Loading",
+    /** To do: each job's what, why and its one short button. */
+    approve: (kind: string, tenant: string) => `${kind}: ${tenant}`,
+    approveWhy: (who: string, when: string, reason: string) => `${who} asked ${when}. ${reason}`,
+    review: "Review",
+    answer: (name: string, agency: string) => `Answer ${name} at ${agency}`,
+    answerWhy: (when: string) => `Asked for a walkthrough ${when}`,
+    answerButton: "Answer",
+    setUp: (tenant: string) => `Finish setting up ${tenant}`,
+    setUpWhy: (host: string | null) => (host ? `Not live yet. Staff app at ${host}` : "Not live yet. No address yet"),
+    open: "Open",
+    workerLate: "The worker is late",
+    workerLateWhy: (hours: number) => `No pass in over ${hours} hours. Notices wait until it runs; check its logs in WizeLens.`,
+    workerNever: "The worker has not finished a pass yet",
+    restoreDue: "Log a backup restore test",
+    restoreNone: "None is logged yet. One is due each quarter.",
+    restoreFailed: (day: string) => `The last one, ${day}, failed. Fix the cause and test again.`,
+    restoreOld: (day: string, days: number) => `The last one was ${day}, over ${days} days ago.`,
+    /** The numbers. */
+    live: "Live tenants",
+    settingUp: "Setting up",
+    unanswered: "Walkthroughs",
+    unansweredDesc: "Not answered yet",
+    openBreakGlass: "Open break-glass",
+    /** The panels. */
+    running: "Support access now",
+    runningRow: (tenant: string, access: string) => `${tenant} · ${access}`,
+    runningLine: (who: string, left: string) => `${who} · ${left}`,
+    runningNone: "No one is in an agency now. Support access shows here while it runs.",
+    tenants: "Tenants",
+    tenantLine: (status: string, staff: number, last: string) => `${status} · ${staff} staff · ${last}`,
+    noSignIns: "No sign-ins yet",
+    tenantsNone: "No tenants yet. Each agency shows here once it is made.",
+    walkthroughs: "Walkthroughs",
+    walkthroughsNone: "No requests yet. A request from tendline.app shows here.",
+    answered: "Answered",
+    notAnswered: "Not answered",
+    health: "Health",
+    healthAll: "Open Usage",
+    apiOk: "The API and the database answer",
+    workerOk: (ago: string) => `The worker finished a pass ${ago}`,
+    restoreOk: (day: string) => `Last backup restore test: ${day}, passed`,
   },
   timeZone: {
     "America/Los_Angeles": "Pacific (Los Angeles)",

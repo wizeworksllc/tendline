@@ -111,7 +111,7 @@ const GROUPS: Group[] = [
   {
     app: "console",
     login: "operator",
-    screens: [{ path: "/tenants" }, { path: "/tenants/demo" }, { path: "/usage" }, { path: "/break-glass" }, { path: "/releases" }, { path: "/training", open: ['main table a[href^="/training/"]:not([href$="/edit"])'] }, { path: "/training", open: ['main a[href$="/edit"]', 'main a[href*="/edit/lessons/"]'] }],
+    screens: [{ path: "/" }, { path: "/tenants" }, { path: "/tenants/demo" }, { path: "/usage" }, { path: "/break-glass" }, { path: "/releases" }, { path: "/training", open: ['main table a[href^="/training/"]:not([href$="/edit"])'] }, { path: "/training", open: ['main a[href$="/edit"]', 'main a[href*="/edit/lessons/"]'] }],
   },
 ];
 
