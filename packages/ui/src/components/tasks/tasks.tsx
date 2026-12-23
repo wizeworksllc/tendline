@@ -9,17 +9,18 @@ import { CircleAlert, CircleCheck } from "../../icons.ts";
 // passes its own.
 
 /**
- * The page under its header. One box: the list, and the open task beside it from 1024 px.
+ * The page under its header. Two cards side by side from 1024 px, a page gap apart:
+ * the list, and the open task (D-142). Below that, one card: the list, or the task.
  * `chosen` says which one shows below 1024 px. `task` is null when no task is open.
  */
 export function TasksFrame({ chosen, list, task }: { chosen: boolean; list: React.ReactNode; task: React.ReactNode | null }) {
   return (
-    <Card className="relative min-h-0 flex-1 flex-row overflow-clip">
-      <div className={`relative flex w-full min-w-0 flex-1 flex-col ${chosen ? "max-lg:hidden" : ""}`}>{list}</div>
+    <div className="flex min-h-0 flex-1 gap-page">
+      <Card className={`relative min-h-0 w-full min-w-0 flex-1 overflow-clip ${chosen ? "max-lg:hidden" : ""}`}>{list}</Card>
       {task !== null && (
-        <div className={`flex min-w-0 flex-col lg:w-[24rem] lg:shrink-0 lg:border-s lg:border-base-300 xl:w-[27.5rem] ${chosen ? "w-full" : "max-lg:hidden"}`}>{task}</div>
+        <Card className={`min-h-0 min-w-0 overflow-clip lg:w-[24rem] lg:shrink-0 xl:w-[27.5rem] ${chosen ? "w-full" : "max-lg:hidden"}`}>{task}</Card>
       )}
-    </Card>
+    </div>
   );
 }
 
