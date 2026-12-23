@@ -7,6 +7,7 @@ import { ContentBody } from "@tendline/ui/content-body";
 import { LOCALES } from "@tendline/i18n";
 import { AlertTriangle, CircleCheck, Languages } from "@tendline/ui/icons";
 import { ContentPanel } from "@/components/content-panel";
+import { RecordColumns } from "@/components/record-parts";
 import { LanguageLink, PAGE, READING, TopBar } from "@/components/top-bar";
 import { api, apiJson } from "@/lib/api";
 import { longDay } from "@/lib/format";
@@ -53,71 +54,82 @@ export default async function LibraryPage({ params, searchParams }: Params) {
     .filter(Boolean)
     .join(" · ");
 
+  // D-131, a record: the bar holds the title (under the breadcrumb from 1024 px), then one line of facts, then the
+  // item and its confirm beside More guides. One column under 64rem of page width, More guides after the item.
   return (
     <>
       <TopBar
         back={{ href: from.href, label: t.backTo(t[from.key]) }}
+        crumbs={[{ label: t[from.key], href: from.href }, { label: page.title }]}
         title={page.title}
+        titleId="item-title"
         language={<LanguageLink to={other} label={t.otherLanguage} back={self} />}
         className={READING}
       />
-      {/* A phone and a tablet read one column: the item, then More guides. From 1024 px the item and the confirm are
-          cards on the left and More guides is a side panel (D-105). */}
-      <main className={`${PAGE} ${READING} flex flex-col gap-4 md:gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-x-6 xl:grid-cols-[minmax(0,1fr)_24rem]`}>
-        <p className="text-sm text-secondary lg:col-span-2">{line}</p>
-        <div className="flex min-w-0 flex-col gap-4 md:gap-5">
-        {page.fallback && (
-          <Alert color="info" variant="soft" className="max-w-prose">
-            <Languages aria-hidden />
-            <AlertDescription>{t.contentFallback}</AlertDescription>
-          </Alert>
-        )}
-        {page.confirm?.again && (
-          <Alert color="warning" variant="soft" className="max-w-prose">
-            <AlertTriangle aria-hidden />
-            <AlertContent>
-              <AlertTitle>{t.changedSince}</AlertTitle>
-              <AlertDescription>{t.changedSinceText}</AlertDescription>
-            </AlertContent>
-          </Alert>
-        )}
-        <Card className="max-lg:contents">
-          <CardBody className="max-lg:contents">
-            <article lang={page.lang}>
-              <ContentBody blocks={page.body} media={{ href: (m) => `/library/${id}/media/${m}`, locale: LOCALES[page.lang] }} />
-            </article>
-          </CardBody>
-        </Card>
-        {page.confirm?.confirmedOn && (
-          <Alert color="success" variant="soft" role="status" className="max-w-prose">
-            <CircleCheck aria-hidden />
-            <AlertContent>
-              <AlertTitle>{t.confirmedOn(longDay(page.confirm.confirmedOn, lang, today))}</AlertTitle>
-              <AlertDescription>{t.confirmedText}</AlertDescription>
-            </AlertContent>
-          </Alert>
-        )}
-        {page.confirm && !page.confirm.confirmedOn && (
-          <Card className="max-lg:contents">
-            <CardBody className="max-lg:contents">
-              <ConfirmForm id={page.id} again={page.confirm.again} lang={lang} />
-            </CardBody>
-          </Card>
-        )}
-        </div>
-        {others.length > 0 && (
-          <ContentPanel
-            id="more-of-kind"
-            heading={t.moreOfKind[page.kind]}
-            items={others}
-            from={from.key}
-            seeAll={
-              page.kind === "article"
-                ? { href: "/documents#shelf-guides", label: t.seeAllGuides(others.length + 1) }
-                : { href: "/documents#shelf-news", label: t.seeAllNews(others.length + 1) }
+      <main className={`${PAGE} ${READING}`}>
+        <article aria-labelledby="item-title" className="flex flex-col gap-4 md:gap-5">
+          <p className="text-sm text-secondary">{line}</p>
+          <RecordColumns
+            main={
+              <>
+                {page.fallback && (
+                  <Alert color="info" variant="soft" className="max-w-prose">
+                    <Languages aria-hidden />
+                    <AlertDescription>{t.contentFallback}</AlertDescription>
+                  </Alert>
+                )}
+                {page.confirm?.again && (
+                  <Alert color="warning" variant="soft" className="max-w-prose">
+                    <AlertTriangle aria-hidden />
+                    <AlertContent>
+                      <AlertTitle>{t.changedSince}</AlertTitle>
+                      <AlertDescription>{t.changedSinceText}</AlertDescription>
+                    </AlertContent>
+                  </Alert>
+                )}
+                {/* A phone and a tablet read the item on the page; from 1024 px it is a card (D-105). */}
+                <Card className="max-lg:contents">
+                  <CardBody className="max-lg:contents">
+                    <div lang={page.lang}>
+                      <ContentBody blocks={page.body} media={{ href: (m) => `/library/${id}/media/${m}`, locale: LOCALES[page.lang] }} />
+                    </div>
+                  </CardBody>
+                </Card>
+                {page.confirm?.confirmedOn && (
+                  <Alert color="success" variant="soft" role="status" className="max-w-prose">
+                    <CircleCheck aria-hidden />
+                    <AlertContent>
+                      <AlertTitle>{t.confirmedOn(longDay(page.confirm.confirmedOn, lang, today))}</AlertTitle>
+                      <AlertDescription>{t.confirmedText}</AlertDescription>
+                    </AlertContent>
+                  </Alert>
+                )}
+                {page.confirm && !page.confirm.confirmedOn && (
+                  <Card className="max-lg:contents">
+                    <CardBody className="max-lg:contents">
+                      <ConfirmForm id={page.id} again={page.confirm.again} lang={lang} />
+                    </CardBody>
+                  </Card>
+                )}
+              </>
+            }
+            side={
+              others.length > 0 ? (
+                <ContentPanel
+                  id="more-of-kind"
+                  heading={t.moreOfKind[page.kind]}
+                  items={others}
+                  from={from.key}
+                  seeAll={
+                    page.kind === "article"
+                      ? { href: "/documents#shelf-guides", label: t.seeAllGuides(others.length + 1) }
+                      : { href: "/documents#shelf-news", label: t.seeAllNews(others.length + 1) }
+                  }
+                />
+              ) : undefined
             }
           />
-        )}
+        </article>
       </main>
     </>
   );

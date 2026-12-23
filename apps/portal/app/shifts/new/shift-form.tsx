@@ -8,7 +8,8 @@ import { portalWords, type Lang } from "@tendline/i18n";
 import { guardAppUpdated } from "@tendline/ui/app-updated";
 import { DateField } from "@tendline/ui/date-field";
 import { FieldMessage } from "@tendline/ui/field-message";
-import { ActionFooter } from "@/components/action-footer";
+import Link from "next/link";
+import { FormActions } from "@/components/record-parts";
 import { clock, label, shortDay } from "@/lib/format";
 import { addShift, changeShift, type ShiftResult } from "../actions";
 import { addDays, placeHref } from "../place";
@@ -17,7 +18,8 @@ import { addDays, placeHref } from "../place";
  * PORTAL-04: who, where, which day, and from when to when. With `shift` it changes that shift; without, it adds one,
  * and "Who" starts empty, so one tap never adds a shift for the wrong person. Saved, the roster opens in the view it
  * came from (`view`) at the shift's day. With `dialog` it sits in the roster's Add shift or Change dialog: Cancel and
- * the action end it, it says whether anything was changed (to ask before closing), and it closes when saved.
+ * the action end it, it says whether anything was changed (to ask before closing), and it closes when saved. On its
+ * own page (D-131) Cancel goes back to `cancel`.
  */
 export function ShiftForm({
   lang,
@@ -28,6 +30,7 @@ export function ShiftForm({
   view,
   today,
   dialog,
+  cancel,
 }: {
   lang: Lang;
   people: { id: string; name: string }[];
@@ -37,6 +40,8 @@ export function ShiftForm({
   view: PortalShiftView;
   today: string;
   dialog?: { onDirtyChange: (dirty: boolean) => void; onSaved: () => void };
+  /** On its own page: where Cancel goes. */
+  cancel?: string;
 }) {
   const t = portalWords(lang);
   const router = useRouter();
@@ -161,20 +166,23 @@ export function ShiftForm({
       {dialog ? (
         <DialogFooter>
           <DialogClose>
-            <Button type="button" variant="ghost" color="neutral">
-              {t.cancel}
-            </Button>
+            <Button type="button">{t.cancel}</Button>
           </DialogClose>
           <Button type="button" color="primary" loading={pending} onClick={submit}>
             {shift ? t.saveShift : t.addShift}
           </Button>
         </DialogFooter>
       ) : (
-        <ActionFooter inline>
-          <Button type="button" color="primary" size="lg" className="w-full md:w-auto md:px-10" loading={pending} onClick={submit}>
+        <FormActions>
+          {cancel && (
+            <Link href={cancel} className="btn">
+              {t.cancel}
+            </Link>
+          )}
+          <Button type="button" color="primary" loading={pending} onClick={submit}>
             {shift ? t.saveShift : t.addShift}
           </Button>
-        </ActionFooter>
+        </FormActions>
       )}
     </div>
   );

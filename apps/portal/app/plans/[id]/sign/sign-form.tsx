@@ -1,8 +1,11 @@
 "use client";
 import { useEffect, useRef, useState, useTransition, type PointerEvent } from "react";
-import { Alert, AlertContent, AlertTitle, Button, Card, CardBody, Checkbox, Field, FieldControl, FieldLabel, FieldStatus } from "@wizeworks/silicaui-react";
+import Link from "next/link";
+import { Alert, AlertContent, AlertTitle, Button, Checkbox, Field, FieldControl, FieldLabel, FieldStatus } from "@wizeworks/silicaui-react";
+import type { PortalPlanChange } from "@tendline/contracts";
 import { portalWords, type Lang } from "@tendline/i18n";
-import { ActionFooter } from "@/components/action-footer";
+import { ChangeItem } from "@/components/plan-changes";
+import { FormActions, FormColumn, FormSection } from "@/components/record-parts";
 import { PAGE, READING } from "@/lib/page";
 import { signPlan } from "./actions";
 import { FieldMessage } from "@tendline/ui/field-message";
@@ -13,35 +16,33 @@ const W = 300;
 const H = 120;
 
 /**
- * PORTAL-03: the summary, "I read the whole plan" (or "the plan and what
- * changed" from version 2), the person's typed name and a signature drawn with a
- * finger, a pen or a mouse. Someone who cannot draw picks "Type instead": the typed name is then the signature. From
- * 1024 px the summary moves to the side panel the page sends (what they agree
- * to, what changed).
+ * PORTAL-03: what they agree to and what changed, then "I read the whole plan"
+ * (or "the plan and what changed" from version 2), the person's typed name and a
+ * signature drawn with a finger, a pen or a mouse. Someone who cannot draw picks
+ * "Type instead": the typed name is then the signature. D-131, a form page: one
+ * column of sections at every width, with Cancel and Sign at its end.
  */
 export function SignForm({
   lang,
   planId,
   signerId,
-  heading,
   sub,
-  changed,
+  changes,
   agree,
   ask,
-  aside,
 }: {
   lang: Lang;
   planId: string;
   signerId: string;
-  heading: string;
+  /** Who the plan is for and its version, the line under the title. */
   sub: string;
   /** Version 2 and later: the sections that changed (empty when only the words did). Null for version 1. */
-  changed: string[] | null;
+  changes: PortalPlanChange[] | null;
   agree: string;
   /** "Renata Alvarez asked you to sign by March 5", or null. */
   ask: string | null;
-  aside: React.ReactNode;
 }) {
+  const changed = changes;
   const t = portalWords(lang);
   const [agreed, setAgreed] = useState(false);
   const [name, setName] = useState("");
@@ -114,29 +115,9 @@ export function SignForm({
   };
 
   return (
-    <>
-      <main className={`${PAGE} ${READING} flex flex-col gap-4 pb-40 md:pb-12`}>
-        <p className="hidden text-secondary lg:block">{sub}</p>
-        {/* From 1024 px: the form on the left, what they agree to and what changed on the right. */}
-        <div className="flex flex-col gap-3.5 md:gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
-        {/* From 1024 px the form is one card beside the side panel (D-105); smaller screens read it on the page. */}
-        <Card className="max-lg:contents">
-        <CardBody className="max-lg:contents lg:gap-5">
-        <Card className="lg:hidden">
-          <CardBody className="gap-1">
-            <span className="font-semibold">{heading}</span>
-            <span className="text-sm text-secondary">{sub}</span>
-            {ask && <span className="text-sm font-semibold text-warning">{ask}</span>}
-            <span className="mt-1.5 text-sm">{agree}</span>
-            {/* From 1024 px the side panel lists what changed. */}
-            {changed && (
-              <span className="mt-1.5 flex flex-col gap-0.5 text-sm">
-                <span className="font-semibold">{t.whatChanged}</span>
-                <span className="text-secondary">{changed.length ? changed.join(", ") : t.noChanges}</span>
-              </span>
-            )}
-          </CardBody>
-        </Card>
+    <main className={`${PAGE} ${READING}`}>
+      <FormColumn>
+        <p className="max-w-prose text-sm text-secondary md:text-base">{sub}</p>
 
         {failure && (
           <Alert color="error" variant="soft" role="alert">
@@ -146,6 +127,26 @@ export function SignForm({
           </Alert>
         )}
 
+        <FormSection id="agree-title" title={t.agreeTitle}>
+          {ask && <p className="text-sm font-semibold text-warning">{ask}</p>}
+          <p>{agree}</p>
+        </FormSection>
+
+        {changes && (
+          <FormSection id="changes-title" title={t.changesTitle}>
+            {changes.length ? (
+              <ul className="flex flex-col">
+                {changes.map((c) => (
+                  <ChangeItem key={c.key} change={c} t={t} />
+                ))}
+              </ul>
+            ) : (
+              <p className="text-sm">{t.noChanges}</p>
+            )}
+          </FormSection>
+        )}
+
+        <FormSection id="sign-title" title={t.signSection}>
         <div className="flex flex-col gap-1">
           {/* The whole row is the tap target, at least 44px tall. */}
           <label className="flex min-h-11 cursor-pointer items-center gap-3">
@@ -275,17 +276,17 @@ export function SignForm({
         </div>
 
         <p className="text-xs text-secondary">{t.keptNote}</p>
-        {/* On a phone the button is fixed to the bottom; from 768 px it ends the form, under the signature. */}
-        <ActionFooter inline>
-          <Button type="button" color="primary" size="lg" className="w-full md:w-auto md:px-10" loading={pending} onClick={submit}>
+        </FormSection>
+
+        <FormActions>
+          <Link href={`/plans/${planId}`} className="btn">
+            {t.cancel}
+          </Link>
+          <Button type="button" color="primary" loading={pending} onClick={submit}>
             {t.sign}
           </Button>
-        </ActionFooter>
-        </CardBody>
-        </Card>
-        <aside className="hidden lg:sticky lg:top-6 lg:flex lg:flex-col lg:gap-5">{aside}</aside>
-        </div>
-      </main>
-    </>
+        </FormActions>
+      </FormColumn>
+    </main>
   );
 }

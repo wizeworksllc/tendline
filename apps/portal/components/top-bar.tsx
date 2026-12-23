@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Heading, Navbar } from "@wizeworks/silicaui-react";
 import { ChevronLeft, Languages } from "@tendline/ui/icons";
+import { PageCrumbs, type Crumb } from "./record-parts";
 
 export { PAGE, READING } from "@/lib/page";
 
@@ -10,19 +11,26 @@ export { PAGE, READING } from "@/lib/page";
  * the whole of it is in its tooltip. From 1024 px the sidebar holds the mark
  * and the crisis line, so this is the page's own heading: the way back as
  * words above the title ("‹ Back"), the title, and at its end the page's own
- * actions and the other language.
+ * actions and the other language. A record or form page (D-131) passes
+ * `crumbs`: from 1024 px they take the place of "‹ Back" (the list, then the
+ * record), and `titleId` names the title for the page's `<article aria-labelledby>`.
  */
 export function TopBar({
   mark,
   back,
+  crumbs,
   title,
+  titleId,
   language,
   actions,
   className = "",
 }: {
   mark?: React.ReactNode;
   back?: { href: string; label: string };
+  /** From 1024 px, the breadcrumb above the title in place of "‹ Back". */
+  crumbs?: Crumb[];
   title: React.ReactNode;
+  titleId?: string;
   language?: React.ReactNode;
   /** Buttons for the whole page (Download PDF), next to the language from 1024 px. A phone has them in the page. */
   actions?: React.ReactNode;
@@ -39,15 +47,21 @@ export function TopBar({
           <span className="lg:hidden">
             <BackLink href={back.href} label={back.label} />
           </span>
-          <Link href={back.href} data-back className="link link-hover hidden min-h-8 basis-full items-center gap-1 text-sm font-semibold text-secondary lg:inline-flex">
-            <ChevronLeft aria-hidden className="size-4" />
-            {back.label}
-          </Link>
+          {crumbs ? (
+            <span data-back className="hidden min-h-8 basis-full items-center lg:flex">
+              <PageCrumbs items={crumbs} />
+            </span>
+          ) : (
+            <Link href={back.href} data-back className="link link-hover hidden min-h-8 basis-full items-center gap-1 text-sm font-semibold text-secondary lg:inline-flex">
+              <ChevronLeft aria-hidden className="size-4" />
+              {back.label}
+            </Link>
+          )}
         </>
       ) : (
         mark && <span className="lg:hidden">{mark}</span>
       )}
-      <Heading level={1} size={5} title={typeof title === "string" ? title : undefined} className="line-clamp-2 min-w-0 flex-1 break-words lg:line-clamp-none lg:text-3xl">
+      <Heading level={1} size={5} id={titleId} title={typeof title === "string" ? title : undefined} className="line-clamp-2 min-w-0 flex-1 break-words lg:line-clamp-none lg:text-3xl">
         {title}
       </Heading>
       {(actions || language) && (

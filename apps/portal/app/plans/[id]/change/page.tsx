@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import type { PortalPlan } from "@tendline/contracts";
+import { FormColumn } from "@/components/record-parts";
 import { PAGE, READING, TopBar } from "@/components/top-bar";
 import { apiJson } from "@/lib/api";
 import { words } from "@/lib/lang";
@@ -24,17 +25,26 @@ export default async function ChangePage({ params }: Params) {
   // Not theirs to sign, or already asked: the plan page says so.
   if (!plan.mySigner || plan.myChange) redirect(`/plans/${plan.id}`);
   const { lang, t } = await words(me);
+  // D-131, a form page: the breadcrumb (from 1024 px), the task as the title and one line, then one column with
+  // Cancel and Send request at its end.
   return (
     <>
-      <TopBar back={{ href: `/plans/${plan.id}`, label: t.back }} title={t.changeTitle(plan.title)} className={READING} />
-      {/* A form column about 640 px wide, like the sign page's. */}
-      <main className={`${PAGE} ${READING} flex flex-col gap-4 pb-40 md:pb-12 [&>*]:max-w-2xl`}>
-        <div className="flex flex-col gap-0.5">
-          <span className="text-xl font-semibold">{plan.client.name}</span>
-          <span className="text-sm text-secondary">{t.version(plan.version)}</span>
-        </div>
-        <p>{t.askChangeText}</p>
-        <ChangeForm lang={lang} planId={plan.id} />
+      <TopBar
+        back={{ href: `/plans/${plan.id}`, label: t.back }}
+        crumbs={[{ label: t.home, href: "/" }, { label: plan.title, href: `/plans/${plan.id}` }, { label: t.askChange }]}
+        title={t.changeTitle(plan.title)}
+        className={READING}
+      />
+      <main className={`${PAGE} ${READING}`}>
+        <FormColumn>
+          <div className="flex flex-col gap-1">
+            <p className="max-w-prose text-sm text-secondary md:text-base">
+              <span className="font-semibold text-base-content">{plan.client.name}</span> · {t.version(plan.version)}
+            </p>
+            <p className="max-w-prose">{t.askChangeText}</p>
+          </div>
+          <ChangeForm lang={lang} planId={plan.id} />
+        </FormColumn>
       </main>
     </>
   );

@@ -1,0 +1,19 @@
+{
+  "kind": "changed",
+  "apps": {
+    "portal": {}
+  },
+  "requirements": [
+    "PORTAL-02",
+    "PORTAL-03",
+    "PORTAL-04"
+  ],
+  "en": {
+    "title": "Plans, signing and shifts read the same way in the portal",
+    "text": "A plan, a shift, a guide and a course show a trail back above the title on a computer. Signing and the shift forms are one column, with Cancel beside the main button."
+  },
+  "es": {
+    "title": "Planes, firmas y turnos se leen igual en el portal",
+    "text": "Un plan, un turno, una guía y un curso muestran el camino de vuelta sobre el título en una computadora. Firmar y los formularios de turnos son una columna, con Cancelar junto al botón principal."
+  }
+}

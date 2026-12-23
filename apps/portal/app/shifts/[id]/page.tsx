@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Card, CardBody } from "@wizeworks/silicaui-react";
 import { LanguageLink, READING, TopBar } from "@/components/top-bar";
 import { words } from "@/lib/lang";
 import { PAGE } from "@/lib/page";
@@ -16,7 +15,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * PORTAL-04: one shift, opened from a roster view (`view`, and `on`, the day it starts), with Change and Remove.
+ * PORTAL-04: one shift, opened from a roster view (`view`, and `on`, the day it starts), with Change, and Remove under More.
  * Back, and Remove, go to that view at that day.
  */
 export default async function ShiftPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ view?: string; on?: string; q?: string }> }) {
@@ -28,35 +27,35 @@ export default async function ShiftPage({ params, searchParams }: { params: Prom
   const when = shiftWhen(shift, lang, t);
   const place = roster.facilities.length > 1 ? roster.facilities.find((f) => f.id === shift.facilityId)?.name : undefined;
   const here = `/shifts/${shift.id}?${placeQuery(from)}`;
+  const back = placeHref(from, roster.today);
+  // D-131, a record: the bar holds who works it (under the breadcrumb from 1024 px), then one line of when and
+  // where, then its buttons: Change, and Remove behind More.
   return (
     <>
       <TopBar
-        back={{ href: placeHref(from, roster.today), label: t.back }}
-        title={t.shiftTitle}
+        back={{ href: back, label: t.back }}
+        crumbs={[{ label: t.shifts, href: back }, { label: shift.name }]}
+        title={shift.name}
+        titleId="shift-title"
         language={<LanguageLink to={lang === "en" ? "es" : "en"} label={t.otherLanguage} back={here} />}
         className={READING}
       />
-      <main className={`${PAGE} ${READING} flex flex-col gap-4 md:max-w-xl`}>
-        <Card>
-          <CardBody className="gap-1">
-            <p className="text-xl font-semibold">{shift.name}</p>
-            <p>{when.day}</p>
-            <p className="text-secondary">
-              {when.from} – {when.to}
-              {place && ` · ${place}`}
-            </p>
-          </CardBody>
-        </Card>
-        <ShiftActions
-          lang={lang}
-          shift={shift}
-          named={shiftName(shift, lang, t)}
-          back={placeHref(from, roster.today)}
-          people={roster.people}
-          facilities={roster.facilities}
-          view={from.view}
-          today={roster.today}
-        />
+      <main className={`${PAGE} ${READING}`}>
+        <article aria-labelledby="shift-title" className="flex flex-col gap-4 md:gap-5">
+          <p className="text-secondary">
+            {[when.day, `${when.from} – ${when.to}`, place].filter(Boolean).join(" · ")}
+          </p>
+          <ShiftActions
+            lang={lang}
+            shift={shift}
+            named={shiftName(shift, lang, t)}
+            back={back}
+            people={roster.people}
+            facilities={roster.facilities}
+            view={from.view}
+            today={roster.today}
+          />
+        </article>
       </main>
     </>
   );

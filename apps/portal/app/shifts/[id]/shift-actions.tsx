@@ -7,7 +7,8 @@ import type { PortalShift, PortalShiftView } from "@tendline/contracts";
 import { portalWords, type Lang } from "@tendline/i18n";
 import { guardAppUpdated } from "@tendline/ui/app-updated";
 import { ConsequenceDialog } from "@tendline/ui/consequence-dialog";
-import { Pencil, Trash2 } from "@tendline/ui/icons";
+import { MoreMenu } from "@tendline/ui/more-menu";
+import { Pencil } from "@tendline/ui/icons";
 import { removeShift, restoreShift, type ShiftResult } from "../actions";
 import { ShiftDialog } from "../shift-dialog";
 import { removeWithUndo } from "./remove-flow";
@@ -19,7 +20,10 @@ const guarded = (call: Promise<ShiftResult>): Promise<ShiftResult> =>
     return { ok: false, message: null };
   });
 
-/** PORTAL-04: Change opens the form in a dialog (D-105); Remove asks first, then the roster offers Undo. */
+/**
+ * PORTAL-04: Change opens the form in a dialog (D-105). Remove is rare and takes the shift away, so it waits behind
+ * More, last (D-131); it asks first, then the roster offers Undo. On a phone the two share the width.
+ */
 export function ShiftActions({
   lang,
   shift,
@@ -64,7 +68,7 @@ export function ShiftActions({
   }
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2 max-sm:*:min-h-11 max-sm:[&>:first-child]:flex-1">
       <ShiftDialog
         lang={lang}
         title={t.changeShiftTitle}
@@ -82,10 +86,7 @@ export function ShiftActions({
           </Button>
         }
       />
-      <Button onClick={() => setAsking(true)}>
-        <Trash2 aria-hidden className="size-4" />
-        {t.removeShift}
-      </Button>
+      <MoreMenu label={t.more} items={[{ label: t.removeShiftMenu, onSelect: () => setAsking(true), danger: true }]} />
       <ConsequenceDialog
         open={asking}
         onOpenChange={(open) => {
