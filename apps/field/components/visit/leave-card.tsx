@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Button, Card, CardBody, List } from "@wizeworks/silicaui-react";
 import type { MyVisit, IndividualNotePage } from "@tendline/contracts";
 import { CardHead } from "@/components/card-head";
-import { ROWS_SHOWN } from "@/components/today/side-cards";
+import { PANEL_ROWS } from "@/components/home-parts";
 import type { Words } from "@/components/today/top-card";
 import { progress } from "@/lib/note";
 import { FactRow } from "./check-rows";
@@ -30,7 +30,7 @@ export function LeaveCard({ mine, note, words: { t }, className = "" }: { mine: 
         <CardHead title={w.title} count={left || undefined} />
         <List>
           {records && !missing.length && <FactRow tone="ok" title={w.allRecorded} text={w.allRecordedText} />}
-          {missing.slice(0, ROWS_SHOWN).map((x) => (
+          {missing.slice(0, PANEL_ROWS).map((x) => (
             <FactRow
               key={x.key}
               tone="wait"
@@ -46,7 +46,7 @@ export function LeaveCard({ mine, note, words: { t }, className = "" }: { mine: 
               <FactRow tone="ok" title={w.note} text={w.noteReady} />
             ))}
         </List>
-        {missing.length > ROWS_SHOWN && (
+        {missing.length > PANEL_ROWS && (
           <Link href={`${visit}?tab=record`} className="link link-hover inline-flex min-h-11 items-center self-start text-sm font-semibold text-primary">
             {w.all(missing.length)}
           </Link>

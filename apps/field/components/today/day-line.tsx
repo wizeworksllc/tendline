@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { Badge, Card, CardBody, Timeline, TimelineEnd, TimelineItem, TimelineMiddle, TimelineStart } from "@wizeworks/silicaui-react";
-import { Car, ChevronRight, Circle, CircleCheck, CircleX, MapPin, Target } from "@tendline/ui/icons";
-import { CardHead } from "@/components/card-head";
+import { Badge, Timeline, TimelineEnd, TimelineItem, TimelineMiddle, TimelineStart } from "@wizeworks/silicaui-react";
+import { CalendarDays, Car, ChevronRight, Circle, CircleCheck, CircleX, MapPin, Target } from "@tendline/ui/icons";
+import { HomePanel } from "@/components/home-parts";
 import { StateLabel } from "@/components/state-label";
 import type { Stop, StopState } from "@/lib/today";
 import { visitPath } from "@/lib/visit";
@@ -22,15 +22,15 @@ const MARKER: Record<StopState, React.ReactNode> = {
 /**
  * VISIT-01, VISIT-10 (D-92): the whole day as one time line, visits and
  * facility sessions together, with the drive before each stop. `next` is the
- * stop the top card shows, when it is not under way.
+ * stop the top card shows, when it is not under way. D-132: a panel of Today
+ * that keeps every stop, not three: the day is what Today is for.
  */
 export function DayLine({ stops, next, words }: { stops: Stop[]; next: string | undefined; words: Words }) {
   const { t, f } = words;
   return (
-    <Card className="@container">
-      <CardBody className="gap-2">
-        <CardHead title={t.home.yourDay} href="/schedule" link={t.home.seeSchedule} />
-        <Timeline className="-mx-3 w-auto!">
+    <HomePanel title={t.home.yourDay} icon={<CalendarDays />} count={stops.length} all={{ href: "/schedule", label: t.home.seeSchedule }}>
+      <div className="@container border-t border-base-200 px-2 py-2">
+        <Timeline className="w-auto!">
           {stops.flatMap((s) => [
             s.drive && (
               <TimelineItem key={`${s.id}-drive`} className={ROW}>
@@ -48,8 +48,8 @@ export function DayLine({ stops, next, words }: { stops: Stop[]; next: string | 
             <StopRow key={s.id} stop={s} next={s.id === next} words={words} />,
           ])}
         </Timeline>
-      </CardBody>
-    </Card>
+      </div>
+    </HomePanel>
   );
 }
 
