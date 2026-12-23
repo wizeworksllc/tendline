@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Badge, Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wizeworks/silicaui-react";
+import { Badge, Card, CardBody, EmptyState, List, ListRow, Table } from "@wizeworks/silicaui-react";
 import { CLIENT_SERVICES, type NoteField } from "@tendline/contracts";
 import { FileText } from "@tendline/ui/icons";
+import { SettingsSection } from "@/components/settings/section";
 import { SettingsPage } from "@/components/settings/settings-page";
 import type { Terms } from "@tendline/i18n";
 import { getWords } from "@/lib/lang";
@@ -33,7 +34,6 @@ export default async function NoteTemplatesPage({ searchParams }: { searchParams
     <SettingsPage
       title={words.shared.settingsNav.pages["note-templates"].label}
       description={w.lede}
-      actions={missing.length ? <NewTemplateDialog services={missing} /> : undefined}
     >
       {templates.length === 0 || !open ? (
         <Card>
@@ -41,14 +41,14 @@ export default async function NoteTemplatesPage({ searchParams }: { searchParams
             <EmptyState
               icon={<FileText aria-hidden />}
               title={w.none}
+              actions={missing.length ? <NewTemplateDialog services={missing} /> : undefined}
               description={w.noneText}
             />
           </CardBody>
         </Card>
       ) : (
         <>
-          <section aria-labelledby="templates" className="flex flex-col gap-3">
-            <Heading level={2} size={5} id="templates" className="sr-only">{w.templates}</Heading>
+          <SettingsSection id="templates" title={w.templates} actions={missing.length ? <NewTemplateDialog services={missing} /> : undefined}>
             <Card>
               <Table size="sm" stack="xl">
                 <thead>
@@ -84,20 +84,18 @@ export default async function NoteTemplatesPage({ searchParams }: { searchParams
                 </tbody>
               </Table>
             </Card>
-          </section>
+          </SettingsSection>
 
-          <section aria-labelledby="template-fields" className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <Heading level={2} size={5} id="template-fields">
-                  {open.name} <span className="font-normal text-secondary">· v{open.version}</span>
-                </Heading>
-                <span className="text-secondary">
-                  {w.savedLine(terms.serviceLong[open.service], format.date(open.savedOn), open.savedBy?.name ?? null)}
-                </span>
-              </div>
-              <EditTemplateDialog key={`${open.id}`} template={open} />
-            </div>
+          <SettingsSection
+            id="template-fields"
+            title={
+              <>
+                {open.name} <span className="font-normal text-secondary">· v{open.version}</span>
+              </>
+            }
+            lede={w.savedLine(terms.serviceLong[open.service], format.date(open.savedOn), open.savedBy?.name ?? null)}
+            actions={<EditTemplateDialog key={`${open.id}`} template={open} />}
+          >
             <Card>
               <CardBody className="py-2">
                 <List>
@@ -115,7 +113,7 @@ export default async function NoteTemplatesPage({ searchParams }: { searchParams
                 </List>
               </CardBody>
             </Card>
-          </section>
+          </SettingsSection>
         </>
       )}
     </SettingsPage>

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Card, CardBody } from "@wizeworks/silicaui-react";
 import type { SupervisionSettings } from "@tendline/contracts";
+import { Definitions } from "@/components/definitions";
+import { SettingsSection, Used } from "@/components/settings/section";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { api } from "@/lib/api";
 import { getWords } from "@/lib/lang";
@@ -25,23 +26,14 @@ export default async function SupervisionSettingsPage() {
   const w = t.clinical.supervisionTarget;
   return (
     <SettingsPage title={t.shared.settingsNav.pages.supervision.label} description={w.lede}>
-      <Card>
-        <CardBody className="divide-y divide-base-300 py-1">
-          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-4">
-            <span className="flex min-w-0 flex-1 basis-64 flex-col gap-0.5">
-              <span className="font-semibold">{w.share}</span>
-              <span className="text-secondary">{w.shareText(tenths(target.percent))}</span>
-            </span>
-            {can.settings && <EditSupervisionTargetDialog target={target} />}
-          </div>
-          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-4">
-            <span className="flex min-w-0 flex-1 basis-64 flex-col gap-0.5">
-              <span className="font-semibold">{w.meetings}</span>
-              <span className="text-secondary">{w.meetingsText(target.meetings)}</span>
-            </span>
-          </div>
-        </CardBody>
-      </Card>
+      <SettingsSection id="target" title={w.target} actions={can.settings ? <EditSupervisionTargetDialog target={target} /> : undefined}>
+        <Definitions
+          rows={[
+            [w.share, <Used key="s" value={`${tenths(target.percent)}%`} where={w.shareWhere} />],
+            [w.meetings, w.meetingsText(target.meetings)],
+          ]}
+        />
+      </SettingsSection>
     </SettingsPage>
   );
 }

@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
-import { Alert, Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
+import { Alert, Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import { DATA_EXPORT_HISTORY, type DataExportRecord } from "@tendline/contracts";
 import { Download, Files, FileText, Lock, Sheet } from "@tendline/ui/icons";
+import { SettingsSection } from "@/components/settings/section";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { api } from "@/lib/api";
 import { getWords } from "@/lib/lang";
@@ -38,8 +39,7 @@ export default async function DataExportPage() {
         </a>
       }
     >
-      <section aria-labelledby="holds" className="flex flex-col gap-3">
-        <Heading level={2} size={5} id="holds">{w.holds}</Heading>
+      <SettingsSection id="holds" title={w.holds}>
         <Card>
           <CardBody className="gap-5">
             <ul className="flex flex-col gap-4">
@@ -65,13 +65,9 @@ export default async function DataExportPage() {
             </Alert>
           </CardBody>
         </Card>
-      </section>
+      </SettingsSection>
 
-      <section aria-labelledby="past" className="flex flex-col gap-3">
-        <div className="flex flex-col gap-0.5">
-          <Heading level={2} size={5} id="past">{w.past}</Heading>
-          <p className="text-secondary">{w.pastText(DATA_EXPORT_HISTORY)}</p>
-        </div>
+      <SettingsSection id="past" title={w.past} lede={w.pastText(DATA_EXPORT_HISTORY)}>
         <Card>
           {history.length ? (
             <Table size="sm" stack="xl">
@@ -98,7 +94,7 @@ export default async function DataExportPage() {
             </CardBody>
           )}
         </Card>
-      </section>
+      </SettingsSection>
     </SettingsPage>
   );
 }

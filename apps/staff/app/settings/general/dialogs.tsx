@@ -11,7 +11,7 @@ export function EditProfileDialog({ profile }: { profile: AgencyProfile }) {
   const w = t.settings.general;
   return (
     <FormDialog
-      trigger={<Button>{t.common.edit}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11" aria-label={w.editDetails}>{t.common.edit}</Button>}
       title={w.editDetails}
       action={updateProfile}
       submitLabel={w.saveDetails}
@@ -53,7 +53,7 @@ export function EditSetupDialog({ setup, zones, languages }: { setup: Setup; zon
   const { t } = useWords();
   const w = t.settings.general;
   return (
-    <FormDialog trigger={<Button>{w.editSetup}</Button>} title={w.editSetupTitle} action={updateSetup} submitLabel={w.saveSetup}>
+    <FormDialog trigger={<Button size="sm" className="max-sm:min-h-11" aria-label={w.editSetupTitle}>{t.common.edit}</Button>} title={w.editSetupTitle} action={updateSetup} submitLabel={w.saveSetup}>
       {(v) => (
         <>
           <TextField label={w.nameSeen} name="displayName" defaultValue={v?.displayName ?? setup.displayName} maxLength={120} required hint={w.nameSeenHint} />

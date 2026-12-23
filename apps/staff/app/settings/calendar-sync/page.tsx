@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, Heading, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
 import { CALENDAR_PROVIDERS, type CalendarSyncSettings } from "@tendline/contracts";
 import { calendarSyncWords } from "@tendline/i18n";
+import { Definitions, Muted } from "@/components/definitions";
+import { SettingsSection } from "@/components/settings/section";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { api } from "@/lib/api";
 import { getWords } from "@/lib/lang";
@@ -45,49 +47,40 @@ export default async function CalendarSyncSettingsPage() {
           </AlertContent>
         </Alert>
       )}
-      <Card>
-        <CardBody className="divide-y divide-base-300 py-1">
-          <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-4">
-            <span className="flex min-w-0 flex-1 basis-64 flex-col gap-0.5">
-              <span className="font-semibold">{w.sync}</span>
-              <span className="text-secondary">{settings.enabled ? w.on : w.off}</span>
-            </span>
-            {can.settings && <EditCalendarSyncDialog settings={settings} choices={choices} />}
-          </div>
-          <div className="flex flex-col gap-0.5 py-4">
-            <span className="font-semibold">{w.providers}</span>
-            <span className="text-secondary">{settings.providers.length ? settings.providers.map(providerName).join(", ") : w.providersNone}</span>
-          </div>
-          <div className="flex flex-col gap-0.5 py-4">
-            <span className="font-semibold">{w.connectedCount}</span>
-            <span className="text-secondary">{w.people(settings.connected)}</span>
-          </div>
-        </CardBody>
-      </Card>
+      <SettingsSection id="staff-calendars" title={w.staff} actions={can.settings ? <EditCalendarSyncDialog settings={settings} choices={choices} /> : undefined}>
+        <Definitions
+          rows={[
+            [w.allow, settings.enabled ? t.settings.on : <Muted key="e">{t.settings.off}</Muted>],
+            [w.providers, settings.providers.length ? settings.providers.map(providerName).join(", ") : <Muted key="p">{w.providersNone}</Muted>],
+            [w.connectedCount, w.people(settings.connected)],
+          ]}
+        />
+      </SettingsSection>
       <div className="grid gap-6 @container lg:grid-cols-2">
-        <Card>
-          <CardBody className="gap-3">
-            <Heading level={2} size={5}>{w.sample}</Heading>
-            <p className="text-sm text-secondary">{w.sampleText}</p>
-            <MetadataList layout="stack">
-              <MetadataItem label={w.sampleTitle}>{sample.title}</MetadataItem>
-              <MetadataItem label={w.sampleWhen}>{when}</MetadataItem>
-              <MetadataItem label={w.sampleLink}>
-                <span className="font-mono text-sm break-all">{sample.link}</span>
-              </MetadataItem>
-            </MetadataList>
-          </CardBody>
-        </Card>
-        <Card>
-          <CardBody className="gap-3">
-            <Heading level={2} size={5}>{w.neverTitle}</Heading>
-            <ul className="list-disc ps-5 text-secondary">
-              {w.never.map((line) => (
-                <li key={line}>{line}</li>
-              ))}
-            </ul>
-          </CardBody>
-        </Card>
+        <SettingsSection id="sample" title={w.sample} lede={w.sampleText}>
+          <Card>
+            <CardBody>
+              <MetadataList layout="stack">
+                <MetadataItem label={w.sampleTitle}>{sample.title}</MetadataItem>
+                <MetadataItem label={w.sampleWhen}>{when}</MetadataItem>
+                <MetadataItem label={w.sampleLink}>
+                  <span className="font-mono text-sm break-all">{sample.link}</span>
+                </MetadataItem>
+              </MetadataList>
+            </CardBody>
+          </Card>
+        </SettingsSection>
+        <SettingsSection id="never" title={w.neverTitle}>
+          <Card>
+            <CardBody>
+              <ul className="list-disc ps-5 text-secondary">
+                {w.never.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            </CardBody>
+          </Card>
+        </SettingsSection>
       </div>
     </SettingsPage>
   );

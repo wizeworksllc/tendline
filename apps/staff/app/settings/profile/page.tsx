@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Card, CardBody, Heading } from "@wizeworks/silicaui-react";
+import { Card, CardBody } from "@wizeworks/silicaui-react";
+import { SettingsSection } from "@/components/settings/section";
 import { YouPage } from "@/components/settings/you-page";
 import { PersonAvatar } from "@/components/person-avatar";
 import { PhotoButton } from "@/components/photo-dialog";
@@ -23,8 +24,7 @@ export default async function ProfileSettingsPage() {
   const mine = staffMember ? await getMine() : null;
   return (
     <YouPage title={page.label} description={page.summary}>
-      <section aria-labelledby="photo-title" className="flex flex-col gap-3">
-        <Heading level={2} size={5} id="photo-title">{w.yours}</Heading>
+      <SettingsSection id="photo-title" title={w.yours}>
         <Card>
           <CardBody className="flex-row flex-wrap items-center gap-4">
             <PersonAvatar name={name} photoId={user?.photoId ?? null} size="xl" label={false} />
@@ -35,7 +35,7 @@ export default async function ProfileSettingsPage() {
             {staffMember && <PhotoButton whose={{ owner: "me", id: "me", name, photoId: user?.photoId ?? null }} />}
           </CardBody>
         </Card>
-      </section>
+      </SettingsSection>
       {mine && user?.id && <ChecklistsPanel data={mine.checklists} person={{ id: user.id, name }} office={false} mine />}
       {mine && user?.id && <StaffDocumentsPanel list={mine.documents} person={{ id: user.id, name }} office={false} mine />}
     </YouPage>

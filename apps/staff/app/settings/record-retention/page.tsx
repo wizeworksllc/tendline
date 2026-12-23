@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import { RETENTION_SOON_DAYS, type RetentionRecord } from "@tendline/contracts";
 import { Archive, CalendarDays, Lock } from "@tendline/ui/icons";
+import { Definitions } from "@/components/definitions";
+import { SettingsSection, Used } from "@/components/settings/section";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { getWords } from "@/lib/lang";
 import { getRetention } from "./data";
@@ -11,19 +13,6 @@ import { EditRetentionDialog, HoldDialog, ReleaseHoldDialog } from "./dialogs";
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getWords();
   return { title: t.shared.settingsNav.pages["record-retention"].label };
-}
-
-/** One rule: what it does on the left, its value and nothing else on the right. */
-function Rule({ name, text, value }: { name: string; text: string; value: string }) {
-  return (
-    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-4">
-      <span className="flex min-w-0 flex-1 basis-64 flex-col gap-0.5">
-        <span className="font-semibold">{name}</span>
-        <span className="text-secondary">{text}</span>
-      </span>
-      <span className="font-semibold">{value}</span>
-    </div>
-  );
 }
 
 /** A list of discharged clients' records. Narrow screens show the dates under the name. */
@@ -75,22 +64,17 @@ export default async function RecordRetentionPage() {
 
   return (
     <SettingsPage title={t.shared.settingsNav.pages["record-retention"].label} description={w.lede}>
-      <section aria-labelledby="rules" className="flex flex-col gap-3">
-        <div className="flex min-h-10 items-center justify-between gap-3">
-          <Heading level={2} size={5} id="rules">{t.settings.rules}</Heading>
-          <EditRetentionDialog rules={rules} />
-        </div>
-        <Card>
-          <CardBody className="divide-y divide-base-300 py-1">
-            <Rule name={w.years} text={w.yearsText} value={w.yearsValue(rules.years)} />
-            <Rule name={w.minor} text={w.minorText} value={w.minorValue(rules.minorAge)} />
-          </CardBody>
-        </Card>
-        <p className="text-secondary">{w.kept(page.kept, f.number(page.kept))}</p>
-      </section>
+      <SettingsSection id="rules" title={t.settings.rules} actions={<EditRetentionDialog rules={rules} />}>
+        <Definitions
+          rows={[
+            [w.years, <Used key="y" value={w.yearsValue(rules.years)} where={w.yearsWhere} />],
+            [w.minor, <Used key="m" value={w.minorValue(rules.minorAge)} where={w.minorWhere} />],
+          ]}
+        />
+        <p className="max-w-prose text-secondary">{w.minorText} {w.kept(page.kept, f.number(page.kept))}</p>
+      </SettingsSection>
 
-      <section aria-labelledby="due" className="flex flex-col gap-3">
-        <Heading level={2} size={5} id="due">{w.due}</Heading>
+      <SettingsSection id="due" title={w.due}>
         {page.due.length ? (
           <>
             <Records records={page.due} />
@@ -103,10 +87,9 @@ export default async function RecordRetentionPage() {
             </CardBody>
           </Card>
         )}
-      </section>
+      </SettingsSection>
 
-      <section aria-labelledby="soon" className="flex flex-col gap-3">
-        <Heading level={2} size={5} id="soon">{w.soon(RETENTION_SOON_DAYS)}</Heading>
+      <SettingsSection id="soon" title={w.soon(RETENTION_SOON_DAYS)}>
         {page.soon.length ? (
           <Records records={page.soon} />
         ) : (
@@ -116,10 +99,9 @@ export default async function RecordRetentionPage() {
             </CardBody>
           </Card>
         )}
-      </section>
+      </SettingsSection>
 
-      <section aria-labelledby="held" className="flex flex-col gap-3">
-        <Heading level={2} size={5} id="held">{w.held}</Heading>
+      <SettingsSection id="held" title={w.held}>
         {page.held.length ? (
           <Records records={page.held} held />
         ) : (
@@ -129,7 +111,7 @@ export default async function RecordRetentionPage() {
             </CardBody>
           </Card>
         )}
-      </section>
+      </SettingsSection>
     </SettingsPage>
   );
 }

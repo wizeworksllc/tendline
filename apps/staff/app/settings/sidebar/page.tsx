@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Avatar, Card, CardBody, EmptyState, Heading, Kbd, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
+import { Avatar, Card, CardBody, EmptyState, Kbd, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
 import { MAX_PINS } from "@tendline/contracts";
 import { Pin } from "@tendline/ui/icons";
 import { PinButton } from "@/components/pin-button";
 import { RuleSwitch } from "@/components/settings/rule-switch";
+import { SettingsSection, SwitchCard } from "@/components/settings/section";
 import { YouPage } from "@/components/settings/you-page";
 import { setShowPinned } from "@/app/me-actions";
 import { getPins, getPreferences } from "@/lib/api";
@@ -21,16 +22,10 @@ export default async function SidebarSettingsPage() {
   const w = t.settings.sidebar;
   return (
     <YouPage title={t.shared.settingsNav.pages.sidebar.label} description={w.lede}>
-      <section aria-labelledby="pins" className="flex flex-col gap-3">
-        <div className="flex flex-col gap-0.5">
-          <Heading level={2} size={5} id="pins">{w.pinned}</Heading>
-          <p className="text-secondary">{w.pinnedText(MAX_PINS)}</p>
-        </div>
-        <Card>
-          <CardBody className="gap-4">
-            <RuleSwitch label={w.showPinned} description={w.showPinnedText} on={prefs.showPinned} action={setShowPinned} />
-          </CardBody>
-        </Card>
+      <SettingsSection id="pins" title={w.pinned} lede={w.pinnedText(MAX_PINS)}>
+        <SwitchCard>
+          <RuleSwitch label={w.showPinned} description={w.showPinnedText} on={prefs.showPinned} action={setShowPinned} />
+        </SwitchCard>
         {pins.length ? (
           <Card>
             <List>
@@ -54,14 +49,13 @@ export default async function SidebarSettingsPage() {
           </Card>
         )}
         <p className="text-secondary">{w.count(pins.length, MAX_PINS)}</p>
-      </section>
+      </SettingsSection>
 
-      <section aria-labelledby="collapse" className="flex flex-col gap-1">
-        <Heading level={2} size={5} id="collapse">{w.collapse}</Heading>
-        <p className="text-secondary">
+      <SettingsSection id="collapse" title={w.collapse}>
+        <p className="max-w-prose text-secondary">
           {w.collapseText} <Kbd size="sm">Ctrl</Kbd> + <Kbd size="sm">[</Kbd>. {w.collapseKept}
         </p>
-      </section>
+      </SettingsSection>
     </YouPage>
   );
 }

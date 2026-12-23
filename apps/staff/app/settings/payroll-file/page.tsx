@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import type { PayrollFilePage } from "@tendline/contracts";
 import type { StaffWords } from "@tendline/i18n";
 import { IdCard } from "@tendline/ui/icons";
+import { Definitions } from "@/components/definitions";
+import { SettingsSection, Used } from "@/components/settings/section";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { getWords } from "@/lib/lang";
 import { getPayrollFile } from "./data";
@@ -48,19 +50,6 @@ function columns(page: PayrollFilePage, w: StaffWords["settings"]["payrollFile"]
   ];
 }
 
-/** One rule: what it is on the left, its value on the right. */
-function Rule({ name, text, value }: { name: string; text: string; value: React.ReactNode }) {
-  return (
-    <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-4">
-      <span className="flex min-w-0 flex-1 basis-64 flex-col gap-0.5">
-        <span className="font-semibold">{name}</span>
-        <span className="text-secondary">{text}</span>
-      </span>
-      <span className="font-semibold">{value}</span>
-    </div>
-  );
-}
-
 /**
  * PAY-01 (Q-09): how the pay period file is laid out for the payroll system,
  * the earning codes for mileage and expenses, and who still needs a payroll ID.
@@ -71,22 +60,17 @@ export default async function PayrollFileSettingsPage() {
 
   return (
     <SettingsPage title={t.shared.settingsNav.pages["payroll-file"].label} description={w.lede}>
-      <section aria-labelledby="layout" className="flex flex-col gap-3">
-        <div className="flex min-h-10 items-center justify-between gap-3">
-          <Heading level={2} size={5} id="layout">{w.layout}</Heading>
-          <EditPayrollFileDialog page={page} />
-        </div>
-        <Card>
-          <CardBody className="divide-y divide-base-300 py-1">
-            <Rule name={w.layout} text={terms.payrollLayoutNote[page.layout]} value={terms.payrollLayout[page.layout]} />
-            <Rule name={w.mileageCode} text={w.mileageCodeText} value={<code>{page.mileageCode}</code>} />
-            <Rule name={w.expenseCode} text={w.expenseCodeText} value={<code>{page.expenseCode}</code>} />
-          </CardBody>
-        </Card>
-      </section>
+      <SettingsSection id="layout" title={w.setup} actions={<EditPayrollFileDialog page={page} />}>
+        <Definitions
+          rows={[
+            [w.layout, terms.payrollLayout[page.layout]],
+            [w.mileageCode, <Used key="m" value={<code>{page.mileageCode}</code>} where={w.mileageCodeText} />],
+            [w.expenseCode, <Used key="e" value={<code>{page.expenseCode}</code>} where={w.expenseCodeText} />],
+          ]}
+        />
+      </SettingsSection>
 
-      <section aria-labelledby="columns" className="flex flex-col gap-3">
-        <Heading level={2} size={5} id="columns">{w.columns}</Heading>
+      <SettingsSection id="columns" title={w.columns} lede={terms.payrollLayoutNote[page.layout]}>
         <Card>
           <Table size="sm" wrapperClassName="@container">
             <thead>
@@ -109,10 +93,9 @@ export default async function PayrollFileSettingsPage() {
           </Table>
         </Card>
         <p className="text-secondary">{w.csv}</p>
-      </section>
+      </SettingsSection>
 
-      <section aria-labelledby="missing" className="flex flex-col gap-3">
-        <Heading level={2} size={5} id="missing">{w.missing}</Heading>
+      <SettingsSection id="missing" title={w.missing}>
         {page.missing.length ? (
           <Card>
             <CardBody className="gap-3">
@@ -133,7 +116,7 @@ export default async function PayrollFileSettingsPage() {
             </CardBody>
           </Card>
         )}
-      </section>
+      </SettingsSection>
     </SettingsPage>
   );
 }

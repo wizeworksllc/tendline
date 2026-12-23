@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import { CalendarDays } from "@tendline/ui/icons";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { StateLabel } from "@/components/state-label";
@@ -8,6 +8,7 @@ import { StatusTabs } from "@/components/status-tabs";
 import { AddHolidayDialog, CopyHolidaysDialog, EditHolidayDialog, RemoveHolidayDialog } from "./dialogs";
 import { getHolidays } from "./data";
 import { RuleSwitch } from "@/components/settings/rule-switch";
+import { SettingsSection, SwitchCard } from "@/components/settings/section";
 import { setHolidayCrisisVisits, setHolidaysLowerTargets } from "./actions";
 import { getWords } from "@/lib/lang";
 
@@ -27,23 +28,27 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
   const policyOf = (h: (typeof page.holidays)[number]) => terms.holidayPolicy[page.rules.holidayCrisisVisits ? h.policy : "closed"];
 
   return (
-    <SettingsPage
-      title={t.shared.settingsNav.pages.holidays.label}
-      description={w.lede}
-      actions={canCopy ? <CopyHolidaysDialog page={page} /> : undefined}
-    >
-      <section aria-labelledby="holiday-year" className="flex flex-col gap-3">
-        <Heading level={2} size={5} id="holiday-year" className="sr-only">{w.yearHolidays(page.year)}</Heading>
-        <StatusTabs label={w.year} tabs={page.years.map((y) => ({ label: String(y), href: href(y), current: y === page.year }))}>
-          {page.year >= thisYear && <AddHolidayDialog year={page.year} />}
-        </StatusTabs>
+    <SettingsPage title={t.shared.settingsNav.pages.holidays.label} description={w.lede}>
+      <SettingsSection
+        id="holiday-year"
+        title={w.yearHolidays(page.year)}
+        actions={
+          canCopy || page.year >= thisYear ? (
+            <>
+              {canCopy && <CopyHolidaysDialog page={page} />}
+              {page.year >= thisYear && <AddHolidayDialog year={page.year} />}
+            </>
+          ) : undefined
+        }
+      >
+        <StatusTabs label={w.year} tabs={page.years.map((y) => ({ label: String(y), href: href(y), current: y === page.year }))} />
         {page.holidays.length ? (
           <Card>
             <Table size="sm" stack="2xl">
               <thead>
                 <tr>
-                  <th scope="col">{w.date}</th>
                   <th scope="col">{w.holiday}</th>
+                  <th scope="col">{w.date}</th>
                   <th scope="col">{w.booking}</th>
                   <th scope="col">{w.visitsThatDay}</th>
                   <th scope="col" className="w-px"><span className="sr-only">{t.settings.actions}</span></th>
@@ -54,7 +59,7 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
                   const open = h.day > page.today;
                   const visits = h.visits ? (
                     <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <Link href={`/visits?day=${h.day}`} className="link link-primary">
+                      <Link href={`/visits?day=${h.day}`} className="link link-primary row-link-over">
                         {w.visits(h.visits)}
                       </Link>
                       {open && h.notAllowed > 0 && <StateLabel text={w.notAllowed(h.notAllowed)} tone="warning" />}
@@ -63,20 +68,15 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
                     <span className="text-secondary">{t.common.none}</span>
                   );
                   return (
-                    <tr key={h.id} className={open ? undefined : "text-secondary"}>
-                      <th scope="row" className="font-normal">
-                        <span className={`whitespace-nowrap ${open ? "font-semibold" : ""}`}>{f.shortDay(h.day)}</span>
+                    <tr key={h.id} className={open ? "row-link-host" : "text-secondary"}>
+                      <th scope="row" className={open ? "font-semibold" : "font-normal"}>
+                        {open ? <EditHolidayDialog holiday={h} year={page.year} /> : h.name}
                       </th>
-                      <td>{h.name}</td>
+                      <td data-label={w.date} className="whitespace-nowrap tabular-nums">{f.shortDay(h.day)}</td>
                       <td data-label={w.booking} className="whitespace-nowrap">{policyOf(h)}</td>
                       <td data-label={w.visitsThatDay}>{visits}</td>
                       <td className="w-px whitespace-nowrap text-end">
-                        {open && (
-                          <span className="inline-flex gap-1">
-                            <EditHolidayDialog holiday={h} year={page.year} />
-                            <RemoveHolidayDialog holiday={h} />
-                          </span>
-                        )}
+                        {open && <RemoveHolidayDialog holiday={h} />}
                       </td>
                     </tr>
                   );
@@ -100,26 +100,14 @@ export default async function HolidaysPage({ searchParams }: { searchParams: Pro
         {page.holidays.some((h) => h.day <= page.today) && (
           <p className="text-secondary">{w.pastKept}</p>
         )}
-      </section>
+      </SettingsSection>
 
-      <section aria-labelledby="holiday-rules" className="flex flex-col gap-3">
-        <Heading level={2} size={5} id="holiday-rules">{t.settings.rules}</Heading>
-        <Card>
-          <CardBody className="divide-y divide-base-300 py-1">
-            <div className="py-4">
-              <RuleSwitch label={w.crisisVisits} description={w.crisisVisitsText} on={page.rules.holidayCrisisVisits} action={setHolidayCrisisVisits} />
-            </div>
-            <div className="py-4">
-              <RuleSwitch
-                label={w.lowerTargets}
-                description={w.lowerTargetsText}
-                on={page.rules.holidaysLowerTargets}
-                action={setHolidaysLowerTargets}
-              />
-            </div>
-          </CardBody>
-        </Card>
-      </section>
+      <SettingsSection id="holiday-rules" title={t.settings.rules}>
+        <SwitchCard>
+          <RuleSwitch label={w.crisisVisits} description={w.crisisVisitsText} on={page.rules.holidayCrisisVisits} action={setHolidayCrisisVisits} />
+          <RuleSwitch label={w.lowerTargets} description={w.lowerTargetsText} on={page.rules.holidaysLowerTargets} action={setHolidaysLowerTargets} />
+        </SwitchCard>
+      </SettingsSection>
     </SettingsPage>
   );
 }

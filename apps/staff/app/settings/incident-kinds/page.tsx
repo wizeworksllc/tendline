@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Card, Table } from "@wizeworks/silicaui-react";
 import { roleCan } from "@tendline/contracts";
+import { SettingsSection } from "@/components/settings/section";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { StateLabel } from "@/components/state-label";
 import { incidentKinds } from "@/app/incidents/data";
@@ -22,8 +23,8 @@ export default async function IncidentKindsPage() {
   const kinds = await incidentKinds();
   const w = t.quality.kinds;
   return (
-    <SettingsPage title={t.shared.settingsNav.pages["incident-kinds"].label} description={w.lede} actions={<KindDialog />}>
-      <section aria-label={t.shared.settingsNav.pages["incident-kinds"].label} className="flex flex-col gap-3">
+    <SettingsPage title={t.shared.settingsNav.pages["incident-kinds"].label} description={w.lede}>
+      <SettingsSection id="kinds" title={t.shared.settingsNav.pages["incident-kinds"].label} hideTitle actions={<KindDialog />}>
         <Card>
           <Table size="sm" stack="xl">
             <thead>
@@ -36,22 +37,19 @@ export default async function IncidentKindsPage() {
             </thead>
             <tbody>
               {kinds.map((k) => (
-                <tr key={k.id}>
-                  <th scope="row" className="font-normal">{kindName(k, "en", terms)}</th>
+                <tr key={k.id} className={k.code ? undefined : "row-link-host"}>
+                  <th scope="row" className="font-semibold">{k.code ? kindName(k, "en", terms) : <KindDialog kind={k} label={kindName(k, "en", terms)} />}</th>
                   <td data-label={w.colSpanish}>{k.code ? <span className="text-secondary">{w.builtIn}</span> : (k.name?.es ?? <span className="text-secondary">{kindName(k, lang, terms)}</span>)}</td>
                   <td>{k.active ? <StateLabel text={w.shown} tone="ok" /> : <StateLabel text={w.hidden} tone="muted" />}</td>
                   <td className="w-px whitespace-nowrap text-end">
-                    <span className="inline-flex items-start gap-1">
-                      {!k.code && <KindDialog kind={k} />}
-                      <KindToggle kind={k} />
-                    </span>
+                    <KindToggle kind={k} />
                   </td>
                 </tr>
               ))}
             </tbody>
           </Table>
         </Card>
-      </section>
+      </SettingsSection>
     </SettingsPage>
   );
 }

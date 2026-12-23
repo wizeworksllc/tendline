@@ -77,6 +77,7 @@ const en = {
   alerts: {
     lede: "When the writer of a report and their supervisor hear that it is due.",
     always: "Always",
+    reminders: "Reminders",
     alwaysText: "60 and 30 days before the due date, and the day after it is missed.",
     extra: "More days before",
     extraText: (days: string) => `Also ${days} before the due date.`,
@@ -230,6 +231,8 @@ const en = {
   supervisionTarget: {
     lede: "The monthly supervision each person with the Consultant role needs.",
     share: "Share of delivered hours",
+    target: "Monthly target",
+    shareWhere: "As supervised minutes",
     shareText: (percent: string) => `${percent}% of the hours each person delivers in the month, as supervised minutes.`,
     meetings: "Meetings a month",
     meetingsText: (n: number) => (n === 0 ? "No fewest number of meetings." : n === 1 ? "At least 1 supervision in the month." : `At least ${n} supervisions in the month.`),
@@ -316,6 +319,7 @@ const es: Words = {
   alerts: {
     lede: "Cuándo reciben aviso quien escribe un informe y su supervisor.",
     always: "Siempre",
+    reminders: "Avisos",
     alwaysText: "60 y 30 días antes de la fecha de entrega, y el día después de que se pasa.",
     extra: "Más días antes",
     extraText: (days: string) => `También ${days} antes de la fecha de entrega.`,
@@ -462,6 +466,8 @@ const es: Words = {
   supervisionTarget: {
     lede: "La supervisión mensual que necesita cada persona con el rol de Consultor.",
     share: "Porcentaje de las horas dadas",
+    target: "Meta mensual",
+    shareWhere: "Como minutos supervisados",
     shareText: (percent: string) => `${percent}% de las horas que cada persona da en el mes, como minutos supervisados.`,
     meetings: "Reuniones al mes",
     meetingsText: (n: number) => (n === 0 ? "Sin un mínimo de reuniones." : n === 1 ? "Al menos 1 supervisión en el mes." : `Al menos ${n} supervisiones en el mes.`),

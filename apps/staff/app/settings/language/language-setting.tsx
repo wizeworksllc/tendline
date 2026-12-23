@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Alert, Card, CardBody, Filter, FilterItem, Heading } from "@wizeworks/silicaui-react";
+import { Alert, Card, CardBody, Filter, FilterItem } from "@wizeworks/silicaui-react";
 import { TITLE_FORMS, type TitleForm } from "@tendline/contracts";
 import type { Lang } from "@tendline/i18n";
 import { useWords } from "@/components/lang";
@@ -86,9 +86,7 @@ export function TitleFormSetting({ saved }: { saved: TitleForm }) {
 
   return (
     <Card>
-      <CardBody className="gap-3">
-        <Heading level={2} size={6}>{t.language.titleForm}</Heading>
-        <p className="text-sm text-secondary">{t.language.titleFormLede}</p>
+      <CardBody className="gap-4">
         <Filter
           color="primary"
           value={value}

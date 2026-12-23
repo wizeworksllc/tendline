@@ -12,7 +12,7 @@ export function EditPayrollFileDialog({ page }: { page: PayrollFilePage }) {
   const w = t.settings.payrollFile;
   return (
     <FormDialog
-      trigger={<Button>{t.common.edit}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11">{t.common.edit}</Button>}
       title={w.editTitle}
       description={w.editText}
       action={updatePayrollFile}

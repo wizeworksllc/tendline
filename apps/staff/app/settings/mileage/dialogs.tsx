@@ -13,7 +13,7 @@ export function AddRateDialog({ first }: { first: boolean }) {
   const w = t.settings.mileage;
   return (
     <FormDialog
-      trigger={<Button>{first ? w.setRate : w.addRate}</Button>}
+      trigger={<Button size={first ? undefined : "sm"} className="max-sm:min-h-11">{first ? w.setRate : w.addRate}</Button>}
       title={first ? w.setTitle : w.addTitle}
       description={first ? w.setText : w.addText}
       action={addMileageRate}
@@ -53,7 +53,7 @@ export function EditRulesDialog({ rules }: { rules: AgencyRules }) {
   const { t, terms } = useWords();
   const w = t.settings.mileage;
   return (
-    <FormDialog trigger={<Button>{t.common.edit}</Button>} title={w.editRules} action={updateMileageRules} submitLabel={w.saveRules}>
+    <FormDialog trigger={<Button size="sm" className="max-sm:min-h-11">{t.common.edit}</Button>} title={w.editRules} action={updateMileageRules} submitLabel={w.saveRules}>
       {(v) => (
         <>
           <ChoiceField label={w.firstTrip} name="mileageStart" options={terms.mileageStart} defaultValue={v?.mileageStart ?? rules.mileageStart} />

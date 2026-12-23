@@ -13,7 +13,7 @@ export function EditTemplateDialog({ template }: { template: NoteTemplate }) {
   const w = t.settings.noteTemplates;
   return (
     <FormDialog
-      trigger={<Button>{w.editTemplate}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11">{w.editTemplate}</Button>}
       title={t.settings.editNamed(template.name)}
       description={w.editText(template.version + 1, template.version)}
       action={saveNoteTemplate.bind(null, template.service)}
@@ -37,7 +37,7 @@ export function NewTemplateDialog({ services }: { services: ClientService[] }) {
   const options = Object.fromEntries(services.map((s) => [s, terms.serviceLong[s]]));
   return (
     <FormDialog
-      trigger={<Button>{w.newTemplate}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11">{w.newTemplate}</Button>}
       title={w.newTitle}
       description={w.newText}
       action={createNoteTemplate}
