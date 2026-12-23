@@ -6,21 +6,25 @@ import type { TenantDetail, TenantFlag } from "@tendline/contracts";
 import { consoleWords } from "@tendline/i18n";
 import { AlertTriangle } from "@tendline/ui/icons";
 import { ConsequenceDialog, type ConsequenceLine } from "@tendline/ui/consequence-dialog";
+import { MoreMenu } from "@tendline/ui/more-menu";
 import { askFor, editTenant, goLive, inviteOwner, setFlag } from "@/app/actions";
 import { ConfirmButton } from "@/components/confirm-button";
 import { FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
 import { initialFormState } from "@/lib/form-state";
 import { guardAction } from "@tendline/ui/app-updated";
 
+const w = consoleWords.tenant;
+
 /** TEN-07: the agency's first Owner. They get an email with a link to set a password. */
 export function InviteOwnerDialog({ tenant }: { tenant: TenantDetail }) {
   return (
     <FormDialog
-      trigger={<Button size="sm">{tenant.owners ? "Invite another Owner" : "Invite the first Owner"}</Button>}
-      title={`Invite an Owner to ${tenant.name}`}
+      trigger={<Button size="sm" className="max-sm:min-h-11">{tenant.owners ? w.inviteAnother : w.inviteFirst}</Button>}
+      title={w.inviteOwner}
+      subject={tenant.name}
       description="They get an email with a link to set a password on the agency's staff app. The Owner then invites everyone else."
       action={inviteOwner.bind(null, tenant.id)}
-      submitLabel="Send invite"
+      submitLabel={w.sendInvite}
     >
       {(v) => (
         <>
@@ -36,10 +40,11 @@ export function InviteOwnerDialog({ tenant }: { tenant: TenantDetail }) {
 export function EditTenantDialog({ tenant }: { tenant: TenantDetail }) {
   return (
     <FormDialog
-      trigger={<Button size="sm">Edit</Button>}
-      title={`Edit ${tenant.name}`}
+      trigger={<Button size="sm" className="max-sm:min-h-11">{w.edit}</Button>}
+      title={w.editTitle}
+      subject={tenant.name}
       action={editTenant.bind(null, tenant.id)}
-      submitLabel="Save"
+      submitLabel={w.save}
     >
       {(v) => (
         <>
@@ -51,20 +56,25 @@ export function EditTenantDialog({ tenant }: { tenant: TenantDetail }) {
   );
 }
 
-/** TEN-06: a suspension or a resume waits for a second operator, with a reason for the record. */
-export function AskDialog({ tenant, kind }: { tenant: TenantDetail; kind: "suspend" | "resume" }) {
+/**
+ * TEN-06: a suspension or a resume waits for a second operator, with a reason for the record. It is rare and
+ * tenant-wide, so the record's More menu opens it (D-131); nothing changes until a second platform admin approves.
+ */
+export function AskDialog({ tenant, kind, open, onOpenChange }: { tenant: TenantDetail; kind: "suspend" | "resume"; open: boolean; onOpenChange: (open: boolean) => void }) {
   const suspend = kind === "suspend";
   return (
     <FormDialog
-      trigger={<Button size="sm">{suspend ? "Suspend…" : "Resume…"}</Button>}
-      title={suspend ? `Ask to suspend ${tenant.name}` : `Ask to resume ${tenant.name}`}
+      open={open}
+      onOpenChange={onOpenChange}
+      title={suspend ? w.askSuspend : w.askResume}
+      subject={tenant.name}
       description={
         suspend
           ? "Nothing happens yet. A second platform admin approves it, then everyone at the agency is signed out. Data is kept."
           : "Nothing happens yet. A second platform admin approves it, then sign-in opens again."
       }
       action={askFor}
-      submitLabel="Ask for approval"
+      submitLabel={w.askFor}
     >
       {(v) => (
         <>
@@ -74,6 +84,18 @@ export function AskDialog({ tenant, kind }: { tenant: TenantDetail; kind: "suspe
         </>
       )}
     </FormDialog>
+  );
+}
+
+/** D-131: the tenant record's More menu, last in its header: Suspend… or Resume…, each asking a second operator. */
+export function TenantMore({ tenant }: { tenant: TenantDetail }) {
+  const [open, setOpen] = useState(false);
+  const kind = tenant.status === "active" ? "suspend" : "resume";
+  return (
+    <>
+      <MoreMenu label={consoleWords.more} items={[{ label: kind === "suspend" ? w.suspend : w.resume, onSelect: () => setOpen(true), danger: kind === "suspend" }]} />
+      <AskDialog tenant={tenant} kind={kind} open={open} onOpenChange={setOpen} />
+    </>
   );
 }
 
@@ -171,7 +193,7 @@ export function FlagSwitch({
 export function GoLiveButton({ tenant, ready }: { tenant: TenantDetail; ready: boolean }) {
   return (
     <ConfirmButton
-      trigger={(open) => <Button color="primary" onClick={open}>Go live…</Button>}
+      trigger={(open) => <Button color="primary" onClick={open}>{w.goLive}</Button>}
       title={`Take ${tenant.name} live?`}
       lines={[
         { tone: "main", result: "Staff can sign in", detail: "On the agency's own addresses, with two-step sign-in." },

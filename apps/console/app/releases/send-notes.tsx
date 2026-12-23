@@ -26,7 +26,8 @@ export function SendNotes({ version, agencies, again }: { version: string; agenc
           {again ? w.sendAgain : w.send}
         </Button>
       }
-      title={w.sendTitle(version)}
+      title={w.sendTitle}
+      subject={w.sendVersion(version)}
       description={w.sendLede}
       action={sendReleaseNotes.bind(null, version)}
       submitLabel={w.send}

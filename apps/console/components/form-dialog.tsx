@@ -1,11 +1,13 @@
 "use client";
 
-import { useActionState, useEffect, useId, useState } from "react";
+import { useActionState, useEffect, useId, useRef, useState } from "react";
 import {
   Alert,
+  AlertContent,
+  AlertDescription,
+  AlertTitle,
   Button,
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -21,15 +23,25 @@ import {
   NativeSelect,
   Textarea,
 } from "@wizeworks/silicaui-react";
+import { consoleWords } from "@tendline/i18n";
+import { X } from "@tendline/ui/icons";
 import { DateField } from "@tendline/ui/date-field";
 import { initialFormState, type FormState } from "@/lib/form-state";
 import { guardAction } from "@tendline/ui/app-updated";
 
+const w = consoleWords.dialog;
+
 type Action = (prev: FormState, form: FormData) => Promise<FormState>;
 
 interface Props {
-  trigger: React.ReactElement;
+  /** The button that opens the dialog. Leave out to open it from elsewhere (a More menu) with open and onOpenChange. */
+  trigger?: React.ReactElement;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
+  /** The task as a verb: "Invite an Owner". */
   title: string;
+  /** The line under the title that names the thing it is done to: the agency, the release. */
+  subject?: React.ReactNode;
   description?: React.ReactNode;
   action: Action;
   submitLabel: string;
@@ -37,29 +49,75 @@ interface Props {
   children: (values: Record<string, string> | null) => React.ReactNode;
 }
 
-/** A dialog with one form (components.md: Dialog). It closes when the save works and keeps what was typed when it does not. */
-export function FormDialog({ trigger, title, description, action, submitLabel, children }: Props) {
-  const [open, setOpen] = useState(false);
+/** The first thing to type in or choose: the dialog opens on it, not on the X. */
+export const firstField = (root: React.RefObject<HTMLElement | null>) => () =>
+  root.current?.querySelector<HTMLElement>("input:not([type=hidden]):not([disabled]), select, textarea, [role=combobox]") ?? true;
+
+/**
+ * D-131 (components.md, Overlays): a dialog with one form of one to four fields. 460 px wide, a sheet from the
+ * bottom on a phone (tendline.css). The title is the task and the line under it names the thing. Focus starts on
+ * the first field. Escape, the X and Cancel close it, and once anything was typed they ask "Discard changes?"
+ * inside the dialog first, never in a second one. It closes when the save works and keeps what was typed when it
+ * does not.
+ */
+export function FormDialog({ trigger, title, subject, description, action, submitLabel, children, ...control }: Props) {
+  const [own, setOwn] = useState(false);
+  const open = control.open ?? own;
+  const setOpen = control.onOpenChange ?? setOwn;
+  const [typed, setTyped] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const body = useRef<HTMLDivElement>(null);
+  const keep = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    setAsking(false);
+    setTyped(false);
+    setOpen(false);
+  };
+  const leave = () => {
+    if (!typed) return close();
+    setAsking(true);
+    requestAnimationFrame(() => keep.current?.focus());
+  };
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger>{trigger}</DialogTrigger>
-      <DialogContent className="w-full sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+    <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : leave())}>
+      {trigger && <DialogTrigger>{trigger}</DialogTrigger>}
+      <DialogContent className="w-full max-w-[460px]" initialFocus={firstField(body)}>
+        <DialogHeader className="flex items-start justify-between gap-3">
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <DialogTitle>{title}</DialogTitle>
+            {subject && <span className="text-secondary">{subject}</span>}
+          </span>
+          <Button type="button" variant="ghost" color="neutral" shape="square" aria-label={w.close} onClick={leave} className="-me-2 -mt-1">
+            <X aria-hidden className="size-5" />
+          </Button>
         </DialogHeader>
         {description && <DialogDescription>{description}</DialogDescription>}
-        {/* Mounted only while open, so each opening starts clean. */}
-        {open && (
-          <DialogForm action={action} submitLabel={submitLabel} onSaved={() => setOpen(false)}>
-            {children}
-          </DialogForm>
+        {asking && (
+          <Alert role="alert" color="warning" variant="soft" className="mt-4 flex-col items-start gap-3">
+            <AlertContent>
+              <AlertTitle>{w.discardAsk}</AlertTitle>
+              <AlertDescription>{w.discardText}</AlertDescription>
+            </AlertContent>
+            <span className="flex flex-wrap gap-2">
+              <Button ref={keep} type="button" size="sm" className="max-sm:min-h-11" onClick={() => setAsking(false)}>{w.keepEditing}</Button>
+              <Button type="button" size="sm" className="max-sm:min-h-11" onClick={close}>{w.discard}</Button>
+            </span>
+          </Alert>
         )}
+        {/* Mounted only while open, so each opening starts clean. */}
+        <div ref={body} onInput={() => setTyped(true)} onChange={() => setTyped(true)}>
+          {open && (
+            <DialogForm action={action} submitLabel={submitLabel} onCancel={leave} onSaved={close}>
+              {children}
+            </DialogForm>
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   );
 }
 
-function DialogForm({ action, submitLabel, onSaved, children }: Pick<Props, "action" | "submitLabel" | "children"> & { onSaved: () => void }) {
+function DialogForm({ action, submitLabel, onCancel, onSaved, children }: Pick<Props, "action" | "submitLabel" | "children"> & { onCancel: () => void; onSaved: () => void }) {
   const [state, formAction, pending] = useActionState(guardAction(action), initialFormState);
   useEffect(() => {
     if (state.saved > 0) onSaved();
@@ -72,10 +130,8 @@ function DialogForm({ action, submitLabel, onSaved, children }: Pick<Props, "act
           {state.error}
         </Alert>
       )}
-      <DialogFooter>
-        <DialogClose>
-          <Button type="button" variant="ghost" color="neutral">Cancel</Button>
-        </DialogClose>
+      <DialogFooter className="max-sm:*:min-h-11 max-sm:*:flex-1">
+        <Button type="button" onClick={onCancel}>{w.cancel}</Button>
         <Button type="submit" color="primary" loading={pending}>{submitLabel}</Button>
       </DialogFooter>
     </form>

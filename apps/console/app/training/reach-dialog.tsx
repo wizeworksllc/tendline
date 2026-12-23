@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import {
   Alert,
+  AlertContent,
+  AlertDescription,
+  AlertTitle,
   Button,
   Checkbox,
   Dialog,
-  DialogClose,
   DialogContent,
   DialogDescription,
   DialogFooter,
@@ -19,10 +21,12 @@ import {
 } from "@wizeworks/silicaui-react";
 import { STAFF_ROLES, type PlatformCourseCount, type PlatformCourseReach, type TenantRef } from "@tendline/contracts";
 import { consoleWords, terms } from "@tendline/i18n";
-import { Send } from "@tendline/ui/icons";
+import { Send, X } from "@tendline/ui/icons";
+import { firstField } from "@/components/form-dialog";
 import { countReach, saveReach } from "./reach-actions";
 
 const t = consoleWords.training.reach;
+const w = consoleWords.dialog;
 const roleName = terms("en").staffRole;
 
 interface ReachProps {
@@ -36,17 +40,53 @@ interface ReachProps {
   done: () => void;
 }
 
-/** LMS-11: which agencies get the course, and which staff take it by themselves (OTrnConSend). */
+/**
+ * LMS-11: which agencies get the course, and which staff take it by themselves (OTrnConSend). One decision in a
+ * dialog (D-131): the title is the task, the line under it the course. A changed choice asks "Discard changes?"
+ * inside the dialog before it closes.
+ */
 export function ReachDialog({ open, onOpenChange, ...p }: ReachProps & { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const [changed, setChanged] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const body = useRef<HTMLDivElement>(null);
+  const keep = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    setAsking(false);
+    setChanged(false);
+    onOpenChange(false);
+  };
+  const leave = () => {
+    if (!changed) return close();
+    setAsking(true);
+    requestAnimationFrame(() => keep.current?.focus());
+  };
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="w-full sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>{p.publish ? t.publishTitle(p.title) : t.editTitle}</DialogTitle>
+    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : leave())}>
+      <DialogContent className="w-full max-w-[460px]" initialFocus={firstField(body)}>
+        <DialogHeader className="flex items-start justify-between gap-3">
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <DialogTitle>{p.publish ? t.publishTitle : t.editTitle}</DialogTitle>
+            <span className="text-secondary">{p.title}</span>
+          </span>
+          <Button type="button" variant="ghost" color="neutral" shape="square" aria-label={w.close} onClick={leave} className="-me-2 -mt-1">
+            <X aria-hidden className="size-5" />
+          </Button>
         </DialogHeader>
         {p.description && <DialogDescription>{p.description}</DialogDescription>}
+        {asking && (
+          <Alert role="alert" color="warning" variant="soft" className="mt-4 flex-col items-start gap-3">
+            <AlertContent>
+              <AlertTitle>{w.discardAsk}</AlertTitle>
+              <AlertDescription>{w.discardText}</AlertDescription>
+            </AlertContent>
+            <span className="flex flex-wrap gap-2">
+              <Button ref={keep} type="button" size="sm" className="max-sm:min-h-11" onClick={() => setAsking(false)}>{w.keepEditing}</Button>
+              <Button type="button" size="sm" className="max-sm:min-h-11" onClick={close}>{w.discard}</Button>
+            </span>
+          </Alert>
+        )}
         {/* Mounted only while open, so each opening starts from what is saved. */}
-        {open && <ReachForm {...p} close={() => onOpenChange(false)} />}
+        <div ref={body}>{open && <ReachForm {...p} onChanged={setChanged} onCancel={leave} close={close} />}</div>
       </DialogContent>
     </Dialog>
   );
@@ -111,7 +151,7 @@ function CountLine({ count, byRole }: { count: PlatformCourseCount | null | unde
   );
 }
 
-function ReachForm({ courseId, reach, agencies, publish, done, close }: Omit<ReachProps, "title" | "description"> & { close: () => void }) {
+function ReachForm({ courseId, reach, agencies, publish, done, close, onCancel, onChanged }: Omit<ReachProps, "title" | "description"> & { close: () => void; onCancel: () => void; onChanged: (changed: boolean) => void }) {
   const [every, setEvery] = useState(reach.allAgencies);
   const [some, setSome] = useState<string[]>(reach.allAgencies ? [] : reach.agencyIds);
   const [byRole, setByRole] = useState(reach.staffRoles.length > 0);
@@ -120,6 +160,10 @@ function ReachForm({ courseId, reach, agencies, publish, done, close }: Omit<Rea
   const [pending, start] = useTransition();
   const next: PlatformCourseReach = { allAgencies: every, agencyIds: every ? [] : some, staffRoles: byRole ? STAFF_ROLES.filter((r) => roles.includes(r)) : [] };
   const count = useCount(courseId, next);
+  // Closing asks first once the choice differs from what is saved.
+  const key = (r: PlatformCourseReach) => JSON.stringify([r.allAgencies, r.allAgencies ? [] : [...r.agencyIds].sort(), STAFF_ROLES.filter((x) => r.staffRoles.includes(x))]);
+  const changed = key(next) !== key(reach);
+  useEffect(() => onChanged(changed), [changed, onChanged]);
 
   function save(e: React.FormEvent) {
     e.preventDefault();
@@ -166,12 +210,10 @@ function ReachForm({ courseId, reach, agencies, publish, done, close }: Omit<Rea
           {error}
         </Alert>
       )}
-      <DialogFooter>
-        <DialogClose>
-          <Button type="button" variant="ghost" color="neutral">
-            {t.cancel}
-          </Button>
-        </DialogClose>
+      <DialogFooter className="max-sm:*:min-h-11 max-sm:*:flex-1">
+        <Button type="button" onClick={onCancel}>
+          {t.cancel}
+        </Button>
         <Button type="submit" color="primary" loading={pending}>
           {publish && <Send aria-hidden />}
           {publish ? t.publish : t.save}
