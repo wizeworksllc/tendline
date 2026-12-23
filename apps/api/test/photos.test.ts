@@ -8,7 +8,7 @@ import { sql } from "drizzle-orm";
 import { importTenants } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { memoryStorage } from "@tendline/adapter-storage";
-import type { AuditLog, ClientDetail, ClientList, FacilityList, PhotoAnswer, RegionalCenterSummary, StaffDetail } from "@tendline/contracts";
+import type { AuditLog, ClientDetail, ClientList, FacilityList, PartnerPlaces, PhotoAnswer, RegionalCenterSummary, StaffDetail, StaffList } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
 let t: TestDatabase;
@@ -168,5 +168,21 @@ describe("profile photos (PLAT-12)", () => {
     expect(list.items.find((f) => f.id === facilityId)?.photoId).toBe(photoId);
     expect((await upload(`/settings/facilities/${facilityId}/photo`, await picture(400, 400), asStaff(consultant))).status).toBe(403);
     expect((await call(`/photos/${photoId}`, { headers: asStaff(consultant) })).status).toBe(200);
+    // VISIT-17 D-131: the Community partners list's rows carry it too, for the table and the cards.
+    const partners = (await (await call("/partners")).json()) as PartnerPlaces;
+    expect(partners.items.find((p) => p.id === facilityId)?.photoId).toBe(photoId);
+  });
+
+  it("STAFF-01 D-131 sends each staff row's photo and its supervisor's, for the list and the cards", async () => {
+    expect((await json(`/staff/${consultant}`, "PATCH", { supervisorId: owner })).status).toBe(200);
+    const res = await upload(`/staff/${owner}/photo`, await picture(400, 400));
+    expect(res.status).toBe(200);
+    const { photoId } = (await res.json()) as PhotoAnswer;
+    const rows = ((await (await call("/staff?page=1")).json()) as StaffList).items;
+    const mine = rows.find((s) => s.id === consultant);
+    expect(mine?.supervisor?.id).toBe(owner);
+    expect(mine?.supervisorPhotoId).toBe(photoId);
+    // Someone with no supervisor has no supervisor photo.
+    expect(rows.find((s) => s.id === owner)).toMatchObject({ photoId, supervisor: null, supervisorPhotoId: null });
   });
 });

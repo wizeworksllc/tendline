@@ -1,19 +1,21 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
-import { STAFF_LIST_QUERY } from "@tendline/contracts";
+import { STAFF_ATTENTION, STAFF_LIST_QUERY, STAFF_LIST_STATUSES } from "@tendline/contracts";
 import { Download, IdCard } from "@tendline/ui/icons";
-import { FilterPills } from "@/components/filter-pills";
 import { PageHeader } from "@tendline/ui/page-header";
+import { StatStrip } from "@tendline/ui/stat-strip";
+import { IndexNumber, IndexViews } from "@/components/index-parts";
 import { Pager } from "@/components/pager";
 import { SettingsLinks } from "@/components/settings/settings-links";
-import { StatusTabs } from "@/components/status-tabs";
 import { listStaff } from "@/app/individuals/data";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { listStaffPage, type StaffFilters } from "./data";
 import { AddStaffDialog } from "./dialogs";
-import { StaffFiltersBar } from "./filters";
+import { StaffToolbar } from "./filters";
+import { StaffCards } from "./staff-cards";
+import { StaffResults, StaffSearchProvider } from "./staff-search";
 import { StaffTable } from "./staff-table";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -21,109 +23,108 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.visits.staff.title };
 }
 
-/** STAFF-01, STAFF-03: everyone on the team, with the credential that needs attention first. */
+/**
+ * STAFF-01, STAFF-03: everyone on the team, with the credential that needs attention first.
+ * D-131, the index page standard: the header, the number strip (each number sets the Show filter), the row
+ * of filters with the search and the Table/Cards switch, then the list and its pager. The search words stay
+ * out of the address: they go to the API from the browser, under the filters on screen.
+ */
 export default async function StaffPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
-  const f: StaffFilters = Object.fromEntries(STAFF_LIST_QUERY.map((k) => [k, raw[k] || undefined]));
+  // Search words are not read from the address any more (D-131); an old link with ?q= opens the whole list.
+  const f: StaffFilters = Object.fromEntries(STAFF_LIST_QUERY.filter((k) => k !== "q").map((k) => [k, raw[k] || undefined]));
   const status = f.status === "inactive" ? "inactive" : "active";
-  const [can, { t: words }] = await Promise.all([rights(), getWords()]);
+  const [can, { lang, t: words }] = await Promise.all([rights(), getWords()]);
   const t = words.visits.staff;
   const [list, people] = await Promise.all([listStaffPage({ ...f, status }), can.staff ? listStaff() : Promise.resolve([])]);
   const { items, month, counts, attention, total, page, pageSize } = list;
 
-  const href = (changes: Partial<StaffFilters>) => {
-    const next = { ...f, page: undefined, ...changes };
+  const cards = raw.view === "cards";
+  const href = (changes: Partial<StaffFilters> & { view?: string }) => {
+    const next = { ...f, view: cards ? "cards" : undefined, page: undefined, ...changes };
     const p = new URLSearchParams(Object.entries(next).filter(([, v]) => v) as [string, string][]);
     return `/staff${p.size ? `?${p}` : ""}`;
   };
-  const searching = Boolean(f.q || f.role);
-  // STAFF-01: the export keeps the filters shown, and holds every match, not just this page.
-  const exportQuery = new URLSearchParams(Object.entries({ status: f.status, q: f.q, role: f.role, attention: f.attention }).filter(([, v]) => v) as [string, string][]);
-
-  const summary =
-    status === "active"
-      ? [
-          t.active(counts.active),
-          attention.lapsed ? t.lapsed(attention.lapsed) : "",
-          attention.expiring ? t.expiring(attention.expiring) : "",
-          !attention.lapsed && !attention.expiring ? t.allCurrent : "",
-        ]
-          .filter(Boolean)
-          .join(" · ")
-      : t.former(counts.inactive);
+  const filtering = Boolean(f.role);
+  // STAFF-01: the export keeps the filters shown, and holds every match, not just this page. Never search words.
+  const exportQuery = new URLSearchParams(Object.entries({ status: f.status, role: f.role, attention: f.attention }).filter(([, v]) => v) as [string, string][]);
+  const exportHref = `/staff/export${exportQuery.size ? `?${exportQuery}` : ""}`;
+  const pills = { lapsed: t.lapsedPill, expiring: t.expiringPill };
+  const shows = status === "active" && counts.active > 0 ? STAFF_ATTENTION.map((a) => ({ key: a, label: pills[a], count: attention[a] })) : [];
+  // The line under the title stays on Inactive; on Active the number strip says how many and how they stand.
+  const summary = status === "inactive" ? t.former(counts.inactive) : undefined;
+  const view = <IndexViews cards={cards} tableHref={href({ view: undefined, page: f.page })} cardsHref={href({ view: "cards", page: f.page })} words={words.shared.index} />;
 
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader
-        title={t.title}
-        description={summary}
-        actions={
-          items.length > 0 || can.staff ? (
-            <>
-              {/* D-104: accounts and roles live in Settings; the office gets there from here. */}
-              <SettingsLinks slugs={["users"]} />
-              {items.length > 0 && (
-                <a href={`/staff/export${exportQuery.size ? `?${exportQuery}` : ""}`} className="btn" download>
-                  <Download aria-hidden />
-                  {t.exportStaff}
-                </a>
-              )}
-              {can.staff && <AddStaffDialog people={people} />}
-            </>
-          ) : undefined
-        }
-      />
-
-      <StatusTabs
-        label={t.status}
-        tabs={[
-          { label: t.activeTab, href: href({ status: undefined, attention: undefined }), count: counts.active, current: status === "active" },
-          { label: t.inactiveTab, href: href({ status: "inactive", attention: undefined }), count: counts.inactive, current: status === "inactive" },
-        ]}
-      >
-        <StaffFiltersBar />
-      </StatusTabs>
-
-      {status === "active" && counts.active > 0 && (
-        <FilterPills
-          label={t.show}
-          pills={[
-            { label: t.all, href: href({ attention: undefined }), count: counts.active, current: !f.attention },
-            { label: t.lapsedPill, href: href({ attention: "lapsed" }), count: attention.lapsed, current: f.attention === "lapsed", warn: true },
-            { label: t.expiringPill, href: href({ attention: "expiring" }), count: attention.expiring, current: f.attention === "expiring", warn: true },
-          ]}
+    <StaffSearchProvider>
+      <div className="flex flex-col gap-6">
+        <PageHeader
+          title={t.title}
+          description={summary}
+          actions={
+            items.length > 0 || can.staff ? (
+              <>
+                {/* D-104: accounts and roles live in Settings; the office gets there from here. */}
+                <SettingsLinks slugs={["users"]} />
+                {items.length > 0 && (
+                  // On a phone Export sits in the Filters panel, so Add staff keeps the row.
+                  <a href={exportHref} className="btn max-sm:hidden" download>
+                    <Download aria-hidden />
+                    {t.exportStaff}
+                  </a>
+                )}
+                {can.staff && <AddStaffDialog people={people} />}
+              </>
+            ) : undefined
+          }
         />
-      )}
 
-      {items.length ? (
-        <>
-          <StaffTable people={items} month={month} />
-          <Pager page={page} pageSize={pageSize} total={total} />
-        </>
-      ) : (
-        <Card>
-          <CardBody>
-          <EmptyState
-            icon={<IdCard aria-hidden />}
-            title={searching || f.attention ? t.nobodyMatches : status === "active" ? t.noStaff : t.noFormer}
-            description={
-              searching
-                ? t.checkSpelling
-                : f.attention
-                  ? t.groupCurrent
-                  : status === "active"
-                    ? t.addEach
-                    : t.appearWhen
-            }
-            actions={
-              searching || f.attention ? (
-                <Link href={href({ q: undefined, role: undefined, attention: undefined })} className="btn">{t.clearFilters}</Link>
-              ) : undefined
-            }
-          />
-          </CardBody>
-        </Card>
-      )}
-    </div>
+        {shows.length > 0 && (
+          <StatStrip label={t.numbers}>
+            {[
+              { key: "all", title: t.activeTab, count: counts.active, href: href({ attention: undefined }), current: !f.attention },
+              ...shows.map((x) => ({ key: x.key, title: x.label, count: x.count, href: href({ attention: x.key }), current: f.attention === x.key })),
+            ].map((n) => (
+              // D-131: each number is a link that sets the Show filter; the one in use is marked.
+              <IndexNumber key={n.key} href={n.href} title={n.title} count={n.count} current={n.current} />
+            ))}
+          </StatStrip>
+        )}
+
+        {/* D-131: the toolbar sits gap-3 above its list. */}
+        <div className="flex flex-col gap-3">
+        <StaffToolbar
+          statuses={STAFF_LIST_STATUSES.map((s) => ({ value: s, label: s === "active" ? t.activeTab : t.inactiveTab, count: counts[s] }))}
+          shows={shows.length ? [{ value: "", label: t.all, count: counts.active }, ...shows.map((x) => ({ value: x.key, label: x.label, count: x.count }))] : []}
+          exportHref={items.length > 0 ? exportHref : null}
+          view={view}
+        />
+
+        <StaffResults filters={{ ...f, status }} cards={cards}>
+          {items.length ? (
+            <>
+              {cards ? <StaffCards people={items} month={month} lang={lang} /> : <StaffTable people={items} month={month} lang={lang} />}
+              <Pager page={page} pageSize={pageSize} total={total} />
+            </>
+          ) : (
+            <Card>
+              <CardBody>
+                <EmptyState
+                  icon={<IdCard aria-hidden />}
+                  title={filtering || f.attention ? t.nobodyMatches : status === "active" ? t.noStaff : t.noFormer}
+                  description={filtering ? t.checkSpelling : f.attention ? t.groupCurrent : status === "active" ? t.addEach : t.appearWhen}
+                  actions={
+                    filtering || f.attention ? (
+                      <Link href={href({ role: undefined, attention: undefined })} className="btn">{t.clearFilters}</Link>
+                    ) : undefined
+                  }
+                />
+              </CardBody>
+            </Card>
+          )}
+        </StaffResults>
+        </div>
+      </div>
+    </StaffSearchProvider>
   );
 }

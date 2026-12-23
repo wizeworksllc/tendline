@@ -6,12 +6,16 @@ import { StateLabel } from "@/components/state-label";
 import { clientInitials } from "@/lib/clients";
 import { getWords } from "@/lib/lang";
 import { LastActive } from "@/components/last-active";
+import { PersonAvatar } from "@/components/person-avatar";
+import { RowMatch, RowResults } from "@/components/row-search";
+import { userText } from "./user-cards";
 
 /**
  * PORTAL-01: everyone who can sign in to the family portal, once each, with
  * the clients they are a contact for as initials. Invites and turning access
  * off happen on the client's Contacts tab, where the contact is, so each
- * client links there.
+ * client links there. D-131: the search above filters the rows in the browser,
+ * and each row shows the person's initials (the portal keeps no photo of them).
  */
 export async function PortalUsersTable({ people }: { people: PortalUser[] }) {
   const { t, terms } = await getWords();
@@ -28,6 +32,16 @@ export async function PortalUsersTable({ people }: { people: PortalUser[] }) {
   }
   return (
     <>
+      <RowResults
+        texts={people.map((p) => userText({ name: p.name, email: p.email ?? "" }))}
+        empty={
+          <Card>
+            <CardBody>
+              <EmptyState icon={<Users aria-hidden />} title={t.settings.users.noMatch} description={t.settings.users.noMatchText} />
+            </CardBody>
+          </Card>
+        }
+      >
       <Card>
         <Table size="sm" stack="2xl">
           <thead>
@@ -42,12 +56,18 @@ export async function PortalUsersTable({ people }: { people: PortalUser[] }) {
           </thead>
           <tbody>
             {people.map((p) => (
-              <tr key={p.userId}>
+              <RowMatch key={p.userId} text={userText({ name: p.name, email: p.email ?? "" })}>
+              <tr>
                 <th scope="row" className="font-normal">
-                  <span className="font-semibold">{p.name}</span>
-                  {p.email && <div className="text-secondary">{p.email}</div>}
-                  {/* A phone: the kind and the language join the muted line, not columns of their own. */}
-                  <div className="text-sm text-secondary @2xl:hidden">{[kind(p), terms.language[p.language]].join(" · ")}</div>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <PersonAvatar name={p.name} photoId={null} size="sm" label={false} className="flex-none" />
+                    <div className="min-w-0">
+                      <span className="font-semibold">{p.name}</span>
+                      {p.email && <div className="text-secondary">{p.email}</div>}
+                      {/* A phone: the kind and the language join the muted line, not columns of their own. */}
+                      <div className="text-sm text-secondary @2xl:hidden">{[kind(p), terms.language[p.language]].join(" · ")}</div>
+                    </div>
+                  </div>
                 </th>
                 <td className="hidden @2xl:table-cell">{kind(p)}</td>
                 <td data-label={w.contactFor}>
@@ -73,10 +93,12 @@ export async function PortalUsersTable({ people }: { people: PortalUser[] }) {
                   <LastActive at={p.lastActive} />
                 </td>
               </tr>
+              </RowMatch>
             ))}
           </tbody>
         </Table>
       </Card>
+      </RowResults>
       <p className="max-w-prose text-secondary">{w.manage}</p>
     </>
   );
