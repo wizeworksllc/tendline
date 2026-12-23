@@ -193,7 +193,6 @@ export function ReferralActions({ referral: r, me }: { referral: ReferralDetail;
         description={match?.by === "uci" ? w.accept.addText(fullName(match)) : w.accept.newText(fullName(r))}
         action={acceptReferral.bind(null, r.id)}
         submitLabel={w.accept.title}
-        size="lg"
       >
         {(v) => <AcceptFields r={r} v={v} />}
       </FormDialog>

@@ -36,6 +36,9 @@ const GROUPS: Group[] = [
       { path: "/individuals/new" },
       { path: "/incidents/new" },
       { path: "/tasks/new" },
+      { path: "/staff/new" },
+      { path: "/calendar/new" },
+      { path: "/settings/website/footer" },
       { path: "/regional-centers", open: 'main a[href^="/regional-centers/"]' },
       { path: "/community-partners", open: 'main a[href^="/community-partners/"]' },
       { path: "/referrals", open: 'main a[href^="/referrals/"]' },
@@ -46,7 +49,7 @@ const GROUPS: Group[] = [
       { path: "/plans", open: 'main a[href^="/plans/"]' },
       { path: "/crisis" },
       { path: "/crisis/calls" },
-      { path: "/staff", open: 'main a[href^="/staff/"]:not([href^="/staff/export"])' },
+      { path: "/staff", open: 'main a[href^="/staff/"]:not([href^="/staff/export"]):not([href="/staff/new"])' },
       // D-103: Time and mileage, each tab, with an entry and a person open.
       { path: "/time", open: 'main a[href^="/time?open="]' },
       { path: "/time?tab=team", open: 'main a[href*="person="]' },

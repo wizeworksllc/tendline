@@ -16,22 +16,34 @@ const sources = (dir: string): string[] =>
     return path.endsWith(".tsx") ? [path] : [];
   });
 
-/** Every `<FormDialog …>` opening tag in the app, with the file it is in. `tag` keeps only its own props, not what is inside `{…}`. */
+/**
+ * Every `<FormDialog …>` opening tag in the app, with the file it is in. `tag` keeps only its own props, not what
+ * is inside `{…}`; `title` is the expression of its title prop, to name it.
+ */
 const formDialogs = () =>
   sources("app").concat(sources("components")).flatMap((file) => {
     const src = read(file);
-    const tags: { file: string; tag: string }[] = [];
+    const tags: { file: string; tag: string; title: string }[] = [];
     for (let i = src.indexOf("<FormDialog"); i >= 0; i = src.indexOf("<FormDialog", i + 1)) {
       let depth = 0;
       let own = "";
+      let title = "";
+      let inTitle = false;
       for (let j = i; j < src.length; j++) {
         const c = src[j];
-        if (c === "{") depth++;
-        else if (c === "}") depth--;
-        else if (c === ">" && depth === 0) break;
+        if (c === "{") {
+          if (depth === 0 && own.endsWith("title=")) inTitle = true;
+          else if (inTitle) title += c;
+          depth++;
+        } else if (c === "}") {
+          depth--;
+          if (depth === 0) inTitle = false;
+          else if (inTitle) title += c;
+        } else if (c === ">" && depth === 0) break;
         else if (depth === 0) own += c;
+        else if (inTitle) title += c;
       }
-      tags.push({ file, tag: own });
+      tags.push({ file: file.replace(/\\/g, "/"), tag: own, title });
     }
     return tags;
   });
@@ -45,40 +57,46 @@ describe("the office's FormDialog (PLAT-08, D-131)", () => {
     expect(src).toContain("className={`w-full ${WIDTH[size]}`}");
   });
 
-  it("PLAT-08 every dialog wider than 460 px is listed here", () => {
-    // A new wide dialog is a choice: add it here, or make it a page (5+ fields).
-    const wide: Record<string, number> = {};
-    for (const d of formDialogs()) {
-      if (!/size="(lg|xl)"/.test(d.tag)) continue;
-      const file = d.file.replace(/\\/g, "/");
-      wide[file] = (wide[file] ?? 0) + 1;
-    }
-    // Left for a follow-up (D-131): the long ones become pages, the rest drop to 460 px unless a table, a grid or a preview needs the room.
-    expect(wide).toEqual({
-      "app/billing/private-pay/dialogs.tsx": 2,
-      "app/calendar/dialogs.tsx": 1,
-      "app/community-partners/dialogs.tsx": 1,
-      "app/community-partners/session-dialogs.tsx": 3,
-      "app/crisis/dialogs.tsx": 1,
-      "app/library/questions/dialogs.tsx": 1,
-      "app/plans/dialogs.tsx": 1,
-      "app/referrals/add-dialog.tsx": 1,
-      "app/referrals/decision-dialogs.tsx": 1,
-      "app/referrals/detail-dialogs.tsx": 1,
-      "app/regional-centers/dialogs.tsx": 1,
-      "app/settings/branding/dialogs.tsx": 2,
-      "app/settings/holidays/dialogs.tsx": 1,
-      "app/settings/note-templates/dialogs.tsx": 2,
-      "app/settings/plan-templates/dialogs.tsx": 2,
-      "app/settings/website/blocks.tsx": 1,
-      "app/settings/website/dialogs.tsx": 1,
-      "app/settings/website/roles.tsx": 2,
-      "app/settings/website/services.tsx": 1,
-      "app/settings/website/testimonials.tsx": 2,
-      "app/staff/dialogs.tsx": 1,
-      "app/visits/dialogs.tsx": 2,
-      "components/week-hours.tsx": 1,
-    });
+  it("PLAT-08 every dialog wider than 460 px is listed here, with why", () => {
+    // A new wide dialog is a choice: add it here with its reason, or make it a page (five fields or more).
+    const PAGE_NEXT = "five fields or more: becomes a form page next (D-131)";
+    const ROOM = {
+      table: "shows a table beside its one choice",
+      grid: "a week grid of hours, a day to a row",
+      rows: "an editor of rows, each with several controls across",
+      preview: "a live preview of the logo at the height typed",
+      notMine: "not touched here: library and crisis are in #402",
+    };
+    const wide = Object.fromEntries(formDialogs().filter((d) => /size="(lg|xl)"/.test(d.tag)).map((d) => [`${d.file} ${d.title}`, true]));
+    const why: Record<string, string> = {
+      "app/billing/private-pay/dialogs.tsx w.addCustomer": PAGE_NEXT,
+      "app/community-partners/dialogs.tsx w.add": PAGE_NEXT,
+      "app/community-partners/session-dialogs.tsx w.scheduleTitle(facility.name)": PAGE_NEXT,
+      "app/community-partners/session-dialogs.tsx w.changeTitle": PAGE_NEXT,
+      "app/community-partners/session-dialogs.tsx w.fixing.title": PAGE_NEXT,
+      "app/crisis/dialogs.tsx t.office.crisis.roster(weekLabel(week.week, lang))": ROOM.notMine,
+      "app/library/questions/dialogs.tsx t.answerTitle": ROOM.notMine,
+      "app/plans/dialogs.tsx w.signersTitle": ROOM.rows,
+      "app/referrals/add-dialog.tsx w.add": PAGE_NEXT,
+      "app/regional-centers/dialogs.tsx w.add": PAGE_NEXT,
+      "app/settings/branding/dialogs.tsx w.editSignIn": ROOM.preview,
+      "app/settings/branding/dialogs.tsx w.editWords": PAGE_NEXT,
+      "app/settings/holidays/dialogs.tsx w.copyTitle(from, page.year)": ROOM.table,
+      "app/settings/note-templates/dialogs.tsx t.settings.editNamed(template.name)": ROOM.rows,
+      "app/settings/note-templates/dialogs.tsx w.newTitle": ROOM.rows,
+      "app/settings/plan-templates/dialogs.tsx t.settings.editNamed(template.name)": ROOM.rows,
+      "app/settings/plan-templates/dialogs.tsx w.newTitle": ROOM.rows,
+      "app/settings/website/blocks.tsx w.editTitle(name)": PAGE_NEXT,
+      "app/settings/website/roles.tsx s.editNamed(title)": PAGE_NEXT,
+      "app/settings/website/roles.tsx w.add": PAGE_NEXT,
+      "app/settings/website/services.tsx w.edit(name)": PAGE_NEXT,
+      "app/settings/website/testimonials.tsx s.editNamed(w.title(who))": PAGE_NEXT,
+      "app/settings/website/testimonials.tsx w.add": PAGE_NEXT,
+      "app/visits/dialogs.tsx t.scheduleTitle": PAGE_NEXT,
+      "app/visits/dialogs.tsx t.moveTitle": PAGE_NEXT,
+      "components/week-hours.tsx w.editTitle": ROOM.grid,
+    };
+    expect(Object.keys(wide).sort()).toEqual(Object.keys(why).sort());
   });
 
   it("PLAT-08 Escape, the X and Cancel all ask before typed work is lost, inside the same dialog", () => {
@@ -158,5 +176,52 @@ describe("five fields or more is a form page (CLIENT-01, QA-01, TASK-01, D-131)"
     for (const word of [w.quality.incidents.whenSection, w.quality.incidents.whoSection, w.quality.incidents.whatSection, w.work.tasks.whatSection, w.work.tasks.whoSection]) {
       expect(word.length).toBeGreaterThan(3);
     }
+  });
+});
+
+describe("more long dialogs are form pages (STAFF-01, CONTENT-09, WEB-07, REF-02, D-131)", () => {
+  it("STAFF-01 Add staff is a page; Staff and Settings: Users and roles link to it", () => {
+    const page = read("app/staff/new/page.tsx");
+    expect(page).toContain("if (!can.staff) notFound();");
+    expect(page).toContain('const settings = from === "users";');
+    expect(read("app/staff/dialogs.tsx")).toContain("<PageForm action={createStaff}");
+    expect(read("app/staff/dialogs.tsx")).not.toContain("AddStaffDialog");
+    expect(read("app/staff/page.tsx")).toContain('<Link href="/staff/new" className="btn btn-primary">');
+    expect(read("app/settings/users/page.tsx")).toContain('<Link href="/staff/new?from=users" className="btn btn-primary">');
+  });
+
+  it("CONTENT-09 adding and changing an event are pages; the address holds the month and the event's ID only", () => {
+    expect(read("app/calendar/new/page.tsx")).toContain("if (!cal.canEdit) notFound();");
+    expect(read("app/calendar/[eventId]/edit/page.tsx")).toContain("if (!cal.canEdit || !event) notFound();");
+    const list = read("app/calendar/page.tsx");
+    expect(list).toContain("<Link href={`/calendar/new${month}`} className=\"btn\">{w.add}</Link>");
+    expect(list).toContain("href={`/calendar/${r.event.id}/edit${month}`}");
+    expect(read("app/calendar/dialogs.tsx")).not.toContain("EventDialog");
+  });
+
+  it("WEB-07 the website footer is a page, and its Spanish example is in the words", () => {
+    expect(read("app/settings/website/footer/page.tsx")).toContain("<WebsiteFooterForm website={website} />");
+    expect(read("app/settings/website/page.tsx")).toContain('<Link href="/settings/website/footer"');
+    expect(read("app/settings/website/dialogs.tsx")).not.toContain("Por ejemplo");
+  });
+
+  it("REF-02 fixing a referral's details is a page, for intake while the referral is open", () => {
+    expect(read("app/referrals/[id]/edit/page.tsx")).toContain("if (!r || !can.intake || !isOpen(r)) notFound();");
+    expect(read("app/referrals/[id]/page.tsx")).toContain("href={`/referrals/${r.id}/edit`}");
+    expect(read("app/referrals/detail-dialogs.tsx")).not.toContain("EditDetailsDialog");
+  });
+
+  it("STAFF-01 CONTENT-09 WEB-07 REF-02 each new form page has a form-shaped loading screen", () => {
+    for (const dir of ["app/staff/new", "app/staff/[id]/edit", "app/calendar/new", "app/calendar/[eventId]/edit", "app/settings/website/footer", "app/referrals/[id]/edit"]) {
+      expect(read(`${dir}/loading.tsx`)).toContain("FormPageLoading");
+    }
+  });
+
+  it.each(["en", "es"] as const)("CONTENT-09 WEB-07 %s: the new words, and Save never alone", (lang) => {
+    const w = staffWords(lang);
+    for (const word of [w.calendar.addLede, w.calendar.editLede, w.calendar.eventSection, w.calendar.whenSection, w.settings.website.footerLede, w.settings.website.footerReach, w.settings.website.footerAbout, w.settings.website.phoneHoursHintEs]) {
+      expect(word.length).toBeGreaterThan(3);
+    }
+    expect(w.calendar.save.split(" ").length).toBeGreaterThan(1);
   });
 });

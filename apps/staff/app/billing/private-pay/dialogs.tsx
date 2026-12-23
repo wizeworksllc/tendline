@@ -358,7 +358,6 @@ export function SessionsDialog({ invoice }: { invoice: PrivateInvoiceDetail }) {
       description={w.sessionsText(invoice.customer.name)}
       action={addSessions.bind(null, invoice.id)}
       submitLabel={w.addToInvoice}
-      size="lg"
     >
       {(v) => {
         const sent = v ? picked(v.ids) : null;

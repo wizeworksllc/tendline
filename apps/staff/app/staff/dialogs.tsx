@@ -26,40 +26,39 @@ const supervisorOptions = (t: StaffWords["visits"]["staff"], people: StaffMember
     ),
 });
 
-/** STAFF-01: the list's one primary action. */
-export function AddStaffDialog({ people }: { people: StaffMember[] }) {
+/**
+ * STAFF-01 (D-131): add a staff member. Eight fields, so a form page, not a dialog. A good save opens
+ * their record; `back` is where Cancel goes (Staff, or Settings: Users and roles).
+ */
+export function AddStaffForm({ people, back }: { people: StaffMember[]; back: string }) {
     const { t: words, terms } = useWords();
     const t = words.visits.staff;
+    const m = words.visits.member;
     return (
-        <FormDialog
-            trigger={<Button color="primary">{t.add}</Button>}
-            title={t.addTitle}
-            description={t.addText}
-            action={createStaff}
-            submitLabel={t.add}
-            size="lg"
-        >
+        <PageForm action={createStaff} submitLabel={t.add} cancelHref={back} done={back}>
             {(v) => (
                 <>
                     <input type="hidden" name="roles-shown" value="1" />
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <TextField label={t.fullName} name="name" defaultValue={v?.name} required maxLength={120} />
-                        <TextField label={t.email} name="email" type="email" defaultValue={v?.email} required maxLength={200} />
-                    </div>
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <TextField label={t.jobTitle} name="title" defaultValue={v?.title} required maxLength={80} hint={t.jobHint} />
-                        <ChoiceField label={t.supervisor} name="supervisorId" options={supervisorOptions(t, people)} defaultValue={v?.supervisorId ?? ""} />
-                    </div>
-                    {/* PLAT-01: no role is assumed; each one gives access, so each is chosen. */}
-                    <CheckboxesField legend={t.roles} name="roles" options={terms.staffRole} checked={v ? picked(v.roles) : []} />
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <TextField label={t.region} name="region" defaultValue={v?.region} maxLength={40} />
+                    <FormSection id="add-staff-contact" title={m.contact}>
+                        <FieldPair>
+                            <TextField label={t.fullName} name="name" defaultValue={v?.name} required maxLength={120} />
+                            <TextField label={t.email} name="email" type="email" defaultValue={v?.email} required maxLength={200} />
+                        </FieldPair>
                         <DateTextField mode="pick" label={t.startDate} name="startDate" defaultValue={v?.startDate ?? today()} />
-                    </div>
-                    <CheckboxesField legend={t.inviteLegend} name="invite" options={{ now: t.inviteNow }} checked={v ? picked(v.invite) : ["now"]} />
+                        <CheckboxesField legend={t.inviteLegend} name="invite" options={{ now: t.inviteNow }} checked={v ? picked(v.invite) : ["now"]} />
+                    </FormSection>
+                    <FormSection id="add-staff-role" title={m.roleAndTeam} lede={t.roleText}>
+                        <TextField label={t.jobTitle} name="title" defaultValue={v?.title} required maxLength={80} hint={t.jobHint} />
+                        {/* PLAT-01: no role is assumed; each one gives access, so each is chosen. */}
+                        <CheckboxesField legend={t.roles} name="roles" options={terms.staffRole} checked={v ? picked(v.roles) : []} />
+                        <FieldPair>
+                            <ChoiceField label={t.supervisor} name="supervisorId" options={supervisorOptions(t, people)} defaultValue={v?.supervisorId ?? ""} />
+                            <TextField label={t.region} name="region" defaultValue={v?.region} maxLength={40} />
+                        </FieldPair>
+                    </FormSection>
                 </>
             )}
-        </FormDialog>
+        </PageForm>
     );
 }
 

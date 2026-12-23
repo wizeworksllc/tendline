@@ -2,11 +2,13 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Button, Fieldset, FieldsetLegend, Progress } from "@wizeworks/silicaui-react";
+import { Button, Progress } from "@wizeworks/silicaui-react";
 import { DOCUMENT_MAX_BYTES, GUARDIAN_ROLES, LIVING_SITUATIONS, REFERRAL_RISKS, type ApiError, type ReferralDetail } from "@tendline/contracts";
 import { FileDrop } from "@tendline/ui/file-drop";
 import { CheckboxesField, ChoiceField, DateTextField, FormDialog, TextAreaField, TextField, picked } from "@/components/form-dialog";
+import { PageForm } from "@/components/form-page";
 import { useWords } from "@/components/lang";
+import { FieldPair, FormSection } from "@/components/record-parts";
 import { refused, type FormState } from "@/lib/form-state";
 import { postForm } from "@/lib/post-form";
 import { saveDetails, saveUci } from "./actions";
@@ -80,47 +82,40 @@ const given = (r: ReferralDetail): Record<string, string> => ({
   guardianPhone: r.guardianPhone ?? "",
 });
 
-/** D-117: fix what came in wrong, while the referral is open. */
-export function EditDetailsDialog({ referral: r, centers }: { referral: ReferralDetail; centers: CenterOption[] }) {
+/** D-117 (D-131): fix what came in wrong, while the referral is open. Many fields, so a form page. */
+export function EditDetailsForm({ referral: r, centers }: { referral: ReferralDetail; centers: CenterOption[] }) {
   const { t, terms } = useWords();
   const w = t.clients.referrals;
   const k = t.clients.field;
+  const back = `/referrals/${r.id}`;
   return (
-    <FormDialog
-      trigger={<Button size="sm" className="max-sm:min-h-11" aria-label={t.common.editNamed(w.details)}>{t.common.edit}</Button>}
-      title={w.edit.title}
-      description={w.edit.text}
-      action={saveDetails.bind(null, r.id)}
-      submitLabel={w.edit.submit}
-      size="lg"
-    >
+    <PageForm action={saveDetails.bind(null, r.id)} submitLabel={w.edit.submit} cancelHref={back} done={back}>
       {(sent) => {
         const v: Sent = sent ?? given(r);
         return (
           <>
-            <Fieldset className="flex flex-col gap-4">
-              <FieldsetLegend className="float-left">{w.edit.person}</FieldsetLegend>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FormSection id="referral-person" title={w.edit.person}>
+              <FieldPair>
                 <TextField label={k.firstName} name="firstName" defaultValue={v.firstName} required maxLength={80} />
                 <TextField label={k.lastName} name="lastName" defaultValue={v.lastName} required maxLength={80} />
+              </FieldPair>
+              <FieldPair>
                 <DateTextField mode="type" label={k.dob} name="dob" defaultValue={v.dob} required />
                 <TextField label={w.uciOptional} name="uci" defaultValue={v.uci} mono maxLength={7} inputMode="numeric" hint={w.uciHint} />
-                <ChoiceField label={k.service} name="service" options={terms.serviceLong} defaultValue={v.service ?? r.service} />
-              </div>
-            </Fieldset>
-            <Fieldset className="flex flex-col gap-4 border-t border-base-200 pt-4">
-              <FieldsetLegend className="float-left">{w.coordinator}</FieldsetLegend>
+              </FieldPair>
+              <ChoiceField label={k.service} name="service" options={terms.serviceLong} defaultValue={v.service ?? r.service} />
+            </FormSection>
+            <FormSection id="referral-coordinator" title={w.coordinator}>
               <ChoiceField label={k.regionalCenter} name="regionalCenterId" options={Object.fromEntries(centers.map((c) => [c.id, c.name]))} defaultValue={v.regionalCenterId ?? r.regionalCenter.id} />
               <CoordinatorFields v={v} />
-            </Fieldset>
-            <Fieldset className="flex flex-col gap-4 border-t border-base-200 pt-4">
-              <FieldsetLegend className="float-left">{w.edit.home}</FieldsetLegend>
+            </FormSection>
+            <FormSection id="referral-home" title={w.edit.home}>
               <MoreDetailFields v={v} />
-            </Fieldset>
+            </FormSection>
           </>
         );
       }}
-    </FormDialog>
+    </PageForm>
   );
 }
 
