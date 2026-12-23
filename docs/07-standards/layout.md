@@ -133,7 +133,7 @@ Rules:
 - **No filters, search or tables on a home.** Those live on the list the home links to.
 - **Loading**: each panel loads on its own (its own `Suspense`), with grey bars the size of what comes, so one slow panel never holds the page.
 - **Spacing**: `gap-6` between the parts and between panels; `gap-4` between panels on a phone. Rows: `py-2.5`, `px-5` from the card's edge.
-- **The parts** are `home-parts` in `@tendline/ui` (`HomeTodo`, `HomeNumber` for a number of the strip, `HomePanels`, `HomePanel`, `PanelLink` for a second footer link, `HomeRows`, `HomeRow`, `RowText`, `PanelEmpty`, `HomePanelLoading`, `PANEL_ROWS`, `TODO_ROWS`). Their words are `homeParts` in `@tendline/i18n`. Each app wraps them once with its link (office: `apps/staff/components/home-parts.tsx`; consultant app: `apps/field/components/home-parts.tsx`, with the words as `homeParts` in the field words). A home uses these and writes none of its own.
+- **The parts** are `home-parts` in `@tendline/ui` (`HomeTodo`, `HomeNumber` for a number of the strip, `HomePanels`, `HomePanel`, `PanelLink` for a second footer link, `HomeRows`, `HomeRow`, `RowText`, `PanelEmpty`, `HomePanelLoading`, `PANEL_ROWS`, `TODO_ROWS`). Their words are `homeParts` in `@tendline/i18n`. Each app wraps them once with its link (office: `apps/staff/components/home-parts.tsx`; consultant app: `apps/field/components/home-parts.tsx`, with the words as `homeParts` in the field words; portal: `apps/portal/components/home-parts.tsx`). A home uses these and writes none of its own.
 - **See all on To do** opens the same home with every job shown (`?todo=all`), when no list holds the jobs.
 
 ## Settings pages
