@@ -116,7 +116,7 @@ Rules:
 - **Table or Cards.** A list whose rows are people, places or other records people recognise has a Table and Cards switch at the end of the toolbar: `ViewSwitch` with `iconOnly` (List and LayoutGrid icons, each named by its words and a tooltip). The view lives in the address (`?view=cards`), kept by the filters, the pager and Clear filters. A phone has no switch: its table already stacks into cards. Cards hold what the row holds, in the same order, three across with room (`@5xl`), two on a tablet, one on a phone; the name's link covers the card (D-64).
 - **Photos.** A row or card about a person or a place shows their photo, or two initials when there is none (`PersonAvatar`, PLAT-12): `sm` in a table row, `lg` on a card, `xs` beside a staff member in a cell. The name stays written beside it, so the picture is `aria-hidden`.
 - **Spacing.** The page's `gap-6` between the parts; the toolbar sits `gap-3` above its list.
-- **The parts** are in `@tendline/ui`: `index-filters` (`IndexFilters`, the toolbar: each filter as `row`, `wide` or `panel`, the Filters panel, Clear filters, Export on a phone) and `index-parts` (`IndexNumber`, one number of the strip, and `IndexViews`, the Table/Cards switch). Their words are `indexToolbar` in `@tendline/i18n`. Each app wraps them once with its router and link (office: `apps/staff/components/index-filters.tsx` and `index-parts.tsx`). A list page uses these and writes none of its own.
+- **The parts** are in `@tendline/ui`: `index-filters` (`IndexFilters`, the toolbar: each filter as `row`, `wide` or `panel`, the Filters panel, Clear filters, Export on a phone) and `index-parts` (`IndexNumber`, one number of the strip, and `IndexViews`, the Table/Cards switch). Their words are `indexToolbar` in `@tendline/i18n`. Each app wraps them once with its router and link (office: `apps/staff/components/index-filters.tsx` and `index-parts.tsx`; consultant app: `apps/field/components/index-filters.tsx` and `index-parts.tsx`). A list page uses these and writes none of its own.
 
 ## Home pages
 
@@ -133,7 +133,7 @@ Rules:
 - **No filters, search or tables on a home.** Those live on the list the home links to.
 - **Loading**: each panel loads on its own (its own `Suspense`), with grey bars the size of what comes, so one slow panel never holds the page.
 - **Spacing**: `gap-6` between the parts and between panels; `gap-4` between panels on a phone. Rows: `py-2.5`, `px-5` from the card's edge.
-- **The parts** are `home-parts` in `@tendline/ui` (`HomeTodo`, `HomeNumber` for a number of the strip, `HomePanels`, `HomePanel`, `PanelLink` for a second footer link, `HomeRows`, `HomeRow`, `RowText`, `PanelEmpty`, `HomePanelLoading`, `PANEL_ROWS`, `TODO_ROWS`). Their words are `homeParts` in `@tendline/i18n`. Each app wraps them once with its link (office: `apps/staff/components/home-parts.tsx`). A home uses these and writes none of its own.
+- **The parts** are `home-parts` in `@tendline/ui` (`HomeTodo`, `HomeNumber` for a number of the strip, `HomePanels`, `HomePanel`, `PanelLink` for a second footer link, `HomeRows`, `HomeRow`, `RowText`, `PanelEmpty`, `HomePanelLoading`, `PANEL_ROWS`, `TODO_ROWS`). Their words are `homeParts` in `@tendline/i18n`. Each app wraps them once with its link (office: `apps/staff/components/home-parts.tsx`; consultant app: `apps/field/components/home-parts.tsx`, with the words as `homeParts` in the field words). A home uses these and writes none of its own.
 - **See all on To do** opens the same home with every job shown (`?todo=all`), when no list holds the jobs.
 
 ## Settings pages
@@ -152,7 +152,7 @@ Status: **Locked** (D-132). Brandon signed off the [settings standard](https://c
 
 Sections sit `gap-7` apart; a section's heading sits `gap-3` above its card.
 
-**The parts** (office app) are in `apps/staff/components/settings/`: `SettingsPage` (the frame), `section.tsx` (`SettingsSection`, the heading with its one small button; `SwitchCard`, the card of switches; `Used`, a value with where it is used; `RowButton`, the name in a list row that opens the item's dialog, stretched over the row; `RowChevron`) and `RuleSwitch`. A settings page uses these and writes no heading row of its own. Builders that are their own editors (note and plan templates, the website, domains) keep their editor inside these parts.
+**The parts** are `settings-parts` in `@tendline/ui`, one copy for the office and the consultant app: `SettingsSection`, the heading with its one small button; `SwitchCard`, the card of switches; `Used`, a value with where it is used; `RowButton`, the name in a list row that opens the item's dialog, stretched over the row; `RowChevron`. Each app has its own frame: the office's is `apps/staff/components/settings/` (`SettingsPage`, `RuleSwitch`); the consultant app's is `apps/field/components/settings-page.tsx` (the bar's way back under 1024 px; from 1024 px the breadcrumb over the title and the menu of the person's own pages, in two groups). A settings page uses these and writes no heading row of its own. Builders that are their own editors (note and plan templates, the website, domains) keep their editor inside these parts.
 
 ## Row actions
 

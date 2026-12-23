@@ -13,8 +13,9 @@ import { getBranding, getPaused, requestHost } from "@/lib/api";
 import { BARE_HEADER } from "@/lib/bare";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
+import { settingsPages } from "@/lib/settings-pages";
 import { initials } from "@tendline/ui";
-import { authWords, calendarSyncWords, hoursWords, navText, terms, whatsNewWords } from "@tendline/i18n";
+import { authWords, navText, terms, whatsNewWords } from "@tendline/i18n";
 import { getMyCalendar } from "./settings/calendar/data";
 import type { Branding } from "@tendline/contracts";
 import { LangProvider } from "@/components/lang";
@@ -150,14 +151,7 @@ async function sidebarData(branding: Branding, lang: "en" | "es"): Promise<Field
       role: role ? terms(lang).staffRole[role] : "",
       initials: me ? initials(null, me.name) : "",
       menu: me
-        ? [
-            { id: "profile", label: t.settings.profile, href: "/settings/profile" },
-            { id: "hours", label: hoursWords(lang).staff.mine, href: "/settings/hours" },
-            { id: "language", label: t.settings.language, href: "/settings/language" },
-            { id: "security", label: t.settings.security, href: "/settings/security" },
-            ...(calendar ? [{ id: "calendar", label: calendarSyncWords(lang).mine.title, href: "/settings/calendar" }] : []),
-            { id: "whatsNew", label: whatsNewWords(lang).title, href: "/whats-new" },
-          ]
+        ? [...settingsPages(lang, t, Boolean(calendar)).map(({ id, label, href }) => ({ id, label, href })), { id: "whatsNew", label: whatsNewWords(lang).title, href: "/whats-new" }]
         : [],
     },
     collapsed: saved === "1" ? true : saved === "0" ? false : null,

@@ -1,0 +1,25 @@
+{
+  "kind": "changed",
+  "apps": {
+    "field": {
+      "roles": ["consultant", "bcba"],
+      "place": "today"
+    }
+  },
+  "requirements": [
+    "VISIT-01",
+    "VISIT-09",
+    "TASK-04",
+    "PLAT-01",
+    "STAFF-05",
+    "STAFF-06"
+  ],
+  "en": {
+    "title": "Today starts with To do",
+    "text": "Today lists the service logs to fix or finish and the tasks due now first, then your next stop, your numbers and your day. Settings shows what each page is set to."
+  },
+  "es": {
+    "title": "Hoy empieza con Pendientes",
+    "text": "Hoy muestra primero los registros por corregir o terminar y las tareas que vencen, luego su próxima parada, sus cifras y su día. Configuración dice cómo está cada página."
+  }
+}

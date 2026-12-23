@@ -6,7 +6,7 @@ import { AlertTriangle, ChevronRight, CircleCheck, Phone, PhoneIncoming } from "
 import { AppBar, PAGE } from "@/components/app-bar";
 import { CardHead } from "@/components/card-head";
 import { RunningCall } from "@/components/crisis/running-call";
-import { ROWS_SHOWN } from "@/components/today/side-cards";
+import { PANEL_ROWS } from "@/components/home-parts";
 import { getBranding } from "@/lib/api";
 import { signedIn } from "@/lib/session";
 import { getWords } from "@/lib/lang";
@@ -163,8 +163,8 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
 
             <Card>
               <CardBody className="gap-1">
-                <CardHead title={w.yourCalls} {...(mine.counts.all > ROWS_SHOWN ? { href: "/crisis/calls", link: w.seeAll(mine.counts.all) } : {})} />
-                {mine.items.length ? <CallRows calls={mine.items.slice(0, ROWS_SHOWN)} today={today} words={words} /> : <p className="text-secondary">{w.noCallsText}</p>}
+                <CardHead title={w.yourCalls} {...(mine.counts.all > PANEL_ROWS ? { href: "/crisis/calls", link: w.seeAll(mine.counts.all) } : {})} />
+                {mine.items.length ? <CallRows calls={mine.items.slice(0, PANEL_ROWS)} today={today} words={words} /> : <p className="text-secondary">{w.noCallsText}</p>}
               </CardBody>
             </Card>
           </div>

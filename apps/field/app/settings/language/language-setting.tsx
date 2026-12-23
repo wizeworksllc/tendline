@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Card, CardBody, Filter, FilterItem, Heading, useToast } from "@wizeworks/silicaui-react";
+import { Card, CardBody, Filter, FilterItem, useToast } from "@wizeworks/silicaui-react";
 import { TITLE_FORMS, type TitleForm } from "@tendline/contracts";
 import type { Lang } from "@tendline/i18n";
-import { IdCard, Languages } from "@tendline/ui/icons";
+import { SettingsSection } from "@tendline/ui/settings-parts";
 import { useWords } from "@/components/lang";
 import { setLanguage, setTitleForm } from "../actions";
 import { guardAppUpdated } from "@tendline/ui/app-updated";
@@ -16,7 +16,7 @@ const NAMES: Record<Lang, string> = { en: "English", es: "Español" }; // slop-o
 const CHOICES = "flex-col items-stretch sm:flex-row sm:items-center";
 const CHOICE = "min-h-11 justify-start px-4";
 
-/** VISIT-11: English or Spanish for this person, on every device. */
+/** VISIT-11: English or Spanish for this person, on every device. D-132: it saves when picked; the whole app then reads in it. */
 export function LanguageSetting() {
   const { lang, t } = useWords();
   const [value, setValue] = useState<Lang>(lang);
@@ -40,36 +40,31 @@ export function LanguageSetting() {
   }
 
   return (
-    <Card>
-      <CardBody className="gap-3">
-        <div className="flex items-start gap-3">
-          <Languages aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
-          <div className="flex flex-col gap-0.5">
-            <Heading level={3} size={6}>{t.me.language}</Heading>
-            <span className="text-sm text-secondary">{t.me.languageText}</span>
-          </div>
-        </div>
-        <Filter
-          color="primary"
-          value={value}
-          showReset={false}
-          onValueChange={(v) => v && choose(v as Lang)}
-          aria-label={t.me.language}
-          aria-busy={pending}
-          className={CHOICES}
-        >
-          {(Object.keys(NAMES) as Lang[]).map((l) => (
-            <FilterItem key={l} value={l} lang={l} className={CHOICE}>
-              {NAMES[l]}
-            </FilterItem>
-          ))}
-        </Filter>
-      </CardBody>
-    </Card>
+    <SettingsSection id="language" title={t.me.language} lede={t.me.languageText}>
+      <Card>
+        <CardBody>
+          <Filter
+            color="primary"
+            value={value}
+            showReset={false}
+            onValueChange={(v) => v && choose(v as Lang)}
+            aria-label={t.me.language}
+            aria-busy={pending}
+            className={CHOICES}
+          >
+            {(Object.keys(NAMES) as Lang[]).map((l) => (
+              <FilterItem key={l} value={l} lang={l} className={CHOICE}>
+                {NAMES[l]}
+              </FilterItem>
+            ))}
+          </Filter>
+        </CardBody>
+      </Card>
+    </SettingsSection>
   );
 }
 
-/** STAFF-01: how the person's title reads in Spanish on the family portal. The choice saves at once. */
+/** STAFF-01: how the person's title reads in Spanish on the family portal. D-132: the choice saves at once and says so in a toast. */
 export function TitleFormSetting({ saved }: { saved: TitleForm }) {
   const { t } = useWords();
   const [value, setValue] = useState<TitleForm>(saved);
@@ -88,36 +83,33 @@ export function TitleFormSetting({ saved }: { saved: TitleForm }) {
       if (!result.ok) {
         setValue(before);
         toast.add({ title: t.me.titleFormFailed, type: "error" });
+      } else {
+        toast.add({ title: t.me.titleFormSaved, type: "success" });
       }
     });
   }
 
   return (
-    <Card>
-      <CardBody className="gap-3">
-        <div className="flex items-start gap-3">
-          <IdCard aria-hidden className="mt-0.5 size-5 shrink-0 text-primary" />
-          <div className="flex flex-col gap-0.5">
-            <Heading level={3} size={6}>{t.me.titleForm}</Heading>
-            <span className="text-sm text-secondary">{t.me.titleFormText}</span>
-          </div>
-        </div>
-        <Filter
-          color="primary"
-          value={value}
-          showReset={false}
-          onValueChange={(v) => v && choose(v as TitleForm)}
-          aria-label={t.me.titleForm}
-          aria-busy={pending}
-          className={CHOICES}
-        >
-          {TITLE_FORMS.map((f) => (
-            <FilterItem key={f} value={f} lang="es" className={CHOICE}>
-              {t.me.titleForms[f]}
-            </FilterItem>
-          ))}
-        </Filter>
-      </CardBody>
-    </Card>
+    <SettingsSection id="title-form" title={t.me.titleForm} lede={t.me.titleFormText}>
+      <Card>
+        <CardBody>
+          <Filter
+            color="primary"
+            value={value}
+            showReset={false}
+            onValueChange={(v) => v && choose(v as TitleForm)}
+            aria-label={t.me.titleForm}
+            aria-busy={pending}
+            className={CHOICES}
+          >
+            {TITLE_FORMS.map((f) => (
+              <FilterItem key={f} value={f} lang="es" className={CHOICE}>
+                {t.me.titleForms[f]}
+              </FilterItem>
+            ))}
+          </Filter>
+        </CardBody>
+      </Card>
+    </SettingsSection>
   );
 }

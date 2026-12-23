@@ -34,7 +34,7 @@ describe("settings pages follow the settings standard (D-132)", () => {
   });
 
   it("PLAT-07 D-132 a section's button is small, and 44 px tall on a phone", () => {
-    const section = read("components/settings/section.tsx");
+    const section = read("../../packages/ui/src/components/settings-parts/settings-parts.tsx");
     expect(section).toContain('className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-1"');
     for (const name of ["general", "branding", "mileage", "payroll-file", "record-retention", "supervision", "report-deadlines", "calendar-sync", "visit-verification"]) {
       const dialogs = read(`app/settings/${name}/dialogs.tsx`);
@@ -84,7 +84,7 @@ describe("settings pages follow the settings standard (D-132)", () => {
       expect(src, name).not.toMatch(/<SettingsPage[^>]*actions=/);
       expect(read(`app/settings/${dialogs}`), name).toContain("<RowButton>");
     }
-    const section = read("components/settings/section.tsx");
+    const section = read("../../packages/ui/src/components/settings-parts/settings-parts.tsx");
     expect(section).toMatch(/<button type="button" \{\.\.\.props\} className="row-link /);
     // STAFF-06: onboarding and offboarding are two lists, not tabs.
     expect(read("app/settings/onboarding/page.tsx")).not.toContain("StatusTabs");

@@ -89,7 +89,6 @@ const en = {
     closed: "Office closed",
     dayOff: "Your day off",
     toSubmit: "Visits to submit",
-    seeServiceLogs: "See service logs",
     /** What the reviewer wrote, after their first name. */
     reviewer: (name: string, words: string) => `${name}: ${words}`,
     dueSoon: "Due soon",
@@ -106,11 +105,24 @@ const en = {
     callsRing: "Crisis calls ring your phone.",
     logCall: "Log call",
     thisWeek: "This week",
-    seeTime: "See time",
     hours: (hours: string) => `${hours} hours`,
     ofHours: (hours: string) => `of ${hours} booked`,
-    miles: (n: string) => `${n} miles driven`,
     seeNews: "See news",
+    /** D-132: the line under Today's title: the date, then what the day holds. */
+    dated: (day: string, line: string) => `${day}. ${line}`,
+    /** D-132: To do. A service log sent back, one still to submit, a task overdue or due today. */
+    fixLog: (name: string) => `Fix the service log for ${name}`,
+    submitLog: (name: string) => `Submit the service log for ${name}`,
+    fix: "Fix log",
+    finish: "Finish log",
+    openTask: "Open task",
+    /** D-132: the number strip. */
+    numbers: "Your day and week",
+    visitsToday: "Visits today",
+    andSessions: (n: number) => (n === 1 ? "and 1 facility session" : `and ${n} facility sessions`),
+    milesWeek: "Miles this week",
+    onCall: "On call",
+    loading: "Loading",
   },
   me: {
     /** PLAT-01: the app lock code. */
@@ -130,6 +142,7 @@ const en = {
     titleFormText: "Families who read the portal in Spanish see your role this way. Pick the one you use.",
     titleForms: { masculine: "Consultor de conducta", feminine: "Consultora de conducta", neutral: "Especialista en conducta" },
     titleFormFailed: "Your choice was not saved. Check the connection and try again.",
+    titleFormSaved: "Your title in Spanish is saved.",
   },
 };
 
@@ -206,7 +219,6 @@ const es: typeof en = {
     closed: "Oficina cerrada",
     dayOff: "Su día libre",
     toSubmit: "Visitas por enviar",
-    seeServiceLogs: "Ver registros de servicio",
     reviewer: (name, words) => `${name}: ${words}`,
     dueSoon: "Vence pronto",
     seeTasks: "Ver tareas",
@@ -222,11 +234,21 @@ const es: typeof en = {
     callsRing: "Las llamadas de crisis suenan en su teléfono.",
     logCall: "Registrar llamada",
     thisWeek: "Esta semana",
-    seeTime: "Ver tiempo",
     hours: (hours) => `${hours} horas`,
     ofHours: (hours) => `de ${hours} programadas`,
-    miles: (n) => `${n} millas recorridas`,
     seeNews: "Ver noticias",
+    dated: (day, line) => `${day}. ${line}`,
+    fixLog: (name) => `Corregir el registro de servicio de ${name}`,
+    submitLog: (name) => `Enviar el registro de servicio de ${name}`,
+    fix: "Corregir registro",
+    finish: "Terminar registro",
+    openTask: "Abrir tarea",
+    numbers: "Su día y su semana",
+    visitsToday: "Visitas hoy",
+    andSessions: (n) => (n === 1 ? "y 1 sesión en un centro" : `y ${n} sesiones en centros`),
+    milesWeek: "Millas esta semana",
+    onCall: "De guardia",
+    loading: "Cargando",
   },
   me: {
     lockCode: "Código de bloqueo",
@@ -244,6 +266,7 @@ const es: typeof en = {
     titleFormText: "Las familias que leen el portal en español ven su función así. Elija la forma que usa.",
     titleForms: { masculine: "Consultor de conducta", feminine: "Consultora de conducta", neutral: "Especialista en conducta" },
     titleFormFailed: "No se guardó su elección. Revise la conexión e intente de nuevo.",
+    titleFormSaved: "Se guardó su cargo en español.",
   },
 };
 
