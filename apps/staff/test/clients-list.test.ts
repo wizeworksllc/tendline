@@ -24,11 +24,31 @@ describe("clients list (page review S08)", () => {
         expect(w.attention[a].count(8).toLowerCase()).toContain(w.attention[a].pill.toLowerCase());
       }
     }
-    // The pills and the line come from one list, and each count links to its pill's filter.
+    // D-131: the number strip and the Show picker come from one list; each number links to its filter.
     const page = read("app/individuals/page.tsx");
     expect(page).toContain("const shows = CLIENT_ATTENTION.map(");
-    expect(page).toContain("<Link href={s.href} className=\"link link-primary\">{s.words.count(s.count)}</Link>");
-    expect(page).toContain("...shows.map((s) => ({ label: s.words.pill, href: s.href,");
+    expect(page).toContain("href: href({ attention: x.key }), current: f.attention === x.key");
+    expect(page).toContain("...shows.map((x) => ({ value: x.key, label: x.words.pill, count: x.count }))");
+  });
+
+  it("CLIENT-01 D-131 follows the index page standard: filters, not tabs, and a Table and Cards switch", () => {
+    const page = read("app/individuals/page.tsx");
+    expect(page).not.toContain("StatusTabs");
+    expect(page).not.toContain("FilterPills");
+    expect(page).toContain("<StatStrip");
+    expect(page).toContain("iconOnly");
+    expect(page).toContain("<ClientCards");
+    const filters = read("app/individuals/filters.tsx");
+    // Status first, starting on Active, with Clear filters once a filter is set.
+    expect(filters).toContain('value={params.get("status") ?? "active"}');
+    expect(filters).toContain("{w.clearFilters}");
+    // Photos or initials on every row and card (PLAT-12).
+    expect(read("app/individuals/clients-table.tsx")).toContain("<PersonAvatar name={listName(c)} photoId={c.photoId}");
+    expect(read("app/individuals/client-cards.tsx")).toContain("<PersonAvatar name={listName(c)} photoId={c.photoId}");
+    for (const lang of ["en", "es"] as const) {
+      const w = staffWords(lang).clients.list;
+      expect(w.withCount(w.activeTitle, 132)).toMatch(/\(132\)$/);
+    }
   });
 
   it("CLIENT-01 names intake with a short badge (D-62)", () => {
@@ -55,13 +75,13 @@ describe("clients list (page review S08)", () => {
     expect(table).toContain("<UnitsBar used={next.unitsUsed} authorized={next.unitsAuthorized} unit={next.unit} short />");
   });
 
-  it("CLIENT-01 keeps a phone's filters behind one button, with Export", () => {
+  it("CLIENT-01 D-131 keeps the other filters behind one Filters button, with Export on a phone", () => {
     const filters = read("app/individuals/filters.tsx");
-    expect(filters).toContain("<DrawerContent side=\"bottom\">");
+    // A sheet from the bottom on a phone, a panel from the right on a laptop (D-131).
+    expect(filters).toContain("<DrawerContent side={side}>");
+    expect(filters).toContain('setSide(wide.matches ? "right" : "bottom")');
     expect(filters).toContain("sm:hidden");
     expect(filters).toContain("{w.exportList}");
     expect(read("app/individuals/page.tsx")).toContain('className="btn max-sm:hidden"');
-    // The filter pills are one row everywhere: a phone scrolls it instead of wrapping it into two.
-    expect(read("components/filter-pills.tsx")).toContain("<ScrollStrip");
   });
 });

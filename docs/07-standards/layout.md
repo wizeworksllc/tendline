@@ -84,7 +84,7 @@ A row of numbers at the top of a page, a record tab or a report is `StatStrip` f
 - On a phone the numbers stay side by side at a smaller size: two or three to a row, never one big box per screen and never `stats-vertical`.
 - Three or five numbers sit three to a row, so on a phone they are one size smaller: a money amount must fit in about 95 px.
 - With room (from 48rem of strip for four, 56rem for five or six), they share one row.
-- The one exception is Today's day strip, whose numbers are links to their lists.
+- On an index page each number is a link that sets the list's filters, and the one that matches them is marked (a primary line under it, `aria-current`). Today's day strip links to its lists the same way. Elsewhere the numbers are plain.
 
 ## Search on list pages
 
@@ -92,11 +92,30 @@ Why: Brandon, page review, Dec 14, 2026: the consultant app's Clients search sat
 
 One place in staff, field, portal and console:
 
-- **Above the card, at the right.** The search box sits in the row above the list card: tabs, a heading or nothing at the left, the search (and any filters beside it) at the right end. Never inside the list's card.
-- **One shared row.** `ListToolbar` from `@tendline/ui/list-toolbar`: `start` holds the tabs or the heading, the children hold the search box and its filters. The staff `StatusTabs` is that row with tabs at the start, so a staff list passes its search as `StatusTabs` children.
+- **Above the card, at the right.** The search box sits in the row above the list card: the filters at the left (see [Index pages](#index-pages)), the search at the right end, then the view switch. Never inside the list's card.
+- **One shared row.** `ListToolbar` from `@tendline/ui/list-toolbar`: `start` holds the filters, the children hold the search box and the view switch. A page whose tabs split it into parts (Time, Settings) keeps `StatusTabs`, with its search as `StatusTabs` children.
 - **One width.** 18rem (`w-full sm:w-72`) once it shares the row, the default input size, a search icon at the left, an `sr-only` label.
 - **On a phone** the end part drops to its own line under the tabs or heading and takes the full width.
 - **Not list searches:** the search palette (Ctrl K), and a picker that chooses one record (the staff Crisis page's "Log a call" Combobox; the consultant app's "Who is the call about?" card, where the search is the question). Those stay where their task is.
+
+## Index pages
+
+Status: **Locked** (D-131). Brandon signed off the [index page standard](https://claude.ai/artifact/EXJdbcZHeXRrzqtpMp3s6x#page-std-index) on Dec 23, 2026. Every list page in every app has these parts, in this order:
+
+1. **Page header** (`PageHeader`): the title, one line under it, at most three buttons.
+2. **Needs a look**: one `Alert`, only when something needs a person. One line per problem, three at most, then "See all N".
+3. **Number strip** (`StatStrip`): up to four numbers. Each is a link that sets the filters; the one that matches is marked.
+4. **The toolbar** (`ListToolbar`): the filters at the left, the search and the view switch at the right.
+5. **The list**: a table in a card, or the same rows as cards.
+6. **The pager** (`Pager`): "Showing 1–25 of 132" and the page controls.
+
+Rules:
+
+- **Filters, not tabs.** A list has no tabs: every list has filters, only some had tabs. Status is the first filter, a select that starts on its usual value (Active), and each choice shows its count: "Active (132)". Then the one or two filters people use most, then a Filters button for the rest (a panel from the right, with the count of its filters that are on on the button), then "Clear filters" (Silica `link` button) once any filter is off its start. The row has the same parts at every width, so it never wraps on a laptop. A select names itself by its first option ("All centers") and an `sr-only` label. Tabs stay only where they split one page or record into parts (a client record's Overview and Visits, the Time pages).
+- **On a phone** Status keeps the row with the Filters button beside it (now a sheet from the bottom, with every other filter, Clear filters and Export), and the search goes under them.
+- **Table or Cards.** A list whose rows are people, places or other records people recognise has a Table and Cards switch at the end of the toolbar: `ViewSwitch` with `iconOnly` (List and LayoutGrid icons, each named by its words and a tooltip). The view lives in the address (`?view=cards`), kept by the filters, the pager and Clear filters. A phone has no switch: its table already stacks into cards. Cards hold what the row holds, in the same order, three across with room (`@5xl`), two on a tablet, one on a phone; the name's link covers the card (D-64).
+- **Photos.** A row or card about a person or a place shows their photo, or two initials when there is none (`PersonAvatar`, PLAT-12): `sm` in a table row, `lg` on a card, `xs` beside a staff member in a cell. The name stays written beside it, so the picture is `aria-hidden`.
+- **Spacing.** The page's `gap-6` between the parts; the toolbar sits `gap-3` above its list.
 
 ## Row actions
 

@@ -4,10 +4,11 @@ import { createContext, use, useEffect, useState, useTransition } from "react";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import type { ClientList, ClientListQuery } from "@tendline/contracts";
 import { useWords } from "@/components/lang";
+import { ClientCards } from "./client-cards";
 import { ClientsTable } from "./clients-table";
 import { findClients } from "./search-actions";
 
-// The search box sits beside the tabs and the list sits below, so they share the words typed.
+// The search box sits in the row above the list and the list sits below, so they share the words typed.
 // The words stay out of the address: a client's name in a URL is PHI.
 const SearchContext = createContext<[string, (q: string) => void]>(["", () => {}]);
 
@@ -20,9 +21,9 @@ export const useClientSearch = () => use(SearchContext);
 
 /**
  * The list the page rendered, or, once something is typed, the clients that
- * match it under the same tab and filters.
+ * match it under the same filters, in the same view (D-131).
  */
-export function ClientResults({ filters, flagMissing, children }: { filters: ClientListQuery; flagMissing: boolean; children: React.ReactNode }) {
+export function ClientResults({ filters, flagMissing, cards, children }: { filters: ClientListQuery; flagMissing: boolean; cards: boolean; children: React.ReactNode }) {
   const { lang, t } = useWords();
   const w = t.clients.list;
   const [q] = useClientSearch();
@@ -55,7 +56,12 @@ export function ClientResults({ filters, flagMissing, children }: { filters: Cli
       <p role="status" className="text-sm text-secondary">
         {!list || !current ? w.searching : list.total === 0 ? w.noMatchLine : w.matchLine(list.total, list.items.length)}
       </p>
-      {list && list.items.length > 0 && <ClientsTable clients={list.items} flagMissing={flagMissing} today={list.today} lang={lang} />}
+      {list && list.items.length > 0 &&
+        (cards ? (
+          <ClientCards clients={list.items} flagMissing={flagMissing} today={list.today} lang={lang} />
+        ) : (
+          <ClientsTable clients={list.items} flagMissing={flagMissing} today={list.today} lang={lang} />
+        ))}
       {list && list.items.length === 0 && (
         <Card>
           <CardBody>

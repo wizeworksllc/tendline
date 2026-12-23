@@ -612,13 +612,18 @@ export interface ClientCounts {
 /** GET /api/v1/clients: one page of the list, and the counts its tabs and filters show. */
 /** CLIENT-01: a row of the clients list. planInUse: a plan is final (signed and in use); without one the client is still in intake. */
 export type ClientListItem = ClientSummary & { planInUse: boolean };
+/**
+ * PLAT-12, D-131: a row of the list as the page shows it: the client's photo and their BCBA's, or null for initials.
+ * Only the page of rows on screen carries them, so a long list never looks up every photo.
+ */
+export type ClientListEntry = ClientListItem & { photoId: string | null; bcbaPhotoId: string | null };
 
 /** The list's "Show" filters: next authorization ends within 30 days, none open, or no plan in use yet. */
 export const CLIENT_ATTENTION = ["ending", "unauthorized", "intake"] as const;
 export type ClientAttention = (typeof CLIENT_ATTENTION)[number];
 
 export interface ClientList {
-  items: ClientListItem[];
+  items: ClientListEntry[];
   /** Clients per status, with search and Regional Center applied. */
   counts: ClientCounts;
   /** In the current status: next authorization ends within 30 days, none open, or no plan in use (intake). */
@@ -637,6 +642,11 @@ export const CLIENT_LIST_QUERY = ["status", "rc", "bcba", "attention", "sort", "
 export type ClientListQuery = Partial<Record<(typeof CLIENT_LIST_QUERY)[number], string>>;
 /** GET /api/v1/clients/export (CLIENT-01): the list's filters, every page, as CSV. */
 export const CLIENT_EXPORT_QUERY = ["status", "rc", "bcba", "attention", "sort"] as const;
+/**
+ * D-131: the list's filters a person sets, which Clear filters takes off (sort and the view stay).
+ * On a phone every one but status sits behind the Filters button.
+ */
+export const CLIENT_FILTERS = ["status", "attention", "rc", "bcba"] as const;
 /** POST /api/v1/clients/search: the same filters plus the words typed, sent in the body so no URL or log holds them. */
 export type ClientSearch = ClientListQuery & { q?: string };
 

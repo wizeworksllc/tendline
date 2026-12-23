@@ -359,7 +359,15 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
       const { status, page, items, all, grouped, today, test } = await matching(c, tx, f);
       const paged = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
       const upcoming = await nextVisits(tx, paged.map((i) => i.id));
-      const pageItems = paged.map((i) => ({ ...i, nextVisit: upcoming.get(i.id) ?? null }));
+      // PLAT-12, D-131: the photos of the rows on screen, theirs and their BCBA's.
+      const photos = await photosOf(tx, "clientId", paged.map((i) => i.id));
+      const staffPhotos = await photosOf(tx, "staffId", [...new Set(paged.flatMap((i) => (i.bcba ? [i.bcba.id] : [])))]);
+      const pageItems = paged.map((i) => ({
+        ...i,
+        nextVisit: upcoming.get(i.id) ?? null,
+        photoId: photos.get(i.id) ?? null,
+        bcbaPhotoId: i.bcba ? (staffPhotos.get(i.bcba.id) ?? null) : null,
+      }));
       await tx.insert(auditEvents).values(audit(c, "view", "client", null, null, { list: status, count: pageItems.length }));
 
       const counts: ClientCounts = { active: 0, on_hold: 0, discharged: 0 };
