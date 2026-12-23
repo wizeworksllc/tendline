@@ -9,8 +9,12 @@ import { useWords } from "@/components/lang";
 import { goalHow } from "@/lib/individual";
 import { goalAmount } from "@/lib/visit-record";
 
-/** GOAL-04: one goal's values over time. The large value is the point picked on the line, the last one to start with. */
-export function GoalCard({ goal: g, href }: { goal: MyClientGoal; href?: string }) {
+/**
+ * GOAL-04: one goal's values over time. The large value is the point picked on
+ * the line, the last one to start with. `named={false}` on the goal's own page,
+ * where its header already says the name and how it is measured.
+ */
+export function GoalCard({ goal: g, href, named = true }: { goal: MyClientGoal; href?: string; named?: boolean }) {
   const { t, f, terms } = useWords();
   const w = t.clients.goals;
   const [picked, setPicked] = useState(g.points.length - 1);
@@ -19,10 +23,12 @@ export function GoalCard({ goal: g, href }: { goal: MyClientGoal; href?: string 
     <Card className="@container">
       <CardBody className="gap-3">
         <div className="flex flex-col gap-1 @md:flex-row @md:items-start @md:justify-between @md:gap-6">
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <Heading level={2} size={6}>{g.name}</Heading>
-            <span className="text-sm text-secondary">{goalHow(g, { t, f })}</span>
-          </div>
+          {named && (
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <Heading level={2} size={6}>{g.name}</Heading>
+              <span className="text-sm text-secondary">{goalHow(g, { t, f })}</span>
+            </div>
+          )}
           {point && (
             <p className="flex shrink-0 items-baseline gap-2" aria-live="polite">
               <span className="text-xl font-semibold tabular-nums">{goalAmount(g.method, point.value, { t, f })}</span>

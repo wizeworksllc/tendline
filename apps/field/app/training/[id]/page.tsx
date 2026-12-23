@@ -6,6 +6,7 @@ import { LessonList, lessonMeta, nextLesson } from "@tendline/ui/course-parts";
 import { CircleCheck, Download } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
+import { PageCrumbs, RecordColumns } from "@/components/record-parts";
 import { getWords } from "@/lib/lang";
 import { getMyTraining } from "../data";
 import { MyLesson } from "./lesson-view";
@@ -25,7 +26,10 @@ export async function generateMetadata({ params }: Props) {
 
 /**
  * LMS-02: one of the consultant's own courses. The lesson shown is the one
- * asked for, or the one to do next. From 1024 px the lessons are beside it.
+ * asked for, or the one to do next. D-131: the lessons are the side column,
+ * beside the lesson from 64rem of page width and under it below that. The
+ * title stays in the bar: a course can be the person's only one, with no list
+ * to go back to.
  */
 export default async function CoursePage({ params, searchParams }: Props) {
   const { id } = await params;
@@ -44,8 +48,12 @@ export default async function CoursePage({ params, searchParams }: Props) {
   return (
     <>
       {/* One course opens straight from My training, so there is no list to go back to. */}
-      <AppBar start={many ? <BackLink href="/training" label={t.training.backToTraining} /> : undefined} title={title} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
+      <AppBar
+        start={many ? <BackLink href="/training" label={t.training.backToTraining} className="lg:hidden" /> : undefined}
+        crumb={many ? <PageCrumbs items={[{ label: t.training.title, href: "/training" }, { label: title }]} /> : undefined}
+        title={title}
+      />
+      <main className={`${PAGE} flex flex-col gap-6 pb-28 lg:pb-12`}>
         {course.completedOn ? (
           <Alert color="success" variant="soft" role="status">
             <CircleCheck aria-hidden />
@@ -71,9 +79,8 @@ export default async function CoursePage({ params, searchParams }: Props) {
           )
         )}
 
-        {/* From a tablet the lessons sit beside the lesson; on a wide screen the video stops growing. */}
-        <div className="flex flex-col gap-4 md:grid md:grid-cols-[minmax(0,1fr)_17rem] md:items-start md:gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] min-[1800px]:grid-cols-[minmax(0,64rem)_24rem]">
-          <div className="flex min-w-0 flex-col gap-4 md:gap-5">
+        <RecordColumns
+          main={
             <MyLesson
               key={lesson.id}
               lang={lang}
@@ -90,11 +97,9 @@ export default async function CoursePage({ params, searchParams }: Props) {
                 {lesson.summary && <p className="max-w-prose text-secondary">{localize(lesson.summary, lang)}</p>}
               </div>
             </MyLesson>
-          </div>
-          <div className="md:sticky md:top-6">
-            <LessonList course={course} shown={lesson} lang={lang} t={portal} day={f.shortDay} courseBase="/training" linkAs={Link} />
-          </div>
-        </div>
+          }
+          side={<LessonList course={course} shown={lesson} lang={lang} t={portal} day={f.shortDay} courseBase="/training" linkAs={Link} />}
+        />
       </main>
     </>
   );

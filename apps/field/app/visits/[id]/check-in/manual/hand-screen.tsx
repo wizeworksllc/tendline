@@ -30,12 +30,12 @@ export function HandScreen({ mine, calls }: { mine: MyVisit; calls: ReactNode })
   const { step, error, done, send } = useCheckIn(mine.visit, place);
   return (
     <>
-      <main className={`${PAGE} flex flex-col gap-4 pb-40 md:grid md:grid-cols-2 md:items-start md:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-6 pb-40 md:grid md:grid-cols-2 md:items-start lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-12`}>
         <div className="flex min-w-0 flex-col gap-4">
           <HandForm send={send} />
           <Problem text={error} />
         </div>
-        <div className="flex min-w-0 flex-col gap-4 md:gap-5">
+        <div className="flex min-w-0 flex-col gap-6">
           <BeforeCheckIn mine={mine} place={place} />
           {calls}
         </div>

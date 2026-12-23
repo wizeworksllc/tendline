@@ -4,11 +4,12 @@ import { Card, CardBody, Table } from "@wizeworks/silicaui-react";
 import { MY_CLIENT_GOAL_MONTHS } from "@tendline/contracts";
 import { ChevronRight } from "@tendline/ui/icons";
 import { person, personGoals } from "@/app/individuals/data";
-import { AppBar, PAGE } from "@/components/app-bar";
-import { BackLink } from "@/components/back-link";
 import { CardHead } from "@/components/card-head";
 import { GoalCard } from "@/components/individual/goal-card";
+import { RecordHeader, RecordPage } from "@/components/record-parts";
+import { StateLabel } from "@/components/state-label";
 import { clientName } from "@/lib/format";
+import { goalHow } from "@/lib/individual";
 import { getWords } from "@/lib/lang";
 import { goalAmount } from "@/lib/visit-record";
 
@@ -16,7 +17,7 @@ export async function generateMetadata() {
   return { title: (await getWords()).t.clients.goals.title };
 }
 
-/** GOAL-03, VISIT-23: every value of one goal, with the note of the visit it came from. */
+/** GOAL-03, VISIT-23, D-131: every value of one goal, with the note of the visit it came from. */
 export default async function GoalPage({ params }: { params: Promise<{ id: string; goalId: string }> }) {
   const { id, goalId } = await params;
   const [k, goals, { t, f }] = await Promise.all([person(id), personGoals(id), getWords()]);
@@ -25,11 +26,17 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
   const w = t.clients.goals;
   const here = `/individuals/${id}/goals/${goalId}`;
   const outOf = g.method === "trials" ? w.chart.ofTrials : g.method === "rate" ? (n: number) => t.visit.record.minutes(f.number(n)) : null;
+  const name = clientName(k.client);
   return (
-    <>
-      <AppBar start={<BackLink href={`/individuals/${id}/goals`} label={w.back} />} title={clientName(k.client)} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 lg:max-w-4xl lg:pb-12`}>
-        <GoalCard goal={g} />
+    <RecordPage titleId="goal-name" crumbs={[{ label: t.clients.title, href: "/individuals" }, { label: name, href: `/individuals/${id}/goals` }, { label: g.name }]}>
+      <RecordHeader
+        titleId="goal-name"
+        title={g.name}
+        badge={g.metOn && <StateLabel text={w.metOn(f.date(g.metOn))} tone="ok" />}
+        facts={[name, goalHow(g, { t, f })].join(" · ")}
+      />
+      <div className="flex min-w-0 flex-col gap-6 lg:max-w-4xl">
+        <GoalCard goal={g} named={false} />
         {g.points.length > 0 && (
           <Card className="card-table">
             <CardBody className="gap-0.5 pb-1">
@@ -60,7 +67,7 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
             </Table>
           </Card>
         )}
-      </main>
-    </>
+      </div>
+    </RecordPage>
   );
 }

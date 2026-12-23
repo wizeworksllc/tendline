@@ -72,7 +72,7 @@ export function SessionScreen({ mine, tiles }: { mine: MySession; tiles: MapTile
   return (
     <>
       {/* From a tablet the session and what the phone found sit side by side. */}
-      <main className={`${PAGE} flex max-w-5xl flex-col gap-4 pb-36 md:grid md:grid-cols-2 md:items-start md:gap-5 lg:pb-12`}>
+      <main className={`${PAGE} flex max-w-5xl flex-col gap-6 pb-36 md:grid md:grid-cols-2 md:items-start lg:pb-12`}>
         <Card>
           <CardBody className="gap-3">
             <div className="flex items-start justify-between gap-3">

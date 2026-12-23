@@ -1,0 +1,23 @@
+{
+  "kind": "changed",
+  "apps": {
+    "field": {
+      "place": "clients"
+    }
+  },
+  "requirements": [
+    "VISIT-23",
+    "VISIT-21",
+    "VISIT-18",
+    "VISIT-15",
+    "VISIT-20"
+  ],
+  "en": {
+    "title": "One layout for each record",
+    "text": "An individual, a plan, a note, a goal and a place now open the same way: the name and its facts at the top, the buttons beside them, and the details in a side column on a wide screen."
+  },
+  "es": {
+    "title": "Un mismo diseño para cada registro",
+    "text": "Una persona, un plan, una nota, una meta y un lugar se abren igual: el nombre y sus datos arriba, los botones al lado, y los detalles en una columna lateral en una pantalla ancha."
+  }
+}

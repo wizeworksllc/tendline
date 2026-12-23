@@ -132,7 +132,7 @@ export function Scanner({ mine, calls }: { mine: MyVisit; calls: ReactNode }) {
   return (
     <>
       {/* A phone reads one column, with the camera on the page itself. From 768 px it is a card with the checks beside it. */}
-      <main className={`${PAGE} flex flex-col gap-4 pb-40 md:grid md:grid-cols-2 md:items-start md:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-6 pb-40 md:grid md:grid-cols-2 md:items-start lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-12`}>
         <div className="flex min-w-0 flex-col gap-4">
           <Card className={`max-md:border-0 max-md:bg-transparent max-md:shadow-none ${byHand ? "lg:hidden" : ""}`}>
             <CardBody className="gap-3 max-md:p-0">
@@ -206,7 +206,7 @@ export function Scanner({ mine, calls }: { mine: MyVisit; calls: ReactNode }) {
           <Problem text={error} />
         </div>
 
-        <div className="flex min-w-0 flex-col gap-4 md:gap-5">
+        <div className="flex min-w-0 flex-col gap-6">
           <BeforeCheckIn mine={mine} place={place} />
           {/* A computer seldom has a camera to scan with: this opens the same check-in on the phone.
               The code holds this app's address and the visit's ID, nothing about the client. */}

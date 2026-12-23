@@ -22,8 +22,8 @@ export function SiteCheckIn({ mine, facility, side }: { mine: MyVisit; facility:
   const { step, error, done, send } = useCheckIn(mine.visit, place);
   return (
     <>
-      <main className={`${PAGE} flex flex-col gap-4 pb-40 md:grid md:grid-cols-2 md:items-start md:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-12`}>
-        <div className="flex min-w-0 flex-col gap-4 md:gap-5">
+      <main className={`${PAGE} flex flex-col gap-6 pb-40 md:grid md:grid-cols-2 md:items-start lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-12`}>
+        <div className="flex min-w-0 flex-col gap-6">
           <Card>
             <CardBody className="flex-row items-start gap-4">
               <span className="rounded-box bg-primary/10 p-3 text-primary">
@@ -38,7 +38,7 @@ export function SiteCheckIn({ mine, facility, side }: { mine: MyVisit; facility:
           <BeforeCheckIn mine={mine} place={place} />
           <Problem text={error} />
         </div>
-        <div className="flex min-w-0 flex-col gap-4 md:gap-5">{side}</div>
+        <div className="flex min-w-0 flex-col gap-6">{side}</div>
       </main>
       <ActionFooter>
         <p className="text-sm text-secondary max-md:text-center">{w.once}</p>

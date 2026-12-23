@@ -19,5 +19,5 @@ export default async function IndividualNotesPage({ params, searchParams }: { pa
   const [k, notes, words] = await Promise.all([myClient(id), teamNotes(`/me/clients/${encodeURIComponent(id)}/notes?page=${page}${mine ? "&who=mine" : ""}`), getWords()]);
   if (!k || !notes) notFound();
   const newNote = notes.templates.length ? newNoteHref(id, notes.templates) : undefined;
-  return <NotesList notes={notes} base={`/individuals/${id}`} about={clientName(k.client)} text={mine ? words.t.teamNotes.mineText : words.t.teamNotes.aboutText} newNote={newNote} words={words} />;
+  return <NotesList notes={notes} base={`/individuals/${id}`} list={{ label: words.t.clients.title, href: "/individuals" }} about={clientName(k.client)} text={mine ? words.t.teamNotes.mineText : words.t.teamNotes.aboutText} newNote={newNote} words={words} />;
 }
