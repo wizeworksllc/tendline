@@ -69,16 +69,9 @@ describe("the office's FormDialog (PLAT-08, D-131)", () => {
     };
     const wide = Object.fromEntries(formDialogs().filter((d) => /size="(lg|xl)"/.test(d.tag)).map((d) => [`${d.file} ${d.title}`, true]));
     const why: Record<string, string> = {
-      "app/billing/private-pay/dialogs.tsx w.addCustomer": PAGE_NEXT,
-      "app/community-partners/dialogs.tsx w.add": PAGE_NEXT,
-      "app/community-partners/session-dialogs.tsx w.scheduleTitle(facility.name)": PAGE_NEXT,
-      "app/community-partners/session-dialogs.tsx w.changeTitle": PAGE_NEXT,
-      "app/community-partners/session-dialogs.tsx w.fixing.title": PAGE_NEXT,
       "app/crisis/dialogs.tsx t.office.crisis.roster(weekLabel(week.week, lang))": ROOM.notMine,
       "app/library/questions/dialogs.tsx t.answerTitle": ROOM.notMine,
       "app/plans/dialogs.tsx w.signersTitle": ROOM.rows,
-      "app/referrals/add-dialog.tsx w.add": PAGE_NEXT,
-      "app/regional-centers/dialogs.tsx w.add": PAGE_NEXT,
       "app/settings/branding/dialogs.tsx w.editSignIn": ROOM.preview,
       "app/settings/branding/dialogs.tsx w.editWords": PAGE_NEXT,
       "app/settings/holidays/dialogs.tsx w.copyTitle(from, page.year)": ROOM.table,
@@ -92,8 +85,6 @@ describe("the office's FormDialog (PLAT-08, D-131)", () => {
       "app/settings/website/services.tsx w.edit(name)": PAGE_NEXT,
       "app/settings/website/testimonials.tsx s.editNamed(w.title(who))": PAGE_NEXT,
       "app/settings/website/testimonials.tsx w.add": PAGE_NEXT,
-      "app/visits/dialogs.tsx t.scheduleTitle": PAGE_NEXT,
-      "app/visits/dialogs.tsx t.moveTitle": PAGE_NEXT,
       "components/week-hours.tsx w.editTitle": ROOM.grid,
     };
     expect(Object.keys(wide).sort()).toEqual(Object.keys(why).sort());
@@ -223,5 +214,95 @@ describe("more long dialogs are form pages (STAFF-01, CONTENT-09, WEB-07, REF-02
       expect(word.length).toBeGreaterThan(3);
     }
     expect(w.calendar.save.split(" ").length).toBeGreaterThan(1);
+  });
+});
+
+describe("the last long office dialogs are form pages (BILL-07, VISIT-10, REF-03, PLAT-07, VISIT-01, D-131)", () => {
+  it("BILL-07 Add customer is a page for billing; the Customers list links to it", () => {
+    expect(read("app/billing/private-pay/customers/new/page.tsx")).toContain("if (!can.billing) notFound();");
+    expect(read("app/billing/private-pay/dialogs.tsx")).toContain("<PageForm action={createCustomer}");
+    expect(read("app/billing/private-pay/dialogs.tsx")).not.toContain("AddCustomerDialog");
+    expect(read("app/billing/private-pay/customers/page.tsx")).toContain("<Link href={`${BASE}/customers/new`} className=\"btn btn-primary\">");
+  });
+
+  it("VISIT-10 Add partner and a partner's Schedule, Change and Fix session are pages; the address holds ids only", () => {
+    expect(read("app/community-partners/new/page.tsx")).toContain("if (!can.settings) notFound();");
+    expect(read("app/community-partners/page.tsx")).toContain('<Link href="/community-partners/new" className="btn btn-primary">');
+    const record = read("app/community-partners/[id]/page.tsx");
+    expect(record).toContain("<Link href={`${partnerPage(f.id)}/sessions/new`} className=\"btn btn-primary\">");
+    expect(record).toContain('href={sessionForm(s.facility.id, s.id, "fix")}');
+    expect(record).toContain('href={sessionForm(s.facility.id, s.id, "edit")}');
+    expect(record).not.toContain("FixSessionDialog");
+    // To do's Fix session goes to the page, not to a dialog opened by the address.
+    expect(read("app/community-partners/partners.ts")).toContain('href: sessionForm(p.id, s.id, "fix")');
+    expect(read("app/community-partners/[id]/sessions/data.ts")).toContain("if (!can.settings || !can.see.visits) notFound();");
+    expect(read("app/community-partners/[id]/sessions/new/page.tsx")).toContain("if (!f.active) notFound();");
+    expect(read("app/community-partners/[id]/sessions/[sessionId]/edit/page.tsx")).toContain('if (s.status !== "scheduled" || s.overdue) notFound();');
+    expect(read("app/community-partners/[id]/sessions/[sessionId]/fix/page.tsx")).toContain("if (!s.overdue) redirect(");
+    const sessions = read("app/community-partners/session-dialogs.tsx");
+    for (const name of ["ScheduleSessionForm", "MoveSessionForm", "FixSessionForm"]) expect(sessions).toContain(`export function ${name}(`);
+    expect(sessions).toContain("export function CancelSessionDialog(");
+  });
+
+  it("REF-03 Add referral is a page for intake that still sends its PDF; an old ?open=add link goes there", () => {
+    expect(read("app/referrals/new/page.tsx")).toContain("if (!can.intake) notFound();");
+    const form = read("app/referrals/add-dialog.tsx");
+    expect(form).toContain("<PageForm action={send}");
+    expect(form).toContain("postForm<");
+    const list = read("app/referrals/page.tsx");
+    expect(list).toContain('<Link href="/referrals/new" className="btn btn-primary">');
+    expect(list).toContain('if (raw.open === "add") redirect("/referrals/new");');
+  });
+
+  it("PLAT-07 Add Regional Center is a page; the list links to it", () => {
+    expect(read("app/regional-centers/new/page.tsx")).toContain("if (!can.settings) notFound();");
+    expect(read("app/regional-centers/dialogs.tsx")).toContain("<PageForm action={createRegionalCenter}");
+    expect(read("app/regional-centers/page.tsx")).toContain('<Link href="/regional-centers/new" className="btn btn-primary">');
+  });
+
+  it("VISIT-01 Schedule visit and Move visit are pages; every Schedule visit button links with ids and fixed words only", () => {
+    const page = read("app/visits/new/page.tsx");
+    expect(page).toContain("if (!can.schedule) notFound();");
+    // What the address names is checked against the lists: an unknown id starts the form empty.
+    expect(page).toContain("options.clients.find((c) => c.id === raw.client)");
+    expect(page).toContain("options.staff.some((s) => s.id === raw.staff)");
+    expect(read("app/visits/[id]/move/page.tsx")).toContain('if (!visit || visit.status !== "scheduled") notFound();');
+    expect(read("app/visits/visit-record.tsx")).toContain("{canSchedule && <Link href={`/visits/${v.id}/move`} className=\"btn\">");
+    const ways = {
+      "app/individuals/[id]/(record)/layout.tsx": "<ScheduleVisitLink start={{ client: client.id }} />",
+      "app/today/page.tsx": '<ScheduleVisitLink start={{ from: "today" }} />',
+      "app/visits/page.tsx": '<ScheduleVisitLink start={{ day, staff: f.staff, from: "day" }} />',
+      "app/visits/list/page.tsx": '<ScheduleVisitLink start={{ staff: f.staff, from: "list" }} />',
+      "app/visits/map/page.tsx": '<ScheduleVisitLink start={{ day, staff: f.staff, from: "map" }} />',
+      "app/visits/week/page.tsx": '<ScheduleVisitLink start={{ day: week, from: "week" }} />',
+    };
+    for (const [file, link] of Object.entries(ways)) {
+      expect(read(file), file).toContain(link);
+      expect(read(file), file).not.toContain("ScheduleVisitDialog");
+    }
+  });
+
+  it("BILL-07 VISIT-10 REF-03 PLAT-07 VISIT-01 each new form page has a form-shaped loading screen", () => {
+    for (const dir of [
+      "app/billing/private-pay/customers/new",
+      "app/community-partners/new",
+      "app/community-partners/[id]/sessions/new",
+      "app/community-partners/[id]/sessions/[sessionId]/edit",
+      "app/community-partners/[id]/sessions/[sessionId]/fix",
+      "app/referrals/new",
+      "app/regional-centers/new",
+      "app/visits/new",
+      "app/visits/[id]/move",
+    ]) {
+      expect(read(`${dir}/loading.tsx`)).toContain("FormPageLoading");
+    }
+  });
+
+  it.each(["en", "es"] as const)("VISIT-01 VISIT-10 REF-03 PLAT-07 %s: the new section words", (lang) => {
+    const w = staffWords(lang);
+    const d = w.visits.dialogs;
+    for (const word of [d.whoSection, d.whenSection, d.whereSection, w.office.partners.fixing.details, w.office.records.partner.whoPays, w.clients.referrals.addCame, w.office.centers.form.aboutCenter]) {
+      expect(word.length).toBeGreaterThan(2);
+    }
   });
 });

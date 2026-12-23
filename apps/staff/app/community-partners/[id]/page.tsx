@@ -18,12 +18,11 @@ import { facilityMapHref } from "@tendline/adapter-map";
 import type { FacilityHours, FacilitySession, FacilitySessionList, PartnerDetail } from "@tendline/contracts";
 import { hoursWords } from "@tendline/i18n";
 import { dayRuns, weekLines } from "@tendline/ui/week-lines";
-import { CalendarDays, Clock, NotebookPen, Phone, UserRound, Users } from "@tendline/ui/icons";
+import { CalendarDays, Clock, NotebookPen, Phone, Plus, UserRound, Users } from "@tendline/ui/icons";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import { getCustomers } from "@/app/billing/private-pay/data";
 import { customerPage } from "@/app/billing/private-pay/customers";
 import { getVerification } from "@/app/settings/visit-verification/data";
-import { visitOptions } from "@/app/visits/data";
 import { ActList } from "@/components/act-list";
 import { PageCrumbs, RecordColumns, RecordHeader, RecordSection } from "@/components/record-parts";
 import { PersonAvatar } from "@/components/person-avatar";
@@ -38,8 +37,8 @@ import { getFacilityHours, getPartner, getPlaceNotes, getSessions } from "../dat
 import { saveFacilityHours } from "../actions";
 import { WeekHoursDialog } from "@/components/week-hours";
 import { PayerDialog } from "../dialogs";
-import { noPayer, partnerPage, partnerTodo, sessionState, splitSessions } from "../partners";
-import { CancelSessionDialog, FixSessionDialog, MoveSessionDialog, ScheduleSessionDialog, type OpenHours } from "../session-dialogs";
+import { noPayer, partnerPage, partnerTodo, sessionForm, sessionState, splitSessions } from "../partners";
+import { CancelSessionDialog } from "../session-dialogs";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -63,9 +62,9 @@ export default async function PartnerPage({ params, searchParams }: Props) {
   const [{ id }, { all }, can] = await Promise.all([params, searchParams, rights()]);
   const one = await getPartner(id);
   if (!one) notFound();
-  const [sessions, { customers }, { rules }, { lang, t, terms }, week] = await Promise.all([
+  const [list, { customers }, { rules }, { lang, t, terms }, week] = await Promise.all([
     // Sessions are part of the schedule, which billing does not read.
-    can.see.visits ? Promise.all([getSessions(id), visitOptions()]) : null,
+    can.see.visits ? getSessions(id) : null,
     getCustomers(),
     getVerification(),
     getWords(),
@@ -74,8 +73,6 @@ export default async function PartnerPage({ params, searchParams }: Props) {
   const f = one.facility;
   const w = t.office.partners;
   const payers = customers.filter((c) => c.active);
-  const [list, options] = sessions ?? [];
-  const open: OpenHours = { hours: week.windows, zone: options?.timesZone ?? null };
   const hw = hoursWords(lang).facility;
 
   return (
@@ -92,7 +89,13 @@ export default async function PartnerPage({ params, searchParams }: Props) {
           can.settings && (
             <>
               <Link href={`${partnerPage(f.id)}/edit`} className="btn">{t.common.edit}</Link>
-              {f.active && list && options && <ScheduleSessionDialog facility={f} staff={options.staff} today={list.today} open={open} />}
+              {/* D-131: six fields, so booking a session is a page of its own. */}
+              {f.active && list && (
+                <Link href={`${partnerPage(f.id)}/sessions/new`} className="btn btn-primary">
+                  <Plus aria-hidden />
+                  {t.settings.facilities.schedule}
+                </Link>
+              )}
               {/* PLAT-12: a photo of the place, for those who change settings. */}
               <PhotoMenu whose={{ owner: "facilities", id: f.id, name: f.name, photoId: f.photoId }} />
             </>
@@ -102,14 +105,13 @@ export default async function PartnerPage({ params, searchParams }: Props) {
 
       <ActList title={t.office.billing.home.todo.title} lines={partnerTodo(one, can, lang)} />
       {can.settings && noPayer(f) && <PayerDialog facility={f} customers={payers} />}
-      {can.settings && list?.items.filter((s) => s.overdue).map((s) => <FixSessionDialog key={s.id} session={s} today={list.today} />)}
 
       <RecordColumns
         main={
           <>
-            <Numbers one={one} list={list} />
+            <Numbers one={one} list={list ?? undefined} />
             <Individuals one={one} visits={can.see.visits} all={all === "individuals"} />
-            {list && options && <Sessions id={f.id} list={list} staff={options.staff} all={all === "sessions"} canEdit={can.settings} open={open} />}
+            {list && <Sessions id={f.id} list={list} all={all === "sessions"} canEdit={can.settings} />}
             {can.see.notes && <PlaceNotes id={f.id} />}
           </>
         }
@@ -271,19 +273,15 @@ function allLink(id: string, list: "individuals" | "sessions", all: boolean, lab
   return all ? { href: `${partnerPage(id)}#partner-${list}`, label: fewer } : { href: `${partnerPage(id)}?all=${list}#partner-${list}`, label };
 }
 
-type SessionStaff = { id: string; name: string; title: string }[];
-
 interface SessionsProps {
   id: string;
   list: FacilitySessionList;
-  staff: SessionStaff;
   all: boolean;
   canEdit: boolean;
-  open: OpenHours;
 }
 
 /** VISIT-10: training and consulting for the partner's own staff: what is ahead, then what is behind, three of each until "See all". */
-async function Sessions({ id, list: { items, today }, staff, all, canEdit, open }: SessionsProps) {
+async function Sessions({ id, list: { items }, all, canEdit }: SessionsProps) {
   const { t } = await getWords();
   const w = t.office.partners;
   const { ahead, earlier } = splitSessions(items);
@@ -323,7 +321,7 @@ async function Sessions({ id, list: { items, today }, staff, all, canEdit, open 
                 <th scope="rowgroup" colSpan={5} className="text-start">{g.title}</th>
               </tr>
               {(all ? g.rows : g.rows.slice(0, SHOWN)).map((s) => (
-                <SessionRow key={s.id} s={s} staff={staff} today={today} canEdit={canEdit} open={open} />
+                <SessionRow key={s.id} s={s} canEdit={canEdit} />
               ))}
             </tbody>
           ))}
@@ -338,7 +336,7 @@ async function Sessions({ id, list: { items, today }, staff, all, canEdit, open 
   );
 }
 
-async function SessionRow({ s, staff, today, canEdit, open }: { s: FacilitySession; staff: SessionStaff; today: string; canEdit: boolean; open: OpenHours }) {
+async function SessionRow({ s, canEdit }: { s: FacilitySession; canEdit: boolean }) {
   const { lang, t, terms, f } = await getWords();
   const w = t.office.partners;
   const what = terms.service[s.service];
@@ -378,12 +376,13 @@ async function SessionRow({ s, staff, today, canEdit, open }: { s: FacilitySessi
       <td className="hidden @xl:table-cell">{state}</td>
       {canEdit && (
         <td className="w-px whitespace-nowrap text-end">
+          {/* D-131: Fix and Change are form pages; Cancel, one field, stays a dialog. */}
           {s.overdue ? (
-            <FixSessionDialog onRow session={s} today={today} />
+            <Link href={sessionForm(s.facility.id, s.id, "fix")} className="btn btn-sm max-sm:min-h-11">{w.fix}</Link>
           ) : (
             s.status === "scheduled" && (
               <span className="flex justify-end gap-1.5">
-                <MoveSessionDialog session={s} staff={staff} today={today} open={open} />
+                <Link href={sessionForm(s.facility.id, s.id, "edit")} className="btn btn-sm max-sm:min-h-11">{t.settings.facilities.change}</Link>
                 <CancelSessionDialog session={s} />
               </span>
             )

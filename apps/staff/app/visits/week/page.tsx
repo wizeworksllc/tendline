@@ -13,8 +13,8 @@ import { weekLabel } from "@/lib/crisis";
 import { showsState, shiftDay, visitState, weekdayShort } from "@/lib/visits";
 import { EDGE } from "../day-timeline";
 import { getWords } from "@/lib/lang";
-import { visitOptions, weekVisits } from "../data";
-import { ScheduleVisitDialog } from "../dialogs";
+import { weekVisits } from "../data";
+import { ScheduleVisitLink } from "../schedule-button";
 import { ExportLink } from "../export-link";
 import { LayoutSwitch } from "../layout-switch";
 import { RegionFilter } from "../region-filter";
@@ -66,7 +66,7 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
   const t = words.visits.week;
   const ow = hoursWords(lang).off;
   const day = words.visits.visits;
-  const [w, options, me] = await Promise.all([weekVisits({ week: asked, region }), visitOptions(), currentUser()]);
+  const [w, me] = await Promise.all([weekVisits({ week: asked, region }), currentUser()]);
   const fullNames = seesAllNames(me?.roles ?? []);
   const { week, today, items, counts } = w;
   const thisWeek = shiftDay(today, -((new Date(`${today}T00:00:00Z`).getUTCDay() + 6) % 7));
@@ -107,7 +107,7 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
       <PageHeader
         title={day.title}
         description={summary}
-        actions={<ScheduleVisitDialog options={options} day={week <= today ? today : week} />}
+        actions={<ScheduleVisitLink start={{ day: week, from: "week" }} />}
       />
 
       <VisitsBar

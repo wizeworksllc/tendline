@@ -849,6 +849,7 @@ const en = {
     /** REF-03: a referral that came by email or phone. */
     add: "Add referral",
     addText: "For a referral that came by email or phone. The 24-hour clock starts from when it came.",
+    addCame: "How it came",
     pdf: "Add the PDF from the email",
     pdfHint: "It stays with the referral. 20 MB at most.",
     /** REF-08 (AI pack). */
@@ -1942,6 +1943,7 @@ const es: Words = {
     },
     add: "Agregar referido",
     addText: "Para un referido que llegó por correo o por teléfono. El reloj de 24 horas empieza desde que llegó.",
+    addCame: "Cómo llegó",
     pdf: "Agregue el PDF del correo",
     pdfHint: "Se queda con el referido. 20 MB como máximo.",
     pdfHintAi: "Se queda con el referido, y el paquete de IA llena el formulario con él. 20 MB como máximo.",

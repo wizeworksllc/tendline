@@ -12,7 +12,7 @@ import { seesAllNames } from "@/lib/clients";
 import { currentUser } from "@/lib/session";
 import { listVisits, visitOptions, type VisitFilters } from "./data";
 import { DayTimeline } from "./day-timeline";
-import { ScheduleVisitDialog } from "./dialogs";
+import { ScheduleVisitLink } from "./schedule-button";
 import { LayoutSwitch } from "./layout-switch";
 import { VisitToolbar } from "./toolbar";
 import { VisitsTable } from "./visits-table";
@@ -57,7 +57,7 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
       <PageHeader
         title={t.title}
         description={summary}
-        actions={<ScheduleVisitDialog options={options} day={day < today ? today : day} staffId={f.staff} />}
+        actions={<ScheduleVisitLink start={{ day, staff: f.staff, from: "day" }} />}
       />
 
       <VisitsBar

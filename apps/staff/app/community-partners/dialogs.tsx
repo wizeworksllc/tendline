@@ -1,15 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
-import { Button, Fieldset, FieldsetLegend, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
+import { Fieldset, FieldsetLegend, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
 import { PARTNER_PAYERS, type Facility, type PartnerPayer } from "@tendline/contracts";
-import { Plus } from "@tendline/ui/icons";
 import { ChoiceField, FormDialog, TextField } from "@/components/form-dialog";
 import { PageForm } from "@/components/form-page";
 import { FieldPair, FormSection } from "@/components/record-parts";
 import { useWords } from "@/components/lang";
-import { BASE } from "@/lib/private-pay";
 import { useOpenLink } from "@/lib/use-open-link";
 import { addFacility, setPayer, updateFacility } from "./actions";
 
@@ -81,36 +78,27 @@ function PayerFields({ v, customers, choices }: { v: Sent; customers: Customers;
 /** "Another customer" only when there is one to pick. */
 const payersWith = (customers: Customers, first: readonly PartnerPayer[]) => first.filter((p) => p !== "other" || customers.length > 0);
 
-/** VISIT-10, D-111: add a home or program, with who pays for sessions there. An agency that only pays is added in Billing. */
-export function AddFacilityDialog({ customers }: { customers: Customers }) {
+/**
+ * VISIT-10, D-111 (D-131): add a home or program, with who pays for sessions there. Seven fields or more, so a
+ * form page. An agency that only pays is added in Billing.
+ */
+export function AddFacilityForm({ customers }: { customers: Customers }) {
   const { t } = useWords();
   const w = t.settings.facilities;
-  const say = t.office.partners.add;
+  const r = t.office.records.partner;
   return (
-    <FormDialog
-      trigger={
-        <Button color="primary">
-          <Plus aria-hidden />
-          {w.add}
-        </Button>
-      }
-      title={w.add}
-      description={
-        <>
-          {say.text} {say.agency} <Link href={`${BASE}/customers`} className="link link-primary">{say.customers}</Link>.
-        </>
-      }
-      action={addFacility}
-      submitLabel={w.add}
-      size="lg"
-    >
+    <PageForm action={addFacility} submitLabel={w.add} cancelHref="/community-partners" done="/community-partners">
       {(v) => (
         <>
-          <PlaceFields v={v} />
-          <PayerFields v={v} customers={customers} choices={payersWith(customers, PARTNER_PAYERS)} />
+          <FormSection id="new-partner-place" title={r.place} lede={w.about}>
+            <PlaceFields v={v} />
+          </FormSection>
+          <FormSection id="new-partner-payer" title={r.whoPays}>
+            <PayerFields v={v} customers={customers} choices={payersWith(customers, PARTNER_PAYERS)} />
+          </FormSection>
         </>
       )}
-    </FormDialog>
+    </PageForm>
   );
 }
 

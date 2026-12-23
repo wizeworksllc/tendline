@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Alert, AlertContent, AlertDescription, AlertTitle, CardBody } from "@wizeworks/silicaui-react";
-import type { IndividualNotePage, VisitDetail, VisitGoalValues, VisitOptions } from "@tendline/contracts";
+import type { IndividualNotePage, VisitDetail, VisitGoalValues } from "@tendline/contracts";
 import { goalValue } from "@/lib/goals";
 import { Definitions, Muted } from "@/components/definitions";
 import { MaskedUci } from "@/components/masked-uci";
@@ -12,7 +12,7 @@ import { fullName } from "@/lib/clients";
 import { distance, lasted, visitState } from "@/lib/visits";
 import { getWords } from "@/lib/lang";
 import { ApproveButton, SendBackDialog } from "../approvals/decisions";
-import { MarkMissedDialog, MoveVisitDialog, VisitMoreMenu } from "./dialogs";
+import { MarkMissedDialog, VisitMoreMenu } from "./dialogs";
 import { IndividualNoteCard } from "./individual-note";
 import { VisitChecks } from "./visit-checks";
 import { VisitCosts } from "./visit-costs";
@@ -23,26 +23,22 @@ const STATUS_TONE: Partial<Record<VisitDetail["status"], Tone>> = { submitted: "
 /** VISIT-01, VISIT-04: one visit, what each check found, and what it uses of the authorization. */
 export async function VisitRecord({
   visit: v,
-  staff,
-  facilities,
-  zone,
   note,
   goals,
   me,
   canApprove,
+  canSchedule,
   canServiceLog,
 }: {
   visit: VisitDetail;
-  staff: VisitOptions["staff"];
-  facilities: VisitOptions["facilities"];
-  /** D-80: the agency's clock for facility hours, when it is not the reader's. */
-  zone: string | null;
   note: IndividualNotePage | null;
   /** GOAL-03: the goal data taken in the visit. */
   goals: VisitGoalValues["items"];
   me: string | null;
   /** APPR-02: the reader may approve the visit or send it back. */
   canApprove: boolean;
+  /** VISIT-01: the reader may move a visit that has not started. */
+  canSchedule: boolean;
   /** VISIT-16: the reader reads whole notes, so may open the service log. */
   canServiceLog: boolean;
 }) {
@@ -290,7 +286,8 @@ export async function VisitRecord({
             {scheduled && (
               <>
                 {v.late && <MarkMissedDialog visit={v} />}
-                <MoveVisitDialog visit={v} staff={staff} facilities={facilities} zone={zone} />
+                {/* D-131: seven fields or more, so moving a visit is a page of its own. */}
+                {canSchedule && <Link href={`/visits/${v.id}/move`} className="btn">{words.visits.dialogs.move}</Link>}
                 <VisitMoreMenu visit={v} />
               </>
             )}

@@ -3,19 +3,16 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { REFERRAL_PAGE_QUERY, REFERRAL_PAGE_SIZE, REFERRAL_VIEWS, type ReferralPageQuery } from "@tendline/contracts";
-import { Inbox } from "@tendline/ui/icons";
+import { Inbox, Plus } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import { ActList } from "@/components/act-list";
 import { IndexNumber, IndexViews } from "@/components/index-parts";
 import { Pager } from "@/components/pager";
-import { getAiAvailable } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
-import { listRegionalCenters } from "@/app/regional-centers/data";
-import { AddReferralDialog } from "./add-dialog";
 import { ReferralToolbar } from "./filters";
-import { listCoordinators, listReferrals } from "./data";
+import { listReferrals } from "./data";
 import { ReferralFormLinkDialog } from "./form-link-dialog";
 import { listTodo, referralPage } from "./referrals";
 import { ReferralSearch, ReferralsTable } from "./referrals-table";
@@ -34,6 +31,8 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
   const raw = await searchParams;
   // Links from before D-117 (an old notice or a bookmark) named the referral here.
   if (raw.referral) redirect(referralPage(encodeURIComponent(raw.referral)));
+  // Links from before D-131 opened the Add referral dialog here; it is a page of its own now.
+  if (raw.open === "add") redirect("/referrals/new");
   // Links from before D-131 put the status under view, which now says Table or Cards.
   const oldStatus = REFERRAL_VIEWS.find((v) => v === raw.view);
   if (oldStatus) redirect(oldStatus === "open" ? "/referrals" : `/referrals?status=${oldStatus}`);
@@ -70,7 +69,11 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
             can.intake && (
               <>
                 <ReferralFormLinkDialog url={list.formUrl} />
-                <AddReferral now={list.now} />
+                {/* D-131: ten fields or more, so Add referral is a page of its own. */}
+                <Link href="/referrals/new" className="btn btn-primary">
+                  <Plus aria-hidden />
+                  {w.add}
+                </Link>
               </>
             )
           }
@@ -113,9 +116,4 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
       </div>
     </ReferralSearch>
   );
-}
-
-async function AddReferral({ now }: { now: { day: string; time: string } }) {
-  const [centers, coordinators, ai] = await Promise.all([listRegionalCenters(), listCoordinators(), getAiAvailable()]);
-  return <AddReferralDialog centers={centers.filter((c) => c.active).map((c) => ({ id: c.id, name: c.name }))} coordinators={coordinators} now={now} ai={ai} />;
 }

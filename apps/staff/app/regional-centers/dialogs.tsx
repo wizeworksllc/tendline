@@ -3,9 +3,9 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Alert, Button, Fieldset, FieldsetLegend, List, ListRow } from "@wizeworks/silicaui-react";
+import { Alert, Button, List, ListRow } from "@wizeworks/silicaui-react";
 import { worksheetFits, type CenterPage, type RegionalCenter, type UnitRounding, type WorksheetGrouping } from "@tendline/contracts";
-import { AlertTriangle, ChevronRight, Contact, Plus } from "@tendline/ui/icons";
+import { AlertTriangle, ChevronRight, Contact } from "@tendline/ui/icons";
 import { MoreMenu } from "@tendline/ui/more-menu";
 import { ConfirmButton } from "@/components/confirm-button";
 import { PageForm } from "@/components/form-page";
@@ -29,39 +29,27 @@ function NameFields({ v, c }: { v: Sent; c?: RegionalCenter }) {
   );
 }
 
-/** PLAT-07 (D-114): a center and the first service it pays for, in one step. */
-export function AddCenterDialog() {
+/** PLAT-07 (D-114, D-131): a center and the first service it pays for, in one step. Nine fields, so a form page. */
+export function AddCenterForm() {
   const { t, terms } = useWords();
   const w = t.office.centers.form;
   return (
-    <FormDialog
-      trigger={
-        <Button color="primary">
-          <Plus aria-hidden />
-          {w.add}
-        </Button>
-      }
-      title={w.add}
-      description={w.addText}
-      action={createRegionalCenter}
-      submitLabel={w.add}
-      size="lg"
-    >
+    <PageForm action={createRegionalCenter} submitLabel={w.add} cancelHref="/regional-centers" done="/regional-centers">
       {(v) => (
         <>
-          <NameFields v={v} />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]">
-            <TextField label={w.counties} name="counties" defaultValue={v?.counties} hint={w.countiesHint} />
-            <ChoiceField label={w.method} name="invoiceMethod" options={terms.invoiceMethod} defaultValue={v?.invoiceMethod ?? "ebilling"} />
-          </div>
-          <Fieldset className="flex flex-col gap-4 border-t border-base-200 pt-4">
-            <FieldsetLegend className="float-left">{w.firstService}</FieldsetLegend>
-            <p className="-mt-3 text-sm text-secondary">{w.firstServiceText}</p>
+          <FormSection id="new-center" title={w.aboutCenter}>
+            <NameFields v={v} />
+            <FieldPair>
+              <TextField label={w.counties} name="counties" defaultValue={v?.counties} hint={w.countiesHint} />
+              <ChoiceField label={w.method} name="invoiceMethod" options={terms.invoiceMethod} defaultValue={v?.invoiceMethod ?? "ebilling"} />
+            </FieldPair>
+          </FormSection>
+          <FormSection id="new-center-service" title={w.firstService} lede={w.firstServiceText}>
             <NewServiceFields v={v} at="first-" optional />
-          </Fieldset>
+          </FormSection>
         </>
       )}
-    </FormDialog>
+    </PageForm>
   );
 }
 

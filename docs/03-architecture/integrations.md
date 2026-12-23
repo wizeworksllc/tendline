@@ -34,7 +34,7 @@ Integrations are configured **per tenant** where the tenant has its own account 
 - **Referral reading:** PDF referrals are converted to text by a BAA-covered service first.
 - No client data is used to train models. Prompts and outputs are logged without client data.
 - Feature flag: `ai_pack`, per tenant. The pack runs only when the switch is on and the API has a model (`MODEL_DRIVER`). No provider is chosen yet; `MODEL_DRIVER=test` is a test model for laptops that answers each task from simple rules.
-- Built: AI note checks (CLIENT-08), on the Approvals review panel; referral reading (REF-08), in the Add referral dialog; voice-to-note (VISIT-13), on the consultant app's note screen.
+- Built: AI note checks (CLIENT-08), on the Approvals review panel; referral reading (REF-08), on the Add referral page; voice-to-note (VISIT-13), on the consultant app's note screen.
 
 ### Crisis line phone integration ($12,000 setup + $400/month, plus carrier costs)
 

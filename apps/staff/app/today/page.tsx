@@ -25,11 +25,11 @@ import { getGeneral } from "@/app/settings/general/data";
 import { listRegionalCenters } from "@/app/regional-centers/data";
 import { getPrivatePay } from "@/app/billing/private-pay/data";
 import { getNoteTemplates } from "@/app/settings/note-templates/data";
-import { listVisits, visitOptions } from "@/app/visits/data";
+import { listVisits } from "@/app/visits/data";
 import { myTaskCounts } from "@/app/tasks/data";
 import { listQuestions } from "@/app/library/questions/data";
 import { incidentCounts } from "@/app/incidents/data";
-import { ScheduleVisitDialog } from "@/app/visits/dialogs";
+import { ScheduleVisitLink } from "@/app/visits/schedule-button";
 import { getBranding } from "@/lib/api";
 import { PrintScheduleButton } from "./print-button";
 import { VisitsTable } from "@/app/visits/visits-table";
@@ -136,12 +136,11 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     reportsDue: started(may.reportsDue ? myReportsDue() : Promise.resolve(null)),
     referrals: started(may.referrals ? listReferrals("open") : Promise.resolve(null)),
   };
-  const [day, review, clients, staff, options, onCall, billing, calls, toSign, toReview, noPlan, myPlans, myTasks, questions, incidents] = await Promise.all([
+  const [day, review, clients, staff, onCall, billing, calls, toSign, toReview, noPlan, myPlans, myTasks, questions, incidents] = await Promise.all([
     may.schedule ? listVisits({}) : null,
     may.review ? listApprovals({ view: "review" }) : null,
     may.authorizations ? listClients({ status: "active", attention: "ending", sort: "ending" }) : null,
     may.credentials ? listStaffPage({ status: "active" }) : null,
-    may.book ? visitOptions() : null,
     may.onCall ? onCallWeek() : null,
     may.monthEnd ? getBilling() : null,
     may.myCalls ? listCalls({ view: "all", bcba: user!.id!, recent: true }) : null,
@@ -462,10 +461,10 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         title={t.title}
         description={today ? `${f.label(f.longDay(today))} · ${todaySummary(ordered, lang)}` : todaySummary(ordered, lang)}
         actions={
-          (day?.items.length || (options && today)) ? (
+          (day?.items.length || may.book) ? (
             <>
               {day && day.items.length > 0 && <PrintScheduleButton label={t.printSchedule} />}
-              {options && today && <ScheduleVisitDialog options={options} day={today} />}
+              {may.book && <ScheduleVisitLink start={{ from: "today" }} />}
             </>
           ) : undefined
         }

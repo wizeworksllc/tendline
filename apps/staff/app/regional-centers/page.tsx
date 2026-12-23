@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { CENTER_LIST_STATUSES } from "@tendline/contracts";
-import { Landmark } from "@tendline/ui/icons";
+import { Landmark, Plus } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { ActList } from "@/components/act-list";
 import { RowResults, RowSearchProvider } from "@/components/row-search";
@@ -11,7 +11,6 @@ import { rights } from "@/lib/rights";
 import { listTodo } from "./centers";
 import { CentersTable, centerText } from "./centers-table";
 import { getCenters } from "./data";
-import { AddCenterDialog } from "./dialogs";
 import { CentersToolbar } from "./filters";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -38,7 +37,15 @@ export default async function RegionalCentersPage({ searchParams }: { searchPara
   );
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={w.title} description={w.lede} actions={can.settings && <AddCenterDialog />} />
+      <PageHeader title={w.title} description={w.lede} actions={
+          // D-131: nine fields, so Add Regional Center is a page of its own.
+          can.settings && (
+            <Link href="/regional-centers/new" className="btn btn-primary">
+              <Plus aria-hidden />
+              {w.form.add}
+            </Link>
+          )
+        } />
       <ActList title={t.office.billing.home.todo.title} lines={listTodo(list, can, lang)} />
       {list.items.length ? (
         <RowSearchProvider>
