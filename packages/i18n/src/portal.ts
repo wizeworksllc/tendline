@@ -4,6 +4,7 @@
 import { possessive } from "./possessive.ts";
 import { callForHelpWords, planVersion, type CallForHelpWords } from "./call-for-help.ts";
 import type { ContentKind, DocumentType, GoalMethod, HouseTrainingState, PortalShiftView, PortalTeamRole, TitleForm, VisitLocation, VisitRole } from "@tendline/contracts";
+import { homeParts, type HomeWords } from "./home-parts.ts";
 import type { Lang } from "./index.ts";
 
 export interface PortalWords {
@@ -62,7 +63,10 @@ export interface PortalWords {
   crisisWhen: string;
 
   /** Home */
-  hi: (name: string) => string;
+  /** D-132: the shared home parts' words (To do, See all), the same in every app. */
+  homeParts: HomeWords;
+  /** Read out while Home's panels load. */
+  homeLoading: string;
   signedInFor: string;
   callCrisis: string;
   crisisAnyTime: string;
@@ -208,6 +212,8 @@ export interface PortalWords {
   noPeople: string;
   nextDay: string;
   staffFinished: (done: number, total: number, course: string) => string;
+  /** D-132: a course's row on Home, under its title. */
+  staffDone: (done: number, total: number) => string;
   seeWho: string;
   colStaff: string;
   colLastIn: string;
@@ -379,6 +385,10 @@ export interface PortalWords {
   progress: (done: number, total: number) => string;
   startWith: (title: string) => string;
   continueWith: (title: string) => string;
+  /** D-132: a course in Home's To do: the next lesson, and the one short button. */
+  nextLessonIs: (title: string) => string;
+  startCourse: string;
+  continueCourse: string;
   finishedOn: (date: string) => string;
   yourLessons: string;
   lessonOf: (n: number, total: number) => string;
@@ -536,7 +546,8 @@ const en: PortalWords = {
   crisisTitle: "Crisis line",
   crisisWhen: "Any time, day or night",
 
-  hi: (name) => `Hi, ${name}`,
+  homeParts: homeParts.en,
+  homeLoading: "Loading your home page",
   signedInFor: "You're signed in for",
   callCrisis: "Call the crisis line",
   crisisAnyTime: "any time, day or night",
@@ -651,6 +662,7 @@ const en: PortalWords = {
   noPeople: "Your facility staff are not on the list yet. Ask the agency to add them as contacts.",
   nextDay: "next day",
   staffFinished: (done, total, course) => `${done} of ${total} staff finished “${course}”`,
+  staffDone: (done, total) => `${done} of ${total} staff finished`,
   seeWho: "See who",
   colStaff: "Staff member",
   colLastIn: "Last in",
@@ -786,6 +798,9 @@ const en: PortalWords = {
   progress: (done, total) => `${done} of ${total} done`,
   startWith: (title) => `Start: ${title}`,
   continueWith: (title) => `Continue: ${title}`,
+  nextLessonIs: (title) => `Next: ${title}`,
+  startCourse: "Start",
+  continueCourse: "Continue",
   finishedOn: (date) => `Finished ${date}`,
   yourLessons: "Your lessons",
   lessonOf: (n, total) => `Lesson ${n} of ${total}`,
@@ -928,7 +943,8 @@ const es: PortalWords = {
   crisisTitle: "Línea de crisis",
   crisisWhen: "A cualquier hora, de día o de noche",
 
-  hi: (name) => `Hola, ${name}`,
+  homeParts: homeParts.es,
+  homeLoading: "Cargando su página de inicio",
   signedInFor: "Está viendo la información de",
   callCrisis: "Llamar a la línea de crisis",
   crisisAnyTime: "a cualquier hora, de día o de noche",
@@ -1050,6 +1066,7 @@ const es: PortalWords = {
   noPeople: "Su personal aún no está en la lista. Pida a la agencia que los agregue como contactos.",
   nextDay: "día siguiente",
   staffFinished: (done, total, course) => `${done} de ${total} del personal terminaron “${course}”`,
+  staffDone: (done, total) => `${done} de ${total} del personal terminaron`,
   seeWho: "Ver quiénes",
   colStaff: "Persona",
   colLastIn: "Última entrada",
@@ -1184,6 +1201,9 @@ const es: PortalWords = {
   progress: (done, total) => `${done} de ${total} terminadas`,
   startWith: (title) => `Empezar: ${title}`,
   continueWith: (title) => `Continuar: ${title}`,
+  nextLessonIs: (title) => `Siguiente: ${title}`,
+  startCourse: "Empezar",
+  continueCourse: "Continuar",
   finishedOn: (date) => `Terminado el ${date}`,
   yourLessons: "Sus lecciones",
   lessonOf: (n, total) => `Lección ${n} de ${total}`,

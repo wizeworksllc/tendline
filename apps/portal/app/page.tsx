@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Avatar, Badge, Card, CardBody, Heading, Table } from "@wizeworks/silicaui-react";
-import { clickableCardClasses } from "@wizeworks/silicaui-react/server";
-import type { PortalClient, PortalHome, PortalOnShift, PortalVisit } from "@tendline/contracts";
-import type { Lang, PortalWords } from "@tendline/i18n";
+import { Suspense } from "react";
+import { Avatar, Badge, Progress, Skeleton } from "@wizeworks/silicaui-react";
+import type { Branding, PortalHome, PortalHouseTraining, PortalOnShift } from "@tendline/contracts";
+import { localize, type Lang, type PortalWords } from "@tendline/i18n";
 import { AgencyMark } from "@tendline/ui/agency-mark";
-import { ChevronRight, FileText, Mail, PenLine, PhoneCall } from "@tendline/ui/icons";
-import { CourseCard } from "@/components/course-card";
-import { StaffTraining } from "@/components/staff-training";
+import { CalendarDays, Clock, FileText, GraduationCap, Phone, PhoneCall, Repeat, Users } from "@tendline/ui/icons";
+import { HomePanel, HomePanelLoading, HomePanels, HomeRow, HomeRows, HomeTodo, PANEL_ROWS, PanelEmpty, PanelLink, TODO_ICON, TodoLink, type TodoItem } from "@/components/home-parts";
 import { LanguageLink, PAGE, READING, TopBar } from "@/components/top-bar";
 import { apiJson, getBranding } from "@/lib/api";
-import { clock, dayTile, daysBetween, label, longDay, telHref, weekday } from "@/lib/format";
+import { clock, dayTile, label, longDay, telHref, weekday } from "@/lib/format";
+import { TODO_ALL, homeJobs, homesLine, joinNames, residentRows, visitWhen } from "@/lib/home";
 import { words } from "@/lib/lang";
 import { signedIn } from "@/lib/session";
 
@@ -21,184 +20,121 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: { absolute: branding ? `${t.home} | ${branding.displayName}` : t.home } };
 }
 
-/** A plan made final this many days ago or less shows "Read update" on a facility's list. */
-const UPDATE_DAYS = 7;
-
-/** "Adrian S." or "Adrian S. and Bea O." */
-const joinNames = (list: PortalClient[], lang: Lang) => new Intl.ListFormat(lang, { type: "conjunction" }).format(list.map((c) => c.name));
-
 /**
- * PORTAL-02: the portal's home. A family sees the crisis line, anything that
- * waits for their signature, each client's next visit, their recent visits and
- * team, and a course still to finish (PORTAL-04). A facility sees its residents
- * by initials only (the API names them so, D-67): shift staff share the screen.
+ * PORTAL-02, D-132: the portal's home, in the home page standard's order. The title and one line (today, and
+ * who the portal is for), then To do (plans to sign, courses to finish), then the panels. A family's panels:
+ * the next visit, plans in use, recent visits, the team and the office. A facility's: its residents by
+ * initials only (D-67: shift staff share the screen), the crisis card on a computer, who is on shift and
+ * the staff's training (a house manager), and the office. No tables, filters or search on a home.
  */
-export default async function HomePage() {
-  const branding = await getBranding();
-  const home = await apiJson<PortalHome>("/portal/home");
-  if (!branding || !home) notFound();
-  const { lang, t } = await words(home.me);
-  const facility = home.me.facility;
-  const family = !facility;
-  const firstName = home.me.name.split(/\s+/)[0] ?? home.me.name;
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ todo?: string }> }) {
+  const expanded = (await searchParams).todo === "all";
+  const [branding, me] = await Promise.all([getBranding(), signedIn()]);
+  if (!branding) notFound();
+  const { lang, t } = await words(me);
   const other = lang === "en" ? "es" : "en";
 
   return (
     <>
       <TopBar
         mark={<AgencyMark branding={branding} size="sm" />}
-        title={t.hi(firstName)}
+        title={t.home}
         language={<LanguageLink to={other} label={t.otherLanguage} back="/" />}
         className={READING}
       />
-      <main className={`${PAGE} ${READING} flex flex-col gap-4 md:gap-5`}>
-        {facility ? (
-          <HomesLine home={home} lang={lang} t={t} />
-        ) : (
-          <p className="text-secondary">
-            {t.signedInFor} <span className="font-semibold text-base-content">{joinNames(home.me.clients, lang)}</span>
-          </p>
-        )}
-
-        {/* A phone reads one column: crisis line, to sign, next visit (a facility: residents), courses, recent visits, plans,
-            team, office. From 768 px it splits in two: to sign, next visit, recent visits and plans on the left; on the right,
-            in the order written, courses, the team and the office (a facility: the crisis card, staff on shift, courses, the
-            office). From 1024 px the crisis line is in the sidebar, so its large card is for smaller screens. */}
-        <div className="flex flex-col gap-3.5 md:grid md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] md:items-start md:gap-5 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <div className="contents md:flex md:flex-col md:gap-5">
-            {home.toSign.length > 0 && (
-              <div className="order-2 flex flex-col gap-3.5 md:gap-3">
-                {home.toSign.map((s) => (
-                  <Link
-                    key={s.planId}
-                    href={`/plans/${s.planId}`}
-                    className={clickableCardClasses({ className: "flex-row flex-wrap items-center gap-3 bg-warning/10 px-4 py-3.5 text-base-content no-underline md:flex-nowrap md:px-5 md:py-4" })}
-                  >
-                    <PenLine aria-hidden className="size-5.5 shrink-0 text-warning" />
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="font-semibold">
-                        {t.signThe(s.title)}
-                        {home.me.clients.length > 1 && <span className="font-normal"> · {s.client.name}</span>}
-                      </span>
-                      <span className="text-sm text-warning">
-                        {s.signBy ? t.signByAsk(s.requestedBy, longDay(s.signBy, lang, home.today)) : t.requestedBy(s.requestedBy, longDay(s.sentOn, lang, home.today))}
-                      </span>
-                    </span>
-                    {/* The whole banner is the link; its action looks like the button it is. A phone puts it on its own line. */}
-                    <span className="btn btn-primary w-full shrink-0 md:w-auto">{t.reviewAndSign}</span>
-                  </Link>
-                ))}
-              </div>
-            )}
-            <div className="order-3">
-              {facility ? (
-                <Residents home={home} agency={branding.shortName ?? branding.displayName} lang={lang} t={t} />
-              ) : (
-                <NextVisits home={home} officePhone={branding.supportPhone} lang={lang} t={t} />
-              )}
-            </div>
-            {home.houseTraining && (
-              <div className="order-5">
-                <StaffTraining training={home.houseTraining} lang={lang} today={home.today} t={t} view="summary" />
-              </div>
-            )}
-            {family && (
-              <div className="order-5">
-                <RecentVisits home={home} lang={lang} t={t} />
-              </div>
-            )}
-            {family && home.plans.length > 0 && (
-              <div className="order-6">
-                <PlansInUse home={home} lang={lang} t={t} />
-              </div>
-            )}
-          </div>
-
-          <div className="contents md:flex md:flex-col md:gap-5 md:*:order-none">
-            {branding.crisisLineNumber && (
-              <a
-                href={telHref(branding.crisisLineNumber)}
-                className="order-1 flex min-h-16 items-center lg:hidden gap-3 rounded-box bg-primary px-4 py-3 text-primary-content no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:px-5 md:py-4"
-              >
-                <PhoneCall aria-hidden className="size-6 shrink-0" />
-                <span className="flex flex-col">
-                  <span className="font-semibold">{t.callCrisis}</span>
-                  <span className="text-sm">
-                    {branding.crisisLineNumber} · {t.crisisAnyTime}
-                  </span>
-                </span>
-              </a>
-            )}
-            {/* A facility on a computer: the crisis line with what to say. Smaller screens have the large card above. */}
-            {facility && branding.crisisLineNumber && (
-              <Card className="order-1 hidden lg:flex">
-                <CardBody className="gap-3">
-                  <Heading level={2} size={6}>{t.happeningNow}</Heading>
-                  <a href={telHref(branding.crisisLineNumber)} aria-label={t.callNumber(branding.crisisLineNumber)} className="btn btn-primary justify-start">
-                    <PhoneCall aria-hidden className="size-5" />
-                    {t.callNow}
-                  </a>
-                  <p className="font-semibold">{branding.crisisLineNumber}</p>
-                  <p className="text-sm text-secondary">{t.happeningNowHelp}</p>
-                </CardBody>
-              </Card>
-            )}
-            {home.onShift && (
-              <div className="order-5">
-                <OnShift people={home.onShift} lang={lang} today={home.today} t={t} />
-              </div>
-            )}
-            {home.training.some((c) => !c.completedOn) && (
-              <div className="order-4 flex flex-col gap-3.5 md:gap-5">
-                {home.training
-                  .filter((c) => !c.completedOn)
-                  .map((c) => (
-                    <CourseCard key={c.enrollmentId} course={c} lang={lang} t={t} today={home.today} showClient={home.me.clients.length > 1} />
-                  ))}
-              </div>
-            )}
-            {family && home.team.length > 0 && (
-              <div className="order-7">
-                <YourTeam home={home} t={t} />
-              </div>
-            )}
-            {/* The office, at every width: a phone reads it last. */}
-            {(branding.supportPhone || branding.supportEmail) && (
-              <Card className="order-8">
-                <CardBody className="gap-2">
-                  <Heading level={2} size={6}>{t.office}</Heading>
-                  <p className="text-sm text-secondary">{t.officeHelp}</p>
-                  <div className="flex flex-col gap-1">
-                    {branding.supportPhone && (
-                      <a href={telHref(branding.supportPhone)} className="link link-hover inline-flex min-h-9 items-center gap-2 font-semibold text-primary">
-                        <PhoneCall aria-hidden className="size-4" />
-                        {branding.supportPhone}
-                      </a>
-                    )}
-                    {branding.supportEmail && (
-                      <a href={`mailto:${branding.supportEmail}`} className="link link-hover inline-flex min-h-9 items-center gap-2 font-semibold break-all text-primary">
-                        <Mail aria-hidden className="size-4" />
-                        {branding.supportEmail}
-                      </a>
-                    )}
-                  </div>
-                </CardBody>
-              </Card>
-            )}
-          </div>
-        </div>
+      <main className={`${PAGE} ${READING} flex flex-col gap-4 md:gap-6`}>
+        {/* One fetch holds every panel, so the whole body waits on one boundary, with grey bars the size of what comes. */}
+        <Suspense fallback={<HomeLoading label={t.homeLoading} />}>
+          <HomeBody branding={branding} lang={lang} t={t} expanded={expanded} />
+        </Suspense>
       </main>
     </>
   );
 }
 
+async function HomeBody({ branding, lang, t, expanded }: { branding: Branding; lang: Lang; t: PortalWords; expanded: boolean }) {
+  const home = await apiJson<PortalHome>("/portal/home");
+  if (!home) notFound();
+  const facility = home.me.facility;
+  const today = label(weekday(home.today, lang), lang);
+  const jobs = homeJobs(home, lang, t);
+  const todo: TodoItem[] = jobs.map((j) => ({
+    id: j.id,
+    what: j.what,
+    why: j.why,
+    tone: j.kind === "sign" ? "warning" : "waiting",
+    icon: TODO_ICON[j.kind === "sign" ? "warning" : "waiting"],
+    action: (
+      <TodoLink href={j.href} primary={j.kind === "sign"}>
+        {j.button}
+      </TodoLink>
+    ),
+  }));
+
+  return (
+    <>
+      <p className="max-w-prose text-sm text-secondary md:text-base">
+        {today}
+        {" · "}
+        {facility ? (
+          homesLine(home, lang, t)
+        ) : (
+          <>
+            {t.signedInFor} <span className="font-semibold text-base-content">{joinNames(home, lang)}</span>
+          </>
+        )}
+      </p>
+
+      {/* Under 1024 px the crisis line is a large card at the top; from 1024 px it is in the sidebar. */}
+      {branding.crisisLineNumber && (
+        <a
+          href={telHref(branding.crisisLineNumber)}
+          className="flex min-h-16 items-center gap-3 rounded-box bg-primary px-4 py-3 text-primary-content no-underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:px-5 md:py-4 lg:hidden"
+        >
+          <PhoneCall aria-hidden className="size-6 shrink-0" />
+          <span className="flex flex-col">
+            <span className="font-semibold">{t.callCrisis}</span>
+            <span className="text-sm">
+              {branding.crisisLineNumber} · {t.crisisAnyTime}
+            </span>
+          </span>
+        </a>
+      )}
+
+      <HomeTodo items={todo} total={todo.length} allHref={TODO_ALL} expanded={expanded} words={t.homeParts} />
+
+      <HomePanels>
+        {facility ? (
+          <>
+            <Residents home={home} agency={branding.shortName ?? branding.displayName} lang={lang} t={t} />
+            {branding.crisisLineNumber && <HappeningNow phone={branding.crisisLineNumber} t={t} />}
+            {home.onShift && <OnShift people={home.onShift} lang={lang} today={home.today} t={t} />}
+            {home.houseTraining && <StaffTrainingPanel training={home.houseTraining} lang={lang} t={t} />}
+          </>
+        ) : (
+          <>
+            <NextVisits home={home} officePhone={branding.supportPhone} lang={lang} t={t} />
+            <PlansInUse home={home} lang={lang} t={t} />
+            <RecentVisits home={home} lang={lang} t={t} />
+            <YourTeam home={home} t={t} />
+          </>
+        )}
+        <Office phone={branding.supportPhone} email={branding.supportEmail} t={t} />
+      </HomePanels>
+    </>
+  );
+}
+
+/** "See all N" when a panel holds more than its rows. */
+const seeAll = (n: number, href: string, t: PortalWords) => (n > PANEL_ROWS ? { href, label: t.homeParts.seeAll(n) } : null);
+
 /** A next visit's day as a tile, "WED" over "3": the day reads at a glance. */
 function DayTile({ day, lang }: { day: string; lang: Lang }) {
   const tile = dayTile(day, lang);
   return (
-    <span aria-hidden className="flex size-14 shrink-0 flex-col items-center justify-center rounded-box bg-primary/10 text-primary">
+    <span aria-hidden className="flex size-12 shrink-0 flex-col items-center justify-center rounded-field bg-primary/10 text-primary">
       <span className="text-xs font-semibold">{tile.weekday}</span>
-      <span className="text-xl leading-6 font-semibold">{tile.date}</span>
+      <span className="text-lg leading-6 font-semibold">{tile.date}</span>
     </span>
   );
 }
@@ -213,142 +149,56 @@ const initialsOf = (name: string) =>
     .join("")
     .toLocaleUpperCase();
 
-/** A next visit's day and time, as the family home and a facility's list both write it: "Today" or "Thu, December 17", and "10:45 AM". */
-function visitWhen(v: PortalVisit, today: string, lang: Lang, t: PortalWords) {
-  return { day: v.start.day === today ? t.today : label(weekday(v.start.day, lang), lang), time: clock(v.start.time, lang) };
-}
-
-/**
- * Under a facility's greeting: the home and how many residents it has, "Sunrise Group Home · 5 residents".
- * Residents in two or three homes name them all; more than three say how many homes.
- */
-function HomesLine({ home, lang, t }: { home: PortalHome; lang: Lang; t: PortalWords }) {
-  const homes = home.homes.length > 3 ? t.homesCount(home.homes.length) : new Intl.ListFormat(lang, { type: "conjunction" }).format(home.homes.map((h) => h.name));
-  const count = t.residentCount(home.me.clients.length);
-  return homes ? (
-    <p className="text-secondary">
-      <span className="font-semibold text-base-content">{homes}</span>
-      {/* The dot stays with the home's name and the count stays whole when a phone wraps the line. */}
-      <span className="whitespace-nowrap">{`\u00a0· ${count}`}</span>
-    </p>
-  ) : (
-    <p className="text-secondary">{count}</p>
-  );
-}
-
+/** PORTAL-02: each client's next visit: when, who comes (by role) and where, then "Can't make it?" with the office's number. */
 function NextVisits({ home, officePhone, lang, t }: { home: PortalHome; officePhone: string | null; lang: Lang; t: PortalWords }) {
   const many = home.me.clients.length > 1;
+  const rows = home.me.clients.map((c) => ({ client: c, visit: home.nextVisits.find((x) => x.clientId === c.id) ?? null }));
   return (
-    <Card>
-      <CardBody className="gap-3.5">
-        <Heading level={2} size={6}>{many ? t.nextVisits : t.nextVisit}</Heading>
-        {home.me.clients.map((c) => {
-          const v = home.nextVisits.find((x) => x.clientId === c.id);
-          const when = v ? visitWhen(v, home.today, lang, t) : null;
-          return (
-            <div key={c.id} className="flex flex-col gap-3">
-              {many && <span className="text-sm font-medium text-secondary">{c.name}</span>}
-              {v && when ? (
-                <div className="flex items-center gap-3.5">
-                  <DayTile day={v.start.day} lang={lang} />
-                  <span className="flex min-w-0 flex-col gap-0.5">
-                    <span className="font-semibold md:text-lg">
-                      {when.day} · <span className="whitespace-nowrap">{when.time}</span>
-                    </span>
-                    <span className="text-sm text-secondary">
-                      {t.with(v.staff.name, v.staff.role, v.staff.form)} · {t.visitPlace[v.place]}
-                    </span>
-                  </span>
-                </div>
-              ) : (
-                <span className="text-secondary">{t.noVisit}</span>
-              )}
-              {v && officePhone && (
-                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <span className="text-sm text-secondary">{t.cantMakeIt}</span>
-                  <a href={telHref(officePhone)} className="btn btn-sm min-h-11 sm:min-h-9">
-                    <PhoneCall aria-hidden className="size-4" />
-                    {t.callOffice}
-                  </a>
-                </div>
-              )}
-            </div>
-          );
+    <HomePanel
+      title={many ? t.nextVisits : t.nextVisit}
+      icon={<CalendarDays />}
+      more={
+        officePhone && home.nextVisits.length > 0 ? (
+          <>
+            <span className="text-sm text-secondary">{t.cantMakeIt}</span>
+            <PanelLink href={telHref(officePhone)}>
+              <Phone aria-hidden className="size-4" />
+              {t.callOffice}
+            </PanelLink>
+          </>
+        ) : undefined
+      }
+    >
+      <HomeRows>
+        {rows.map(({ client, visit }) => {
+          if (!visit) return <HomeRow key={client.id} title={t.noVisit} line={many ? client.name : undefined} />;
+          const when = visitWhen(visit, home.today, lang, t);
+          const who = `${t.with(visit.staff.name, visit.staff.role, visit.staff.form)} · ${t.visitPlace[visit.place]}`;
+          return <HomeRow key={client.id} lead={<DayTile day={visit.start.day} lang={lang} />} title={`${when.day} · ${when.time}`} line={many ? `${client.name} · ${who}` : who} />;
         })}
-      </CardBody>
-    </Card>
+      </HomeRows>
+    </HomePanel>
   );
 }
 
-/**
- * A family's plans in use, one tap from home. The rest of their papers are in Documents ("All documents"). A list on a
- * phone and a tablet; from 1024 px a table (Plan, For with more than one client, Version, In use since), each row one
- * link to its plan (D-64).
- */
+/** A family's plans in use, one tap from home; the rest of their papers are in Documents. */
 function PlansInUse({ home, lang, t }: { home: PortalHome; lang: Lang; t: PortalWords }) {
   if (!home.plans.length) return null;
   const many = home.me.clients.length > 1;
   const name = new Map(home.me.clients.map((c) => [c.id, c.name]));
   return (
-    <Card className="card-table">
-      <CardBody className="gap-1 pb-1 lg:gap-2 lg:pb-4">
-        <div className="flex items-center justify-between gap-3">
-          <Heading level={2} size={6}>{t.plansInUse}</Heading>
-          <Link href="/documents" className="link link-primary text-sm font-semibold">
-            {t.allDocuments}
-          </Link>
-        </div>
-        <ul className="flex flex-col lg:hidden">
-          {home.plans.map((p) => (
-            <li key={p.planId} className="border-t border-base-300 first:border-t-0">
-              <Link href={`/plans/${p.planId}`} className="flex min-h-14 items-center gap-3 py-3 text-base-content no-underline">
-                <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-field bg-primary/10 text-primary">
-                  <FileText className="size-4.5" />
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="font-semibold">{p.title}</span>
-                  <span className="text-sm text-secondary">
-                    {[many ? name.get(p.clientId) : null, t.finalOn(longDay(p.finalOn, lang, home.today))].filter(Boolean).join(" · ")}
-                  </span>
-                </span>
-                <ChevronRight aria-hidden className="size-4.5 shrink-0" />
-              </Link>
-            </li>
-          ))}
-        </ul>
-        <Table size="sm" wrapperClassName="hidden lg:block">
-          <caption className="sr-only">{t.plansInUse}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t.colPlan}</th>
-              {many && <th scope="col">{t.colFor}</th>}
-              <th scope="col">{t.colVersion}</th>
-              <th scope="col">{t.colInUseSince}</th>
-              <th scope="col" className="w-10">
-                <span className="sr-only">{t.opensPlan}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {home.plans.map((p) => (
-              <tr key={p.planId} className="row-link-host">
-                <th scope="row" className="font-semibold">
-                  <Link href={`/plans/${p.planId}`} className="row-link text-base-content no-underline">
-                    {p.title}
-                  </Link>
-                </th>
-                {many && <td>{name.get(p.clientId)}</td>}
-                <td className="font-mono">{p.version}</td>
-                <td className="whitespace-nowrap">{longDay(p.finalOn, lang, home.today)}</td>
-                <td className="text-right">
-                  <ChevronRight aria-hidden className="ms-auto size-4.5" />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      </CardBody>
-    </Card>
+    <HomePanel title={t.plansInUse} icon={<FileText />} all={seeAll(home.plans.length, "/documents", t)}>
+      <HomeRows>
+        {home.plans.slice(0, PANEL_ROWS).map((p) => (
+          <HomeRow
+            key={p.planId}
+            href={`/plans/${p.planId}`}
+            title={p.title}
+            line={[many ? name.get(p.clientId) : null, t.version(p.version), t.finalOn(longDay(p.finalOn, lang, home.today))].filter(Boolean).join(" · ")}
+          />
+        ))}
+      </HomeRows>
+    </HomePanel>
   );
 }
 
@@ -357,187 +207,167 @@ function RecentVisits({ home, lang, t }: { home: PortalHome; lang: Lang; t: Port
   const many = home.me.clients.length > 1;
   const name = new Map(home.me.clients.map((c) => [c.id, c.name]));
   return (
-    <Card className="card-table">
-      <CardBody className="gap-2">
-        <Heading level={2} size={6}>{t.recentVisits}</Heading>
-        {home.recentVisits.length === 0 ? (
-          <p className="text-secondary">{t.noRecentVisits}</p>
-        ) : (
-          <Table size="sm" stack="md">
-            <caption className="sr-only">{t.recentVisits}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{t.colDate}</th>
-                {many && <th scope="col">{t.colFor}</th>}
-                <th scope="col">{t.colWho}</th>
-                <th scope="col" className="text-right">{t.colLength}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {home.recentVisits.map((v, i) => (
-                <tr key={i}>
-                  <th scope="row" className="font-semibold">{label(weekday(v.day, lang), lang)}</th>
-                  {many && <td data-label={t.colFor}>{name.get(v.clientId)}</td>}
-                  <td data-label={t.colWho}>{v.staff}</td>
-                  <td data-label={t.colLength} className="text-right whitespace-nowrap">
-                    {t.visitLength(v.minutes)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        )}
-      </CardBody>
-    </Card>
-  );
-}
-
-/** PORTAL-02: who works with the family, by name and role. */
-function YourTeam({ home, t }: { home: PortalHome; t: PortalWords }) {
-  const many = home.me.clients.length > 1;
-  const name = new Map(home.me.clients.map((c) => [c.id, c.name]));
-  return (
-    <Card>
-      <CardBody className="gap-1 pb-1">
-        <Heading level={2} size={6}>{t.yourTeam}</Heading>
-        <ul className="flex flex-col">
-          {home.team.map((m) => (
-            <li key={`${m.clientId}-${m.name}`} className="flex items-center gap-3 border-t border-base-300 py-2.5 first:border-t-0">
-              <Avatar size="sm" aria-hidden>
-                {initialsOf(m.name)}
-              </Avatar>
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="font-medium">{m.name}</span>
-                <span className="text-sm text-secondary">{[t.teamRole(m.role, m.form), many ? name.get(m.clientId) : null].filter(Boolean).join(" · ")}</span>
-              </span>
-            </li>
+    <HomePanel title={t.recentVisits} icon={<Repeat />}>
+      {home.recentVisits.length === 0 ? (
+        <PanelEmpty>{t.noRecentVisits}</PanelEmpty>
+      ) : (
+        <HomeRows>
+          {home.recentVisits.slice(0, PANEL_ROWS).map((v, i) => (
+            <HomeRow
+              key={i}
+              title={label(weekday(v.day, lang), lang)}
+              line={many ? `${name.get(v.clientId)} · ${v.staff}` : v.staff}
+              end={<span className="text-sm whitespace-nowrap text-secondary tabular-nums">{t.visitLength(v.minutes)}</span>}
+            />
           ))}
-        </ul>
-      </CardBody>
-    </Card>
+        </HomeRows>
+      )}
+    </HomePanel>
   );
 }
 
 /**
- * A facility's residents, by initials only (the API names them so, D-67): shift
- * staff share the screen. A phone or tablet reads a list; from 1024 px a table
- * with the plan in use by its name, the next visit and "Updated" on a plan made
- * final in the last 7 days. A resident with two plans in use shows the more
- * important one (the API's order: crisis first) and "+1 more". A row with a plan
- * opens that plan, wherever it is clicked (D-64). Under the list, who else sees it.
+ * PORTAL-02: who works with the family, by name and role, the BCBA supervisor last. Every person shows:
+ * no other page lists the team, so a "See all" would have nowhere to go.
+ */
+function YourTeam({ home, t }: { home: PortalHome; t: PortalWords }) {
+  if (!home.team.length) return null;
+  const many = home.me.clients.length > 1;
+  const name = new Map(home.me.clients.map((c) => [c.id, c.name]));
+  return (
+    <HomePanel title={t.yourTeam} icon={<Users />}>
+      <HomeRows>
+        {home.team.map((m) => (
+          <HomeRow
+            key={`${m.clientId}-${m.name}`}
+            lead={
+              <Avatar size="sm" aria-hidden>
+                {initialsOf(m.name)}
+              </Avatar>
+            }
+            title={m.name}
+            line={[t.teamRole(m.role, m.form), many ? name.get(m.clientId) : null].filter(Boolean).join(" · ")}
+          />
+        ))}
+      </HomeRows>
+    </HomePanel>
+  );
+}
+
+/** The office's phone and email, at every width: a phone reads it last. */
+function Office({ phone, email, t }: { phone: string | null; email: string | null; t: PortalWords }) {
+  if (!phone && !email) return null;
+  return (
+    <HomePanel title={t.office} icon={<Phone />} more={<span className="text-sm text-secondary">{t.officeHelp}</span>}>
+      <HomeRows>
+        {phone && <HomeRow href={telHref(phone)} title={t.callOffice} line={phone} />}
+        {email && <HomeRow href={`mailto:${email}`} title={t.emailOffice} line={email} />}
+      </HomeRows>
+    </HomePanel>
+  );
+}
+
+/**
+ * A facility's residents, by initials only (the API names them so, D-67). A row with a plan opens that plan
+ * (D-64). Under the rows, who else sees the list.
  */
 function Residents({ home, agency, lang, t }: { home: PortalHome; agency: string; lang: Lang; t: PortalWords }) {
-  const rows = home.me.clients.map((c) => {
-    const [plan, ...others] = home.plans.filter((p) => p.clientId === c.id);
-    const v = home.nextVisits.find((x) => x.clientId === c.id);
-    const w = v ? visitWhen(v, home.today, lang, t) : null;
-    const fresh = plan ? daysBetween(plan.finalOn, home.today) <= UPDATE_DAYS : false;
-    return { id: c.id, who: c.name, plan, more: others.length, when: w ? `${w.day} · ${w.time}` : null, fresh };
-  });
+  const rows = residentRows(home, lang, t);
   return (
-    <Card className="card-table">
-      <CardBody className="gap-1 pb-1 lg:pb-4">
-        <div className="flex items-center justify-between gap-3">
-          <Heading level={2} size={6}>{t.residents(agency)}</Heading>
-          <span className="text-sm text-secondary">{home.me.clients.length}</span>
+    <HomePanel title={t.residents(agency)} icon={<Users />} count={rows.length} all={seeAll(rows.length, "/documents", t)} more={<span className="text-sm text-secondary">{home.me.houseManager ? t.houseManagerNote : t.facilityNote}</span>}>
+      <HomeRows>
+        {rows.slice(0, PANEL_ROWS).map((r) => {
+          const end = r.fresh ? (
+            <Badge color="warning" variant="soft" size="sm">
+              {t.readUpdate}
+            </Badge>
+          ) : undefined;
+          return r.planId ? (
+            <HomeRow key={r.id} href={`/plans/${r.planId}`} title={r.who} line={r.line} end={end} />
+          ) : (
+            <HomeRow key={r.id} title={r.who} line={r.line} end={end} />
+          );
+        })}
+      </HomeRows>
+    </HomePanel>
+  );
+}
+
+/** A facility on a computer: the crisis line with what to say. Smaller screens have the large card at the top. */
+function HappeningNow({ phone, t }: { phone: string; t: PortalWords }) {
+  return (
+    <div className="hidden lg:block">
+      <HomePanel title={t.happeningNow} icon={<PhoneCall />}>
+        <div className="flex flex-col items-start gap-2 border-t border-base-200 px-5 py-3">
+          <a href={telHref(phone)} aria-label={t.callNumber(phone)} className="btn btn-primary">
+            <PhoneCall aria-hidden className="size-5" />
+            {t.callNow}
+          </a>
+          <p className="font-semibold">{phone}</p>
+          <p className="text-sm text-secondary">{t.happeningNowHelp}</p>
         </div>
-        <ul className="flex flex-col lg:hidden">
-          {rows.map(({ id, who, plan, more, when, fresh }) => {
-            const body = (
-              <>
-                <span className="flex min-w-0 flex-1 flex-col items-start gap-0.5">
-                  <span className="font-semibold">{who}</span>
-                  <span className="text-sm text-secondary">{plan ? (more ? `${plan.title} ${t.morePlans(more)}` : plan.title) : t.noPlanYet}</span>
-                  <span className="text-sm text-secondary">{t.visitOn(when ?? t.notBooked)}</span>
-                  {fresh && (
-                    <Badge color="warning" variant="soft" className="mt-1">
-                      {t.readUpdate}
-                    </Badge>
-                  )}
-                </span>
-                {plan && <ChevronRight aria-hidden className="size-4.5 shrink-0" />}
-              </>
-            );
-            return (
-              <li key={id} className="border-t border-base-300 first:border-t-0">
-                {plan ? (
-                  <Link href={`/plans/${plan.planId}`} className="flex min-h-14 items-center gap-3 py-3 text-base-content no-underline">
-                    {body}
-                  </Link>
-                ) : (
-                  <div className="flex min-h-14 items-center gap-3 py-3">{body}</div>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-        <Table size="sm" wrapperClassName="hidden lg:block">
-          <caption className="sr-only">{t.residents(agency)}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t.colResident}</th>
-              <th scope="col">{t.colPlan}</th>
-              <th scope="col">{t.colNextVisit}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(({ id, who, plan, more, when, fresh }) => (
-              <tr key={id} className={plan ? "row-link-host" : undefined}>
-                <th scope="row" className="font-semibold">{who}</th>
-                <td>
-                  {plan ? (
-                    <span className="flex flex-col items-start gap-1">
-                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <Link href={`/plans/${plan.planId}`} className="link link-hover font-semibold text-primary row-link">
-                          {plan.title}
-                        </Link>
-                        {more > 0 && <span className="text-sm text-secondary">{t.morePlans(more)}</span>}
-                        {fresh && (
-                          <Badge color="warning" variant="soft">
-                            {t.readUpdate}
-                          </Badge>
-                        )}
-                      </span>
-                      <span className="text-sm text-secondary">{t.finalOn(longDay(plan.finalOn, lang, home.today))}</span>
-                    </span>
-                  ) : (
-                    <span className="text-secondary">{t.noPlanYet}</span>
-                  )}
-                </td>
-                <td className="whitespace-nowrap">{when ?? <span className="text-secondary">{t.notBooked}</span>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-        <p className="pt-2 pb-3 text-sm text-secondary lg:pb-0">{home.me.houseManager ? t.houseManagerNote : t.facilityNote}</p>
-      </CardBody>
-    </Card>
+      </HomePanel>
+    </div>
   );
 }
 
 /** PORTAL-04: for a house manager, who is working now, from the roster they keep. */
 function OnShift({ people, lang, today, t }: { people: PortalOnShift[]; lang: Lang; today: string; t: PortalWords }) {
   return (
-    <Card>
-      <CardBody className="gap-2">
-        <Heading level={2} size={6}>{t.onShiftTitle}</Heading>
-        {people.length === 0 ? (
-          <p className="text-sm text-secondary">{t.noOneOnShift}</p>
-        ) : (
-          <ul className="flex flex-col gap-1">
-            {people.map((p) => (
-              <li key={p.name} className="flex flex-wrap items-center justify-between gap-x-3">
-                <span className="flex items-center gap-2 font-semibold">
-                  <span aria-hidden className="size-2 shrink-0 rounded-full bg-success" />
-                  {p.name}
-                </span>
-                <span className="text-secondary">{t.until(p.until.day === today ? clock(p.until.time, lang) : `${clock(p.until.time, lang)} (${t.nextDay})`)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        <Link href="/shifts" className="link link-primary w-fit font-semibold">{t.seeRoster}</Link>
-      </CardBody>
-    </Card>
+    <HomePanel title={t.onShiftTitle} icon={<Clock />} count={people.length} all={{ href: "/shifts", label: t.seeRoster }}>
+      {people.length === 0 ? (
+        <PanelEmpty>{t.noOneOnShift}</PanelEmpty>
+      ) : (
+        <HomeRows>
+          {people.slice(0, PANEL_ROWS).map((p) => (
+            <HomeRow
+              key={p.name}
+              lead={<span aria-hidden className="size-2 shrink-0 rounded-full bg-success" />}
+              title={p.name}
+              line={t.until(p.until.day === today ? clock(p.until.time, lang) : `${clock(p.until.time, lang)} (${t.nextDay})`)}
+            />
+          ))}
+        </HomeRows>
+      )}
+    </HomePanel>
+  );
+}
+
+/** PORTAL-04: a house manager's view of the staff's training: up to three courses, how many finished, and a bar. */
+function StaffTrainingPanel({ training, lang, t }: { training: PortalHouseTraining; lang: Lang; t: PortalWords }) {
+  return (
+    <HomePanel title={t.staffTraining} icon={<GraduationCap />} all={{ href: "/training#staff", label: t.seeStaffTraining }}>
+      {training.courses.length === 0 ? (
+        <PanelEmpty>{t.noStaffCourses}</PanelEmpty>
+      ) : (
+        <HomeRows>
+          {training.courses.slice(0, PANEL_ROWS).map((c) => {
+            const text = t.staffFinished(c.done, c.total, localize(c.title, lang));
+            return (
+              <HomeRow
+                key={c.id}
+                title={localize(c.title, lang)}
+                line={t.staffDone(c.done, c.total)}
+                end={<Progress value={c.done} max={c.total} color="primary" aria-label={text} className="w-20 sm:w-28" />}
+              />
+            );
+          })}
+        </HomeRows>
+      )}
+    </HomePanel>
+  );
+}
+
+/** Grey bars the size of the line, To do and two panels. */
+function HomeLoading({ label }: { label: string }) {
+  return (
+    <div className="flex flex-col gap-4 md:gap-6">
+      <Skeleton className="h-5 w-72 max-w-full" />
+      <HomePanelLoading rows={2} label={label} />
+      <HomePanels>
+        <HomePanelLoading label={label} />
+        <HomePanelLoading label={label} />
+      </HomePanels>
+    </div>
   );
 }

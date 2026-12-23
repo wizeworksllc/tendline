@@ -1,0 +1,19 @@
+{
+  "kind": "changed",
+  "apps": {
+    "portal": {}
+  },
+  "requirements": [
+    "PORTAL-02",
+    "PORTAL-03",
+    "PORTAL-04"
+  ],
+  "en": {
+    "title": "Home in the family portal starts with what to do",
+    "text": "Plans to sign and courses to finish are first, each with one button. Then the next visit, plans in use, recent visits, your team and the office."
+  },
+  "es": {
+    "title": "El inicio del portal familiar empieza con lo que hay que hacer",
+    "text": "Primero están los planes por firmar y los cursos por terminar, cada uno con un botón. Luego la próxima visita, los planes en uso, las visitas recientes, su equipo y la oficina."
+  }
+}
