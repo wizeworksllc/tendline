@@ -84,29 +84,32 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
           ))}
         </StatStrip>
 
-        <ReferralToolbar
-          statuses={REFERRAL_VIEWS.map((v) => ({ value: v, label: terms.referralView[v], count: list.counts[v] }))}
-          late={status === "open" ? list.overdue : null}
-          view={view}
-        />
+        {/* D-131: the toolbar sits gap-3 above its list. */}
+        <div className="flex flex-col gap-3">
+          <ReferralToolbar
+            statuses={REFERRAL_VIEWS.map((v) => ({ value: v, label: terms.referralView[v], count: list.counts[v] }))}
+            late={status === "open" ? list.overdue : null}
+            view={view}
+          />
 
-        {list.items.length ? (
-          <div className="flex flex-col gap-3">
-            <ReferralsTable items={list.items} view={status} today={list.now.day} cards={cards} />
-            <Pager page={list.page} pageSize={REFERRAL_PAGE_SIZE} total={list.late ?? list.counts[status]} />
-          </div>
-        ) : (
-          <Card>
-            <CardBody>
-              <EmptyState
-                icon={<Inbox aria-hidden />}
-                title={late ? w.noneLate : w.noneIn[status]}
-                description={late ? w.noneLateText : terms.referralViewEmpty[status]}
-                actions={late ? <Link href={href({ due: undefined })} className="btn">{w.showAllOpen}</Link> : undefined}
-              />
-            </CardBody>
-          </Card>
-        )}
+          {list.items.length ? (
+            <div className="flex flex-col gap-3">
+              <ReferralsTable items={list.items} view={status} today={list.now.day} cards={cards} />
+              <Pager page={list.page} pageSize={REFERRAL_PAGE_SIZE} total={list.late ?? list.counts[status]} />
+            </div>
+          ) : (
+            <Card>
+              <CardBody>
+                <EmptyState
+                  icon={<Inbox aria-hidden />}
+                  title={late ? w.noneLate : w.noneIn[status]}
+                  description={late ? w.noneLateText : terms.referralViewEmpty[status]}
+                  actions={late ? <Link href={href({ due: undefined })} className="btn">{w.showAllOpen}</Link> : undefined}
+                />
+              </CardBody>
+            </Card>
+          )}
+        </div>
       </div>
     </ReferralSearch>
   );

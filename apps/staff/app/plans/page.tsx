@@ -78,28 +78,31 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
 
         <ActList title={w.needsLook} lines={coming} />
 
-        <Filters
-          statuses={PLAN_VIEWS.map((v) => ({ value: v, label: terms.planView[v], count: counts[v] }))}
-          types={[{ value: "", label: w.everyType, count: total }, ...usedTypes.map((pt) => ({ value: pt, label: terms.planTypePlural[pt], count: byType[pt] }))]}
-          bcbas={bcbas}
-        />
+        {/* D-131: the toolbar sits gap-3 above its list. */}
+        <div className="flex flex-col gap-3">
+          <Filters
+            statuses={PLAN_VIEWS.map((v) => ({ value: v, label: terms.planView[v], count: counts[v] }))}
+            types={[{ value: "", label: w.everyType, count: total }, ...usedTypes.map((pt) => ({ value: pt, label: terms.planTypePlural[pt], count: byType[pt] }))]}
+            bcbas={bcbas}
+          />
 
-        <div className="flex min-w-0 flex-col gap-3 @container">
-          {items.length ? (
-            <PlansTable items={items} today={today} can={{ write: canWrite, sign: roleCan(roles, "signatures", "write") }} />
-          ) : (
-            <Card>
-              <CardBody>
-                <EmptyState
-                  icon={<FileText aria-hidden />}
-                  title={w.noneIn[view]}
-                  description={terms.planViewEmpty[view]}
-                  actions={type ? <Link href={href({ type: undefined })} className="btn">{w.showEveryType}</Link> : undefined}
-                />
-              </CardBody>
-            </Card>
-          )}
-          <p className="text-secondary">{w.footnote}</p>
+          <div className="flex min-w-0 flex-col gap-3 @container">
+            {items.length ? (
+              <PlansTable items={items} today={today} can={{ write: canWrite, sign: roleCan(roles, "signatures", "write") }} />
+            ) : (
+              <Card>
+                <CardBody>
+                  <EmptyState
+                    icon={<FileText aria-hidden />}
+                    title={w.noneIn[view]}
+                    description={terms.planViewEmpty[view]}
+                    actions={type ? <Link href={href({ type: undefined })} className="btn">{w.showEveryType}</Link> : undefined}
+                  />
+                </CardBody>
+              </Card>
+            )}
+            <p className="text-secondary">{w.footnote}</p>
+          </div>
         </div>
       </div>
     </PlanSearch>

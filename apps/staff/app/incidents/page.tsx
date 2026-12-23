@@ -52,50 +52,53 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
           </>
         }
       />
-      <IndexFilters path="/incidents" title={t.title} filters={[{ key: "view", label: t.shown, place: "row", start: "waiting", options: statuses }]} />
-      {reports ? (
-        <SpecialList list={reports} words={all} />
-      ) : list.items.length ? (
-        <Card>
-          <Table size="sm" stack="xl">
-            <thead>
-              <tr>
-                <th scope="col">{t.colWhen}</th>
-                <th scope="col">{t.colKind}</th>
-                <th scope="col">{t.colClient}</th>
-                <th scope="col">{t.colReporter}</th>
-                <th scope="col" className="text-end">{t.colActions}</th>
-                <th scope="col">{t.colState}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.items.map((x) => {
-                const when = f.label(f.dayTime(x.occurredAt, now.day));
-                const kind = kindName(x.kind, lang, terms);
-                return (
-                  <tr key={x.id} className="row-link-host">
-                    <th scope="row" className="font-normal whitespace-nowrap">
-                      <Link href={`/incidents/${x.id}`} className="row-link font-semibold" aria-label={t.openIncident(kind, when)}>{when}</Link>
-                    </th>
-                    <td data-label={t.colKind}>{kind}</td>
-                    <td data-label={t.colClient}>{clientLabel(x, t)}</td>
-                    <td data-label={t.colReporter} className="whitespace-nowrap">{x.reportedBy.name}</td>
-                    <td data-label={t.colActions} className="text-end tabular-nums">{x.openActions}</td>
-                    <td>{x.reviewed ? <StateLabel text={t.reviewed} tone="ok" /> : <StateLabel text={t.waiting} tone="warning" />}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </Table>
-        </Card>
-      ) : (
-        <Card>
-          <CardBody>
-            <EmptyState icon={<ShieldAlert aria-hidden />} title={terms.incidentView[view]} description={terms.incidentViewEmpty[view]} />
-          </CardBody>
-        </Card>
-      )}
-      {!reports && <Pager page={list.page} pageSize={INCIDENT_PAGE_SIZE} total={list.counts[view]} />}
+      {/* D-131: the toolbar sits gap-3 above its list. */}
+      <div className="flex flex-col gap-3">
+        <IndexFilters path="/incidents" title={t.title} filters={[{ key: "view", label: t.shown, place: "row", start: "waiting", options: statuses }]} />
+        {reports ? (
+          <SpecialList list={reports} words={all} />
+        ) : list.items.length ? (
+          <Card>
+            <Table size="sm" stack="xl">
+              <thead>
+                <tr>
+                  <th scope="col">{t.colWhen}</th>
+                  <th scope="col">{t.colKind}</th>
+                  <th scope="col">{t.colClient}</th>
+                  <th scope="col">{t.colReporter}</th>
+                  <th scope="col" className="text-end">{t.colActions}</th>
+                  <th scope="col">{t.colState}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {list.items.map((x) => {
+                  const when = f.label(f.dayTime(x.occurredAt, now.day));
+                  const kind = kindName(x.kind, lang, terms);
+                  return (
+                    <tr key={x.id} className="row-link-host">
+                      <th scope="row" className="font-normal whitespace-nowrap">
+                        <Link href={`/incidents/${x.id}`} className="row-link font-semibold" aria-label={t.openIncident(kind, when)}>{when}</Link>
+                      </th>
+                      <td data-label={t.colKind}>{kind}</td>
+                      <td data-label={t.colClient}>{clientLabel(x, t)}</td>
+                      <td data-label={t.colReporter} className="whitespace-nowrap">{x.reportedBy.name}</td>
+                      <td data-label={t.colActions} className="text-end tabular-nums">{x.openActions}</td>
+                      <td>{x.reviewed ? <StateLabel text={t.reviewed} tone="ok" /> : <StateLabel text={t.waiting} tone="warning" />}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </Table>
+          </Card>
+        ) : (
+          <Card>
+            <CardBody>
+              <EmptyState icon={<ShieldAlert aria-hidden />} title={terms.incidentView[view]} description={terms.incidentViewEmpty[view]} />
+            </CardBody>
+          </Card>
+        )}
+        {!reports && <Pager page={list.page} pageSize={INCIDENT_PAGE_SIZE} total={list.counts[view]} />}
+      </div>
     </div>
   );
 }

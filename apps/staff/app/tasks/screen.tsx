@@ -51,46 +51,49 @@ export async function TasksScreen({ raw, chosenId }: { raw: Record<string, strin
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t.title} description={<span className={open ? "max-xl:hidden" : undefined}>{lede}</span>} actions={<span className={open ? "max-xl:hidden" : undefined}>{add}</span>} />
-      <div className={open ? "max-xl:hidden" : "contents"}>
-        <TaskFilters
-          states={TASK_FILTERS.map((s) => ({ value: s, label: terms.taskFilter[s], count: list.counts[s] }))}
-          views={views}
-          view={view}
-          options={view === "all" ? options : null}
-        />
+      {/* D-131: the toolbar sits gap-3 above its list. */}
+      <div className="flex flex-col gap-3">
+        <div className={open ? "max-xl:hidden" : "contents"}>
+          <TaskFilters
+            states={TASK_FILTERS.map((s) => ({ value: s, label: terms.taskFilter[s], count: list.counts[s] }))}
+            views={views}
+            view={view}
+            options={view === "all" ? options : null}
+          />
+        </div>
+        {shown ? (
+          <ListAndPanel
+            chosen={open}
+            labelledBy="task-title"
+            list={
+              list.items.length ? (
+                <>
+                  <TasksTable items={list.items} view={view} selected={shown.id} query={query({})} />
+                  <Pager page={list.page} pageSize={TASK_PAGE_SIZE} total={list.counts[state]} />
+                </>
+              ) : (
+                <Card>
+                  <CardBody>
+                    <EmptyState size="sm" icon={<ListTodo aria-hidden />} title={t.noneTitle(terms.taskFilter[state])} description={terms.taskFilterEmpty[state]} />
+                  </CardBody>
+                </Card>
+              )
+            }
+            panel={<TaskPanel key={shown.id} task={shown} options={options} me={user?.id ?? null} back={back} today={list.today} />}
+          />
+        ) : (
+          <Card>
+            <CardBody>
+              <EmptyState
+                icon={<ListTodo aria-hidden />}
+                title={t.noneTitle(terms.taskFilter[state])}
+                description={terms.taskFilterEmpty[state]}
+                actions={f.assignee || f.client ? <Link href={href({ assignee: undefined, client: undefined, page: undefined })} className="btn">{t.clearFilters}</Link> : undefined}
+              />
+            </CardBody>
+          </Card>
+        )}
       </div>
-      {shown ? (
-        <ListAndPanel
-          chosen={open}
-          labelledBy="task-title"
-          list={
-            list.items.length ? (
-              <>
-                <TasksTable items={list.items} view={view} selected={shown.id} query={query({})} />
-                <Pager page={list.page} pageSize={TASK_PAGE_SIZE} total={list.counts[state]} />
-              </>
-            ) : (
-              <Card>
-                <CardBody>
-                  <EmptyState size="sm" icon={<ListTodo aria-hidden />} title={t.noneTitle(terms.taskFilter[state])} description={terms.taskFilterEmpty[state]} />
-                </CardBody>
-              </Card>
-            )
-          }
-          panel={<TaskPanel key={shown.id} task={shown} options={options} me={user?.id ?? null} back={back} today={list.today} />}
-        />
-      ) : (
-        <Card>
-          <CardBody>
-            <EmptyState
-              icon={<ListTodo aria-hidden />}
-              title={t.noneTitle(terms.taskFilter[state])}
-              description={terms.taskFilterEmpty[state]}
-              actions={f.assignee || f.client ? <Link href={href({ assignee: undefined, client: undefined, page: undefined })} className="btn">{t.clearFilters}</Link> : undefined}
-            />
-          </CardBody>
-        </Card>
-      )}
     </div>
   );
 }

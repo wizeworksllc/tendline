@@ -49,26 +49,29 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
         description={w.lede(list.counts.open, list.counts.all)}
         actions={canLog ? <Link href="/crisis/new" className="btn btn-primary"><PhoneCall aria-hidden />{t.office.crisis.logCall}</Link> : undefined}
       />
-      <IndexFilters
-        path="/crisis/calls"
-        title={w.filtersTitle}
-        filters={[
-          { key: "view", label: w.shown, place: "row", start: "open", options: CRISIS_CALL_VIEWS.map((v) => ({ value: v, label: terms.crisisCallView[v], count: list.counts[v] })) },
-          // CRISIS-05: one BCBA's clients only, kept in the address so a BCBA can keep the link.
-          ...(pickBcba ? [{ key: "bcba", label: t.clients.field.bcba, place: "wide" as const, options: [{ value: "", label: w.allBcbas }, ...bcbas.map((b) => ({ value: b.id, label: b.name }))] }] : []),
-        ]}
-      />
-      <div className="flex min-w-0 flex-col gap-3 @container">
-        {list.items.length ? (
-          <CallsTable items={list.items} today={week.today.day} wide canMark={canLog} />
-        ) : (
-          <Card>
-            <CardBody>
-              <EmptyState icon={<PhoneCall aria-hidden />} title={w.none(terms.crisisCallView[view].toLowerCase())} description={terms.crisisCallViewEmpty[view]} />
-            </CardBody>
-          </Card>
-        )}
-        <Pager page={list.page} pageSize={PAGE_SIZE} total={list.counts[view]} />
+      {/* D-131: the toolbar sits gap-3 above its list. */}
+      <div className="flex flex-col gap-3">
+        <IndexFilters
+          path="/crisis/calls"
+          title={w.filtersTitle}
+          filters={[
+            { key: "view", label: w.shown, place: "row", start: "open", options: CRISIS_CALL_VIEWS.map((v) => ({ value: v, label: terms.crisisCallView[v], count: list.counts[v] })) },
+            // CRISIS-05: one BCBA's clients only, kept in the address so a BCBA can keep the link.
+            ...(pickBcba ? [{ key: "bcba", label: t.clients.field.bcba, place: "wide" as const, options: [{ value: "", label: w.allBcbas }, ...bcbas.map((b) => ({ value: b.id, label: b.name }))] }] : []),
+          ]}
+        />
+        <div className="flex min-w-0 flex-col gap-3 @container">
+          {list.items.length ? (
+            <CallsTable items={list.items} today={week.today.day} wide canMark={canLog} />
+          ) : (
+            <Card>
+              <CardBody>
+                <EmptyState icon={<PhoneCall aria-hidden />} title={w.none(terms.crisisCallView[view].toLowerCase())} description={terms.crisisCallViewEmpty[view]} />
+              </CardBody>
+            </Card>
+          )}
+          <Pager page={list.page} pageSize={PAGE_SIZE} total={list.counts[view]} />
+        </div>
       </div>
     </div>
   );
