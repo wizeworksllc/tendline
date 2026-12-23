@@ -37,6 +37,7 @@
     "./domain-setup": "./src/components/domain-setup/domain-setup.tsx",
     "./crisis-frame": "./src/components/crisis-frame/crisis-frame.tsx",
     "./messages": "./src/components/messages/index.ts",
+    "./tasks": "./src/components/tasks/index.ts",
     "./more-menu": "./src/components/more-menu/more-menu.tsx",
     "./page-header": "./src/components/page-header/page-header.tsx",
     "./paused-agency": "./src/components/paused-agency/paused-agency.tsx",

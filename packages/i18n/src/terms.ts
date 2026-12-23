@@ -53,10 +53,8 @@ import type {
   ReferralView,
   ApprovalDecision,
   CrisisCallView,
-  TaskFilter,
   TaskRepeat,
   TaskState,
-  TaskView,
   QuestionView,
   IncidentKindCode,
   IncidentView,
@@ -223,12 +221,6 @@ export interface Terms {
   taskRepeat: Record<TaskRepeat, string>;
   /** TASK-03: where a task stands, as a badge (D-62). */
   taskState: Record<TaskState, string>;
-  /** TASK-04: the state filters over a task list. */
-  taskFilter: Record<TaskFilter, string>;
-  /** Why a filter of the task list is empty. */
-  taskFilterEmpty: Record<TaskFilter, string>;
-  /** TASK-04: My tasks and All tasks. */
-  taskView: Record<TaskView, string>;
   /** CONTENT-10: the views over questions to the office. */
   questionView: Record<QuestionView, string>;
   /** Why a view of questions is empty. */
@@ -633,14 +625,6 @@ const en: Terms = {
   crisisCallView: { open: "Open follow-ups", all: "All calls" },
   taskRepeat: { none: "Does not repeat", daily: "Every day", weekly: "Every week", monthly: "Every month" },
   taskState: { overdue: "Overdue", due_soon: "Due soon", open: "Open", done: "Done" },
-  taskFilter: { not_done: "To do", overdue: "Overdue", due_soon: "Due soon", done: "Done" },
-  taskFilterEmpty: {
-    not_done: "Nothing to do. New tasks show here.",
-    overdue: "No task is past its due day.",
-    due_soon: "No task is due in the next two days.",
-    done: "Tasks show here once they are marked done.",
-  },
-  taskView: { mine: "My tasks", made: "Given by me", all: "All tasks" },
   questionView: { mine: "My questions", open: "Waiting", answered: "Answered" },
   questionViewEmpty: {
     mine: "You have not asked the office anything yet.",
@@ -1386,14 +1370,6 @@ const es: Terms = {
   crisisCallView: { open: "Seguimientos abiertos", all: "Todas las llamadas" },
   taskRepeat: { none: "No se repite", daily: "Cada día", weekly: "Cada semana", monthly: "Cada mes" },
   taskState: { overdue: "Vencida", due_soon: "Vence pronto", open: "Abierta", done: "Hecha" },
-  taskFilter: { not_done: "Por hacer", overdue: "Vencidas", due_soon: "Vencen pronto", done: "Hechas" },
-  taskFilterEmpty: {
-    not_done: "Nada por hacer. Las tareas nuevas aparecen aquí.",
-    overdue: "Ninguna tarea pasó su fecha.",
-    due_soon: "Ninguna tarea vence en los próximos dos días.",
-    done: "Las tareas aparecen aquí cuando se marcan como hechas.",
-  },
-  taskView: { mine: "Mis tareas", made: "Dadas por mí", all: "Todas las tareas" },
   questionView: { mine: "Mis preguntas", open: "En espera", answered: "Respondidas" },
   questionViewEmpty: {
     mine: "Aún no le ha preguntado nada a la oficina.",

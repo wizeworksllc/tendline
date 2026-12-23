@@ -17,6 +17,9 @@ export type ScheduleView = (typeof SCHEDULE_VIEWS)[number];
 /** The tabs of My tasks in the consultant app: still to do, done, and the ones the person gave someone else. */
 export const MY_TASK_TABS = ["todo", "done", "made"] as const;
 export type MyTaskTab = (typeof MY_TASK_TABS)[number];
+/** D-137: the office's Show menu: the same, and Everyone's tasks for Owner and Operations. */
+export const TASK_TABS = [...MY_TASK_TABS, "all"] as const;
+export type TaskTab = (typeof TASK_TABS)[number];
 
 /** D-131: the Status filter of the person's own notes (VISIT-24): both, the drafts to finish, or the submitted ones. */
 export const MY_NOTE_FILTERS = ["all", "drafts", "submitted"] as const;

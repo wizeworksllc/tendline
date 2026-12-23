@@ -239,6 +239,6 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
       return { text: kind, href: e.entityId ? `/library/questions/${e.entityId}` : "/library/questions" };
     case "task":
       // TASK-01: a task is named by its client's initials, never its title.
-      return e.entityId ? { text: [kind, initials].filter(Boolean).join(" · "), href: `/tasks/${e.entityId}` } : list("/tasks?view=all");
+      return e.entityId ? { text: [kind, initials].filter(Boolean).join(" · "), href: `/tasks/${e.entityId}` } : list("/tasks?tab=all");
   }
 }

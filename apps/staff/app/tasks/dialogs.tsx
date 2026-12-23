@@ -37,12 +37,12 @@ export function PickField({ label, name, items, value, placeholder, hint, requir
  * TASK-01: change a crisis call follow-up: who it is for, when it is due and its notes. It keeps its individual
  * and does not repeat, so three fields and a dialog (D-131). Every other task changes on its own page.
  */
-export function CrisisTaskDialog({ task, options }: { task: Task; options: TaskOptions }) {
+export function CrisisTaskDialog({ task, options, open, onOpenChange }: { task: Task; options: TaskOptions; open: boolean; onOpenChange: (open: boolean) => void }) {
   const { t: words } = useWords();
   const t = words.work.tasks;
   const people = useMemo(() => options.people.map((p) => ({ value: p.id, label: p.name })), [options.people]);
   return (
-    <FormDialog trigger={<Button>{t.edit}</Button>} title={t.editTitle} description={t.crisisEditText} action={editTask.bind(null, task.id, true)} submitLabel={t.save}>
+    <FormDialog open={open} onOpenChange={onOpenChange} title={t.editTitle} description={t.crisisEditText} action={editTask.bind(null, task.id, true)} submitLabel={t.save}>
       {(v) => (
         <>
           <PickField label={t.fieldPerson} name="assigneeId" items={people} value={v?.assigneeId ?? task.assignee.id} placeholder={t.fieldPersonPick} required />
@@ -72,13 +72,14 @@ export function DoneDialog({ task, next, size }: { task: Task; next: string | nu
   );
 }
 
-/** TASK-01: removing an open task asks first and says what stays. */
-export function RemoveTask({ id, back }: { id: string; back: string }) {
+/** TASK-01: removing an open task asks first and says what stays. Opened from the task's More menu. */
+export function RemoveTask({ id, back, open, onOpenChange }: { id: string; back: string; open: boolean; onOpenChange: (open: boolean) => void }) {
   const { t: words } = useWords();
   const t = words.work.tasks;
   return (
     <ConfirmButton
-      trigger={(open) => <Button onClick={open}>{t.remove}</Button>}
+      open={open}
+      onOpenChange={onOpenChange}
       title={t.removeTitle}
       lines={[
         { tone: "main", result: t.removeGone, detail: t.removeGoneText },

@@ -16,6 +16,7 @@ import { visits } from "./visits.ts";
 import { work } from "./work.ts";
 import { quality } from "./quality.ts";
 import { chat } from "./chat.ts";
+import { tasks as taskView } from "../field/tasks.ts";
 
 const pick = (lang: Lang) => ({
   ...frame[lang],
@@ -43,6 +44,8 @@ const pick = (lang: Lang) => ({
   quality: quality[lang],
   /** Team messages (MSG-01 to MSG-04). */
   chat: chat[lang],
+  /** D-137: the shared Tasks page's words, the same as the consultant app's. */
+  taskView: taskView[lang],
 });
 
 export type StaffWords = ReturnType<typeof pick>;

@@ -1,5 +1,5 @@
 import { cache } from "react";
-import type { MyTaskCounts, Task, TaskList, TaskOptions, TaskQuery } from "@tendline/contracts";
+import type { MyTaskTabs, Task, TaskList, TaskOptions, TaskQuery } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
 /** TASK-04: one page of tasks under a view and filters. The API audits a read that names clients. */
@@ -25,9 +25,9 @@ export const taskOptions = cache(async (): Promise<TaskOptions> => {
   return (await res.json()) as TaskOptions;
 });
 
-/** TASK-04: the reader's own tasks overdue or due today, for Today. */
-export const myTaskCounts = cache(async (): Promise<MyTaskCounts> => {
+/** TASK-04: the reader's own tasks overdue or due today, for Today, and how many To do and Given by me hold. */
+export const myTaskCounts = cache(async (): Promise<MyTaskTabs> => {
   const res = await api("/tasks/mine/counts");
   if (!res.ok) throw new Error(`GET /tasks/mine/counts failed with ${res.status}`);
-  return (await res.json()) as MyTaskCounts;
+  return (await res.json()) as MyTaskTabs;
 });
