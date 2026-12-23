@@ -303,8 +303,9 @@ export function MemoDialog({ invoice }: { invoice: PrivateInvoiceDetail }) {
         </Button>
       }
       title={w.memoTitle}
+      description={invoice.customer.name}
       action={updateMemo.bind(null, invoice.id)}
-      submitLabel={t.common.save}
+      submitLabel={w.saveMemo}
       size="sm"
     >
       {(v) => <TextField label={w.for} name="memo" defaultValue={v?.memo ?? invoice.memo} maxLength={200} hint={w.memoHint} />}

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Breadcrumb, Card, CardBody, Heading, Table } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, Heading, Table } from "@wizeworks/silicaui-react";
 import type { StaffFormat, StaffWords } from "@tendline/i18n";
 import { isSessionLine, type PayPeriodDetail } from "@tendline/contracts";
 import { AlertTriangle, CircleCheck, Clock, Download, Lock, Send } from "@tendline/ui/icons";
+import { PageCrumbs, RecordHeader } from "@/components/record-parts";
 import { StateLabel } from "@/components/state-label";
 import { dollars } from "@/lib/format";
 import { getWords } from "@/lib/lang";
@@ -92,36 +93,32 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
 
   return (
     <article aria-labelledby="period-title" className="flex flex-col gap-6">
-      <Breadcrumb>
-        <li><Link href="/billing">{t.office.billing.title}</Link></li>
-        <li><Link href="/billing/payroll">{pw.title}</Link></li>
-        <li><span aria-current="page">{label}</span></li>
-      </Breadcrumb>
+      <PageCrumbs items={[{ label: t.office.billing.title, href: "/billing" }, { label: pw.title, href: "/billing/payroll" }, { label }]} />
 
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 id="period-title">{w.heading(label)}</h1>
-            <StateLabel {...state} />
-          </div>
-          <p className="text-secondary">{ended ? pw.home.ended(f.date(p.endsOn)) : summary}</p>
-        </div>
-        <div className="flex flex-wrap gap-2.5 max-sm:w-full max-sm:*:flex-1">
-          {open && can.payroll && hasEnded(p, p.today) && p.lines.length > 0 && p.unratedMiles === 0 && (
-            <ExportButton id={p.id} label={label} people={w.people(p.staff)} visits={`${w.visits(p.visits)}${showSessions ? `, ${w.sessions(p.sessions)}` : ""}`} hours={w.hours(hoursText(p.hours))} waiting={p.waiting} />
-          )}
-          {!open && can.payroll && p.direct && !p.pushed && p.lines.length > 0 && (
-            <PushButton id={p.id} label={label} provider={p.direct.provider} people={w.people(p.staff)} hours={w.hours(hoursText(p.hours))} />
-          )}
-          {!open && (
-            <a href={`/billing/payroll/${p.id}/file`} className={p.direct && !p.pushed ? "btn" : "btn btn-primary"} download>
-              <Download aria-hidden />
-              {w.download}
-            </a>
-          )}
-          {open && can.payroll && <PeriodMore id={p.id} label={label} />}
-        </div>
-      </header>
+      {/* D-131: the record header; the two tables take the full width, so there is no side column. */}
+      <RecordHeader
+        titleId="period-title"
+        title={w.heading(label)}
+        badge={<StateLabel {...state} />}
+        facts={ended ? pw.home.ended(f.date(p.endsOn)) : summary}
+        actions={
+          <>
+            {open && can.payroll && hasEnded(p, p.today) && p.lines.length > 0 && p.unratedMiles === 0 && (
+              <ExportButton id={p.id} label={label} people={w.people(p.staff)} visits={`${w.visits(p.visits)}${showSessions ? `, ${w.sessions(p.sessions)}` : ""}`} hours={w.hours(hoursText(p.hours))} waiting={p.waiting} />
+            )}
+            {!open && can.payroll && p.direct && !p.pushed && p.lines.length > 0 && (
+              <PushButton id={p.id} label={label} provider={p.direct.provider} people={w.people(p.staff)} hours={w.hours(hoursText(p.hours))} />
+            )}
+            {!open && (
+              <a href={`/billing/payroll/${p.id}/file`} className={p.direct && !p.pushed ? "btn" : "btn btn-primary"} download>
+                <Download aria-hidden />
+                {w.download}
+              </a>
+            )}
+            {open && can.payroll && <PeriodMore id={p.id} label={label} />}
+          </>
+        }
+      />
 
       <StatusAlert p={p} justExported={raw.exported === "1" && !open} t={t} f={f} />
 

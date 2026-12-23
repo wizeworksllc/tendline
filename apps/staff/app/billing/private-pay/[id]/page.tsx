@@ -6,11 +6,9 @@ import {
   AlertContent,
   AlertDescription,
   AlertTitle,
-  Breadcrumb,
   Card,
   CardBody,
   EmptyState,
-  Heading,
   Stat,
   StatDesc,
   StatTitle,
@@ -26,6 +24,7 @@ import type { PrivateInvoiceDetail } from "@tendline/contracts";
 import { AlertTriangle, CircleCheck, Download, FileText, Lock, Receipt } from "@tendline/ui/icons";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import { Definitions } from "@/components/definitions";
+import { PageCrumbs, RecordColumns, RecordHeader, RecordSection } from "@/components/record-parts";
 import { StateLabel } from "@/components/state-label";
 import { dollars } from "@/lib/format";
 import { getWords } from "@/lib/lang";
@@ -143,51 +142,50 @@ function InvoiceStats({ i, t, f }: { i: PrivateInvoiceDetail; t: StaffWords; f: 
 function PaymentsCard({ i, name, edit, t, f }: { i: PrivateInvoiceDetail; name: string; edit: boolean; t: StaffWords; f: StaffFormat }) {
   const w = t.office.invoice;
   return (
-    <Card className="card-table @container">
-      <CardBody className="pb-0">
-        <Heading level={2} size={5}>{w.payments}</Heading>
-      </CardBody>
-      {i.payments.length ? (
-        <Table size="sm" stack="xl">
-          <caption className="sr-only">{w.paymentsCaption(name.toLowerCase())}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t.office.privatePay.date}</th>
-              <th scope="col">{w.paymentNote}</th>
-              <th scope="col" className="text-end">{t.office.billing.amount}</th>
-              {edit && <th scope="col"><span className="sr-only">{t.common.more}</span></th>}
-            </tr>
-          </thead>
-          <tbody>
-            {i.payments.map((p) => (
-              <tr key={p.id}>
-                <th scope="row" className="font-normal whitespace-nowrap">{f.dateShort(p.paidOn)}</th>
-                <td className="@max-xl:basis-full">
-                  <span className="flex flex-col gap-0.5">
-                    {p.note && <span>{p.note}</span>}
-                    {p.recordedBy && <span className="text-sm text-secondary">{w.recordedBy(p.recordedBy)}</span>}
-                  </span>
-                </td>
-                <td className="text-end font-semibold tabular-nums">{dollars(p.amountCents)}</td>
-                {edit && <td className="text-end"><PaymentMore invoice={i} payment={p} /></td>}
+    <RecordSection id="payments-title" title={w.payments} card={false}>
+      <Card className="@container">
+        {i.payments.length ? (
+          <Table size="sm" stack="xl">
+            <caption className="sr-only">{w.paymentsCaption(name.toLowerCase())}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t.office.privatePay.date}</th>
+                <th scope="col">{w.paymentNote}</th>
+                <th scope="col" className="text-end">{t.office.billing.amount}</th>
+                {edit && <th scope="col"><span className="sr-only">{t.common.more}</span></th>}
               </tr>
-            ))}
-          </tbody>
-          <tfoot>
-            <tr>
-              <th scope="row">{w.short}</th>
-              <td />
-              <td className="text-end font-semibold tabular-nums">{dollars(i.owedCents)}</td>
-              {edit && <td className="hidden @xl:table-cell" />}
-            </tr>
-          </tfoot>
-        </Table>
-      ) : (
-        <CardBody>
-          <p className="text-secondary">{w.paymentsNone}</p>
-        </CardBody>
-      )}
-    </Card>
+            </thead>
+            <tbody>
+              {i.payments.map((p) => (
+                <tr key={p.id}>
+                  <th scope="row" className="font-normal whitespace-nowrap">{f.dateShort(p.paidOn)}</th>
+                  <td className="@max-xl:basis-full">
+                    <span className="flex flex-col gap-0.5">
+                      {p.note && <span>{p.note}</span>}
+                      {p.recordedBy && <span className="text-sm text-secondary">{w.recordedBy(p.recordedBy)}</span>}
+                    </span>
+                  </td>
+                  <td className="text-end font-semibold tabular-nums">{dollars(p.amountCents)}</td>
+                  {edit && <td className="text-end"><PaymentMore invoice={i} payment={p} /></td>}
+                </tr>
+              ))}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th scope="row">{w.short}</th>
+                <td />
+                <td className="text-end font-semibold tabular-nums">{dollars(i.owedCents)}</td>
+                {edit && <td className="hidden @xl:table-cell" />}
+              </tr>
+            </tfoot>
+          </Table>
+        ) : (
+          <CardBody>
+            <p className="text-secondary">{w.paymentsNone}</p>
+          </CardBody>
+        )}
+      </Card>
+    </RecordSection>
   );
 }
 
@@ -210,6 +208,14 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
   const remind = edit && i.overdue && c.email !== null;
   const reminder = remind ? await getReminder(i.id) : null;
   const emailButton = live && edit && c.email !== null && !remind && !i.emailedTo;
+  const issue = draft && edit && i.lines.length > 0;
+  const pay = i.owedCents > 0 && edit;
+  const emailInMore = live && c.email !== null && !emailButton;
+  // D-131: three buttons at most. When the jobs and More fill the row, the PDF waits behind More too.
+  const jobs = [reminder !== null, emailButton, issue, pay].filter(Boolean).length;
+  const more = edit && (draft || i.status === "issued" || emailInMore);
+  const pdfShown = !draft || i.lines.length > 0;
+  const pdfInMore = pdfShown && edit && (remind || jobs + 1 + (more ? 1 : 0) > 3);
 
   const details: [string, React.ReactNode][] = [
     [
@@ -235,36 +241,29 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
 
   return (
     <article aria-labelledby="invoice-title" className="flex flex-col gap-6">
-      <Breadcrumb>
-        <li><Link href="/billing">{t.office.billing.title}</Link></li>
-        <li><Link href={BASE}>{t.office.privatePay.title}</Link></li>
-        <li><span aria-current="page">{name}</span></li>
-      </Breadcrumb>
+      <PageCrumbs items={[{ label: t.office.billing.title, href: "/billing" }, { label: t.office.privatePay.title, href: BASE }, { label: name }]} />
 
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 id="invoice-title">{draft ? w.draftFor(c.name) : name}</h1>
-            <StateLabel {...state} />
-          </div>
-          <p className="text-secondary">
-            {live ? c.name : `${draft ? "" : `${c.name} · `}${dollars(i.amountCents)} · ${w.lineCount(i.lines.length)}`}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2.5 max-sm:w-full max-sm:*:flex-1">
-          {reminder && <ReminderDialog invoice={i} preview={reminder} startOpen={raw.remind === "1"} />}
-          {emailButton && <EmailDialog invoice={i} />}
-          {!remind && (!draft || i.lines.length > 0) && (
-            <a href={pdf} target="_blank" rel="noopener" className="btn">
-              {draft ? <FileText aria-hidden /> : <Download aria-hidden />}
-              {draft ? w.previewPdf : "PDF"}
-            </a>
-          )}
-          {draft && edit && i.lines.length > 0 && <IssueDialog invoice={i} />}
-          {i.owedCents > 0 && edit && <PaymentDialog invoice={i} today={i.today} />}
-          {edit && <InvoiceMore invoice={i} pdf={remind ? pdf : undefined} email={live && c.email !== null && !emailButton} />}
-        </div>
-      </header>
+      <RecordHeader
+        titleId="invoice-title"
+        title={draft ? w.draftFor(c.name) : name}
+        badge={<StateLabel {...state} />}
+        facts={live ? c.name : `${draft ? "" : `${c.name} · `}${dollars(i.amountCents)} · ${w.lineCount(i.lines.length)}`}
+        actions={
+          <>
+            {reminder && <ReminderDialog invoice={i} preview={reminder} startOpen={raw.remind === "1"} />}
+            {emailButton && <EmailDialog invoice={i} />}
+            {issue && <IssueDialog invoice={i} />}
+            {pay && <PaymentDialog invoice={i} today={i.today} />}
+            {pdfShown && !pdfInMore && (
+              <a href={pdf} target="_blank" rel="noopener" className="btn">
+                {draft ? <FileText aria-hidden /> : <Download aria-hidden />}
+                {draft ? w.previewPdf : "PDF"}
+              </a>
+            )}
+            {edit && <InvoiceMore invoice={i} pdf={pdfInMore ? pdf : undefined} email={emailInMore} />}
+          </>
+        }
+      />
 
       <Flash i={i} raw={raw} name={name} t={t} />
       <StatusAlert i={i} t={t} f={f} />
@@ -279,92 +278,94 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
         </Alert>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <Card className="card-table @container">
-            <CardBody className="flex-row flex-wrap items-center justify-between gap-3 pb-0">
-              <Heading level={2} size={5}>{w.lines}</Heading>
-              {draft && edit && i.rates.length > 0 && i.lines.length > 0 && <LineDialog invoice={i} primary={false} />}
-            </CardBody>
-            {i.lines.length ? (
-              <Table size="sm" stack="xl">
-                <caption className="sr-only">{w.linesCaption(name.toLowerCase(), c.name)}</caption>
-                <thead>
-                  <tr>
-                    <th scope="col">{t.office.privatePay.date}</th>
-                    <th scope="col">{w.description}</th>
-                    <th scope="col" className="text-end">{w.quantity}</th>
-                    <th scope="col" className="text-end">{t.office.billing.amount}</th>
-                    {draft && edit && <th scope="col"><span className="sr-only">{w.remove}</span></th>}
-                  </tr>
-                </thead>
-                <tbody>
-                  {i.lines.map((l) => (
-                    <tr key={l.id}>
-                      <th scope="row" className="font-normal whitespace-nowrap">{f.dateShort(l.day)}</th>
-                      <td className="@max-xl:basis-full">
-                        <span className="flex flex-col gap-0.5">
-                          <span>{l.description}</span>
-                          <span className="text-sm text-secondary">{terms.service[l.service]} · {rateText(l.rateCents, l.unit, lang)}</span>
-                        </span>
-                      </td>
-                      <td className="text-end whitespace-nowrap tabular-nums">{quantityText(l.quantity, l.unit, lang)}</td>
-                      <td className="text-end font-semibold tabular-nums">{dollars(l.amountCents)}</td>
-                      {draft && edit && (
-                        <td className="text-end">
-                          <RemoveLineButton invoiceId={i.id} lineId={l.id} label={w.lineFrom(f.dateShort(l.day))} />
-                        </td>
-                      )}
-                    </tr>
-                  ))}
-                </tbody>
-                <tfoot>
-                  <tr>
-                    <th scope="row">{w.total}</th>
-                    <td colSpan={2} />
-                    <td className="text-end font-semibold tabular-nums">{dollars(i.amountCents)}</td>
-                    {draft && edit && <td />}
-                  </tr>
-                </tfoot>
-              </Table>
-            ) : (
-              <CardBody>
-                <EmptyState
-                  size="sm"
-                  icon={<Receipt aria-hidden />}
-                  title={w.noLines}
-                  description={i.rates.length ? w.addWork : w.rateFirst}
-                  actions={draft && edit && i.rates.length > 0 && <LineDialog invoice={i} primary />}
-                />
-              </CardBody>
+      <RecordColumns
+        main={
+          <>
+            <RecordSection id="lines-title" title={w.lines} action={draft && edit && i.rates.length > 0 && i.lines.length > 0 && <LineDialog invoice={i} primary={false} />} card={false}>
+              <Card className="@container">
+                {i.lines.length ? (
+                  <Table size="sm" stack="xl">
+                    <caption className="sr-only">{w.linesCaption(name.toLowerCase(), c.name)}</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">{t.office.privatePay.date}</th>
+                        <th scope="col">{w.description}</th>
+                        <th scope="col" className="text-end">{w.quantity}</th>
+                        <th scope="col" className="text-end">{t.office.billing.amount}</th>
+                        {draft && edit && <th scope="col"><span className="sr-only">{w.remove}</span></th>}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {i.lines.map((l) => (
+                        <tr key={l.id}>
+                          <th scope="row" className="font-normal whitespace-nowrap">{f.dateShort(l.day)}</th>
+                          <td className="@max-xl:basis-full">
+                            <span className="flex flex-col gap-0.5">
+                              <span>{l.description}</span>
+                              <span className="text-sm text-secondary">{terms.service[l.service]} · {rateText(l.rateCents, l.unit, lang)}</span>
+                            </span>
+                          </td>
+                          <td className="text-end whitespace-nowrap tabular-nums">{quantityText(l.quantity, l.unit, lang)}</td>
+                          <td className="text-end font-semibold tabular-nums">{dollars(l.amountCents)}</td>
+                          {draft && edit && (
+                            <td className="text-end">
+                              <RemoveLineButton invoiceId={i.id} lineId={l.id} label={w.lineFrom(f.dateShort(l.day))} />
+                            </td>
+                          )}
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr>
+                        <th scope="row">{w.total}</th>
+                        <td colSpan={2} />
+                        <td className="text-end font-semibold tabular-nums">{dollars(i.amountCents)}</td>
+                        {draft && edit && <td />}
+                      </tr>
+                    </tfoot>
+                  </Table>
+                ) : (
+                  <CardBody>
+                    <EmptyState
+                      size="sm"
+                      icon={<Receipt aria-hidden />}
+                      title={w.noLines}
+                      description={i.rates.length ? w.addWork : w.rateFirst}
+                      actions={draft && edit && i.rates.length > 0 && <LineDialog invoice={i} primary />}
+                    />
+                  </CardBody>
+                )}
+              </Card>
+            </RecordSection>
+            {live && <PaymentsCard i={i} name={name} edit={edit} t={t} f={f} />}
+          </>
+        }
+        side={
+          <>
+            <RecordSection id="details-title" title={w.details} card={false}>
+              <Definitions rows={details} layout="stack" />
+            </RecordSection>
+            {!draft && (
+              <RecordSection id="history-title" title={w.history}>
+                <CardBody>
+                  <Timeline className="[&>li]:grid-cols-[minmax(0,5rem)_auto_minmax(0,1fr)]">
+                    {historyOf(i, lang).map((e) => (
+                      <TimelineItem key={e.key}>
+                        <TimelineStart className="pb-3 text-sm text-secondary">{f.dateShort(e.day)}</TimelineStart>
+                        <TimelineMiddle />
+                        <TimelineEnd className="flex flex-col gap-0.5 pb-3">
+                          <span className={`font-semibold ${e.late ? "text-error" : ""}`}>{e.title}</span>
+                          {e.note && <span className="text-sm text-secondary wrap-anywhere">{e.note}</span>}
+                        </TimelineEnd>
+                      </TimelineItem>
+                    ))}
+                  </Timeline>
+                </CardBody>
+              </RecordSection>
             )}
-          </Card>
-          {live && <PaymentsCard i={i} name={name} edit={edit} t={t} f={f} />}
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-6">
-          <Definitions rows={details} layout="stack" />
-          {!draft && (
-            <Card>
-              <CardBody>
-                <Heading level={2} size={5}>{w.history}</Heading>
-                <Timeline className="[&>li]:grid-cols-[minmax(0,5rem)_auto_minmax(0,1fr)]">
-                  {historyOf(i, lang).map((e) => (
-                    <TimelineItem key={e.key}>
-                      <TimelineStart className="pb-3 text-sm text-secondary">{f.dateShort(e.day)}</TimelineStart>
-                      <TimelineMiddle />
-                      <TimelineEnd className="flex flex-col gap-0.5 pb-3">
-                        <span className={`font-semibold ${e.late ? "text-error" : ""}`}>{e.title}</span>
-                        {e.note && <span className="text-sm text-secondary wrap-anywhere">{e.note}</span>}
-                      </TimelineEnd>
-                    </TimelineItem>
-                  ))}
-                </Timeline>
-              </CardBody>
-            </Card>
-          )}
-        </div>
-      </div>
+          </>
+        }
+      />
     </article>
   );
 }

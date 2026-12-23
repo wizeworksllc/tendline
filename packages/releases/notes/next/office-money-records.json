@@ -1,0 +1,22 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "roles": ["owner", "operations", "billing"],
+      "place": "billing"
+    }
+  },
+  "requirements": [
+    "BILL-01",
+    "BILL-07",
+    "PAY-01"
+  ],
+  "en": {
+    "title": "Worksheets, pay periods and invoices share one layout",
+    "text": "Each opens with its name, state and main buttons on top. An invoice shows its lines and payments on the left, and its details and history on the right."
+  },
+  "es": {
+    "title": "Hojas, periodos de pago y facturas comparten un diseño",
+    "text": "Cada uno abre con su nombre, estado y botones principales arriba. Una factura muestra sus líneas y pagos a la izquierda, y sus datos e historial a la derecha."
+  }
+}
