@@ -15,6 +15,7 @@ import { and, asc, eq, inArray, isNull, ne, sql, type SQL } from "drizzle-orm";
 import { auditEvents, clients, customers, facilities, facilitySessions, placeAssignments, regionalCenters, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import { PLACE_KINDS, PLACE_OTHERS_SHOWN, type MyCenter, type MyCenterRow, type MyPartner, type MyPartnerRow, type MyPlaces, type PlaceClients, type PlaceKind, type PlaceStaffList } from "@tendline/contracts";
 import { audit } from "./audit.ts";
+import { photosOf } from "./photos.ts";
 import { sessionsWhere } from "./facility-sessions.ts";
 import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
 import { Invalid, parsePlaceAssignment } from "./parse.ts";
@@ -88,12 +89,14 @@ export async function myPlaces(tx: Tx, me: string): Promise<MyPlaces> {
         .from(customers)
         .where(and(inArray(customers.id, customerIds), eq(customers.active, true)))
     : [];
+  // PLAT-12, D-131: a facility's photo for its row; a customer billed directly has none.
+  const photos = await photosOf(tx, "facilityId", places.map((p) => p.id));
   const byName = (a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name);
   return {
     centers: centers.map((c): MyCenterRow => ({ ...c, assigned: given.has(c.id), mine: count("center", c.id) })).sort(byName),
     partners: [
-      ...places.map(({ customerId, ...p }): MyPartnerRow => ({ ...p, privatePay: customerId !== null, assigned: given.has(p.id), mine: count("facility", p.id) })),
-      ...billed.map((c): MyPartnerRow => ({ ...c, type: null, privatePay: true, assigned: true, mine: 0 })),
+      ...places.map(({ customerId, ...p }): MyPartnerRow => ({ ...p, photoId: photos.get(p.id) ?? null, privatePay: customerId !== null, assigned: given.has(p.id), mine: count("facility", p.id) })),
+      ...billed.map((c): MyPartnerRow => ({ ...c, photoId: null, type: null, privatePay: true, assigned: true, mine: 0 })),
     ].sort(byName),
   };
 }

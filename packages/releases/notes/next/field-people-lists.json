@@ -1,0 +1,23 @@
+{
+  "kind": "changed",
+  "apps": {
+    "field": {
+      "place": "clients"
+    }
+  },
+  "requirements": [
+    "VISIT-15",
+    "VISIT-17",
+    "VISIT-18",
+    "STAFF-07",
+    "PLAT-12"
+  ],
+  "en": {
+    "title": "Filters and cards on your lists",
+    "text": "Individuals, Regional Centers, Community partners and the Directory now have their filters in one row, with Clear filters. Pick Table or Cards. Colleagues and places show a photo or initials."
+  },
+  "es": {
+    "title": "Filtros y tarjetas en sus listas",
+    "text": "Personas, Centros Regionales, Socios comunitarios y el Directorio tienen sus filtros en una fila, con Borrar filtros. Elija Tabla o Tarjetas. Colegas y lugares muestran una foto o iniciales."
+  }
+}
