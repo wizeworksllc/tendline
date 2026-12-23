@@ -1,29 +1,24 @@
-import Link from "next/link";
 import { Badge, Card, CardBody, Collapse, CollapseContent, CollapseTitle, Heading, Progress, Table } from "@wizeworks/silicaui-react";
 import type { HouseTrainingState, PortalHouseTraining } from "@tendline/contracts";
 import { localize, type Lang, type PortalWords } from "@tendline/i18n";
 import { longDay } from "@/lib/format";
 
-/** Home shows this many courses at most; Training shows them all. */
-const SUMMARY_COURSES = 3;
-
 const STATE_COLOR: Record<HouseTrainingState, "success" | "info" | "neutral"> = { done: "success", started: "info", not_started: "neutral" };
 
 /**
- * PORTAL-04: a house manager's view of the facility staff's training; nobody else gets it from the API.
- * Each course with how many finished, as a bar. On Training (`full`) every course, then who: under 1024 px
+ * PORTAL-04: a house manager's view of the facility staff's training on Training; nobody else gets it from the API.
+ * Each course with how many finished, as a bar, then who: under 1024 px
  * "See who" opens each person with their state and when they last signed in; from 1024 px a table, a row per
- * person, a column per course, and Last in. On Home (`summary`) up to three courses and "See staff training".
+ * person, a column per course, and Last in. Home has its own panel of the courses (D-132).
  */
-export function StaffTraining({ training, lang, today, t, view }: { training: PortalHouseTraining; lang: Lang; today: string; t: PortalWords; view: "summary" | "full" }) {
-  const full = view === "full";
-  const courses = full ? training.courses : training.courses.slice(0, SUMMARY_COURSES);
-  const headingId = `staff-training-${view}`;
+export function StaffTraining({ training, lang, today, t }: { training: PortalHouseTraining; lang: Lang; today: string; t: PortalWords }) {
+  const courses = training.courses;
+  const headingId = "staff-training";
   return (
-    <Card id={full ? "staff" : undefined} className={full ? "card-table scroll-mt-20 lg:scroll-mt-8" : undefined}>
+    <Card id="staff" className="card-table scroll-mt-20 lg:scroll-mt-8">
       <CardBody className="gap-3">
         <div className="flex flex-col gap-0.5">
-          <Heading level={2} size={6} id={headingId}>{full ? t.yourStaff : t.staffTraining}</Heading>
+          <Heading level={2} size={6} id={headingId}>{t.yourStaff}</Heading>
           <p className="text-sm text-secondary">{t.staffTrainingNote}</p>
         </div>
         {courses.length === 0 ? (
@@ -41,13 +36,7 @@ export function StaffTraining({ training, lang, today, t, view }: { training: Po
             })}
           </ul>
         )}
-        {full ? (
-          training.people.length > 0 && <People training={training} lang={lang} today={today} t={t} />
-        ) : (
-          <Link href="/training#staff" className="link link-primary w-fit font-semibold">
-            {t.seeStaffTraining}
-          </Link>
-        )}
+        {training.people.length > 0 && <People training={training} lang={lang} today={today} t={t} />}
       </CardBody>
     </Card>
   );

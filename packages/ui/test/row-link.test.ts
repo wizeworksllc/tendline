@@ -36,7 +36,8 @@ const ROWS: [string, string][] = [
   ["VISIT-17 community partners", "apps/staff/app/community-partners/partners-table.tsx"],
   ["TEN-06 console tenants", "apps/console/app/tenants/page.tsx"],
   ["REL-17 console releases", "apps/console/app/releases/page.tsx"],
-  ["PORTAL-03 portal home", "apps/portal/app/page.tsx"],
+  // D-132: every home (the portal's too) opens a panel row through the shared HomeRow.
+  ["PORTAL-03 home panel rows", "packages/ui/src/components/home-parts/home-parts.tsx"],
 ];
 
 /** Tables whose rows have one main destination and other controls on top (D-64, amended). */

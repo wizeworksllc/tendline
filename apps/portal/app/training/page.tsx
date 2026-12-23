@@ -47,7 +47,7 @@ export default async function TrainingPage() {
             </div>
           </>
         )}
-        {training.staff && <StaffTraining training={training.staff} lang={lang} today={training.today} t={t} view="full" />}
+        {training.staff && <StaffTraining training={training.staff} lang={lang} today={training.today} t={t} />}
         {!training.items.length && !training.staff && (
           <EmptyState icon={<GraduationCap aria-hidden />} title={t.noTraining} description={t.noTrainingBody} className="mt-8" />
         )}
