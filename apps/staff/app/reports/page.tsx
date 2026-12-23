@@ -4,7 +4,8 @@ import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
 import { getTrends } from "./data";
 import { Graphs } from "./home/graphs";
-import { ActList, type ActLine } from "@/components/act-list";
+import type { ActLine } from "@/components/act-list";
+import { HomeTodo, todoAll, todoFrom } from "@/components/home-parts";
 import { RangeBar } from "./home/range-bar";
 
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -27,6 +28,7 @@ const LOOK_REPORT: Record<ReportLook["kind"], ReportName> = {
 /**
  * DASH-01 (D-106): the Reports home. What needs a look, then a graph for each
  * report over the range chosen, each linking to the report behind it.
+ * D-132: what needs a look is To do, first, each line with its one button.
  */
 export default async function ReportsHome({ searchParams }: Props) {
   const sp = await searchParams;
@@ -55,9 +57,16 @@ export default async function ReportsHome({ searchParams }: Props) {
           return { ...base, text: w.look.supervision(x.count, f.month(x.month)), href: `/reports/supervision?month=${x.month}` };
       }
     });
+  const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : undefined);
   return (
     <>
-      <ActList title={t.office.reports.home.look.title} lines={lines} />
+      <HomeTodo
+        items={todoFrom(lines, () => "warning")}
+        total={lines.length}
+        allHref={todoAll("/reports", { months: one(sp.months), compare: one(sp.compare) })}
+        expanded={sp.todo === "all"}
+        words={t.shared.home}
+      />
       <RangeBar range={range} from={trends.now.from} to={trends.now.to} compare={compare} />
       <Graphs trends={trends} compare={compare} reports={reports} />
       <p className="text-sm text-secondary">{w.footnote}</p>

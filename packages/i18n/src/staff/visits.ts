@@ -668,6 +668,8 @@ const en = {
     visitApp: {
       title: "Check in to your visits on your phone",
       text: "Open the visit app on your phone and add it to your home screen. Your visits, notes and mileage are there:",
+      /** D-132: the To do button that opens the visit app. */
+      open: "Open app",
     },
     myDraft: {
       title: (client: string, plan: string): string => `${client}: ${plan} is still a draft`,
@@ -1452,6 +1454,7 @@ const es: Words = {
     visitApp: {
       title: "Registre sus visitas en el teléfono",
       text: "Abra la aplicación de visitas en su teléfono y agréguela a la pantalla de inicio. Allí están sus visitas, notas y millas:",
+      open: "Abrir app",
     },
     myDraft: {
       title: (client, plan) => `${client}: ${plan} sigue en borrador`,

@@ -236,8 +236,8 @@ describe("lists on a phone (D-65)", () => {
 
   it("PLAT-08 a number strip is the shared StatStrip, small and side by side on a phone", () => {
     expect(read("packages/ui/package.json")).toContain('"./stat-strip"');
-    // Today's day strip is its own: each number is a link to its list.
-    expect(hits(/<Stats\b/g, staffAndConsole).map((h) => h.split(":")[0])).toEqual(["apps/staff/app/today/page.tsx"]);
+    // D-132: Today's day strip is a StatStrip too; its numbers are links (HomeNumber).
+    expect(hits(/<Stats\b/g, staffAndConsole)).toEqual([]);
     expect(hits(/stats-vertical/g, staffAndConsole)).toEqual([]);
   });
 });

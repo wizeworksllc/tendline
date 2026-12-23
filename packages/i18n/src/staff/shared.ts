@@ -4,6 +4,7 @@
 // so each language only orders the words around them.
 import { possessive } from "../possessive.ts";
 import { indexToolbar } from "../index-toolbar.ts";
+import { homeParts } from "../home-parts.ts";
 import type { PrivatePayUnit, ServiceUnit } from "@tendline/contracts";
 
 const en = {
@@ -186,6 +187,8 @@ const en = {
   filterPills: "filters",
   /** D-131: the index page toolbar's filters, the same on every list and app. */
   index: indexToolbar.en,
+  /** D-132: the home page parts (To do, See all), the same on every home and app. */
+  home: homeParts.en,
 
   /** D-26: a spreadsheet's clock when the device sent none. */
   agencyTime: "agency time",
@@ -571,6 +574,7 @@ const es: Words = {
   overShort: (over) => `${over} de más`,
   filterPills: "filtros",
   index: indexToolbar.es,
+  home: homeParts.es,
 
   agencyTime: "hora de la agencia",
   settingsNav: {

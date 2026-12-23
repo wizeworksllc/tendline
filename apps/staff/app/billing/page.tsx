@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card, CardBody, EmptyState, Heading, List, ListRow, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wizeworks/silicaui-react";
 import type { BillingCenterMonth, BillingHome } from "@tendline/contracts";
-import { CircleCheck, Receipt, Wallet } from "@tendline/ui/icons";
+import { CircleAlert, Receipt, Wallet } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { StatStrip } from "@tendline/ui/stat-strip";
-import { ActList } from "@/components/act-list";
+import { HomeNumber, HomePanel, HomePanels, HomeRow, HomeRows, HomeTodo, PANEL_ROWS, PanelEmpty, PanelLink, todoAll, todoFrom } from "@/components/home-parts";
 import { RangeSelect } from "@/components/range-select";
 import { StateLabel } from "@/components/state-label";
-import { centerState, monthShort, previousMonthOf } from "@/lib/billing";
+import { centerState, heldDetail, monthShort, previousMonthOf } from "@/lib/billing";
 import type { Lang } from "@tendline/i18n";
 import { getWords } from "@/lib/lang";
 import { invoiceName, invoiceState } from "@/lib/private-pay";
@@ -17,15 +17,11 @@ import { getPayroll } from "./payroll/data";
 import { getPrivatePay } from "./private-pay/data";
 import { NewInvoiceDialog } from "./private-pay/dialogs";
 import { getBillingHome } from "./data";
-import { HeldList } from "./held-list";
 import { sheetHref, todoLines, waitingText } from "./home";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getWords()).t.office.billing.title };
 }
-
-/** How many held visits and private-pay invoices show before "Show all" (list cap: the Billing home is not a list page). */
-const SHOWN = 3;
 
 const nextMonthOf = (month: string) => {
   const [y, m] = month.split("-").map(Number) as [number, number];
@@ -34,12 +30,15 @@ const nextMonthOf = (month: string) => {
 
 /**
  * BILL-01, BILL-03, BILL-05, BILL-06, BILL-07 (D-107): the Billing home. To do on
- * top, what is owed, every Regional Center by month, then the held visits and
- * the private-pay invoices still owed.
+ * top, what is owed, the held visits and the private-pay invoices still owed,
+ * then every Regional Center by month.
+ * D-132, the home page standard. The months grid stays a grid: it is read across
+ * and down, and no other page holds it.
  */
 export default async function BillingPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
   const [{ lang, t, f }, can] = await Promise.all([getWords(), rights()]);
+  const may = { approve: can.approve, visits: can.see.visits, authorizations: can.authorizations, settings: can.settings };
   const w = t.office.billing;
   const h = w.home;
   const [home, pay, payroll] = await Promise.all([getBillingHome(raw.to), getPrivatePay(), can.payroll ? getPayroll() : null]);
@@ -50,6 +49,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const waiting = waitingText(home, lang);
   const owed = pay.invoices.filter((i) => i.owedCents > 0);
   const allHeld = raw.held === "all";
+  // The Regional Center numbers open the months grid; with no center yet, Regional Centers.
+  const gridHref = home.months[0]?.centers.length ? "#months" : "/regional-centers";
   const lede = home.toEnter.length
     ? h.ledeEnter(f.month(home.toEnter.at(-1)!.month))
     : home.waiting.length
@@ -78,32 +79,96 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         }
       />
 
-      <ActList title={h.todo.title} lines={todo} />
+      <HomeTodo
+        items={todoFrom(todo, (x) => (x.key.startsWith("overdue-") ? "error" : x.key.startsWith("payroll-") || x.key.startsWith("draft-") ? "waiting" : "warning"))}
+        total={todo.length}
+        allHref={todoAll("/billing", { to: raw.to, held: raw.held })}
+        expanded={raw.todo === "all"}
+        words={t.shared.home}
+      />
 
+      {/* D-132: each number opens what it counts: the months grid, or the private-pay invoices. */}
       <StatStrip label={h.money}>
-        <Stat>
-          <StatTitle>{h.waitingCenters}</StatTitle>
-          <StatValue className="tabular-nums">{f.money(waiting.cents)}</StatValue>
-          <StatDesc>{waiting.text}</StatDesc>
-        </Stat>
-        <Stat>
-          <StatTitle>{h.waitingPrivate}</StatTitle>
-          <StatValue className="tabular-nums">{f.money(pay.openCents)}</StatValue>
-          <StatDesc>{h.invoices(owed.length)}</StatDesc>
-        </Stat>
-        <Stat>
-          <StatTitle>{h.overdue}</StatTitle>
-          <StatValue className={`tabular-nums ${pay.overdueCents ? "text-error" : ""}`}>{f.money(pay.overdueCents)}</StatValue>
-          <StatDesc>{pay.overdueCents ? h.invoices(owed.filter((i) => i.overdue).length) : h.overdueNone}</StatDesc>
-        </Stat>
+        <HomeNumber href={gridHref} title={h.waitingCenters} value={f.money(waiting.cents)} desc={waiting.text} />
+        <HomeNumber href="/billing/private-pay" title={h.waitingPrivate} value={f.money(pay.openCents)} desc={h.invoices(owed.length)} />
+        <HomeNumber
+          href="/billing/private-pay"
+          title={h.overdue}
+          value={<span className={pay.overdueCents ? "text-error" : undefined}>{f.money(pay.overdueCents)}</span>}
+          desc={pay.overdueCents ? h.invoices(owed.filter((i) => i.overdue).length) : h.overdueNone}
+        />
         {now && (
-          <Stat>
-            <StatTitle>{h.soFar(f.label(monthShort(current, lang)))}</StatTitle>
-            <StatValue className="tabular-nums">{f.money(sum(now.centers, "amountCents"))}</StatValue>
-            <StatDesc>{h.soFarText(sum(now.centers, "lines"), sum(now.centers, "held"))}</StatDesc>
-          </Stat>
+          <HomeNumber
+            href={gridHref}
+            title={h.soFar(f.label(monthShort(current, lang)))}
+            value={f.money(sum(now.centers, "amountCents"))}
+            desc={h.soFarText(sum(now.centers, "lines"), sum(now.centers, "held"))}
+          />
         )}
       </StatStrip>
+
+      <HomePanels>
+        <HomePanel
+          id="held"
+          title={w.heldPanel}
+          icon={<CircleAlert />}
+          count={home.held.length}
+          all={!allHeld && home.held.length > PANEL_ROWS ? { href: `${homeHref({ to: raw.to, held: "all" })}#held`, label: t.shared.home.seeAll(home.held.length) } : null}
+        >
+          {home.held.length ? (
+            <HomeRows>
+              {(allHeld ? home.held : home.held.slice(0, PANEL_ROWS)).map((x) => {
+                const d = heldDetail(x, lang, "full", may);
+                return (
+                  <HomeRow
+                    key={`${x.visitId}-${x.reason}`}
+                    href={d.href}
+                    title={d.title}
+                    line={`${x.center.shortName ?? x.center.name} · ${d.text}`}
+                    end={d.action ? <span className="text-sm font-semibold text-primary">{d.action}</span> : undefined}
+                  />
+                );
+              })}
+            </HomeRows>
+          ) : (
+            <PanelEmpty>{w.allOnSheet}</PanelEmpty>
+          )}
+        </HomePanel>
+
+        <HomePanel
+          title={h.privatePay.title}
+          icon={<Receipt />}
+          count={owed.length}
+          all={owed.length > PANEL_ROWS ? { href: "/billing/private-pay", label: t.shared.home.seeAll(owed.length) } : null}
+          more={
+            <>
+              {owed.length <= PANEL_ROWS && <PanelLink href="/billing/private-pay">{h.privatePay.invoices}</PanelLink>}
+              <PanelLink href="/billing/private-pay/customers">{h.privatePay.customers}</PanelLink>
+            </>
+          }
+        >
+          {owed.length ? (
+            <HomeRows>
+              {owed.slice(0, PANEL_ROWS).map((i) => (
+                <HomeRow
+                  key={i.id}
+                  href={`/billing/private-pay/${i.id}`}
+                  title={invoiceName(i, lang)}
+                  line={i.customer.name}
+                  end={
+                    <>
+                      <StateLabel {...invoiceState(i, lang)} />
+                      <span className="font-semibold tabular-nums">{f.money(i.owedCents)}</span>
+                    </>
+                  }
+                />
+              ))}
+            </HomeRows>
+          ) : (
+            <PanelEmpty>{h.privatePay.none}</PanelEmpty>
+          )}
+        </HomePanel>
+      </HomePanels>
 
       {home.months[0]?.centers.length ? (
         <MonthsGrid home={home} lang={lang} phoneMonth={raw.m} hrefFor={(to) => homeHref({ to: to === current ? undefined : to })} />
@@ -119,58 +184,6 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           </CardBody>
         </Card>
       )}
-
-      <div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Card id="held" className="scroll-mt-6">
-          <CardBody className="gap-2">
-            <Heading level={2} size={5}>{w.heldTitle(home.held.length)}</Heading>
-            {home.held.length ? (
-              <>
-                <p className="text-sm text-secondary">{w.heldLede}</p>
-                <HeldList items={allHeld ? home.held : home.held.slice(0, SHOWN)} names="full" showCenter />
-                {home.held.length > SHOWN && (
-                  <Link href={allHeld ? homeHref({ to: raw.to }) : `${homeHref({ to: raw.to, held: "all" })}#held`} scroll={false} className="link link-primary self-start text-sm font-semibold">
-                    {allHeld ? w.showFewer : w.showAll(home.held.length)}
-                  </Link>
-                )}
-              </>
-            ) : (
-              <p className="flex items-center gap-2 text-secondary">
-                <CircleCheck aria-hidden className="size-4 text-success" />
-                {w.allOnSheet}
-              </p>
-            )}
-          </CardBody>
-        </Card>
-
-        <Card>
-          <CardBody className="gap-2">
-            <Heading level={2} size={5}>{h.privatePay.title}</Heading>
-            <p className="text-sm text-secondary">{owed.length ? h.privatePay.lede(pay.drafts) : h.privatePay.none}</p>
-            {owed.length > 0 && (
-              <List>
-                {owed.slice(0, SHOWN).map((i) => {
-                  const s = invoiceState(i, lang);
-                  return (
-                    <ListRow key={i.id} className="row-link-host items-start justify-between gap-x-4 -mx-2 rounded-field px-2 py-2.5">
-                      <span className="flex min-w-0 flex-col items-start gap-1">
-                        <Link href={`/billing/private-pay/${i.id}`} className="link link-hover font-semibold row-link">{invoiceName(i, lang)}</Link>
-                        <span className="text-sm text-secondary">{i.customer.name}</span>
-                        <StateLabel {...s} />
-                      </span>
-                      <span className="flex-none font-semibold tabular-nums">{f.money(i.owedCents)}</span>
-                    </ListRow>
-                  );
-                })}
-              </List>
-            )}
-            <div className="mt-auto flex flex-wrap gap-x-5 gap-y-1 pt-2">
-              <Link href="/billing/private-pay" className="link link-primary text-sm font-semibold">{h.privatePay.invoices}</Link>
-              <Link href="/billing/private-pay/customers" className="link link-primary text-sm font-semibold">{h.privatePay.customers}</Link>
-            </div>
-          </CardBody>
-        </Card>
-      </div>
     </div>
   );
 }
@@ -214,7 +227,7 @@ async function MonthsGrid({ home, lang, phoneMonth, hrefFor }: { home: BillingHo
   };
 
   return (
-    <Card className="card-table @container" aria-labelledby="billing-months">
+    <Card id="months" className="card-table @container scroll-mt-6" aria-labelledby="billing-months">
       <CardBody className="gap-1 pb-3">
         <Heading level={2} size={5} id="billing-months">{g.title}</Heading>
         <p className="text-sm text-secondary">{g.lede}</p>

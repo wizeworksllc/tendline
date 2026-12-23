@@ -4,7 +4,7 @@ import { clockLinks, clockState, left } from "../lib/referrals";
 import { credentialLine } from "../lib/staff";
 import { visitState } from "../lib/visits";
 import { unitsOf } from "../lib/format";
-import { panelRows, sortTasks, stripTiles, taskGroup, todaySummary, TODAY_CLASS } from "../lib/today";
+import { sortTasks, stripTiles, taskGroup, todaySummary } from "../lib/today";
 
 describe("Today's words (DASH-01, DASH-02)", () => {
   it("DASH-02 REF-04 says days past 48 hours, hours under it", () => {
@@ -112,54 +112,11 @@ describe("Today, layout A (DASH-01, DASH-02, DASH-03, D-63)", () => {
     expect(sortTasks(tasks).map(taskGroup)).toEqual(["urgent", "urgent", "urgent", "week", "week", "week"]);
   });
 
-  it("DASH-02 DASH-03 D-63 panels sit in even rows of at most four", () => {
-    expect(panelRows(0)).toEqual([]);
-    expect(panelRows(1)).toEqual([1]);
-    expect(panelRows(4)).toEqual([4]);
-    expect(panelRows(5)).toEqual([3, 2]);
-    expect(panelRows(6)).toEqual([3, 3]);
-    expect(panelRows(7)).toEqual([4, 3]);
-    expect(panelRows(9)).toEqual([3, 3, 3]);
-  });
-
-  it("DASH-01 D-63 on a phone each panel is one row whose name says its count", () => {
-    const t = staffWords("en").visits.today;
-    expect(t.counted(t.notesOverdue, 21)).toBe("Service logs overdue · 21");
-    expect(staffWords("es").visits.today.counted(staffWords("es").visits.today.referralsLate, 4)).toBe("Referidos vencidos · 4");
-  });
-
   it("DASH-01 D-63 the day's last line says what tomorrow holds", () => {
     const t = staffWords("en").visits.today;
     expect(t.tomorrow(6, "8:30 AM")).toBe("Nothing else today. Tomorrow: 6 visits, the first at 8:30 AM.");
     expect(t.tomorrow(0, "")).toBe("Nothing else today. No visits booked tomorrow.");
     expect(staffWords("es").visits.today.tomorrow(1, "8:30 a. m.")).toBe("Nada más hoy. Mañana: 1 visita, a las 8:30 a. m.");
     expect(t.tomorrow(1, "8:30 AM")).toBe("Nothing else today. Tomorrow: 1 visit, at 8:30 AM.");
-  });
-});
-
-describe("Today, round 4 layout (DASH-01, DASH-02, D-63)", () => {
-  const has = (cls: string, ...want: string[]) => want.every((w) => cls.split(/\s+/).includes(w));
-
-  it("DASH-01: a card's heading body never takes the spare height, so its rows start under the heading", () => {
-    expect(has(TODAY_CLASS.cardHead, "flex-none")).toBe(true);
-  });
-
-  it("DASH-02: each panel is a size container, and a badge row stacks under 20 rem and sits beside the name above it", () => {
-    expect(has(TODAY_CLASS.panel, "@container", "h-full")).toBe(true);
-    expect(has(TODAY_CLASS.badgeRow, "flex-col", "@xs:flex-row")).toBe(true);
-    // Stacked, the words keep the full width; side by side, they take what the badge leaves.
-    expect(has(TODAY_CLASS.badgeText, "flex-none", "@xs:flex-1", "min-w-0")).toBe(true);
-    expect(has(TODAY_CLASS.badgeSlot, "@xs:shrink-0")).toBe(true);
-  });
-
-  it("DASH-01: a strip tile looks like a link: hover tint, a focus ring when its link has keyboard focus, a chevron", () => {
-    expect(has(TODAY_CLASS.tile, "relative", "hover:bg-base-200", "has-[a:focus-visible]:outline-2")).toBe(true);
-    expect(has(TODAY_CLASS.tileLink, "after:absolute", "after:inset-0")).toBe(true);
-    expect(has(TODAY_CLASS.tileMark, "pointer-events-none", "absolute")).toBe(true);
-  });
-
-  it("DASH-01: the on-call name wraps to two lines and is never cut with an ellipsis", () => {
-    expect(has(TODAY_CLASS.tileValueWraps, "line-clamp-2")).toBe(true);
-    expect(TODAY_CLASS.tileValueWraps).not.toMatch(/\btruncate\b/);
   });
 });

@@ -167,7 +167,7 @@ function GraphCard({ card, vs, emptyText, tableWord, inks }: { card: CardModel; 
   const [asTable, setAsTable] = useState(false);
   const option = useMemo(() => optionOf(card.chart, inks), [card.chart, inks]);
   return (
-    <Card className={`card-table min-w-0 ${card.wide ? "@3xl:col-span-2" : ""}`}>
+    <Card className={`card-table min-w-0 ${card.wide ? "@5xl:col-span-2" : ""}`}>
       <CardBody className="flex min-w-0 flex-col gap-2 pb-0">
         <div className="flex items-center justify-between gap-3">
           <Heading level={3} size={6} id={`graph-${card.id}`}>{card.title}</Heading>
@@ -236,7 +236,7 @@ function GraphCard({ card, vs, emptyText, tableWord, inks }: { card: CardModel; 
   );
 }
 
-/** DASH-01 (D-106): every report as a graph, in four groups. */
+/** DASH-01 (D-106): every report as a graph, in four groups. D-132: graph panels two across from 64rem of page, one below. */
 export function Graphs({ trends, compare, reports }: { trends: ReportTrends; compare: boolean; reports: readonly ReportName[] }) {
   const words = useWords();
   const w = words.t.office.reports.home;
@@ -244,14 +244,14 @@ export function Graphs({ trends, compare, reports }: { trends: ReportTrends; com
   const vs = w.vs(trends.range);
   const inks = useChartInks();
   return (
-    <div className="@container flex flex-col gap-8">
+    <div className="@container flex flex-col gap-6">
       {(["work", "people", "money", "staff"] as const).map((section) => {
         const mine = cards.filter((c) => c.section === section);
         if (!mine.length) return null;
         return (
           <section key={section} aria-labelledby={`section-${section}`} className="flex flex-col gap-4">
             <Heading level={2} size={5} id={`section-${section}`}>{w.sections[section]}</Heading>
-            <div className="grid grid-cols-1 gap-5 @3xl:grid-cols-2">
+            <div className="grid grid-cols-1 items-start gap-4 @5xl:grid-cols-2 @5xl:gap-6">
               {mine.map((card) => (
                 <GraphCard key={card.id} card={card} vs={vs} emptyText={w.empty} tableWord={w.table} inks={inks} />
               ))}

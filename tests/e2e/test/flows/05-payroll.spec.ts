@@ -20,9 +20,9 @@ test("PAY-01 PAY-02 a pay period that has ended is reviewed, exported as a file,
   test.setTimeout(180_000);
   await english(context);
 
-  // 1. The Payroll home (D-108) has the period that has ended on top, with what to check first.
+  // 1. The Payroll home (D-108, D-132) has To do first: what is left before the period that has ended exports, or the export itself.
   await open(page, `${ORIGINS.staff}/billing/payroll`);
-  await expect(page.getByRole("heading", { name: "Before you export" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "To do" })).toBeVisible();
   await page.getByRole("link", { name: "Open period", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: /^Pay period / })).toBeVisible();
   await page.waitForLoadState("networkidle");

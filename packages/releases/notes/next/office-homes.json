@@ -1,0 +1,17 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "place": "today"
+    }
+  },
+  "requirements": ["DASH-01", "DASH-02", "DASH-03", "BILL-05", "BILL-07", "PAY-01"],
+  "en": {
+    "title": "The office homes start with To do",
+    "text": "Today, Billing, Payroll, Private pay and Reports list what to do first, each job with its button. Then its numbers, which open their lists, and panels of three rows with See all N."
+  },
+  "es": {
+    "title": "Los inicios de la oficina empiezan con Pendientes",
+    "text": "Hoy, Facturación, Nómina, Pago privado e Informes muestran primero lo pendiente, cada tarea con su botón. Luego sus números, que abren sus listas, y paneles de tres filas con Ver los N."
+  }
+}

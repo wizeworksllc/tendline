@@ -1,7 +1,7 @@
 import { Skeleton } from "@wizeworks/silicaui-react";
 import { getWords } from "@/lib/lang";
 
-/** Shaped like the billing page: header, month tabs, the centers table, then held visits beside last month. */
+/** Shaped like the Billing home (D-132): header, To do, the money numbers, two panels, then the months grid. */
 export default async function Loading() {
   const { t } = await getWords();
   return (
@@ -10,12 +10,15 @@ export default async function Loading() {
         <Skeleton className="h-8 w-32" />
         <Skeleton className="h-4 w-full max-w-lg" />
       </div>
-      <Skeleton className="h-10 w-full max-w-md rounded-field" />
-      <Skeleton className="h-64 w-full rounded-box" />
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <Skeleton className="h-72 w-full rounded-box" />
-        <Skeleton className="h-48 w-full rounded-box" />
+      <Skeleton className="h-40 w-full rounded-box" />
+      <Skeleton className="h-24 w-full rounded-box" />
+      <div className="@container">
+        <div className="grid grid-cols-1 gap-4 @5xl:grid-cols-2 @5xl:gap-6">
+          <Skeleton className="h-56 w-full rounded-box" />
+          <Skeleton className="h-56 w-full rounded-box" />
+        </div>
       </div>
+      <Skeleton className="h-64 w-full rounded-box" />
     </div>
   );
 }
