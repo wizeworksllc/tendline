@@ -1,0 +1,17 @@
+{
+  "kind": "changed",
+  "apps": {
+    "field": {}
+  },
+  "requirements": [
+    "PLAT-08"
+  ],
+  "en": {
+    "title": "Pages have the same space between their parts",
+    "text": "Every page in the app now puts the same space between its parts, on a phone and on a computer, as the office app does."
+  },
+  "es": {
+    "title": "Las páginas tienen el mismo espacio entre sus partes",
+    "text": "Cada página de la aplicación ahora deja el mismo espacio entre sus partes, en un teléfono y en una computadora, como la aplicación de la oficina."
+  }
+}

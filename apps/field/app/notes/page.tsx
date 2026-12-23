@@ -36,7 +36,7 @@ export default async function MyNotesPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <AppBar title={w.title} sync />
-      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 lg:max-w-5xl lg:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-6 pb-28 lg:max-w-5xl lg:pb-12`}>
         <p className="max-w-prose text-secondary">{w.lede}</p>
         {nothing ? (
           <Card>
@@ -51,7 +51,7 @@ export default async function MyNotesPage({ searchParams }: { searchParams: Prom
               title={w.title}
               filters={[{ key: "status", label: w.shown, place: "row", start: "all", options: MY_NOTE_FILTERS.map((x) => ({ value: x, label: w.filter[x], count: counts[x] })) }]}
             />
-            <div className="flex flex-col gap-4 md:gap-5">
+            <div className="flex flex-col gap-6">
               {status === "drafts" && !notes.drafts.length && (
                 <Card>
                   <CardBody>

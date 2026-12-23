@@ -44,7 +44,7 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
   return (
     <>
       <AppBar title={w.title} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-6 pb-28 lg:pb-12`}>
         <p className="-mt-1 text-sm text-secondary lg:-mt-5 lg:text-base">{lede}</p>
         <RunningCall me={me.id} inPage />
         {params.saved === "1" && (
@@ -57,8 +57,8 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
           </Alert>
         )}
 
-        <div className="flex flex-col gap-4 md:gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
-          <div className="flex min-w-0 flex-col gap-4 md:gap-5">
+        <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
+          <div className="flex min-w-0 flex-col gap-6">
             {logging ? (
               <Alert color="info" variant="soft">
                 <PhoneIncoming aria-hidden />
@@ -108,7 +108,7 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
             <PickClient clients={clients} call={logging?.id} />
           </div>
 
-          <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 md:items-start md:gap-5 lg:grid-cols-1">
+          <div className="grid min-w-0 grid-cols-1 gap-6 md:grid-cols-2 md:items-start lg:grid-cols-1">
             {/* CRISIS-01 (F16): who the line rings now and next, and the reader's own next shift; then the rest of the week. */}
             <Card>
               <CardBody className="gap-2">

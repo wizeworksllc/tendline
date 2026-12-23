@@ -31,7 +31,7 @@ export default async function MyTimeOffPage() {
   return (
     <>
       <AppBar title={w.mine} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:max-w-3xl md:gap-5 lg:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-6 pb-28 md:max-w-3xl lg:pb-12`}>
         <p className="max-w-prose text-sm text-secondary md:text-base">{w.lede}</p>
         {mine.kinds.length > 0 && (
           <section aria-labelledby="ask" className="flex flex-col gap-3">

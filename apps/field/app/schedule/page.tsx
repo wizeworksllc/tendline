@@ -51,7 +51,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
   return (
     <>
       <AppBar title={w.title} />
-      <main className={`${PAGE} @container flex flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
+      <main className={`${PAGE} @container flex flex-col gap-6 pb-28 lg:pb-12`}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <p className="max-w-prose text-sm text-secondary md:text-base">{w.lede}</p>
           <Button render={<Link href={`/schedule/new?on=${bookOn}`} />} color="primary" size="lg" className="max-sm:w-full sm:shrink-0">
@@ -84,7 +84,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
             <ViewSwitch label={w.views} current={view} views={SCHEDULE_VIEWS.map((v) => ({ key: v, text: w.view[v], href: scheduleHref(v, on, today) }))} link={Link} />
           </div>
         </div>
-        <div className={`flex flex-col gap-4 md:gap-5 ${view === "week" ? "@7xl:grid @7xl:grid-cols-[minmax(0,1fr)_16rem] @7xl:items-start" : "@5xl:grid @5xl:grid-cols-[minmax(0,1fr)_16rem] @5xl:items-start"}`}>
+        <div className={`flex flex-col gap-6 ${view === "week" ? "@7xl:grid @7xl:grid-cols-[minmax(0,1fr)_16rem] @7xl:items-start" : "@5xl:grid @5xl:grid-cols-[minmax(0,1fr)_16rem] @5xl:items-start"}`}>
           <div className="min-w-0">
             {view === "week" ? (
               <Week from={from} to={to} today={today} days={days} words={words} />
@@ -94,7 +94,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
               <DayList from={from} to={to} today={today} days={days} words={words} />
             )}
           </div>
-          <div className={`grid grid-cols-1 gap-4 @2xl:grid-cols-2 md:gap-5 ${view === "week" ? "@7xl:grid-cols-1" : "@5xl:grid-cols-1"}`}>
+          <div className={`grid grid-cols-1 gap-6 @2xl:grid-cols-2 ${view === "week" ? "@7xl:grid-cols-1" : "@5xl:grid-cols-1"}`}>
             <Events days={days} words={words} />
             <DaysOff off={days.off} words={words} />
           </div>
