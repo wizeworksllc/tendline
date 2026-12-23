@@ -243,6 +243,12 @@
       border: 1px solid var(--color-base-300);
       border-radius: var(--radius-box);
     }
+    /* A page that fills the window (Team messages, MSG-01): it never scrolls, its
+       own boxes do, so the canvas keeps only a small bottom margin. */
+    :root .app-frame[data-nav="side"] > .app-canvas:has([data-fill-screen]) {
+      overflow-y: hidden;
+      padding-bottom: 1.5rem;
+    }
   }
   @media (width >= 48rem) {
     :root .app-frame[data-nav="top"] {

@@ -8,10 +8,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * MSG-01 to MSG-03: one conversation beside the list; ?before= shows older messages. A notice about a
- * message opens here; the address holds only the conversation's id.
+ * MSG-01 to MSG-03: one conversation beside the list; ?before= shows older messages,
+ * ?people=1 a group's people. A notice about a message opens here; the address holds
+ * only the conversation's id.
  */
-export default async function ConversationPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ before?: string }> }) {
-  const [{ id }, { before }] = await Promise.all([params, searchParams]);
-  return <ConversationsScreen chosenId={id} before={before} />;
+export default async function ConversationPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ before?: string; people?: string }> }) {
+  const [{ id }, { before, people }] = await Promise.all([params, searchParams]);
+  return <ConversationsScreen chosenId={id} before={before} people={people === "1"} />;
 }

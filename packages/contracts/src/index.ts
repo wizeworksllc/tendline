@@ -6775,6 +6775,7 @@ export const RELEASE_PLACES = {
   billing: { staff: "/billing" },
   clients: { staff: "/individuals", field: "/individuals" },
   communityPartners: { staff: "/community-partners", field: "/community-partners" },
+  conversations: { staff: "/conversations", field: "/conversations" },
   crisis: { staff: "/crisis", field: "/crisis" },
   customers: { staff: "/billing/private-pay/customers" },
   incidents: { staff: "/incidents", field: "/incidents" },

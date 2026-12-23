@@ -19,12 +19,11 @@ export async function startConversation(_prev: State, form: FormData): Promise<S
   redirect(`/conversations/${id}`);
 }
 
-/** MSG-01: a message. The page shows it once sent. */
-export async function sendMessage(id: string, _prev: State, form: FormData): Promise<State> {
-  const body = String(form.get("body") ?? "").trim();
+/** MSG-01: a message. Returns why it was refused, or null once sent; the page then shows it. */
+export async function sendMessage(id: string, body: string): Promise<string | null> {
   const res = await api(`/conversations/${encodeURIComponent(id)}/messages`, { method: "POST", body: JSON.stringify({ body }) });
-  if (!res.ok) return { error: (await why(res)) ?? `POST /conversations/:id/messages failed with ${res.status}` };
-  revalidatePath(`/conversations/${id}`);
+  if (!res.ok) return (await why(res)) ?? `POST /conversations/:id/messages failed with ${res.status}`;
+  revalidatePath("/conversations", "layout");
   return null;
 }
 
@@ -32,7 +31,7 @@ export async function sendMessage(id: string, _prev: State, form: FormData): Pro
 export async function takeBack(id: string, messageId: string): Promise<string | null> {
   const res = await api(`/conversations/${encodeURIComponent(id)}/messages/${encodeURIComponent(messageId)}`, { method: "DELETE" });
   if (!res.ok) return (await why(res)) ?? `DELETE failed with ${res.status}`;
-  revalidatePath(`/conversations/${id}`);
+  revalidatePath("/conversations", "layout");
   return null;
 }
 

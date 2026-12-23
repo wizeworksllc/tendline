@@ -176,6 +176,16 @@ Status: **Locked** (D-131), board "Full page: a form". A form of five fields or 
 - Errors: each field says its own under it, and a summary at the top links to each one when the page is long.
 - The parts are `record-parts` in `@tendline/ui` (`PageCrumbs`, `RecordHeader`, `RecordColumns`, `RecordSection`, `FormColumn`, `FormSection`, `FieldPair`, `FormActions`). Each app wraps the ones that need a link once with its own `Link`.
 
+## Pages that fill the window
+
+Status: **Locked** (D-134). Team messages is the one page that never scrolls as a whole: from 1024 px it fills the window, and its own boxes scroll. Drawings: [All apps: Team messages](https://claude.ai/artifact/EXJdbcZHeXRrzqtpMp3s6x#page-msg). Its root carries `data-fill-screen`, so the canvas drops its bottom padding to 24 px and stops scrolling (`tendline.css`).
+
+1. The page header, then one box (`MessagesFrame`) that takes the rest of the height: the conversations at the left (21rem, a find box on top), the open conversation filling the rest.
+2. The open conversation: its header (the picture, the name, who is in it or the person's role, and People for a group), the messages, and the box to write in at the foot, always in view.
+3. A group's people open beside the conversation from 90rem, and over it below that (`?people=1`).
+4. Below 1024 px the list and the conversation are one screen each: the conversation has Back, its header stays under the top bar, and the box to write in stays above the dock.
+5. Office and consultant app use the same parts, `@tendline/ui/messages`; each app passes only its links, server actions and dialogs.
+
 ## Row actions
 
 - An action in a table or list row (Edit, Remove, Invite, Change roles, Mark done, Finish draft, Record payment) is `<Button size="sm">`: the plain default button, small, in every app. One that opens a page is a `Link` with `btn btn-sm`. Never bare link text, never `variant="outline"` or `ghost`, never a primary colour. A dangerous one (Remove) opens a `ConsequenceDialog`; the row button itself stays plain. The same goes for a card's own small action (Add, Edit).
