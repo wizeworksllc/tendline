@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Breadcrumb } from "@wizeworks/silicaui-react";
 import { PageHeader } from "@tendline/ui/page-header";
+import { PageCrumbs } from "@/components/record-parts";
 import { getWords } from "@/lib/lang";
 import { kindName } from "@/lib/incidents";
 import { minutesBetween } from "../../special-card";
@@ -37,11 +36,7 @@ export default async function SpecialReportPage({ params }: { params: Promise<{ 
 
   return (
     <div className="flex flex-col gap-6">
-      <Breadcrumb>
-        <li><Link href="/incidents">{words.quality.incidents.title}</Link></li>
-        <li><Link href={`/incidents/${incident.id}`}>{kind}</Link></li>
-        <li><span aria-current="page">{t.title}</span></li>
-      </Breadcrumb>
+      <PageCrumbs items={[{ label: words.quality.incidents.title, href: "/incidents" }, { label: kind, href: `/incidents/${incident.id}` }, { label: t.title }]} />
       <PageHeader title={t.title} description={lede} />
       <WrittenForm view={view} pdfHref={`/incidents/${incident.id}/special-report/pdf`} />
     </div>

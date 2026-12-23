@@ -66,7 +66,7 @@ async function sendNewVersion(browser: Browser, client: string): Promise<{ planI
   // The family contact is chosen from the client's contacts, as one who signs in the portal.
   const whoSigns = page.getByRole("region", { name: "Who signs" });
   await whoSigns.getByRole("button", { name: "Edit" }).click();
-  const signers = page.getByRole("dialog", { name: "Who signs" });
+  const signers = page.getByRole("dialog", { name: "Choose who signs" });
   // Start the family's line afresh: take off every signer who is not staff, then add one.
   while ((await signers.getByRole("combobox", { name: "Who" }).count()) > 0) {
     const rows = signers.getByRole("group");

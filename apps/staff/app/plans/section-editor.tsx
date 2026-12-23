@@ -14,10 +14,10 @@ export function SectionDialog({ planId, section, value }: { planId: string; sect
   return (
     <FormDialog
       trigger={<Button size="sm" aria-label={t.common.editNamed(section.title)}>{t.common.edit}</Button>}
-      title={section.title}
+      title={t.common.editNamed(section.title)}
       {...(section.hint ? { description: section.hint } : {})}
       action={saveSection.bind(null, planId, section.key, section.kind)}
-      submitLabel={t.common.save}
+      submitLabel={t.clients.plans.saveSection}
       size={section.kind === "text" ? "md" : "lg"}
     >
       {() => <Editor section={section} value={value} />}

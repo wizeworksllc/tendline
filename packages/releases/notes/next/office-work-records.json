@@ -1,0 +1,24 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "roles": null,
+      "place": "visits"
+    }
+  },
+  "requirements": [
+    "VISIT-01",
+    "QA-01",
+    "QA-06",
+    "CLIENT-02",
+    "REF-04"
+  ],
+  "en": {
+    "title": "Visits, incidents, plans and referrals share one layout",
+    "text": "Each opens with its name, state and main buttons on top. What it holds is on the left, and its facts are in cards on the right. The special incident report is one column."
+  },
+  "es": {
+    "title": "Visitas, incidentes, planes y referidos comparten un diseño",
+    "text": "Cada uno abre con su nombre, estado y botones principales arriba. Lo que contiene está a la izquierda y sus datos en tarjetas a la derecha. El informe especial es una columna."
+  }
+}

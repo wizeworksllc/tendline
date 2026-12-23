@@ -9,7 +9,7 @@ import { getWords } from "@/lib/lang";
  * consultant's reason for typed miles and each receipt. On the visit record and
  * beside the approval decision, since approving the visit pays them.
  */
-export async function VisitCosts({ visit: v, headingLevel = 2 }: { visit: VisitDetail; headingLevel?: 2 | 3 }) {
+export async function VisitCosts({ visit: v, headingLevel = 2, layout }: { visit: VisitDetail; headingLevel?: 2 | 3; layout?: "stack" }) {
   const { t: words, terms, f } = await getWords();
   const t = words.visits.record;
   if (!v.trip && v.expenses.length === 0) return null;
@@ -24,6 +24,7 @@ export async function VisitCosts({ visit: v, headingLevel = 2 }: { visit: VisitD
         <Heading level={3} size={6} id="costs">{t.costs}</Heading>
       )}
       <Definitions
+        layout={layout}
         rows={[
           ...(trip && trip.from !== "none"
             ? ([

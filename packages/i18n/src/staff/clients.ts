@@ -927,6 +927,8 @@ const en = {
       `Copies v${version} into a new draft, v${version + 1}. v${version} stays final and in use until v${version + 1} is signed.`,
     /** Who signs. */
     whoSigns: "Who signs",
+    signersTitle: "Choose who signs",
+    saveSection: "Save section",
     signersText: "In signing order. Staff sign in the app. A contact who uses the family portal signs there. Anyone else signs on paper, and you record the date.",
     saveSigners: "Save signers",
     signer: (n: number) => `Signer ${n}`,
@@ -984,7 +986,6 @@ const en = {
     reviewNote: "Start a review to copy this plan into a new draft. This version stays in use until the new one is signed.",
     sections: "Sections",
     changed: "Changed",
-    aside: "Signatures, card and versions",
     progress: "Plan status",
     draft: "Draft",
     beingWritten: "Being written",
@@ -1989,6 +1990,8 @@ const es: Words = {
     reviewText: (version) =>
       `Copia la v${version} en un borrador nuevo, la v${version + 1}. La v${version} sigue final y en uso hasta que se firme la v${version + 1}.`,
     whoSigns: "Quién firma",
+    signersTitle: "Elegir quién firma",
+    saveSection: "Guardar sección",
     signersText:
       "En el orden de firma. El personal firma en la aplicación. Un contacto que usa el portal familiar firma allí. Los demás firman en papel, y usted registra la fecha.",
     saveSigners: "Guardar firmantes",
@@ -2059,7 +2062,6 @@ const es: Words = {
     reviewNote: "Empiece una revisión para copiar este plan en un borrador nuevo. Esta versión sigue en uso hasta que se firme la nueva.",
     sections: "Secciones",
     changed: "Cambió",
-    aside: "Firmas, tarjeta y versiones",
     progress: "Estado del plan",
     draft: "Borrador",
     beingWritten: "En redacción",

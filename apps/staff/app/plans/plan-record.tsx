@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Avatar, Badge, Breadcrumb, Card, CardBody, Heading, List, ListColGrow, ListRow, Step, Steps } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Avatar, Badge, Card, CardBody, Heading, List, ListColGrow, ListRow, Step, Steps } from "@wizeworks/silicaui-react";
 import { isDialablePhone, type Branding, type ClientContact, type PlanContent, type PlanDetail, type PlanReviewers, type PlanRow, type PlanSectionTemplate, type PlanStep, type SearchIndex } from "@tendline/contracts";
 import { CircleCheck, CircleDashed, FileText } from "@tendline/ui/icons";
 import { initials } from "@tendline/ui";
 import { clientInitials, fullName, listName } from "@/lib/clients";
 import { changed, isEmpty, planState, planWhen, type PlanRights } from "@/lib/plans";
 import { getWords } from "@/lib/lang";
+import { PageCrumbs, RecordColumns, RecordHeader, RecordSection } from "@/components/record-parts";
 import { ReviseDialog, SendDialog, SignDialog, SignersDialog, TakeBackDialog } from "./dialogs";
 import { SectionDialog } from "./section-editor";
 import { AnswerChangeDialog, AskReviewDialog, MarkReviewedDialog, RemoveReviewDialog, SendBackDialog } from "./review-dialogs";
@@ -42,42 +43,47 @@ export async function PlanRecord({
   const prev = plan.previous;
   const cardSection = plan.sections.find((s) => s.kind === "steps" && s.onCard);
   const latest = plan.latestId ? plan.versions.find((v) => v.id === plan.latestId) : null;
+  const signingFirst = plan.status === "signing";
+  const changesFirst = plan.changeRequests.some((r) => !r.answeredOn);
 
   return (
     <article aria-labelledby="plan-title" className="flex flex-col gap-6">
-      <Breadcrumb>
-        <li><Link href="/plans">{w.title}</Link></li>
-        <li><Link href={`/individuals/${plan.client.id}`}>{listName(plan.client)}</Link></li>
-        <li><span aria-current="page">{terms.planType[plan.type]}</span></li>
-      </Breadcrumb>
+      <PageCrumbs
+        items={[
+          { label: w.title, href: "/plans" },
+          { label: listName(plan.client), href: `/individuals/${plan.client.id}` },
+          { label: terms.planType[plan.type] },
+        ]}
+      />
 
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <h1 id="plan-title">{plan.title}</h1>
-            <Badge variant="outline">{w.badge(plan.version, terms.planStatus[plan.status])}</Badge>
-          </div>
-          <p className="text-secondary">
+      <RecordHeader
+        titleId="plan-title"
+        title={plan.title}
+        badge={<Badge variant="outline">{w.badge(plan.version, terms.planStatus[plan.status])}</Badge>}
+        facts={
+          <>
             {fullName(plan.client)} · {plan.regionalCenter}
             {prev && w.startedFrom(prev.version)}
             {` · ${planWhen(plan, today, lang)}`}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <a href={`/plans/${plan.id}/pdf`} target="_blank" rel="noopener" className="btn">
-            <FileText aria-hidden />
-            {w.previewPdf}
-          </a>
-          {plan.status === "draft" && can.sign && <SendDialog plan={plan} />}
-          {plan.status === "signing" && can.sign && <TakeBackDialog plan={plan} />}
-          {plan.status === "final" && !latest && can.write && <ReviseDialog plan={plan} due={planState(plan, today, lang).tone !== "ok"} />}
-          {latest && (
-            <Link href={`/plans/${latest.id}`} className="btn btn-primary">
-              {w.openLatest}
-            </Link>
-          )}
-        </div>
-      </header>
+          </>
+        }
+        actions={
+          <>
+            {plan.status === "draft" && can.sign && <SendDialog plan={plan} />}
+            {plan.status === "signing" && can.sign && <TakeBackDialog plan={plan} />}
+            {plan.status === "final" && !latest && can.write && <ReviseDialog plan={plan} due={planState(plan, today, lang).tone !== "ok"} />}
+            {latest && (
+              <Link href={`/plans/${latest.id}`} className="btn btn-primary">
+                {w.openLatest}
+              </Link>
+            )}
+            <a href={`/plans/${plan.id}/pdf`} target="_blank" rel="noopener" className="btn">
+              <FileText aria-hidden />
+              {w.previewPdf}
+            </a>
+          </>
+        }
+      />
 
       <Progress plan={plan} />
 
@@ -101,54 +107,38 @@ export async function PlanRecord({
         </Alert>
       )}
 
-      <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_20rem] xl:grid-cols-[15rem_minmax(0,1fr)_20rem]">
-        <nav aria-labelledby="sections" className="hidden xl:block">
-          <div className="sticky top-4 flex flex-col gap-1">
-          <Heading id="sections" size={6} className="text-secondary">{w.sections}</Heading>
-          <List hover>
+      {/* D-131: the plan's words in the main column, its signers, review and versions beside them.
+          While signatures are collected, recording them is the job, so "Who signs" comes first; so does an open change request. */}
+      <RecordColumns
+        main={
+          <>
+            {signingFirst && <Signers plan={plan} today={today} staff={staff} bcbaIds={bcbaIds} contacts={contacts} canSign={can.sign} me={me} />}
+            {changesFirst && <ChangeRequests plan={plan} canWrite={can.write} />}
+            {/* The sections as a row of jumps above the plan, scrolled sideways, never a long list. */}
+            <nav aria-label={w.sections} className="-mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-1">
+              {plan.sections.map((s) => (
+                <a key={s.key} href={`#${s.key}`} className="btn btn-sm shrink-0 font-normal">
+                  {s.title}
+                  {changed(s.key, plan.content, prev?.content ?? null) && <span className="sr-only">, {w.changed}</span>}
+                  {changed(s.key, plan.content, prev?.content ?? null) && <span aria-hidden className="size-1.5 rounded-full bg-primary" />}
+                </a>
+              ))}
+            </nav>
             {plan.sections.map((s) => (
-              <ListRow key={s.key} className="relative justify-between gap-2 px-2.5 py-2">
-                <a href={`#${s.key}`} className="row-link">{s.title}</a>
-                {changed(s.key, plan.content, prev?.content ?? null) && <span className="shrink-0 text-xs text-primary">{w.changed}</span>}
-              </ListRow>
+              <SectionCard key={s.key} plan={plan} section={s} editable={draft && can.write} />
             ))}
-          </List>
-          </div>
-        </nav>
-
-        {/* Below 1280 px the section list is a row of jumps above the plan, scrolled sideways, never a long list. */}
-        <nav aria-label={w.sections} className="-mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-1 md:col-span-2 lg:col-span-2 xl:hidden">
-          {plan.sections.map((s) => (
-            <a key={s.key} href={`#${s.key}`} className="btn btn-sm shrink-0 font-normal">
-              {s.title}
-              {changed(s.key, plan.content, prev?.content ?? null) && <span className="sr-only">, {w.changed}</span>}
-              {changed(s.key, plan.content, prev?.content ?? null) && <span aria-hidden className="size-1.5 rounded-full bg-primary" />}
-            </a>
-          ))}
-        </nav>
-
-        <div className="flex min-w-0 flex-col gap-4 md:col-span-2 lg:col-span-1">
-          {plan.sections.map((s) => (
-            <SectionCard key={s.key} plan={plan} section={s} editable={draft && can.write} />
-          ))}
-        </div>
-
-        {/* Below lg the side column joins the page's grid: under the plan's words, two across on a tablet.
-            While signatures are collected, recording them is the job, so "Who signs" comes first, full width. */}
-        <aside aria-label={w.aside} className="contents min-w-0 lg:flex lg:flex-col lg:gap-4">
-          <div className={plan.status === "signing" ? "order-first min-w-0 md:col-span-2 lg:order-none lg:col-span-1" : "min-w-0"}>
-            <Signers plan={plan} today={today} staff={staff} bcbaIds={bcbaIds} contacts={contacts} canSign={can.sign} me={me} />
-          </div>
-          {plan.changeRequests.length > 0 && (
-            <div className={plan.changeRequests.some((r) => !r.answeredOn) ? "order-first min-w-0 md:col-span-2 lg:order-none lg:col-span-1" : "min-w-0"}>
-              <ChangeRequests plan={plan} canWrite={can.write} />
-            </div>
-          )}
-          {(draft || plan.review) && <Review plan={plan} me={me} reviewers={reviewers} canWrite={can.write} />}
-          {cardSection && <HelpCard plan={plan} section={cardSection} branding={branding} />}
-          <Versions plan={plan} />
-        </aside>
-      </div>
+          </>
+        }
+        side={
+          <>
+            {!signingFirst && <Signers plan={plan} today={today} staff={staff} bcbaIds={bcbaIds} contacts={contacts} canSign={can.sign} me={me} />}
+            {plan.changeRequests.length > 0 && !changesFirst && <ChangeRequests plan={plan} canWrite={can.write} />}
+            {(draft || plan.review) && <Review plan={plan} me={me} reviewers={reviewers} canWrite={can.write} />}
+            {cardSection && <HelpCard plan={plan} section={cardSection} branding={branding} />}
+            <Versions plan={plan} />
+          </>
+        }
+      />
     </article>
   );
 }
@@ -315,27 +305,24 @@ async function ChangeRequests({ plan, canWrite }: { plan: PlanDetail; canWrite: 
   const w = t.clients.plans.changes;
   const open = plan.changeRequests.some((r) => !r.answeredOn);
   return (
-    <section aria-labelledby="changes-h">
-      <Card className={open ? "border-warning" : undefined}>
-        <CardBody className="gap-3">
-          <Heading id="changes-h" size={5}>{w.heading}</Heading>
-          {open && <p className="text-sm text-secondary">{w.text}</p>}
-          <ul className="flex flex-col gap-3">
-            {plan.changeRequests.map((r) => (
-              <li key={r.id} className="flex flex-col gap-1.5 border-t border-base-300 pt-3 first:border-t-0 first:pt-0">
-                <span className="text-sm font-semibold">{w.asked(r.from, terms.signerRole[r.role], f.shortDay(r.askedOn))}</span>
-                <blockquote className="border-l-2 border-base-300 pl-3 whitespace-pre-line">{r.note}</blockquote>
-                {r.answeredOn ? (
-                  <span className="text-sm text-secondary">{w.answered(f.shortDay(r.answeredOn), r.answeredBy)}</span>
-                ) : (
-                  canWrite && <div><AnswerChangeDialog plan={plan} requestId={r.id} /></div>
-                )}
-              </li>
-            ))}
-          </ul>
-        </CardBody>
-      </Card>
-    </section>
+    <RecordSection id="changes-h" title={w.heading}>
+      <CardBody className="gap-3">
+        {open && <p className="text-sm text-secondary">{w.text}</p>}
+        <ul className="flex flex-col gap-3">
+          {plan.changeRequests.map((r) => (
+            <li key={r.id} className="flex flex-col gap-1.5 border-t border-base-300 pt-3 first:border-t-0 first:pt-0">
+              <span className="text-sm font-semibold">{w.asked(r.from, terms.signerRole[r.role], f.shortDay(r.askedOn))}</span>
+              <blockquote className="border-l-2 border-base-300 pl-3 whitespace-pre-line">{r.note}</blockquote>
+              {r.answeredOn ? (
+                <span className="text-sm text-secondary">{w.answered(f.shortDay(r.answeredOn), r.answeredBy)}</span>
+              ) : (
+                canWrite && <div><AnswerChangeDialog plan={plan} requestId={r.id} /></div>
+              )}
+            </li>
+          ))}
+        </ul>
+      </CardBody>
+    </RecordSection>
   );
 }
 
@@ -348,44 +335,41 @@ async function Review({ plan, me, reviewers, canWrite }: { plan: PlanDetail; me:
   const mine = !!review && review.reviewer.id === me;
   const canAsk = draft && canWrite && !mine && (!review || review.state === "returned");
   return (
-    <section aria-labelledby="review-h">
-      <Card>
-        <CardBody className="gap-3">
-          <Heading id="review-h" size={5}>{w.heading}</Heading>
-          {!review ? (
-            <p className="text-secondary">{w.none}</p>
-          ) : (
-            <div className="flex flex-col gap-1.5">
-              <p>
-                {review.state === "waiting"
-                  ? w.waiting(review.reviewer.name, review.askedOn ? f.shortDay(review.askedOn) : "")
-                  : review.state === "reviewed"
-                    ? w.reviewed(review.reviewer.name, f.shortDay(review.reviewedOn!))
-                    : w.returned(review.reviewer.name)}
-              </p>
-              {review.note && (
-                <blockquote className="border-l-2 border-base-300 pl-3 text-secondary">
-                  <span className="sr-only">{w.note}: </span>
-                  {review.note}
-                </blockquote>
-              )}
-            </div>
-          )}
-          {draft && (canAsk || mine || (canWrite && review && review.state !== "returned")) && (
-            <div className="flex flex-wrap gap-2">
-              {mine && review!.state === "waiting" && (
-                <>
-                  <MarkReviewedDialog plan={plan} />
-                  <SendBackDialog plan={plan} />
-                </>
-              )}
-              {canAsk && (reviewers?.length ? <AskReviewDialog plan={plan} reviewers={reviewers} again={!!review} /> : <p className="text-sm text-secondary">{w.noReviewers}</p>)}
-              {canWrite && !mine && review && review.state !== "returned" && <RemoveReviewDialog plan={plan} />}
-            </div>
-          )}
-        </CardBody>
-      </Card>
-    </section>
+    <RecordSection id="review-h" title={w.heading}>
+      <CardBody className="gap-3">
+        {!review ? (
+          <p className="text-secondary">{w.none}</p>
+        ) : (
+          <div className="flex flex-col gap-1.5">
+            <p>
+              {review.state === "waiting"
+                ? w.waiting(review.reviewer.name, review.askedOn ? f.shortDay(review.askedOn) : "")
+                : review.state === "reviewed"
+                  ? w.reviewed(review.reviewer.name, f.shortDay(review.reviewedOn!))
+                  : w.returned(review.reviewer.name)}
+            </p>
+            {review.note && (
+              <blockquote className="border-l-2 border-base-300 pl-3 text-secondary">
+                <span className="sr-only">{w.note}: </span>
+                {review.note}
+              </blockquote>
+            )}
+          </div>
+        )}
+        {draft && (canAsk || mine || (canWrite && review && review.state !== "returned")) && (
+          <div className="flex flex-wrap gap-2">
+            {mine && review!.state === "waiting" && (
+              <>
+                <MarkReviewedDialog plan={plan} />
+                <SendBackDialog plan={plan} />
+              </>
+            )}
+            {canAsk && (reviewers?.length ? <AskReviewDialog plan={plan} reviewers={reviewers} again={!!review} /> : <p className="text-sm text-secondary">{w.noReviewers}</p>)}
+            {canWrite && !mine && review && review.state !== "returned" && <RemoveReviewDialog plan={plan} />}
+          </div>
+        )}
+      </CardBody>
+    </RecordSection>
   );
 }
 
@@ -411,57 +395,51 @@ async function Signers({
   const w = t.clients.plans;
   const signing = plan.status === "signing";
   return (
-    <section aria-labelledby="signers-h">
-      <Card>
-        <CardBody className="gap-3">
-          <div className="flex items-center justify-between gap-2">
-            <Heading id="signers-h" size={5}>{w.whoSigns}</Heading>
-            {plan.status === "draft" && canSign && <SignersDialog plan={plan} staff={staff} bcbaIds={bcbaIds} contacts={contacts} />}
-          </div>
-          {signing && plan.signBy && (
-            <p className={`text-sm ${plan.signBy < today ? "text-warning" : "text-secondary"}`}>{w.signByLine(f.dateShort(plan.signBy))}</p>
-          )}
-          {plan.signers.length ? (
-            <List>
-              {plan.signers.map((s) => (
-                <ListRow key={s.id} className="flex-wrap items-start gap-2.5 px-0 py-2.5">
-                  {s.signedOn ? (
-                    <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
-                  ) : (
-                    <CircleDashed aria-hidden className="mt-0.5 size-4 shrink-0 text-secondary" />
-                  )}
-                  <ListColGrow className="flex min-w-0 flex-col">
-                    <span className="font-semibold">{s.name}</span>
-                    <span className="text-secondary">
-                      {terms.signerRole[s.role]}
-                      {s.signedOn && s.method
-                        ? w.signedWith(terms.signMethod[s.method] + (s.typed ? w.typedName : ""), f.dateShort(s.signedOn))
-                        : signing
-                          ? w.notSigned
-                          : s.staffId
-                            ? w.signsApp
-                            : s.portal
-                              ? w.signsPortal
-                              : w.signsPaper}
+    <RecordSection id="signers-h" title={w.whoSigns} action={plan.status === "draft" && canSign && <SignersDialog plan={plan} staff={staff} bcbaIds={bcbaIds} contacts={contacts} />}>
+      <CardBody className="gap-3">
+        {signing && plan.signBy && (
+          <p className={`text-sm ${plan.signBy < today ? "text-warning" : "text-secondary"}`}>{w.signByLine(f.dateShort(plan.signBy))}</p>
+        )}
+        {plan.signers.length ? (
+          <List>
+            {plan.signers.map((s) => (
+              <ListRow key={s.id} className="flex-wrap items-start gap-2.5 px-0 py-2.5">
+                {s.signedOn ? (
+                  <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
+                ) : (
+                  <CircleDashed aria-hidden className="mt-0.5 size-4 shrink-0 text-secondary" />
+                )}
+                <ListColGrow className="flex min-w-0 flex-col">
+                  <span className="font-semibold">{s.name}</span>
+                  <span className="text-secondary">
+                    {terms.signerRole[s.role]}
+                    {s.signedOn && s.method
+                      ? w.signedWith(terms.signMethod[s.method] + (s.typed ? w.typedName : ""), f.dateShort(s.signedOn))
+                      : signing
+                        ? w.notSigned
+                        : s.staffId
+                          ? w.signsApp
+                          : s.portal
+                            ? w.signsPortal
+                            : w.signsPaper}
+                  </span>
+                  {signing && !s.signedOn && (canSign || (me !== null && s.staffId === me)) && (
+                    <span className="mt-2">
+                      <SignDialog plan={plan} signer={s} today={today} ownOnly={!canSign} />
                     </span>
-                    {signing && !s.signedOn && (canSign || (me !== null && s.staffId === me)) && (
-                      <span className="mt-2">
-                        <SignDialog plan={plan} signer={s} today={today} ownOnly={!canSign} />
-                      </span>
-                    )}
-                  </ListColGrow>
-                </ListRow>
-              ))}
-            </List>
-          ) : (
-            <p className="text-secondary">{w.nobodyYet}</p>
-          )}
-          {plan.status === "draft" && (
-            <p className="text-secondary">{w.draftNote}</p>
-          )}
-        </CardBody>
-      </Card>
-    </section>
+                  )}
+                </ListColGrow>
+              </ListRow>
+            ))}
+          </List>
+        ) : (
+          <p className="text-secondary">{w.nobodyYet}</p>
+        )}
+        {plan.status === "draft" && (
+          <p className="text-secondary">{w.draftNote}</p>
+        )}
+      </CardBody>
+    </RecordSection>
   );
 }
 
@@ -473,43 +451,40 @@ export async function HelpCard({ plan, section, branding }: { plan: PlanDetail; 
   // The same letters as the agency tile everywhere else: "Sierra Foothill" is SF, not SI.
   const mark = branding ? initials(branding.shortName, branding.displayName) : "";
   return (
-    <section aria-labelledby="card-h">
-      <Card>
-        <CardBody className="gap-3">
-          <Heading id="card-h" size={5}>{w.helpCard}</Heading>
-          <Card className="bg-base-100" role="img" aria-label={w.preview(clientInitials(plan.client))}>
-            <div className="flex gap-3 p-3.5">
-              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-                <span className="flex items-center gap-1.5 font-semibold">
-                  <Avatar size="xs" color="primary" aria-hidden>{mark}</Avatar>
-                  {/* The printed card names no one (CLIENT-04). */}
-                  {t.clients.helpCard.helpTitle}
-                </span>
-                {steps.length ? (
-                  <ol className="list-inside list-decimal">
-                    {steps.map((s, i) => (
-                      <li key={i}>{s.title}</li>
-                    ))}
-                  </ol>
-                ) : (
-                  <span className="text-secondary">{w.stepsHere}</span>
-                )}
-                {/* CLIENT-04: only a number people can dial; a placeholder never shows as the crisis line. */}
-                {branding?.crisisLineNumber && isDialablePhone(branding.crisisLineNumber) && <span className="font-semibold">{w.crisisLine(branding.crisisLineNumber)}</span>}
-              </div>
+    <RecordSection id="card-h" title={w.helpCard}>
+      <CardBody className="gap-3">
+        <Card className="bg-base-100" role="img" aria-label={w.preview(clientInitials(plan.client))}>
+          <div className="flex gap-3 p-3.5">
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+              <span className="flex items-center gap-1.5 font-semibold">
+                <Avatar size="xs" color="primary" aria-hidden>{mark}</Avatar>
+                {/* The printed card names no one (CLIENT-04). */}
+                {t.clients.helpCard.helpTitle}
+              </span>
+              {steps.length ? (
+                <ol className="list-inside list-decimal">
+                  {steps.map((s, i) => (
+                    <li key={i}>{s.title}</li>
+                  ))}
+                </ol>
+              ) : (
+                <span className="text-secondary">{w.stepsHere}</span>
+              )}
+              {/* CLIENT-04: only a number people can dial; a placeholder never shows as the crisis line. */}
+              {branding?.crisisLineNumber && isDialablePhone(branding.crisisLineNumber) && <span className="font-semibold">{w.crisisLine(branding.crisisLineNumber)}</span>}
             </div>
-          </Card>
-          <p className="text-secondary">
-            {plan.status === "final"
-              ? w.printsFromThis
-              : plan.status === "superseded"
-                ? w.noLongerPrints
-                : w.untilSigned(plan.version)}
-          </p>
-          <Link href={`/individuals/${plan.client.id}/card`} className="link link-hover self-start">{w.openCard}</Link>
-        </CardBody>
-      </Card>
-    </section>
+          </div>
+        </Card>
+        <p className="text-secondary">
+          {plan.status === "final"
+            ? w.printsFromThis
+            : plan.status === "superseded"
+              ? w.noLongerPrints
+              : w.untilSigned(plan.version)}
+        </p>
+        <Link href={`/individuals/${plan.client.id}/card`} className="link link-hover self-start">{w.openCard}</Link>
+      </CardBody>
+    </RecordSection>
   );
 }
 
@@ -517,49 +492,46 @@ async function Versions({ plan }: { plan: PlanDetail }) {
   const { t, terms, f } = await getWords();
   const w = t.clients.plans;
   return (
-    <section aria-labelledby="versions-h">
-      <Card>
-        <CardBody className="gap-3">
-          <Heading id="versions-h" size={5}>{w.versions}</Heading>
-          <List hover>
-            {plan.versions.map((v) => {
-              const current = v.id === plan.id;
-              const sub =
-                v.status === "final"
-                  ? w.finalOn(f.date(v.finalOn!), v.signers)
-                  : v.status === "superseded"
-                    ? w.finalReplaced(f.date(v.finalOn!))
-                    : v.status === "signing"
-                      ? v.signers
-                        ? w.sentSoFar(v.signers)
-                        : w.sentNone
-                      : w.started(f.dateShort(v.createdOn));
-              return (
-                <ListRow key={v.id} className="relative items-start gap-2.5 px-0 py-2.5">
-                  {v.status === "final" ? (
-                    <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
+    <RecordSection id="versions-h" title={w.versions}>
+      <CardBody className="gap-3">
+        <List hover>
+          {plan.versions.map((v) => {
+            const current = v.id === plan.id;
+            const sub =
+              v.status === "final"
+                ? w.finalOn(f.date(v.finalOn!), v.signers)
+                : v.status === "superseded"
+                  ? w.finalReplaced(f.date(v.finalOn!))
+                  : v.status === "signing"
+                    ? v.signers
+                      ? w.sentSoFar(v.signers)
+                      : w.sentNone
+                    : w.started(f.dateShort(v.createdOn));
+            return (
+              <ListRow key={v.id} className="relative items-start gap-2.5 px-0 py-2.5">
+                {v.status === "final" ? (
+                  <CircleCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
+                ) : (
+                  <CircleDashed aria-hidden className="mt-0.5 size-4 shrink-0 text-secondary" />
+                )}
+                <ListColGrow className="flex min-w-0 flex-col">
+                  {current ? (
+                    <span aria-current="page" className="font-semibold">
+                      <span className="font-mono">v{v.version}</span> · {terms.planStatus[v.status]} <span className="font-normal text-secondary">{w.thisOne}</span>
+                    </span>
                   ) : (
-                    <CircleDashed aria-hidden className="mt-0.5 size-4 shrink-0 text-secondary" />
+                    <Link href={`/plans/${v.id}`} className="link link-hover row-link">
+                      <span className="font-mono">v{v.version}</span> · {terms.planStatus[v.status]}
+                    </Link>
                   )}
-                  <ListColGrow className="flex min-w-0 flex-col">
-                    {current ? (
-                      <span aria-current="page" className="font-semibold">
-                        <span className="font-mono">v{v.version}</span> · {terms.planStatus[v.status]} <span className="font-normal text-secondary">{w.thisOne}</span>
-                      </span>
-                    ) : (
-                      <Link href={`/plans/${v.id}`} className="link link-hover row-link">
-                        <span className="font-mono">v{v.version}</span> · {terms.planStatus[v.status]}
-                      </Link>
-                    )}
-                    <span className="text-secondary">{sub}</span>
-                  </ListColGrow>
-                </ListRow>
-              );
-            })}
-          </List>
-        </CardBody>
-      </Card>
-    </section>
+                  <span className="text-secondary">{sub}</span>
+                </ListColGrow>
+              </ListRow>
+            );
+          })}
+        </List>
+      </CardBody>
+    </RecordSection>
   );
 }
 

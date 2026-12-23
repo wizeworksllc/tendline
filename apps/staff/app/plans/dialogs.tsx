@@ -180,7 +180,7 @@ export function SignersDialog({ plan, staff, bcbaIds, contacts }: { plan: PlanDe
   return (
     <FormDialog
       trigger={<Button size="sm" aria-label={t.common.editNamed(w.whoSigns)}>{t.common.edit}</Button>}
-      title={w.whoSigns}
+      title={w.signersTitle}
       description={w.signersText}
       action={saveSigners.bind(null, plan.id)}
       submitLabel={w.saveSigners}
