@@ -27,7 +27,6 @@ export function AnswerDialog({ id, answer }: { id: string; answer: string }) {
       description={t.answerText}
       action={answerQuestion.bind(null, id)}
       submitLabel={t.answerIt}
-      size="lg"
     >
       {(v) => <TextAreaField label={t.answerField} name="answer" defaultValue={v?.answer ?? answer} maxLength={QUESTION_MAX.answer} required rows={8} />}
     </FormDialog>

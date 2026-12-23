@@ -6,14 +6,16 @@ import { SIGN_IN_LINE_MAX, SIGN_IN_LOGO_HEIGHT, type Branding } from "@tendline/
 import { AgencyLockup } from "@tendline/ui/agency-mark";
 import { navStrings, TERM_KEYS, TERM_MAX } from "@tendline/i18n";
 import { FormDialog, TextField } from "@/components/form-dialog";
+import { PageForm } from "@/components/form-page";
 import { useWords } from "@/components/lang";
+import { FieldPair, FormSection } from "@/components/record-parts";
 import { updateColors, updateContact, updateSignIn, updateWords } from "./actions";
 
 export function EditContactDialog({ branding }: { branding: Branding }) {
   const { t } = useWords();
   const w = t.settings.branding;
   return (
-    <FormDialog trigger={<Button size="sm" className="max-sm:min-h-11">{w.edit}</Button>} title={w.editContact} action={updateContact} submitLabel={w.save}>
+    <FormDialog trigger={<Button size="sm" className="max-sm:min-h-11">{w.edit}</Button>} title={w.editContact} action={updateContact} submitLabel={w.saveContact}>
       {(v) => (
         <>
           <TextField label={w.shortName} name="shortName" defaultValue={v?.shortName ?? branding.shortName} maxLength={30} hint={w.shortNameHint} />
@@ -57,7 +59,7 @@ export function EditSignInDialog({ branding }: { branding: Branding }) {
   const w = t.settings.branding;
   const { logoHeight, line } = branding.signIn;
   return (
-    <FormDialog trigger={<Button size="sm" className="max-sm:min-h-11">{w.edit}</Button>} title={w.editSignIn} action={updateSignIn} submitLabel={w.save} size="lg">
+    <FormDialog trigger={<Button size="sm" className="max-sm:min-h-11">{w.edit}</Button>} title={w.editSignIn} action={updateSignIn} submitLabel={w.saveSignIn} size="lg">
       {(v) => (
         <>
           <LogoHeightField branding={branding} initial={v?.logoHeight ?? (logoHeight ? String(logoHeight) : "")} />
@@ -95,7 +97,7 @@ export function EditColorsDialog({ primary, accent, ownAccent }: { primary: stri
   const w = t.settings.branding;
   const [useDefault, setUseDefault] = useState(!ownAccent);
   return (
-    <FormDialog trigger={<Button size="sm" className="max-sm:min-h-11">{w.edit}</Button>} title={w.editColors} action={updateColors} submitLabel={w.save}>
+    <FormDialog trigger={<Button size="sm" className="max-sm:min-h-11">{w.edit}</Button>} title={w.editColors} action={updateColors} submitLabel={w.saveColors}>
       {(v) => (
         <>
           <ColorField label={w.primary} name="primary" initial={v?.primary ?? primary} hint={w.primaryHint} />
@@ -109,22 +111,25 @@ export function EditColorsDialog({ primary, accent, ownAccent }: { primary: stri
   );
 }
 
-export function EditWordsDialog({ terminology }: { terminology: Branding["terminology"] }) {
+/** TEN-04 (D-131, form pages): the agency's own name for each page, in both languages. A section a page. */
+export function WordsForm({ terminology }: { terminology: Branding["terminology"] }) {
   const { t, lang } = useWords();
   const w = t.settings.branding;
+  const back = "/settings/branding#brand-words";
   return (
-    <FormDialog trigger={<Button size="sm" className="max-sm:min-h-11">{w.edit}</Button>} title={w.editWords} description={w.wordsHint} action={updateWords} submitLabel={w.save} size="lg">
+    <PageForm action={updateWords} submitLabel={w.saveWords} cancelHref={back} done={back}>
       {(v) => (
-        <div className="flex flex-col gap-4">
+        <>
           {TERM_KEYS.map((k) => (
-            <fieldset key={k} className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <legend className="mb-1 font-semibold">{navStrings[lang][k]}</legend>
-              <TextField label={w.english} name={`${k}.en`} defaultValue={v?.[`${k}.en`] ?? terminology[k]?.en} maxLength={TERM_MAX} />
-              <TextField label={w.spanish} name={`${k}.es`} defaultValue={v?.[`${k}.es`] ?? terminology[k]?.es} maxLength={TERM_MAX} />
-            </fieldset>
+            <FormSection key={k} id={`words-${k}`} title={navStrings[lang][k]}>
+              <FieldPair>
+                <TextField label={w.english} name={`${k}.en`} defaultValue={v?.[`${k}.en`] ?? terminology[k]?.en} maxLength={TERM_MAX} />
+                <TextField label={w.spanish} name={`${k}.es`} defaultValue={v?.[`${k}.es`] ?? terminology[k]?.es} maxLength={TERM_MAX} />
+              </FieldPair>
+            </FormSection>
           ))}
-        </div>
+        </>
       )}
-    </FormDialog>
+    </PageForm>
   );
 }

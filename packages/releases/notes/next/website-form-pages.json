@@ -1,0 +1,24 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "roles": ["owner", "operations"],
+      "place": "settings"
+    }
+  },
+  "requirements": [
+    "TEN-04",
+    "WEB-10",
+    "WEB-11",
+    "WEB-13",
+    "WEB-15"
+  ],
+  "en": {
+    "title": "Website and branding words open on their own page",
+    "text": "Edit words, a home page section, a service, a role or a testimonial now opens a page with short parts, not a long window. Save goes back to where you were."
+  },
+  "es": {
+    "title": "Las palabras del sitio y de la marca abren en su propia página",
+    "text": "Editar palabras, una sección, un servicio, un puesto o un testimonio ahora abre una página con partes cortas, no una ventana larga. Guardar le regresa a donde estaba."
+  }
+}
