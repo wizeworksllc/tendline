@@ -66,16 +66,24 @@ spec:
               readOnly: true
           resources:
             requests:
-              cpu: 25m
-              memory: 96Mi
+              # The node is almost full of CPU requests. With 25m the collector
+              # started too slowly and the probes killed it again and again.
+              cpu: 100m
+              memory: 192Mi
             limits:
-              memory: 256Mi
+              memory: 384Mi
+          # Give a slow start 2.5 minutes before liveness counts.
+          startupProbe:
+            httpGet: { path: /, port: health }
+            periodSeconds: 5
+            failureThreshold: 30
           readinessProbe:
             httpGet: { path: /, port: health }
             periodSeconds: 10
           livenessProbe:
             httpGet: { path: /, port: health }
             periodSeconds: 30
+            failureThreshold: 5
       volumes:
         - name: config
           configMap:

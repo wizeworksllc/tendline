@@ -36,16 +36,18 @@ processors:
     attributes:
       - { key: k8s.cluster.name, value: "${env:CLUSTER_NAME}", action: upsert }
 
-  batch: {}
 
 exporters:
   # WizeLens takes OTLP over HTTP only, at <endpoint>/v1/traces, /v1/metrics
   # and /v1/logs. The project comes from the ingest key.
-  otlphttp/wizelens:
+  otlp_http/wizelens:
     endpoint: ${env:WIZELENS_OTLP_ENDPOINT}
     headers:
       Authorization: "Bearer ${env:WIZELENS_INGEST_KEY}"
     compression: gzip
+    # Batching lives in the exporter now (the batch processor is deprecated).
+    sending_queue:
+      batch: {}
 
 extensions:
   health_check:
@@ -59,13 +61,13 @@ service:
   pipelines:
     traces:
       receivers: [otlp]
-      processors: [memory_limiter, attributes/scrub, resource, batch]
-      exporters: [otlphttp/wizelens]
+      processors: [memory_limiter, attributes/scrub, resource]
+      exporters: [otlp_http/wizelens]
     metrics:
       receivers: [otlp]
-      processors: [memory_limiter, attributes/scrub, resource, batch]
-      exporters: [otlphttp/wizelens]
+      processors: [memory_limiter, attributes/scrub, resource]
+      exporters: [otlp_http/wizelens]
     logs:
       receivers: [otlp]
-      processors: [memory_limiter, attributes/scrub, resource, batch]
-      exporters: [otlphttp/wizelens]
+      processors: [memory_limiter, attributes/scrub, resource]
+      exporters: [otlp_http/wizelens]
