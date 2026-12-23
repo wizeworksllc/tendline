@@ -27,5 +27,5 @@ export const TENDLINE: Branding = {
   fieldApp: null,
 };
 
-/** Where an operator lands once signed in. */
-export const HOME = "/tenants";
+/** Where an operator lands once signed in: Today, the console's home (D-132). */
+export const HOME = "/";

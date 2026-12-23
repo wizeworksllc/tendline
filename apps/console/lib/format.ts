@@ -26,6 +26,10 @@ export const monthName = (ym: string) =>
 export const plainDay = (ymd: string) =>
   new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
+/** "Tuesday, December 22" from "2026-12-22": the day under the home's title (D-132). */
+export const longDay = (ymd: string) =>
+  new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+
 /** "2027-02-14" for the reader's own today. */
 export async function readerToday(): Promise<string> {
   const zone = (await readerZone()) ?? undefined;
