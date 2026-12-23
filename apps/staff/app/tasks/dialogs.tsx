@@ -2,11 +2,11 @@
 
 import { useId, useMemo, useState } from "react";
 import { Button, Combobox, Label } from "@wizeworks/silicaui-react";
-import { TASK_MAX, TASK_REPEATS, type Task, type TaskOptions } from "@tendline/contracts";
+import { TASK_MAX, type Task, type TaskOptions } from "@tendline/contracts";
 import { ConfirmButton } from "@/components/confirm-button";
-import { ChoiceField, DateTextField, FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
+import { DateTextField, FormDialog, TextAreaField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
-import { addTask, editTask, finishTask, removeTask } from "./actions";
+import { editTask, finishTask, removeTask } from "./actions";
 
 type Item = { value: string; label: string };
 
@@ -34,41 +34,20 @@ export function PickField({ label, name, items, value, placeholder, hint, requir
 }
 
 /**
- * TASK-01: add a task, or change one. The person and the client are typed to
- * find. A crisis call follow-up keeps its client and does not repeat, so those
- * fields are not shown for it.
+ * TASK-01: change a crisis call follow-up: who it is for, when it is due and its notes. It keeps its individual
+ * and does not repeat, so three fields and a dialog (D-131). Every other task changes on its own page.
  */
-export function TaskDialog({ task, options, me, back, trigger }: { task?: Task; options: TaskOptions; me: string | null; back?: string; trigger: React.ReactElement }) {
-  const { t: words, terms } = useWords();
+export function CrisisTaskDialog({ task, options }: { task: Task; options: TaskOptions }) {
+  const { t: words } = useWords();
   const t = words.work.tasks;
-  const crisis = task?.fromCrisisCall ?? false;
   const people = useMemo(() => options.people.map((p) => ({ value: p.id, label: p.name })), [options.people]);
-  const clients = useMemo(() => options.clients.map((c) => ({ value: c.id, label: `${c.lastName}, ${c.firstName}` })), [options.clients]);
-  const action = task ? editTask.bind(null, task.id, crisis) : addTask;
   return (
-    <FormDialog
-      trigger={trigger}
-      title={task ? t.editTitle : t.addTitle}
-      description={crisis ? t.crisisEditText : task ? t.editText : t.addText}
-      action={action}
-      submitLabel={task ? t.save : t.add}
-      size="lg"
-    >
+    <FormDialog trigger={<Button>{t.edit}</Button>} title={t.editTitle} description={t.crisisEditText} action={editTask.bind(null, task.id, true)} submitLabel={t.save}>
       {(v) => (
         <>
-          {back && <input type="hidden" name="back" value={back} />}
-          {!crisis && <TextField label={t.fieldTitle} name="title" defaultValue={v?.title ?? task?.title} required maxLength={TASK_MAX.title} />}
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <PickField label={t.fieldPerson} name="assigneeId" items={people} value={v?.assigneeId ?? task?.assignee.id ?? me ?? ""} placeholder={t.fieldPersonPick} required />
-            <DateTextField label={t.fieldDue} name="dueOn" mode="pick" defaultValue={v?.dueOn ?? task?.dueOn} required />
-          </div>
-          {!crisis && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <PickField label={t.fieldClient} name="clientId" items={clients} value={v?.clientId ?? task?.client?.id ?? ""} placeholder={t.fieldClientPick} hint={t.fieldClientHint} />
-              <ChoiceField label={t.fieldRepeat} name="repeat" options={terms.taskRepeat} defaultValue={v?.repeat ?? task?.repeat ?? TASK_REPEATS[0]} hint={t.fieldRepeatHint} />
-            </div>
-          )}
-          <TextAreaField label={t.fieldNotes} name="notes" defaultValue={v?.notes ?? task?.notes} maxLength={TASK_MAX.notes} rows={3} />
+          <PickField label={t.fieldPerson} name="assigneeId" items={people} value={v?.assigneeId ?? task.assignee.id} placeholder={t.fieldPersonPick} required />
+          <DateTextField label={t.fieldDue} name="dueOn" mode="pick" defaultValue={v?.dueOn ?? task.dueOn} required />
+          <TextAreaField label={t.fieldNotes} name="notes" defaultValue={v?.notes ?? task.notes} maxLength={TASK_MAX.notes} rows={3} />
         </>
       )}
     </FormDialog>

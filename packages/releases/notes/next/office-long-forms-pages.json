@@ -1,0 +1,22 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "roles": null,
+      "place": "incidents"
+    }
+  },
+  "requirements": [
+    "CLIENT-01",
+    "QA-01",
+    "TASK-01"
+  ],
+  "en": {
+    "title": "Add individual, Report incident and Add task open a page",
+    "text": "These longer forms now open their own page, with the fields in sections. Cancel takes you back to where you were. Changing a report or a task opens a page too."
+  },
+  "es": {
+    "title": "Agregar persona, Reportar incidente y Agregar tarea abren una página",
+    "text": "Estos formularios más largos ahora abren su propia página, con los campos por secciones. Cancelar le regresa a donde estaba. Cambiar un reporte o una tarea también abre una página."
+  }
+}

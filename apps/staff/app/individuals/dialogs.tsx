@@ -2,13 +2,13 @@
 
 import { Button } from "@wizeworks/silicaui-react";
 import { RENEWAL_REASON_MAX, type Authorization, type ClientDetail, type RenewalDraft, type RenewalRequest, type ServiceUnit, type StaffMember } from "@tendline/contracts";
-import { CheckboxesField, ChoiceField, FormDialog, TextAreaField, DateTextField, TextField, picked } from "@/components/form-dialog";
+import { ChoiceField, FormDialog, TextAreaField, DateTextField, TextField } from "@/components/form-dialog";
 import { fullName } from "@/lib/clients";
 import { useWords } from "@/components/lang";
 import { today } from "@/lib/format";
 import { ConfirmButton } from "@/components/confirm-button";
 import { initialFormState } from "@/lib/form-state";
-import { changeAuthorization, createClient, markRenewal, removePlace, saveRenewalRequest, updateClient } from "./actions";
+import { changeAuthorization, markRenewal, removePlace, saveRenewalRequest, updateClient } from "./actions";
 
 export interface CenterOption {
   id: string;
@@ -16,48 +16,6 @@ export interface CenterOption {
 }
 
 export const centerOptions = (centers: CenterOption[]) => Object.fromEntries(centers.map((c) => [c.id, c.label]));
-
-/** CLIENT-01: the page's one primary action. Referrals will add clients too (REF-06). */
-export function AddClientDialog({ centers, bcbas }: { centers: CenterOption[]; bcbas: StaffMember[] }) {
-  const { t, terms } = useWords();
-  const w = t.clients.dialogs;
-  const k = t.clients.field;
-  return (
-    <FormDialog
-      trigger={<Button color="primary">{w.addClient}</Button>}
-      title={w.addTitle}
-      description={w.addText}
-      action={createClient}
-      submitLabel={w.addClient}
-      size="lg"
-    >
-      {(v) => (
-        <>
-          <input type="hidden" name="services-shown" value="1" />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <TextField label={k.firstName} name="firstName" defaultValue={v?.firstName} required maxLength={80} />
-            <TextField label={k.lastName} name="lastName" defaultValue={v?.lastName} required maxLength={80} />
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-            <DateTextField mode="type" label={k.dob} name="dob" defaultValue={v?.dob} required />
-            <TextField label={k.uci} name="uci" defaultValue={v?.uci} mono maxLength={7} hint={w.uciHint} />
-            <ChoiceField label={k.language} name="language" options={terms.language} defaultValue={v?.language ?? "en"} />
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <ChoiceField label={k.regionalCenter} name="regionalCenterId" options={centerOptions(centers)} defaultValue={v?.regionalCenterId ?? centers[0]?.id ?? ""} />
-            <ChoiceField
-              label={k.bcba}
-              name="bcbaId"
-              options={{ "": k.notAssignedYet, ...Object.fromEntries(bcbas.map((b) => [b.id, b.name])) }}
-              defaultValue={v?.bcbaId ?? ""}
-            />
-          </div>
-          <CheckboxesField legend={k.services} name="services" options={terms.serviceLong} checked={v ? picked(v.services) : ["crisis"]} />
-        </>
-      )}
-    </FormDialog>
-  );
-}
 
 export function CoordinatorDialog({ client }: { client: ClientDetail }) {
   const { t } = useWords();

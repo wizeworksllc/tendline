@@ -319,6 +319,13 @@ const en = {
   /** Components. */
   form: {
     understand: "I understand. Save it anyway.",
+    /** D-131: closing a dialog after typing asks first, inside the dialog. */
+    discardAsk: "Discard changes?",
+    discardText: "What you typed here is not saved.",
+    discard: "Discard",
+    keepEditing: "Keep editing",
+    /** A form page while it loads (D-131). */
+    loading: "Loading form",
     /** An empty calendar date field. */
     pickDate: "Pick a date",
   },
@@ -708,6 +715,11 @@ const es: Words = {
   },
   form: {
     understand: "Entiendo. Guardar de todos modos.",
+    discardAsk: "¿Descartar los cambios?",
+    discardText: "Lo que escribió aquí no se guarda.",
+    discard: "Descartar",
+    keepEditing: "Seguir editando",
+    loading: "Cargando formulario",
     pickDate: "Elija una fecha",
   },
   uci: { show: "Mostrar UCI", hide: "Ocultar UCI" },

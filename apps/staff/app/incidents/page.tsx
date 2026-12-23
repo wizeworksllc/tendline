@@ -11,7 +11,6 @@ import { SettingsLinks } from "@/components/settings/settings-links";
 import { getWords } from "@/lib/lang";
 import { kindName, clientLabel } from "@/lib/incidents";
 import { incidentOptions, listIncidents, listSpecialReports } from "./data";
-import { IncidentDialog } from "./dialogs";
 import { SpecialList } from "./special-list";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -48,7 +47,8 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
           <>
             {/* D-104: the setting behind the page, for the office. */}
             <SettingsLinks slugs={["incident-kinds"]} />
-            <IncidentDialog options={options} now={now} trigger={<button type="button" className="btn btn-primary">{t.report}</button>} />
+            {/* D-131: ten fields, so the report is a page of its own. */}
+            <Link href="/incidents/new" className="btn btn-primary">{t.report}</Link>
           </>
         }
       />

@@ -8,7 +8,6 @@ import { Pager } from "@/components/pager";
 import { StateLabel } from "@/components/state-label";
 import { TabLede } from "@/components/tab-lede";
 import { incidentOptions, listIncidents } from "@/app/incidents/data";
-import { IncidentDialog } from "@/app/incidents/dialogs";
 import { getWords } from "@/lib/lang";
 import { kindName } from "@/lib/incidents";
 import { getClient } from "../../../data";
@@ -30,7 +29,8 @@ export default async function ClientIncidentsPage({ params, searchParams }: { pa
     <section aria-labelledby="incidents-title" className="flex flex-col gap-4">
       <h2 id="incidents-title" className="sr-only">{t.title}</h2>
       <TabLede text={t.clientTab}>
-        <IncidentDialog options={options} now={options.now} clientId={id} trigger={<button type="button" className="btn">{t.report}</button>} />
+        {/* The address holds the individual's ID only, never a name. */}
+        <Link href={`/incidents/new?client=${encodeURIComponent(id)}`} className="btn">{t.report}</Link>
       </TabLede>
       {list.items.length ? (
         <Card>

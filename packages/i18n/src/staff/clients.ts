@@ -248,7 +248,6 @@ const en = {
     whoOpened: "Who opened this record",
     /** D-131: the Overview's side column and the confirm for a community place. */
     details: "Details",
-    loadingForm: "Loading form",
     removePlaceResult: "Check-ins there are flagged again",
     removePlaceAgain: "An approver can save it again from a visit checked in there.",
     removePlaceKept: "Visits already there stay as they are",
@@ -1363,7 +1362,6 @@ const es: Words = {
     removePlaceTitle: (name) => `¿Quitar ${name}?`,
     whoOpened: "Quién abrió este expediente",
     details: "Datos",
-    loadingForm: "Cargando formulario",
     removePlaceResult: "Los registros de llegada allí se marcan de nuevo",
     removePlaceAgain: "Quien aprueba puede guardarlo de nuevo desde una visita registrada allí.",
     removePlaceKept: "Las visitas que ya hubo allí no cambian",

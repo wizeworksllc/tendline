@@ -14,7 +14,6 @@ import { ClientResults, ClientSearchProvider } from "./client-search";
 import { ClientCards } from "./client-cards";
 import { ClientsTable } from "./clients-table";
 import { listClients, listStaff, type ClientFilters } from "./data";
-import { AddClientDialog } from "./dialogs";
 import { ClientToolbar } from "./filters";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -85,7 +84,8 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
                   {w.exportClients}
                 </a>
               )}
-              {canAdd && <AddClientDialog centers={centerOptions} bcbas={bcbas} />}
+              {/* D-131: eight fields, so Add individual is a page of its own. */}
+              {canAdd && <Link href="/individuals/new" className="btn btn-primary">{t.clients.dialogs.addClient}</Link>}
             </>
           ) : undefined
         }
