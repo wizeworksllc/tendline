@@ -76,7 +76,7 @@ describe("clients list (page review S08)", () => {
   });
 
   it("CLIENT-01 D-131 keeps the other filters behind one Filters button, with Export on a phone", () => {
-    const filters = read("components/index-filters.tsx");
+    const filters = read("../../packages/ui/src/components/index-filters/index-filters.tsx");
     // A sheet from the bottom on a phone, a panel from the right on a laptop (D-131).
     expect(filters).toContain("<DrawerContent side={side}>");
     expect(filters).toContain('setSide(wide.matches ? "right" : "bottom")');

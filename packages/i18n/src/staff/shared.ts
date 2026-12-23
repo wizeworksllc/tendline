@@ -3,6 +3,7 @@
 // screens use. Values arrive already formatted (times, days, amounts, units),
 // so each language only orders the words around them.
 import { possessive } from "../possessive.ts";
+import { indexToolbar } from "../index-toolbar.ts";
 import type { PrivatePayUnit, ServiceUnit } from "@tendline/contracts";
 
 const en = {
@@ -183,18 +184,9 @@ const en = {
   overShort: (over: string) => `${over} over`,
   /** What a scrolling row of filter pills holds; it names its scroll buttons ("Scroll filters forward"). */
   filterPills: "filters",
-  /** D-131: the index page toolbar's filters, the same on every list. */
-  index: {
-    filters: "Filters",
-    filtersOn: (n: number) => `${n} ${n === 1 ? "filter" : "filters"} on`,
-    clear: "Clear filters",
-    done: "Done",
-    exportList: "Export this list",
-    withCount: (label: string, n: number) => `${label} (${n})`,
-    views: "View",
-    table: "Table",
-    cards: "Cards",
-  },
+  /** D-131: the index page toolbar's filters, the same on every list and app. */
+  index: indexToolbar.en,
+
   /** D-26: a spreadsheet's clock when the device sent none. */
   agencyTime: "agency time",
   /** PLAT-07: the settings sub-menu. */
@@ -578,17 +570,8 @@ const es: Words = {
   unitsOver: (over, unit) => `${over} ${{ "15min": "unidades", hour: "h", day: "días", visit: "visitas" }[unit]} de más`,
   overShort: (over) => `${over} de más`,
   filterPills: "filtros",
-  index: {
-    filters: "Filtros",
-    filtersOn: (n) => `${n} ${n === 1 ? "filtro activo" : "filtros activos"}`,
-    clear: "Borrar filtros",
-    done: "Listo",
-    exportList: "Exportar esta lista",
-    withCount: (label, n) => `${label} (${n})`,
-    views: "Vista",
-    table: "Tabla",
-    cards: "Tarjetas",
-  },
+  index: indexToolbar.es,
+
   agencyTime: "hora de la agencia",
   settingsNav: {
     title: "Configuración",
