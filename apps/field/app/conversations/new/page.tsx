@@ -1,5 +1,4 @@
-import { AppBar, PAGE } from "@/components/app-bar";
-import { BackLink } from "@/components/back-link";
+import { FormColumn, FormPage } from "@/components/record-parts";
 import { getWords } from "@/lib/lang";
 import { messagePeople } from "../data";
 import { StartForm } from "./start-form";
@@ -8,15 +7,15 @@ export async function generateMetadata() {
   return { title: (await getWords()).t.chat.startTitle };
 }
 
-/** MSG-01: write to one colleague, or start a named group. */
+/** MSG-01, D-131: write to one colleague, or start a named group, on a form page. */
 export default async function StartPage() {
   const [{ people }, { t }] = await Promise.all([messagePeople(), getWords()]);
+  const w = t.chat;
   return (
-    <>
-      <AppBar start={<BackLink href="/conversations" label={t.chat.back} />} title={t.chat.startTitle} />
-      <main className={`${PAGE} flex flex-1 flex-col gap-4 md:max-w-3xl md:gap-5`}>
+    <FormPage crumbs={[{ label: w.title, href: "/conversations" }, { label: w.startTitle }]} title={w.startTitle} lede={w.startText}>
+      <FormColumn>
         <StartForm people={people.map((p) => ({ value: p.id, label: p.name }))} />
-      </main>
-    </>
+      </FormColumn>
+    </FormPage>
   );
 }

@@ -1,21 +1,24 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState, useRef, useState } from "react";
 import { Button } from "@wizeworks/silicaui-react";
 import type { ClientAvailabilityWindow, VisitChangeScope, VisitDetail, VisitOptions } from "@tendline/contracts";
 import { guardAction } from "@tendline/ui/app-updated";
 import { useKeepFields } from "@tendline/ui/keep-fields";
 import { useWords } from "@/components/lang";
+import { FormActions } from "@/components/record-parts";
 import { AskFirst, IndividualTimes, PlaceFields, Refused, ScopeField, WhenFields } from "@/components/visit-booking";
 import { changeVisit } from "@/app/schedule/actions";
 
-/** SCHED-06: another day, time or place for this visit; for it and its later repeats, the time or the place. */
+/** SCHED-06: another day, time or place for this visit; for it and its later repeats, the time or the place. Cancel goes back to the visit. */
 export function ChangeForm({
   visit,
   facilities,
   times,
   timesZone,
   today,
+  back,
 }: {
   visit: VisitDetail;
   facilities: VisitOptions["facilities"];
@@ -23,6 +26,7 @@ export function ChangeForm({
   times: readonly ClientAvailabilityWindow[];
   timesZone: string | null;
   today: string;
+  back: string;
 }) {
   const { t } = useWords();
   const w = t.change;
@@ -32,7 +36,7 @@ export function ChangeForm({
   const [scope, setScope] = useState<VisitChangeScope>("one");
   const later = scope === "later";
   return (
-    <form ref={form} action={send} className="flex flex-col gap-5">
+    <form ref={form} action={send} className="flex flex-col gap-4">
       <ScopeField later={visit.series?.later ?? 0} scope={scope} onChange={setScope} />
       {later && <p className="text-sm text-secondary">{w.laterDay}</p>}
       <IndividualTimes windows={times} zone={timesZone} />
@@ -40,9 +44,12 @@ export function ChangeForm({
       <PlaceFields facilities={facilities} location={visit.location} facilityId={visit.facility?.id ?? ""} noHome={false} zone={timesZone} />
       {state?.error && <Refused error={state.error} />}
       {state?.warning && <AskFirst key={state.sent} warning={state.warning} title={w.checkFirst} label={w.acknowledge} />}
-      <Button type="submit" color="primary" size="lg" disabled={pending} className="w-full md:w-auto md:self-start md:px-8">
-        {pending ? w.saving : w.save}
-      </Button>
+      <FormActions>
+        <Link href={back} className="btn">{t.cancel}</Link>
+        <Button type="submit" color="primary" disabled={pending}>
+          {pending ? w.saving : w.save}
+        </Button>
+      </FormActions>
     </form>
   );
 }

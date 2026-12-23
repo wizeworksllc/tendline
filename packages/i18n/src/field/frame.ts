@@ -13,6 +13,8 @@ const en = {
     done: "Done",
   },
   back: "Back",
+  /** D-131: the way out of a form page, before its main job. */
+  cancel: "Cancel",
   /** After a field's label, through <OptionalMark /> (PLAT-08). */
   optional: "(optional)",
   noAgency: "No agency uses this address",
@@ -156,6 +158,7 @@ const es: typeof en = {
     done: "Terminada",
   },
   back: "Volver",
+  cancel: "Cancelar",
   optional: "(opcional)",
   noAgency: "Ninguna agencia usa esta dirección",
   noAgencyText: "no está vinculada a una agencia. Revise la dirección o pida a su agencia la correcta.",

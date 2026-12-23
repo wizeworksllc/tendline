@@ -38,8 +38,7 @@ export function CancelForm({ visitId, later, when }: { visitId: string; later: n
         {missing && <FieldError match>{w.reasonNeeded}</FieldError>}
       </Field>
       <Button
-        className="w-full md:w-auto md:self-start md:px-8"
-        size="lg"
+        className="self-end max-sm:min-h-11 max-sm:w-1/2"
         onClick={() => {
           if (!reason.trim()) return setMissing(true);
           setError(null);

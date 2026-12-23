@@ -1,0 +1,22 @@
+{
+  "kind": "changed",
+  "apps": {
+    "field": {
+      "place": "visits"
+    }
+  },
+  "requirements": [
+    "SCHED-06",
+    "VISIT-24",
+    "CONTENT-10",
+    "MSG-01"
+  ],
+  "en": {
+    "title": "Forms in one column, with Cancel",
+    "text": "Book visits, Change visit, New note, Ask the office and a new conversation are one column of sections, with Cancel and the main button together at the end."
+  },
+  "es": {
+    "title": "Formularios en una columna, con Cancelar",
+    "text": "Programar visitas, Cambiar visita, Nueva nota, Preguntar a la oficina y una conversación nueva son una columna de secciones, con Cancelar y el botón principal juntos al final."
+  }
+}
