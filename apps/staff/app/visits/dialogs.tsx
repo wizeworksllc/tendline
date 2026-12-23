@@ -7,36 +7,34 @@ import { ClientTimes } from "@tendline/ui/client-times";
 import { FacilityOpen } from "@tendline/ui/facility-open";
 import { MoreMenu } from "@tendline/ui/more-menu";
 import { CheckboxesField, FormDialog, TextAreaField, DateTextField, TextField, picked } from "@/components/form-dialog";
+import { PageForm } from "@/components/form-page";
+import { FieldPair, FormSection } from "@/components/record-parts";
 import { useWords } from "@/components/lang";
 import { cancelVisit, createVisit, markMissed, moveVisit } from "./actions";
 
-/** VISIT-01: book a visit against one of the client's open authorizations. */
-export function ScheduleVisitDialog({
+/**
+ * VISIT-01 (D-131): book a visit against one of the individual's open authorizations. Seven fields or more, so a
+ * form page. A good save opens the visit.
+ */
+export function ScheduleVisitForm({
   options,
   day,
   staffId,
   clientId,
-  color = "primary",
+  back,
 }: {
   options: VisitOptions;
   day: string;
   staffId?: string | undefined;
-  /** Chosen already, as on a client's record. */
+  /** Chosen already, as from an individual's record. */
   clientId?: string | undefined;
-  color?: "primary" | undefined;
+  back: string;
 }) {
   const t = useWords().t.visits.dialogs;
   return (
-    <FormDialog
-      trigger={<Button color={color}>{t.schedule}</Button>}
-      title={t.scheduleTitle}
-      description={t.scheduleText}
-      action={createVisit}
-      submitLabel={t.schedule}
-      size="lg"
-    >
+    <PageForm action={createVisit} submitLabel={t.schedule} cancelHref={back} done={back}>
       {(v) => <ScheduleFields v={v} options={options} day={day} staffId={staffId} clientId={clientId} />}
-    </FormDialog>
+    </PageForm>
   );
 }
 
@@ -53,17 +51,26 @@ function ScheduleFields({
   staffId?: string | undefined;
   clientId?: string | undefined;
 }) {
+  const t = useWords().t.visits.dialogs;
   const [client, setClient] = useState<string>(v?.clientId ?? clientId ?? "");
   const chosen = options.clients.find((c) => c.id === client);
   const own = chosen?.facilityId ?? null;
   return (
     <>
-      <ClientAndAuthorization options={options} client={client} setClient={setClient} authorizationId={v?.authorizationId} />
-      {chosen && <IndividualTimes windows={chosen.times} zone={options.timesZone} />}
-      <StaffChoice staff={options.staff} defaultValue={v?.staffId ?? staffId ?? ""} />
-      <WhenFields day={v?.day ?? day} start={v?.start ?? "09:00"} end={v?.end ?? "10:00"} />
-      <PlaceFields facilities={options.facilities} location={v?.location ?? (own ? "facility" : "home")} facilityId={v?.facilityId ?? own ?? ""} noHome={chosen?.homeOnFile === false} zone={options.timesZone} key={client} />
-      <RepeatFields v={v} day={v?.day ?? day} />
+      <FormSection id="visit-who" title={t.whoSection}>
+        <ClientAndAuthorization options={options} client={client} setClient={setClient} authorizationId={v?.authorizationId} />
+        {chosen && <IndividualTimes windows={chosen.times} zone={options.timesZone} />}
+        <FieldPair>
+          <StaffChoice staff={options.staff} defaultValue={v?.staffId ?? staffId ?? ""} />
+        </FieldPair>
+      </FormSection>
+      <FormSection id="visit-when" title={t.whenSection}>
+        <WhenFields day={v?.day ?? day} start={v?.start ?? "09:00"} end={v?.end ?? "10:00"} />
+        <RepeatFields v={v} day={v?.day ?? day} />
+      </FormSection>
+      <FormSection id="visit-where" title={t.whereSection}>
+        <PlaceFields facilities={options.facilities} location={v?.location ?? (own ? "facility" : "home")} facilityId={v?.facilityId ?? own ?? ""} noHome={chosen?.homeOnFile === false} zone={options.timesZone} key={client} />
+      </FormSection>
     </>
   );
 }
@@ -315,28 +322,33 @@ export function WhenFields({ day, start, end }: { day: string; start: string; en
   );
 }
 
-/** Move a visit that has not started: day, time, consultant or place. The client and authorization stay. */
-export function MoveVisitDialog({ visit, staff, facilities, zone }: { visit: VisitDetail; staff: VisitOptions["staff"]; facilities: VisitOptions["facilities"]; zone: string | null }) {
-  const { t: words, f } = useWords();
+/**
+ * VISIT-01 (D-131): move a visit that has not started: day, time, consultant or place. The individual and the
+ * authorization stay. A form page; a good save goes back to the visit.
+ */
+export function MoveVisitForm({ visit, staff, facilities, zone }: { visit: VisitDetail; staff: VisitOptions["staff"]; facilities: VisitOptions["facilities"]; zone: string | null }) {
+  const { t: words } = useWords();
   const t = words.visits.dialogs;
+  const back = `/visits/${visit.id}`;
   return (
-    <FormDialog
-      trigger={<Button>{t.move}</Button>}
-      title={t.moveTitle}
-      description={t.moveText(visit.authorization.number, f.dateShort(visit.authorization.startDate), f.dateShort(visit.authorization.endDate))}
-      action={moveVisit.bind(null, visit.id)}
-      submitLabel={words.common.saveChanges}
-      size="lg"
-    >
+    <PageForm action={moveVisit.bind(null, visit.id)} submitLabel={words.common.saveChanges} cancelHref={back} done={back}>
       {(v) => (
         <>
-          <StaffChoice staff={staff} defaultValue={v?.staffId ?? visit.staff.id} />
-          <WhenFields day={v?.day ?? visit.scheduledStart.day} start={v?.start ?? visit.scheduledStart.time} end={v?.end ?? visit.scheduledEnd.time} />
-          <PlaceFields facilities={facilities} location={v?.location ?? visit.location} facilityId={v?.facilityId ?? visit.facility?.id ?? ""} zone={zone} />
-          <ScopeField visit={visit} v={v} />
+          <FormSection id="visit-who" title={t.whoSection}>
+            <FieldPair>
+              <StaffChoice staff={staff} defaultValue={v?.staffId ?? visit.staff.id} />
+            </FieldPair>
+          </FormSection>
+          <FormSection id="visit-when" title={t.whenSection}>
+            <WhenFields day={v?.day ?? visit.scheduledStart.day} start={v?.start ?? visit.scheduledStart.time} end={v?.end ?? visit.scheduledEnd.time} />
+            <ScopeField visit={visit} v={v} />
+          </FormSection>
+          <FormSection id="visit-where" title={t.whereSection}>
+            <PlaceFields facilities={facilities} location={v?.location ?? visit.location} facilityId={v?.facilityId ?? visit.facility?.id ?? ""} zone={zone} />
+          </FormSection>
         </>
       )}
-    </FormDialog>
+    </PageForm>
   );
 }
 

@@ -2,19 +2,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, AlertActions, AlertContent, AlertDescription, AlertTitle, Button, Collapse, CollapseContent, CollapseTitle, Fieldset, FieldsetLegend, Progress } from "@wizeworks/silicaui-react";
+import { Alert, AlertActions, AlertContent, AlertDescription, AlertTitle, Collapse, CollapseContent, CollapseTitle, Progress } from "@wizeworks/silicaui-react";
 import { DOCUMENT_MAX_BYTES, STAFF_REFERRAL_SOURCES, type ApiError, type KnownCoordinator, type LocalTime, type ReferralDetail, type ReferralDraft, type SamePerson } from "@tendline/contracts";
 import { FileDrop } from "@tendline/ui/file-drop";
-import { AlertTriangle, Plus } from "@tendline/ui/icons";
-import { ChoiceField, DateTextField, FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
+import { AlertTriangle } from "@tendline/ui/icons";
+import { ChoiceField, DateTextField, TextAreaField, TextField } from "@/components/form-dialog";
+import { PageForm } from "@/components/form-page";
+import { FormSection } from "@/components/record-parts";
 import { useWords } from "@/components/lang";
 import { fullName } from "@/lib/clients";
 import { fieldRefused, refused, typed, type FormState } from "@/lib/form-state";
 import { postForm } from "@/lib/post-form";
-import { useOpenLink } from "@/lib/use-open-link";
 import { findSamePerson } from "./actions";
 import { CoordinatorFields, MoreDetailFields, type CenterOption } from "./detail-dialogs";
-import { ADD_PATH, OPEN, pick, referralPage } from "./referrals";
+import { ADD_PATH, pick, referralPage } from "./referrals";
 
 type Sent = Record<string, string> | null;
 
@@ -57,7 +58,7 @@ function PersonFields({ v }: { v: Sent }) {
   const { t, terms } = useWords();
   const w = t.clients.referrals;
   const k = t.clients.field;
-  const box = useRef<HTMLFieldSetElement>(null);
+  const box = useRef<HTMLDivElement>(null);
   const asked = useRef("");
   const [found, setFound] = useState<SamePerson | null>(null);
 
@@ -77,20 +78,21 @@ function PersonFields({ v }: { v: Sent }) {
   useEffect(() => void look(), []);
 
   return (
-    <Fieldset ref={box} className="flex flex-col gap-4 border-t border-base-200 pt-4" onBlur={() => void look()}>
-      <FieldsetLegend className="float-left">{w.edit.person}</FieldsetLegend>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <TextField label={k.firstName} name="firstName" defaultValue={v?.firstName} required maxLength={80} />
-        <TextField label={k.lastName} name="lastName" defaultValue={v?.lastName} required maxLength={80} />
-        <DateTextField mode="type" label={k.dob} name="dob" defaultValue={v?.dob} required />
+    <FormSection id="referral-person" title={w.edit.person}>
+      <div ref={box} className="flex flex-col gap-4" onBlur={() => void look()}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <TextField label={k.firstName} name="firstName" defaultValue={v?.firstName} required maxLength={80} />
+          <TextField label={k.lastName} name="lastName" defaultValue={v?.lastName} required maxLength={80} />
+          <DateTextField mode="type" label={k.dob} name="dob" defaultValue={v?.dob} required />
+        </div>
+        <div aria-live="polite" className="empty:hidden">{found && <SamePersonAlert found={found} />}</div>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <ChoiceField label={k.service} name="service" options={{ [NONE]: w.chooseService, ...terms.serviceLong }} defaultValue={v?.service ?? NONE} />
+          <TextField label={w.uciOptional} name="uci" defaultValue={v?.uci} mono maxLength={7} inputMode="numeric" hint={w.uciHint} />
+        </div>
+        <TextAreaField label={w.reasonForReferral} name="reason" defaultValue={v?.reason} maxLength={4000} rows={3} required />
       </div>
-      <div aria-live="polite" className="empty:hidden">{found && <SamePersonAlert found={found} />}</div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <ChoiceField label={k.service} name="service" options={{ [NONE]: w.chooseService, ...terms.serviceLong }} defaultValue={v?.service ?? NONE} />
-        <TextField label={w.uciOptional} name="uci" defaultValue={v?.uci} mono maxLength={7} inputMode="numeric" hint={w.uciHint} />
-      </div>
-      <TextAreaField label={w.reasonForReferral} name="reason" defaultValue={v?.reason} maxLength={4000} rows={3} required />
-    </Fieldset>
+    </FormSection>
   );
 }
 
@@ -107,8 +109,7 @@ function WhoSentIt({ v, centers, coordinators }: { v: Sent; centers: CenterOptio
   const pickOne = known.length > 0;
   const chosen = known.find((c) => c.name === who);
   return (
-    <Fieldset className="flex flex-col gap-4 border-t border-base-200 pt-4">
-      <FieldsetLegend className="float-left">{w.coordinator}</FieldsetLegend>
+    <FormSection id="referral-coordinator" title={w.coordinator}>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <ChoiceField
           label={t.clients.field.regionalCenter}
@@ -140,7 +141,7 @@ function WhoSentIt({ v, centers, coordinators }: { v: Sent; centers: CenterOptio
       ) : (
         ((center && !pickOne) || who === NEW) && <CoordinatorFields v={v} />
       )}
-    </Fieldset>
+    </FormSection>
   );
 }
 
@@ -199,51 +200,55 @@ function AddFields({ v: sent, file, onFile, centers, coordinators, now, ai }: Pr
   // What the PDF filled in stands until the form is sent; then what was sent does.
   const [draft, setDraft] = useState<{ after: Sent; values: Record<string, string>; n: number } | null>(null);
   const v = draft && draft.after === sent ? draft.values : sent;
+  const n = draft?.n ?? 0;
   const more = ["behaviors", "risks", "diagnosis", "school", "living", "city", "interpreter", "guardianName", "guardianPhone"].some((key) => v?.[key]);
   return (
     <>
-      <div ref={top}>
-        <PdfField
-          file={file}
-          onFile={onFile}
-          ai={ai}
-          onDraft={(read) => {
-            const form = top.current?.closest("form");
-            if (form) setDraft((d) => ({ after: sent, values: fillFrom(read, typed(new FormData(form))), n: (d?.n ?? 0) + 1 }));
-          }}
-        />
-      </div>
-      {/* A new draft builds the fields again, with what it filled in. */}
-      <div key={draft?.n ?? 0} className="contents">
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <FormSection id="referral-came" title={w.addCame}>
+        <div ref={top}>
+          <PdfField
+            file={file}
+            onFile={onFile}
+            ai={ai}
+            onDraft={(read) => {
+              const form = top.current?.closest("form");
+              if (form) setDraft((d) => ({ after: sent, values: fillFrom(read, typed(new FormData(form))), n: (d?.n ?? 0) + 1 }));
+            }}
+          />
+        </div>
+        {/* A new draft builds the fields again, with what it filled in: each key below holds its number. */}
+        <div key={`came-${n}`} className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <ChoiceField label={w.cameBy} name="source" options={pick(STAFF_REFERRAL_SOURCES, terms.referralSource)} defaultValue={v?.source ?? "email"} />
           <DateTextField mode="type" label={w.dateReceived} name="day" defaultValue={v?.day ?? now.day} required />
           <TextField label={w.timeReceived} name="time" type="time" defaultValue={v?.time ?? now.time} required />
         </div>
-        <PersonFields v={v} />
-        <WhoSentIt v={v} centers={centers} coordinators={coordinators} />
-        <Collapse ghost open={more || undefined} className="border-t border-base-200">
-          <CollapseTitle className="px-0">
-            <span className="flex flex-col">
-              <span className="font-semibold">{w.moreDetails}</span>
-              <span className="text-sm font-normal text-secondary">{w.moreDetailsText}</span>
-            </span>
-          </CollapseTitle>
-          <CollapseContent className="flex flex-col gap-4 px-0">
-            <MoreDetailFields v={v} />
-          </CollapseContent>
-        </Collapse>
-      </div>
+      </FormSection>
+      <PersonFields key={`person-${n}`} v={v} />
+      <WhoSentIt key={`who-${n}`} v={v} centers={centers} coordinators={coordinators} />
+      <Collapse key={`more-${n}`} ghost open={more || undefined} className="border-t border-base-200">
+        <CollapseTitle className="px-0">
+          <span className="flex flex-col">
+            <span className="font-semibold">{w.moreDetails}</span>
+            <span className="text-sm font-normal text-secondary">{w.moreDetailsText}</span>
+          </span>
+        </CollapseTitle>
+        <CollapseContent className="flex flex-col gap-4 px-0">
+          <MoreDetailFields v={v} />
+        </CollapseContent>
+      </Collapse>
     </>
   );
 }
 
-/** REF-03 (D-117): log a referral that came by email or phone, with its PDF. The 24-hour clock starts from when it came. */
-export function AddReferralDialog(props: Props) {
+/**
+ * REF-03 (D-117, D-131): log a referral that came by email or phone, with its PDF. The 24-hour clock starts
+ * from when it came. Ten fields or more, so a form page. It sends the PDF with the fields, so it posts the form
+ * itself, then opens the new referral.
+ */
+export function AddReferralForm(props: Props) {
   const { t } = useWords();
   const w = t.clients.referrals;
   const router = useRouter();
-  const [open, setOpen] = useOpenLink(OPEN.add);
   const [file, setFile] = useState<File | null>(null);
 
   async function send(prev: FormState, form: FormData): Promise<FormState> {
@@ -257,30 +262,14 @@ export function AddReferralDialog(props: Props) {
     const res = await postForm<(ReferralDetail & Partial<ApiError>) | null>(ADD_PATH, form, () => {});
     form.delete("file");
     if (res?.status !== 201 || !res.body) return refused(prev, form, res?.body?.error?.message ?? w.notSaved);
+    // The new referral's page, not the list: PageForm's own "done" is only for Cancel's way back.
     router.push(referralPage(res.body.id));
-    return { ...prev, error: null, saved: prev.saved + 1 };
+    return { ...prev, error: null };
   }
 
   return (
-    <FormDialog
-      open={open}
-      onOpenChange={(next) => {
-        setOpen(next);
-        if (next) setFile(null);
-      }}
-      trigger={
-        <Button color="primary">
-          <Plus aria-hidden />
-          {w.add}
-        </Button>
-      }
-      title={w.add}
-      description={w.addText}
-      action={send}
-      submitLabel={w.add}
-      size="lg"
-    >
+    <PageForm action={send} submitLabel={w.add} cancelHref="/referrals" done="/referrals">
       {(v) => <AddFields {...props} v={v} file={file} onFile={setFile} />}
-    </FormDialog>
+    </PageForm>
   );
 }

@@ -124,6 +124,9 @@ const en = {
   dialogs: {
     schedule: "Schedule visit",
     scheduleTitle: "Schedule a visit",
+    whoSection: "Who",
+    whenSection: "When",
+    whereSection: "Where",
     scheduleText: "Choose the individual first: the visit is billed against one of their open authorizations.",
     location: "Location",
     facility: "Facility",
@@ -945,6 +948,9 @@ const es: Words = {
   dialogs: {
     schedule: "Programar visita",
     scheduleTitle: "Programar una visita",
+    whoSection: "Quién",
+    whenSection: "Cuándo",
+    whereSection: "Dónde",
     scheduleText: "Elija primero a la persona: la visita se factura a una de sus autorizaciones abiertas.",
     location: "Lugar",
     facility: "Centro",

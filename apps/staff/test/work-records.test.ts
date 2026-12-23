@@ -29,7 +29,7 @@ describe("office work records follow the record page standard (D-131)", () => {
     const page = read("app/visits/visit-record.tsx");
     const head = headerButtons(page);
     expect(head).not.toContain("openClient");
-    expect(head).toMatch(/<MarkMissedDialog[\s\S]*<MoveVisitDialog[\s\S]*<VisitMoreMenu/);
+    expect(head).toMatch(/<MarkMissedDialog[\s\S]*\/move`}[\s\S]*<VisitMoreMenu/);
     // The repeat line moved from under the title to the facts beside it.
     expect(page).toMatch(/side = \([\s\S]*t\.repeatsLabel/);
     expect(page).toMatch(/side = \([\s\S]*id="auth"/);

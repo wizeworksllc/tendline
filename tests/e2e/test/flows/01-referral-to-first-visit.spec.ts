@@ -124,12 +124,21 @@ test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referra
   // 8. The first visit, with the consultant (VISIT-01). Within the next weeks, on a day and hour of its own, so a rerun does not meet an earlier run's visit.
   const day = dayFrom(today, 7 + Math.floor(Math.random() * 120));
   const hour = String(8 + Math.floor(Math.random() * 9)).padStart(2, "0");
-  await page.getByRole("button", { name: "Schedule visit" }).click();
-  await choose(dialog.getByLabel("Consultant"), new RegExp(`^${CONSULTANT},`));
-  await fillDate(dialog.getByLabel("Date"), day);
-  await dialog.getByLabel("Start").fill(`${hour}:00`);
-  await dialog.getByLabel("End").fill(`${hour}:50`);
-  await save(page, "Schedule visit", { acknowledge: true });
+  // D-131: seven fields or more, so booking is a page of its own; the address holds only the individual's ID.
+  await page.getByRole("link", { name: "Schedule visit" }).click();
+  await page.waitForURL(/\/visits\/new\?client=/);
+  await choose(main.getByLabel("Consultant"), new RegExp(`^${CONSULTANT},`));
+  await fillDate(main.getByLabel("Date"), day);
+  await main.getByLabel("Start").fill(`${hour}:00`);
+  await main.getByLabel("End").fill(`${hour}:50`);
+  await main.getByRole("button", { name: "Schedule visit", exact: true }).click();
+  // STAFF-04: a seeded person's credential may have lapsed since the seed ran; staff then acknowledge it.
+  const understand = main.getByRole("checkbox", { name: "I understand. Save it anyway." });
+  if (await understand.waitFor({ timeout: 3_000 }).then(() => true, () => false)) {
+    await understand.check();
+    await main.getByRole("button", { name: "Schedule visit", exact: true }).click();
+  }
+  await page.waitForURL(/\/visits\/[^/?]+$/);
   // The record shows it as the next visit; the visit itself names the consultant.
   await open(page, clientUrl);
   await page.getByText("Next visit:").getByRole("link").click();
@@ -156,22 +165,24 @@ test("VISIT-01 PLAT-08 a booking that meets a warning keeps every choice", async
   await english(office);
   const page = await office.newPage();
   await open(page, `${ORIGINS.staffTk}/visits`);
-  await page.getByRole("button", { name: "Schedule visit" }).click();
-  const dialog = openDialog(page);
-  await dialog.getByRole("combobox", { name: "Individual" }).fill(`${client.lastName}, ${client.firstName}`);
+  // D-131: Schedule visit is a page of its own.
+  await page.getByRole("link", { name: "Schedule visit" }).click();
+  await page.waitForURL(/\/visits\/new/);
+  const form = page.getByRole("main");
+  await form.getByRole("combobox", { name: "Individual" }).fill(`${client.lastName}, ${client.firstName}`);
   await page.getByRole("option", { name: `${client.lastName}, ${client.firstName}` }).first().click();
-  const authorization = dialog.getByLabel("Authorization");
+  const authorization = form.getByLabel("Authorization");
   await authorization.selectOption(client.authorizations.at(-1)!.id);
-  await dialog.getByLabel("Consultant").selectOption(kayla.id);
-  await dialog.getByLabel("Start").fill("23:00");
-  await dialog.getByLabel("End").fill("23:30");
-  await dialog.getByLabel("Location").selectOption("community");
-  await dialog.getByRole("button", { name: "Schedule visit", exact: true }).click();
+  await form.getByLabel("Consultant").selectOption(kayla.id);
+  await form.getByLabel("Start").fill("23:00");
+  await form.getByLabel("End").fill("23:30");
+  await form.getByLabel("Location").selectOption("community");
+  await form.getByRole("button", { name: "Schedule visit", exact: true }).click();
 
-  await expect(dialog.getByRole("checkbox", { name: "I understand. Save it anyway." })).not.toBeChecked();
+  await expect(form.getByRole("checkbox", { name: "I understand. Save it anyway." })).not.toBeChecked();
   await expect(authorization).toHaveValue(client.authorizations.at(-1)!.id);
-  await expect(dialog.getByLabel("Consultant")).toHaveValue(kayla.id);
-  await expect(dialog.getByLabel("Start")).toHaveValue("23:00");
-  await expect(dialog.getByLabel("Location")).toHaveValue("community");
+  await expect(form.getByLabel("Consultant")).toHaveValue(kayla.id);
+  await expect(form.getByLabel("Start")).toHaveValue("23:00");
+  await expect(form.getByLabel("Location")).toHaveValue("community");
   await office.close();
 });

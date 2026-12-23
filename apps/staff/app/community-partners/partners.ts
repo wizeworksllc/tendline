@@ -11,8 +11,16 @@ import { BASE } from "@/lib/private-pay";
 export type Partner = { place: PartnerPlace; customer: null } | { place: null; customer: CustomerSummary };
 
 export const partnerPage = (id: string) => `/community-partners/${id}`;
-/** The word in the address that opens a session's Fix form. */
+/** The key of a session's line in To do. */
 export const fixForm = (sessionId: string) => `fix-${sessionId}`;
+/** D-131: a session's form pages, ids only: Change for one booked, Fix for one whose day has passed. */
+export const sessionForm = (facilityId: string, sessionId: string, job: "edit" | "fix") => `${partnerPage(facilityId)}/sessions/${sessionId}/${job}`;
+
+/** D-131: the line under a session form's title naming the session: who, what, the day and the time. */
+export function sessionLine(s: FacilitySession, lang: Lang) {
+  const f = staffFormat(lang);
+  return staffWords(lang).office.partners.fixing.about(s.staff.name, terms(lang).service[s.service], f.shortDay(s.scheduledStart.day), f.clockRange(s.scheduledStart.time, s.scheduledEnd.time));
+}
 
 const byName = (a: { active: boolean; name: string }, b: { active: boolean; name: string }) => Number(b.active) - Number(a.active) || a.name.localeCompare(b.name);
 
@@ -64,7 +72,7 @@ function fixLine(p: PartnerPlace, s: SessionToFix, may: MayDo, lang: Lang): ActL
     key: fixForm(s.id),
     label: open ? w.noCheckOut : w.noCheckIn,
     text: said(s.staff.name, terms(lang).service[s.service], staffFormat(lang).dateShort(s.scheduledStart.day)),
-    ...(may.settings ? { act: w.todo.fixSession, href: `${partnerPage(p.id)}?open=${fixForm(s.id)}` } : {}),
+    ...(may.settings ? { act: w.todo.fixSession, href: sessionForm(p.id, s.id, "fix") } : {}),
   };
 }
 

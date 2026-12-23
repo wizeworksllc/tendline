@@ -4,7 +4,7 @@ import { VISIT_MAP_QUERY, type VisitMapQuery } from "@tendline/contracts";
 import { PageHeader } from "@tendline/ui/page-header";
 import { getWords } from "@/lib/lang";
 import { mapVisits, visitOptions } from "../data";
-import { ScheduleVisitDialog } from "../dialogs";
+import { ScheduleVisitLink } from "../schedule-button";
 import { LayoutSwitch } from "../layout-switch";
 import { VisitsBar } from "../visits-bar";
 import { VisitToolbar } from "../toolbar";
@@ -40,7 +40,7 @@ export default async function VisitsMapPage({ searchParams }: { searchParams: Pr
       <PageHeader
         title={words.visits.visits.title}
         description={summary}
-        actions={<ScheduleVisitDialog options={options} day={day < today ? today : day} staffId={f.staff} />}
+        actions={<ScheduleVisitLink start={{ day, staff: f.staff, from: "map" }} />}
       />
 
       <VisitsBar

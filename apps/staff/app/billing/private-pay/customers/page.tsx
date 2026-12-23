@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Breadcrumb, Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
-import { Building2, Upload } from "@tendline/ui/icons";
+import { Building2, Plus, Upload } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { ActList } from "@/components/act-list";
 import { getWords } from "@/lib/lang";
@@ -10,7 +10,6 @@ import { rights } from "@/lib/rights";
 import { byMoney, setupLines } from "../customers";
 import { CustomerFilters, CustomerSearch, CustomersTable } from "../customers-table";
 import { getCustomers } from "../data";
-import { AddCustomerDialog } from "../dialogs";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getWords()).t.office.customers.listTitle };
@@ -24,7 +23,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * are agencies and facilities, records rather than people, so the list is a table only.
  */
 export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
-  const [{ view }, { customers, places }, can] = await Promise.all([searchParams, getCustomers(), rights()]);
+  const [{ view }, { customers }, can] = await Promise.all([searchParams, getCustomers(), rights()]);
   const { lang, t } = await getWords();
   const w = t.office.customers;
   const inactive = view === "inactive";
@@ -39,7 +38,13 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
           {w.import}
         </Link>
       )}
-      {can.billing && <AddCustomerDialog places={places} />}
+      {/* D-131: up to twelve fields, so Add customer is a page of its own. */}
+      {can.billing && (
+        <Link href={`${BASE}/customers/new`} className="btn btn-primary">
+          <Plus aria-hidden />
+          {t.office.ppDialog.addCustomer}
+        </Link>
+      )}
     </>
   );
   return (

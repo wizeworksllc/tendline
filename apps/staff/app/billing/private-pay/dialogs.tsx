@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Button, Checkbox, Fieldset, FieldsetLegend, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
+import { Button, Checkbox, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
 import { PRIVATE_PAY_SERVICES, PRIVATE_PAY_USUAL_UNIT } from "@tendline/contracts";
 import type {
   CustomerDetail,
@@ -121,68 +121,58 @@ export function CustomerForm({ customer, back }: { customer: CustomerDetail; bac
 }
 
 /**
- * BILL-07 (D-110): a new customer in one step: the place it pays for, who gets
- * the invoices and its first rates. A place brings its name, phone and address.
- * label: the button's words where adding a customer is not the page's main action (Community partners).
+ * BILL-07 (D-110, D-131): a new customer in one step: the place it pays for, who gets the invoices and its
+ * first rates. Up to twelve fields, so a form page. A place from the list brings its name, phone and address.
  */
-export function AddCustomerDialog({ places, label }: { places: PlaceToBill[]; label?: string }) {
+export function AddCustomerForm({ places, back }: { places: PlaceToBill[]; back: string }) {
   const w = useWords().t.office.ppDialog;
   return (
-    <FormDialog
-      trigger={
-        <Button color={label ? undefined : "primary"}>
-          <Plus aria-hidden />
-          {label ?? w.addCustomer}
-        </Button>
-      }
-      title={w.addCustomer}
-      description={w.addText}
-      action={createCustomer}
-      submitLabel={w.addCustomer}
-      size="lg"
-    >
+    <PageForm action={createCustomer} submitLabel={w.addCustomer} cancelHref={back} done={back}>
       {(v) => <NewCustomerFields v={v} places={places} />}
-    </FormDialog>
+    </PageForm>
   );
 }
 
 function NewCustomerFields({ v, places }: { v: Sent; places: PlaceToBill[] }) {
   const { t, terms } = useWords();
   const w = t.office.ppDialog;
-  const [place, setPlace] = useState(places.length ? "" : NOT_LISTED);
+  const r = t.office.records.customer;
+  const [place, setPlace] = useState(v?.place ?? (places.length ? "" : NOT_LISTED));
   const typed = place === NOT_LISTED;
   const options = Object.fromEntries([["", w.choosePlace], ...places.map((p) => [p.id, `${p.name}, ${p.city}`]), [NOT_LISTED, w.notListed]]);
-  const days = <TextField label={w.days} name="termsDays" inputMode="numeric" defaultValue={v?.termsDays ?? "30"} required hint={typed ? w.daysHint : undefined} />;
   return (
     <>
-      {places.length > 0 ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,3fr)_minmax(0,1fr)]">
+      <FormSection id="new-customer-billing" title={r.whoToBill}>
+        {places.length > 0 ? (
           <ChoiceField label={w.place} name="place" options={options} defaultValue={v?.place ?? ""} hint={typed ? undefined : w.placeHint} onChange={setPlace} />
-          {days}
-        </div>
-      ) : (
-        <input type="hidden" name="place" value={NOT_LISTED} />
+        ) : (
+          <input type="hidden" name="place" value={NOT_LISTED} />
+        )}
+        {typed && <TextField label={w.name} name="name" defaultValue={v?.name} maxLength={200} required />}
+        <FieldPair>
+          <TextField label={w.contact} name="contactName" defaultValue={v?.contactName} maxLength={200} hint={w.contactHint} />
+          <TextField label={w.email} name="email" type="email" defaultValue={v?.email} maxLength={254} hint={w.emailHint} />
+        </FieldPair>
+        <FieldPair>
+          {typed && <TextField label={w.phone} name="phone" type="tel" defaultValue={v?.phone} maxLength={20} />}
+          <TextField label={w.days} name="termsDays" inputMode="numeric" defaultValue={v?.termsDays ?? "30"} required hint={w.daysHint} />
+        </FieldPair>
+      </FormSection>
+      {typed && (
+        <FormSection id="new-customer-address" title={r.address} lede={r.addressLede}>
+          <AddressFields v={v} />
+        </FormSection>
       )}
-      {typed && <TextField label={w.name} name="name" defaultValue={v?.name} maxLength={200} required />}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <TextField label={w.contact} name="contactName" defaultValue={v?.contactName} maxLength={200} hint={w.contactHint} />
-        <TextField label={w.email} name="email" type="email" defaultValue={v?.email} maxLength={254} hint={w.emailHint} />
-        {typed && <TextField label={w.phone} name="phone" type="tel" defaultValue={v?.phone} maxLength={20} />}
-        {places.length === 0 && days}
-      </div>
-      {typed && <AddressFields v={v} />}
-      <Fieldset className="border-t border-base-200">
-        <FieldsetLegend>{w.firstRates}</FieldsetLegend>
-        <p className="text-sm text-secondary">{w.firstRatesText}</p>
-        <div className="mt-3 flex flex-col gap-4">
-          {PRIVATE_PAY_SERVICES.map((s) => (
-            <div key={s} role="group" aria-label={terms.service[s]} className="grid grid-cols-2 gap-4">
+      <FormSection id="new-customer-rates" title={w.firstRates} lede={w.firstRatesText}>
+        {PRIVATE_PAY_SERVICES.map((s) => (
+          <div key={s} role="group" aria-label={terms.service[s]}>
+            <FieldPair>
               <TextField label={w.rateOf(terms.service[s])} name={`rate-${s}`} inputMode="decimal" defaultValue={v?.[`rate-${s}`]} />
               <ChoiceField label={w.billedBy} name={`unit-${s}`} options={{ hour: w.byHour, session: w.bySession }} defaultValue={v?.[`unit-${s}`] ?? PRIVATE_PAY_USUAL_UNIT[s]} />
-            </div>
-          ))}
-        </div>
-      </Fieldset>
+            </FieldPair>
+          </div>
+        ))}
+      </FormSection>
     </>
   );
 }

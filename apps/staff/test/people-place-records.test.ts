@@ -56,8 +56,8 @@ describe("people and place records on the record page standard (D-131)", () => {
     expect(page).toContain("const SHOWN = 3;");
     expect(page).not.toContain("PEOPLE_SHOWN");
     expect(page).not.toContain("SeeAll");
-    expect(page.indexOf("/edit`} className=\"btn\"")).toBeLessThan(page.indexOf("<ScheduleSessionDialog"));
-    expect(page.indexOf("<ScheduleSessionDialog")).toBeLessThan(page.indexOf("<PhotoMenu"));
+    expect(page.indexOf("/edit`} className=\"btn\"")).toBeLessThan(page.indexOf("/sessions/new`}"));
+    expect(page.indexOf("/sessions/new`}")).toBeLessThan(page.indexOf("<PhotoMenu"));
     expect(dialogs).not.toContain("export function EditFacilityDialog");
     aFormPage(read("app/community-partners/[id]/edit/page.tsx"), dialogs);
   });

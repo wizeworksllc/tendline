@@ -4,7 +4,7 @@ import { Badge } from "@wizeworks/silicaui-react";
 import { CLIENT_TABS, MAX_PINS, type ClientTab } from "@tendline/contracts";
 import { PhoneCall, Siren } from "@tendline/ui/icons";
 import { visitOptions } from "@/app/visits/data";
-import { ScheduleVisitDialog } from "@/app/visits/dialogs";
+import { ScheduleVisitLink } from "@/app/visits/schedule-button";
 import { fullName, STATUS_COLOR } from "@/lib/clients";
 import { ageOn } from "@/lib/format";
 import { getPins } from "@/lib/api";
@@ -92,7 +92,7 @@ export default async function ClientLayout({ params, children }: { params: Promi
                 {w.openCrisisPlan}
               </Link>
             )}
-            {bookable && <ScheduleVisitDialog options={bookable} day={now} clientId={client.id} />}
+            {bookable && <ScheduleVisitLink start={{ client: client.id }} />}
             {callInHeader && (
               <Link href={logHref} className="btn btn-primary">
                 <PhoneCall aria-hidden />

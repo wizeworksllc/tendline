@@ -18,7 +18,7 @@ describe("the individual's record (CLIENT-01, D-131)", () => {
 
   it("CLIENT-01 the header is Edit, the main job, then More; the status and the pin wait behind More", () => {
     const actions = layout.slice(layout.indexOf("actions={"), layout.indexOf("<ClientTabs"));
-    const order = ["/profile/edit", "<ScheduleVisitDialog", "<ClientRecordMenu"].map((x) => actions.indexOf(x));
+    const order = ["/profile/edit", "<ScheduleVisitLink", "<ClientRecordMenu"].map((x) => actions.indexOf(x));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(layout).not.toContain("<StatusMenu");

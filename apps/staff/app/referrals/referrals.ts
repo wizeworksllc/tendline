@@ -9,7 +9,7 @@ import { dueText, left } from "@/lib/referrals";
 
 export const referralPage = (id: string) => `/referrals/${id}`;
 /** The words in the address that open a form. */
-export const OPEN = { contact: "contact", add: "add" } as const;
+export const OPEN = { contact: "contact" } as const;
 /** The website form's path in this app that takes a new referral with its PDF. */
 export const ADD_PATH = "/referrals/add";
 export const filesPath = (id: string) => `${referralPage(id)}/files`;

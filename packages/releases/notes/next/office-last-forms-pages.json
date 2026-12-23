@@ -1,0 +1,23 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "roles": ["owner", "operations", "billing"]
+    }
+  },
+  "requirements": [
+    "VISIT-01",
+    "VISIT-10",
+    "REF-03",
+    "BILL-07",
+    "PLAT-07"
+  ],
+  "en": {
+    "title": "Visits, sessions, referrals and new partners have form pages",
+    "text": "Schedule visit, Move visit, the session forms and Add referral, customer, partner or Regional Center open a page, with the fields in sections. Cancel takes you back."
+  },
+  "es": {
+    "title": "Visitas, sesiones, referidos y socios nuevos tienen página",
+    "text": "Programar y mover visitas, las sesiones y Agregar referido, cliente, socio o centro regional abren una página, con los campos por secciones. Cancelar le regresa."
+  }
+}

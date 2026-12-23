@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { PARTNER_KINDS, type PartnerKind } from "@tendline/contracts";
-import { Building2 } from "@tendline/ui/icons";
+import { Building2, Plus } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { getCustomers } from "@/app/billing/private-pay/data";
 import { ActList } from "@/components/act-list";
@@ -9,7 +10,6 @@ import { IndexViews } from "@/components/index-parts";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { getPartners } from "./data";
-import { AddFacilityDialog } from "./dialogs";
 import { PartnersToolbar } from "./filters";
 import { PartnerCards } from "./partner-cards";
 import { PartnerSearch, PartnersTable } from "./partners-table";
@@ -34,7 +34,13 @@ export default async function CommunityPartnersPage({ searchParams }: { searchPa
   const shown = kind ? partners.filter((p) => inKind(p, kind)) : partners;
   const label = (k: PartnerKind) => (k === "private_pay" ? w.privatePay : terms.facilityType[k]);
   const count = (k: PartnerKind) => partners.filter((p) => inKind(p, k)).length;
-  const add = can.settings && <AddFacilityDialog customers={customers.filter((c) => c.active)} />;
+  // D-131: seven fields or more, so Add partner is a page of its own.
+  const add = can.settings && (
+    <Link href="/community-partners/new" className="btn btn-primary">
+      <Plus aria-hidden />
+      {w.add}
+    </Link>
+  );
   // D-131: the view lives in the address beside the kind, so a shared link opens the same way.
   const cards = viewAsked === "cards";
   const href = (view?: string) => {
