@@ -53,7 +53,7 @@ export async function TasksScreen({ id, tab: asked, page }: { id?: string; tab?:
         end={<span className={listOnly}><NewTask me={me.id} today={today} /></span>}
         sync
       />
-      <main className={`${PAGE} flex flex-1 flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
+      <main className={`${PAGE} flex flex-1 flex-col gap-6 pb-28 lg:pb-12`}>
         <div className={`flex flex-col gap-3 ${listOnly}`}>
           <p className="text-secondary">{due || w.nothingDue}</p>
           <IndexFilters

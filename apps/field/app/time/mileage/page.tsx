@@ -36,7 +36,7 @@ export default async function MileagePage({ searchParams }: { searchParams: Prom
   return (
     <>
       <AppBar title={w.tabs} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-6 pb-28 lg:pb-12`}>
         <p className="text-secondary">{w.lede}</p>
         <TimeTabs current="travel" t={t} />
         <nav aria-label={w.travel} className="flex items-center gap-2">

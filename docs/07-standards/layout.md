@@ -16,7 +16,7 @@ A page never sets its own side padding. Bars and fixed footers use the same side
 ## Page stack
 
 - **Staff and console:** a page's root is `flex flex-col gap-6`. A record page's root (`<article aria-labelledby="…-title">`) is the same. A page's column grid (list beside a panel, as in `ListAndPanel`, main beside a side column) is `grid … gap-6`.
-- **Field and portal:** `main` is `flex flex-col gap-4 md:gap-5`. A consultant-app record page, form page or visit step is `gap-6`, as in staff (D-131).
+- **Field:** `main` is `flex flex-col gap-6` at every width, as in staff (D-133). **Portal:** `main` is `flex flex-col gap-4 md:gap-5`.
 - Inside a card or a section, items sit `gap-3` or closer. `gap-4` is for a group of cards or fields, never for a page.
 
 ## Page header
@@ -162,7 +162,7 @@ Status: **Locked** (D-131). From the [dialogs, drawers and pages standard](https
 2. **Header** (`RecordHeader`): the photo or two initials for a person or place (64 px, hidden on a phone), the name with its state badge, one line of facts joined by " · ", and at most three buttons at the right: the main job primary, Edit plain, rare or destructive ones behind More (`MoreMenu`), last.
 3. **Tabs** when the record has parts that are pages of their own (each tab its own URL, with its count): `LinkTabs` as on the individual's record. A record with one part has no tabs.
 4. **Columns** (`RecordColumns`): the main column (two thirds) and the side column (one third) from 64rem of page width; one column below it, the side column after the main one.
-   - **Main column**: up to three numbers (`StatStrip`) when they help, then sections (`RecordSection`): a heading with "All N" at its right, and a card of three rows at most (the whole row opens its record).
+   - **Main column**: up to four numbers (`StatStrip`) when they help (D-133), then sections (`RecordSection`): a heading with "All N" at its right, and a card of three rows at most (the whole row opens its record).
    - **Side column**: the record's facts as cards (Details, Team, Authorization), each with its heading and one small button (Edit, Change) that opens a dialog of one to four fields.
 5. A change of five fields or more opens a **form page**, never a long dialog.
 

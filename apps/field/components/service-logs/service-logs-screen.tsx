@@ -54,7 +54,7 @@ export async function ServiceLogsScreen({ view, open: asked, client }: { view: S
         }
         sync
       />
-      <main className={`${PAGE} flex flex-1 flex-col gap-4 md:gap-5 lg:pb-12 ${alone ? "pb-36" : "pb-28"}`}>
+      <main className={`${PAGE} flex flex-1 flex-col gap-6 lg:pb-12 ${alone ? "pb-36" : "pb-28"}`}>
         <div className={`flex flex-col gap-3 ${listOnly}`}>
           <p className="text-secondary">{owed || w.allSubmitted}</p>
           <IndexFilters

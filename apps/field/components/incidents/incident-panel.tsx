@@ -22,7 +22,7 @@ export function IncidentPanel({ x, view, client, today, words }: { x: Incident; 
   const when = f.dayTime(x.reportedAt, today);
   const there = [x.mine ? w.you : x.reportedBy.name, ...x.staff.filter((s) => s.id !== x.reportedBy.id).map((s) => s.name)].join(", ");
   return (
-    <div className="flex flex-col gap-4 md:gap-5">
+    <div className="flex flex-col gap-6">
       <Card>
         <CardBody className="gap-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
