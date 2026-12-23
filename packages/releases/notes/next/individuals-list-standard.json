@@ -1,0 +1,21 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "roles": ["owner", "operations", "bcba", "billing"],
+      "place": "clients"
+    }
+  },
+  "requirements": [
+    "CLIENT-01",
+    "PLAT-12"
+  ],
+  "en": {
+    "title": "A new look for the Individuals list",
+    "text": "Status and the other filters now sit in one row, with Clear filters. The numbers at the top set the filter. Pick Table or Cards, and each row shows a photo or initials."
+  },
+  "es": {
+    "title": "Nueva vista de la lista de Personas",
+    "text": "Estado y los demás filtros están en una fila, con Borrar filtros. Los números de arriba ponen el filtro. Elija Tabla o Tarjetas; cada fila muestra una foto o iniciales."
+  }
+}

@@ -7,7 +7,7 @@ import sharp from "sharp";
 import { importTenants } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { memoryStorage } from "@tendline/adapter-storage";
-import type { AuditLog, ClientDetail, FacilityList, PhotoAnswer, RegionalCenterSummary, StaffDetail } from "@tendline/contracts";
+import type { AuditLog, ClientDetail, ClientList, FacilityList, PhotoAnswer, RegionalCenterSummary, StaffDetail } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
 let t: TestDatabase;
@@ -111,6 +111,10 @@ describe("profile photos (PLAT-12)", () => {
     expect(res.status).toBe(200);
     const { photoId } = (await res.json()) as PhotoAnswer;
     expect(((await (await call(`/clients/${clientId}`)).json()) as ClientDetail).photoId).toBe(photoId);
+    // D-131: the list's rows carry it too, for the table and the cards.
+    const row = ((await (await call("/clients")).json()) as ClientList).items.find((i) => i.id === clientId);
+    expect(row?.photoId).toBe(photoId);
+    expect(row?.bcbaPhotoId).toBeNull();
 
     const file = await call(`/photos/${photoId}`);
     expect(file.status).toBe(200);

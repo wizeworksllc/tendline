@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Card, Table } from "@wizeworks/silicaui-react";
-import type { ClientListItem } from "@tendline/contracts";
+import type { ClientListEntry } from "@tendline/contracts";
+import { PersonAvatar } from "@/components/person-avatar";
 import { StateLabel } from "@/components/state-label";
 import { UnitsBar } from "@/components/units-bar";
 import { authState, listName } from "@/lib/clients";
@@ -16,8 +17,9 @@ import { staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
  * flagMissing marks an active or on-hold client with no open authorization: their visits can't be billed,
  * and one with no plan in use yet, still in intake (a short badge beside the name, D-62).
  * D-64: the client link covers the row; the next-visit link sits on top of it (row-link-over).
+ * PLAT-12, D-131: the client's photo (or initials) beside their name, and their BCBA's beside the BCBA.
  */
-export function ClientsTable({ clients, flagMissing, today, lang }: { clients: ClientListItem[]; flagMissing: boolean; today: string; lang: Lang }) {
+export function ClientsTable({ clients, flagMissing, today, lang }: { clients: ClientListEntry[]; flagMissing: boolean; today: string; lang: Lang }) {
   const t = staffWords(lang).clients;
   const w = t.list;
   const words = terms(lang);
@@ -38,26 +40,37 @@ export function ClientsTable({ clients, flagMissing, today, lang }: { clients: C
         </thead>
         <tbody>
           {clients.map((c) => {
-            const next = c.nextAuthorization;
-            const state = next ? authState(next, today, lang) : null;
-            const intake = flagMissing && !c.planInUse && !c.crisisOnly;
-            const where = [c.uci && `UCI ${c.uci}`, c.city].filter(Boolean).join(" · ");
+            const { next, state, intake, where } = rowFacts(c, flagMissing, today, lang);
             return (
               <tr key={c.id} className="row-link-host">
-                <th scope="row" className="max-w-64 font-normal @max-xl:max-w-none">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <Link href={`/individuals/${c.id}`} className="row-link min-w-0 truncate font-semibold">{listName(c)}</Link>
-                    {intake && (
-                      <span className="flex-none">
-                        <StateLabel text={w.intakeLabel} tone="waiting" size="sm" />
-                      </span>
-                    )}
+                <th scope="row" className="max-w-72 font-normal @max-xl:max-w-none">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <PersonAvatar name={listName(c)} photoId={c.photoId} size="sm" label={false} className="flex-none" />
+                    <div className="min-w-0">
+                      <div className="flex min-w-0 items-center gap-2">
+                        <Link href={`/individuals/${c.id}`} className="row-link min-w-0 truncate font-semibold">{listName(c)}</Link>
+                        {intake && (
+                          <span className="flex-none">
+                            <StateLabel text={w.intakeLabel} tone="waiting" size="sm" />
+                          </span>
+                        )}
+                      </div>
+                      {where && <div className="truncate text-sm text-secondary">{where}</div>}
+                    </div>
                   </div>
-                  {where && <div className="truncate text-sm text-secondary">{where}</div>}
                 </th>
                 <td className="hidden whitespace-nowrap @3xl:table-cell">{c.regionalCenter.shortName ?? c.regionalCenter.name}</td>
                 <td className="hidden whitespace-nowrap @6xl:table-cell">{c.services.map((s) => words.service[s]).join(", ")}</td>
-                <td className="hidden whitespace-nowrap @5xl:table-cell">{c.bcba?.name ?? <span className="text-secondary">{t.field.notAssigned}</span>}</td>
+                <td className="hidden whitespace-nowrap @5xl:table-cell">
+                  {c.bcba ? (
+                    <span className="flex items-center gap-2">
+                      <PersonAvatar name={c.bcba.name} photoId={c.bcbaPhotoId} size="xs" label={false} className="flex-none" />
+                      {c.bcba.name}
+                    </span>
+                  ) : (
+                    <span className="text-secondary">{t.field.notAssigned}</span>
+                  )}
+                </td>
                 <td>
                   {next ? (
                     <div className="flex flex-col gap-0.5">
@@ -99,4 +112,15 @@ export function ClientsTable({ clients, flagMissing, today, lang }: { clients: C
       </Table>
     </Card>
   );
+}
+
+/** What a row and a card both show: the open authorization that ends first and its state, the Intake flag, and UCI · city. */
+export function rowFacts(c: ClientListEntry, flagMissing: boolean, today: string, lang: Lang) {
+  const next = c.nextAuthorization;
+  return {
+    next,
+    state: next ? authState(next, today, lang) : null,
+    intake: flagMissing && !c.planInUse && !c.crisisOnly,
+    where: [c.uci && `UCI ${c.uci}`, c.city].filter(Boolean).join(" · "),
+  };
 }
