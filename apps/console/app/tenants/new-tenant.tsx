@@ -63,7 +63,7 @@ export function NewTenantDialog() {
           New tenant
         </Button>
       }
-      title="New tenant"
+      title={consoleWords.tenant.createTitle}
       description="The agency starts in Setting up, with its four addresses added. Nobody can sign in until you invite its first Owner and take it live."
       action={createTenant}
       submitLabel="Create tenant"

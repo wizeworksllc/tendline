@@ -16,6 +16,37 @@ const USAGE_NAMES = { tenant: "Tenant", activeStaff: "Active staff", visits: "Vi
 
 export const consoleWords = {
   product: "Operator console",
+  /** D-131: the words every dialog and record page in the console shares. */
+  dialog: {
+    close: "Close",
+    cancel: "Cancel",
+    discardAsk: "Discard changes?",
+    discardText: "What you typed here is not saved.",
+    discard: "Discard",
+    keepEditing: "Keep editing",
+  },
+  more: "More",
+  /** D-131: the tenant record's header and dialogs. */
+  tenant: {
+    list: "Tenants",
+    created: (day: string) => `created ${day}`,
+    liveSince: (day: string) => `Live since ${day}`,
+    requestAccess: "Request access",
+    suspend: "Suspend…",
+    resume: "Resume…",
+    askSuspend: "Ask to suspend",
+    askResume: "Ask to resume",
+    askFor: "Ask for approval",
+    inviteOwner: "Invite an Owner",
+    inviteFirst: "Invite first Owner",
+    inviteAnother: "Invite Owner",
+    sendInvite: "Send invite",
+    edit: "Edit",
+    editTitle: "Edit name and plan",
+    save: "Save changes",
+    goLive: "Go live…",
+    createTitle: "Create a tenant",
+  },
   /** C10: an older log row that did not keep its facts. The log is append-only, so it stays as it was written. */
   detailNotRecorded: "Not recorded",
   nav: { main: "Console", tenants: "Tenants", training: "Training", walkthroughs: "Walkthroughs", walkthroughsCount: "not answered yet", usage: "Usage", breakGlass: "Break-glass", breakGlassCount: "waiting for a second operator", releases: "Releases", auditLog: "Audit log" },
@@ -80,7 +111,8 @@ export const consoleWords = {
     source: "The words come from the code. To fix a word, change the note there. Nobody edits them here.",
     send: "Send notes",
     sendAgain: "Send again",
-    sendTitle: (version: string) => `Send the notes for ${version}`,
+    sendTitle: "Send release notes",
+    sendVersion: (version: string) => `Release ${version}`,
     sendLede: "The agency’s project lead gets the changes for the agency’s apps, in the agency’s language. Changes only we see are left out.",
     agency: "Agency",
     chooseAgency: "Choose an agency",
@@ -252,8 +284,11 @@ export const consoleWords = {
     people: (done: number, total: number) => `${done} of ${total} ${total === 1 ? "person" : "people"}`,
     nobody: "Nobody has it",
     countsOnly: "Counts only. You never see a person's name or their answers.",
-    seeAll: (n: number) => `See all ${n}`,
+    seeAll: (n: number) => `All ${n} agencies`,
     seeFewer: "See fewer",
+    /** D-131: the side card that holds the course's summary. */
+    aboutCourse: "About",
+    noSummary: "No summary yet",
     noAgencies: "No agencies yet",
     noAgenciesText: "A new agency shows here when it is set up.",
     send: "Send",
@@ -285,8 +320,8 @@ export const consoleWords = {
     /** The audit log's second line for a course. */
     sentTo: (agencies: number, people: number) => `${agencies} ${agencies === 1 ? "agency" : "agencies"}${people ? `, given to ${people} ${people === 1 ? "person" : "people"}` : ""}`,
     reach: {
-      publishTitle: (title: string) => `Publish ${title}`,
-      editTitle: "Who takes it",
+      publishTitle: "Publish course",
+      editTitle: "Change who takes it",
       which: "Which agencies",
       every: "Every agency",
       everyText: "New agencies get it too.",
@@ -310,7 +345,7 @@ export const consoleWords = {
       nobodyNewText: "The people who should have it have it already.",
       cancel: "Cancel",
       publish: "Publish",
-      save: "Save",
+      save: "Save changes",
     },
   },
   placement: {

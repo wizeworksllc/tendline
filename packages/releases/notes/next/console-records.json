@@ -1,0 +1,15 @@
+{
+  "kind": "changed",
+  "apps": {
+    "console": {}
+  },
+  "requirements": [
+    "TEN-06",
+    "TEN-07",
+    "LMS-10"
+  ],
+  "en": {
+    "title": "A tenant and a course open as records",
+    "text": "The agency's mark, name and state lead its page, with Suspend or Resume under More. Dialogs name what they change and ask before dropping what you typed."
+  }
+}

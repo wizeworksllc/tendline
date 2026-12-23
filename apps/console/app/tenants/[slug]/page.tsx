@@ -1,22 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, Badge, Breadcrumb, Card, CardBody, Heading, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, Avatar, Badge, Card, CardBody, Heading, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
 import { TENANT_FLAGS, TENANT_FLAGS_NOT_BUILT, type TenantDetail } from "@tendline/contracts";
 import { consoleWords, terms } from "@tendline/i18n";
 import { contrastRatio, initials, TENDLINE_COLORS, TEXT_CONTRAST_MIN } from "@tendline/ui";
 import { AlertTriangle, CircleCheck, CircleDashed, Lock } from "@tendline/ui/icons";
-import { PageHeader } from "@tendline/ui/page-header";
 import { RequestActions } from "@/components/request-actions";
+import { PageCrumbs, RecordColumns, RecordHeader, RecordSection } from "@/components/record-parts";
 import { StateLabel } from "@/components/state-label";
 import { currentOperator, getJson } from "@/lib/api";
 import { clock, num } from "@/lib/format";
 import { approveLines, requestState } from "@/lib/requests";
 import { tenantState } from "@/lib/tenant-state";
-import { AskDialog, EditTenantDialog, FlagSwitch, GoLiveButton, InviteOwnerDialog } from "./parts";
+import { EditTenantDialog, FlagSwitch, GoLiveButton, InviteOwnerDialog, TenantMore } from "./parts";
 import { TenantDomains } from "./domains";
 
 const t = consoleWords;
+const w = consoleWords.tenant;
 const language = terms("en").language;
 
 type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<{ domain?: string }> };
@@ -24,21 +25,6 @@ type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<{ domai
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const tenant = await getJson<TenantDetail>(`/platform/tenants/${(await params).slug}`);
   return { title: tenant?.name ?? "Tenant not found" };
-}
-
-/** One section of the page: a heading, an optional action, and its body. */
-function Section({ title, action, className, children }: { title: string; action?: React.ReactNode; className?: string; children: React.ReactNode }) {
-  return (
-    <Card className={`min-w-0 ${className ?? ""}`}>
-      <CardBody className="gap-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Heading level={2} size={5}>{title}</Heading>
-          {action}
-        </div>
-        {children}
-      </CardBody>
-    </Card>
-  );
 }
 
 /** TEN-06 to TEN-09: one agency's addresses, add-ons, data placement, branding, contract and status. */
@@ -55,42 +41,55 @@ export default async function TenantPage({ params, searchParams }: Props) {
   const past = tenant.requests.filter((r) => r !== open).slice(0, 4);
   const ratio = tenant.branding.primary ? contrastRatio(tenant.branding.primary, TENDLINE_COLORS["primary-content"]) : null;
 
+  const canAsk = isAdmin && !open && (tenant.status === "active" || tenant.status === "suspended");
+  const facts = [tenant.slug, w.created(c.day(tenant.createdAt)), tenant.status === "active" && tenant.wentLiveAt ? w.liveSince(c.day(tenant.wentLiveAt)) : null].filter(Boolean);
+
+  /*
+    D-131, a record: the breadcrumb, the agency's header (its mark, name and state, one line of facts, and its
+    buttons: Go live while it is set up, Request access while it is live, and Suspend or Resume behind More, last),
+    then the set-up (Status first, as a request may wait on this operator; Domains; Features) beside its facts.
+    One column under 64rem of page width, the facts after the set-up.
+  */
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <Breadcrumb>
-          <li><Link href="/tenants">Tenants</Link></li>
-          <li><span aria-current="page">{tenant.name}</span></li>
-        </Breadcrumb>
-        <PageHeader
-          title={tenant.name}
-          description={
-            <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <StateLabel text={s.text} tone={s.tone} />
-              <span>
-                <span className="font-mono text-sm">{tenant.slug}</span> · created {c.day(tenant.createdAt)}
-              </span>
-              {/* TEN-07: its own item, not a third part of the line above (do-not-do.md). Only when the moment was recorded (0085). */}
-              {tenant.status === "active" && tenant.wentLiveAt && <span>Live since {c.day(tenant.wentLiveAt)}</span>}
-            </span>
-          }
-          actions={
-            tenant.status === "active" && (
-              <Link href={`/break-glass?tenant=${tenant.id}`} className="btn">
-                <Lock aria-hidden />
-                Request access
-              </Link>
-            )
-          }
-        />
-      </div>
+    <article aria-labelledby="tenant-name" className="flex flex-col gap-6">
+      <PageCrumbs items={[{ label: w.list, href: "/tenants" }, { label: tenant.name }]} />
+      <RecordHeader
+        titleId="tenant-name"
+        title={tenant.name}
+        photo={
+          <Avatar size="lg" shape="rounded" color="neutral" src={tenant.branding.mark ?? undefined} alt="">
+            {initials(tenant.branding.shortName, tenant.branding.displayName)}
+          </Avatar>
+        }
+        badge={<StateLabel text={s.text} tone={s.tone} />}
+        facts={
+          <>
+            <span className="font-mono text-sm">{facts[0]}</span>
+            {facts.slice(1).map((f) => ` · ${f}`)}
+          </>
+        }
+        actions={
+          (tenant.status === "onboarding" && isAdmin) || tenant.status === "active" || canAsk ? (
+            <>
+              {tenant.status === "onboarding" && isAdmin && <GoLiveButton tenant={tenant} ready={hasApp && tenant.owners > 0} />}
+              {tenant.status === "active" && (
+                <Link href={`/break-glass?tenant=${tenant.id}`} className="btn">
+                  <Lock aria-hidden />
+                  {w.requestAccess}
+                </Link>
+              )}
+              {canAsk && <TenantMore tenant={tenant} />}
+            </>
+          ) : undefined
+        }
+      />
 
       {tenant.status === "onboarding" && (
         <Card className="border-info/40">
           <CardBody className="gap-4">
             <div className="flex flex-col gap-1">
               <Heading level={2} size={5}>Finish setting up</Heading>
-              <p className="text-secondary">Nobody can sign in until the agency is live.</p>
+              <p className="text-secondary">Nobody can sign in until the agency is live. Go live is at the top of the page.</p>
             </div>
             <ol className="flex flex-col gap-3">
               {[
@@ -109,186 +108,186 @@ export default async function TenantPage({ params, searchParams }: Props) {
                 </li>
               ))}
             </ol>
-            {isAdmin && (
-              <div className="flex flex-wrap items-center gap-3">
-                {tenant.owners === 0 && <InviteOwnerDialog tenant={tenant} />}
-                <GoLiveButton tenant={tenant} ready={hasApp && tenant.owners > 0} />
+            {isAdmin && tenant.owners === 0 && (
+              <div>
+                <InviteOwnerDialog tenant={tenant} />
               </div>
             )}
           </CardBody>
         </Card>
       )}
 
-      {/*
-        Three layouts. Phone: one column, Status first (a request may wait on this operator), then the agency's set-up.
-        Tablet (768 px): Status, Contract, People and Branding two across, then Domains at full width and Features
-        beside Where the data lives. Desktop (1024 px): the set-up on the left and a side column. Wide (1536 px):
-        Domains across the top of the left side, Features and Where the data lives two across under it.
-        Below 1024 px both columns dissolve into one grid (max-lg:contents), so the order classes place each card.
-      */}
-      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start 2xl:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="flex min-w-0 flex-col gap-6 max-lg:contents 2xl:grid 2xl:grid-cols-2 2xl:items-start">
-          <Section title="Domains" className="order-2 md:order-5 md:col-span-2 lg:order-none">
-            <TenantDomains tenantId={tenant.id} slug={tenant.slug} domains={tenant.domains} canEdit={isAdmin} selected={selected ?? null} />
-            {/* TEN-02: said here, not on the Tenants list. */}
-            {tenant.domains.length > 0 && !tenant.customDomain && <p className="text-sm text-secondary">Custom domain not set: every address is a name under Tendline's.</p>}
-          </Section>
-
-          <Section title="Features" className="order-3 md:order-6 lg:order-none" action={isAdmin ? <span className="text-sm text-secondary">On applies at once. Off asks first.</span> : undefined}>
-            <div className="flex flex-col">
-              {TENANT_FLAGS.map((f) => (
-                <FlagSwitch
-                  key={f}
-                  tenantId={tenant.id}
-                  agency={tenant.name}
-                  flag={f}
-                  on={tenant.flags[f]}
-                  disabled={!isAdmin}
-                  noProvider={tenant.noProvider.includes(f)}
-                  notBuilt={TENANT_FLAGS_NOT_BUILT.includes(f)}
-                />
-              ))}
-            </div>
-            {!isAdmin && <p className="text-sm text-secondary">Only a platform admin can turn add-ons on or off.</p>}
-          </Section>
-
-          <Section title="Where the data lives" className="order-4 md:order-7 lg:order-none">
-            {tenant.movingSince && (
-              <Alert color="warning" variant="soft" className="mb-3">
-                <AlertContent>
-                  <AlertDescription>{t.moving.now(c.time(tenant.movingSince))}</AlertDescription>
-                </AlertContent>
-              </Alert>
-            )}
-            {/* Label above value: the values are sentences, which read badly right-aligned in a narrow column. */}
-            <MetadataList layout="stack">
-              <MetadataItem label="Database">
-                {t.placement[tenant.placement]}
-                {tenant.databaseRef && <span className="text-secondary"> ({tenant.databaseRef})</span>}
-              </MetadataItem>
-              <MetadataItem label="Backups">35-day point-in-time restore in production, copied to a second region</MetadataItem>
-              <MetadataItem label="Moving it">
-                <span className="text-secondary">{t.moving.how}</span>
-              </MetadataItem>
-            </MetadataList>
-          </Section>
-        </div>
-
-        <div className="flex min-w-0 flex-col gap-6 max-lg:contents">
-          <Section title="Status" className="order-1 lg:order-none">
-            <div className="flex flex-col gap-3">
-              <p className="text-sm text-secondary">
-                {tenant.status === "suspended"
-                  ? "Nobody can sign in. Records are kept. Resuming needs a second operator."
-                  : tenant.status === "active"
-                    ? "Suspending signs everyone out and stops scheduled work. Data is kept. A second operator must approve it."
-                    : "Not live yet. Finish setting up above."}
-              </p>
-              {open ? (
-                <div className="flex flex-col gap-2 rounded-box bg-base-200 p-3">
-                  <StateLabel {...requestState(open)} />
-                  <p className="text-sm">
-                    <span className="font-semibold">{t.requestKind[open.kind]}</span> asked by {open.requestedBy.name}, {c.ago(open.requestedAt).toLowerCase()}
-                  </p>
-                  <p className="text-sm text-secondary">“{open.reason}”</p>
-                  <RequestActions
-                    id={open.id}
-                    title={`${t.requestKind[open.kind]} ${tenant.name}?`}
-                    lines={approveLines(open)}
-                    canDecide={isAdmin && open.requestedBy.id !== me.id}
-                    canEnd={false}
-                    canWithdraw={open.requestedBy.id === me.id}
-                    tenantName={tenant.name}
-                    endTitle=""
-                  />
-                  {open.requestedBy.id === me.id && <p className="text-sm text-secondary">A second platform admin approves or declines it.</p>}
-                </div>
-              ) : (tenant.status === "active" || tenant.status === "suspended") &&
-                (isAdmin ? (
-                  <div>
-                    <AskDialog tenant={tenant} kind={tenant.status === "active" ? "suspend" : "resume"} />
+      <RecordColumns
+        main={
+          <>
+            <RecordSection id="status" title="Status">
+              <CardBody className="gap-3">
+                <p className="text-sm text-secondary">
+                  {tenant.status === "suspended"
+                    ? "Nobody can sign in. Records are kept. Resuming needs a second operator: Resume is under More at the top."
+                    : tenant.status === "active"
+                      ? "Suspending signs everyone out and stops scheduled work. Data is kept. A second operator must approve it: Suspend is under More at the top."
+                      : "Not live yet. Finish setting up above."}
+                </p>
+                {open && (
+                  <div className="flex flex-col gap-2 rounded-box bg-base-200 p-3">
+                    <StateLabel {...requestState(open)} />
+                    <p className="text-sm">
+                      <span className="font-semibold">{t.requestKind[open.kind]}</span> asked by {open.requestedBy.name}, {c.ago(open.requestedAt).toLowerCase()}
+                    </p>
+                    <p className="text-sm text-secondary">“{open.reason}”</p>
+                    <RequestActions
+                      id={open.id}
+                      title={`${t.requestKind[open.kind]} ${tenant.name}?`}
+                      lines={approveLines(open)}
+                      canDecide={isAdmin && open.requestedBy.id !== me.id}
+                      canEnd={false}
+                      canWithdraw={open.requestedBy.id === me.id}
+                      tenantName={tenant.name}
+                      endTitle=""
+                    />
+                    {open.requestedBy.id === me.id && <p className="text-sm text-secondary">A second platform admin approves or declines it.</p>}
                   </div>
-                ) : (
-                  <p className="text-sm text-secondary">Only a platform admin can ask for this.</p>
-                ))}
-              {past.length > 0 && (
-                <ul className="flex flex-col gap-2 border-t border-base-300 pt-3 text-sm">
-                  {past.map((r) => (
-                    <li key={r.id} className="flex flex-col">
-                      <span>
-                        <span className="font-semibold">{t.requestKind[r.kind]}</span> · {t.requestState[r.state].toLowerCase()}
-                        {r.decidedAt ? `, ${c.day(r.decidedAt)}` : ""}
-                      </span>
-                      <span className="text-secondary">
-                        {r.requestedBy.name}
-                        {r.decidedBy ? `, ${r.state === "declined" ? "declined" : "approved"} by ${r.decidedBy.name}` : ""}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </Section>
-
-          <Section title="Contract" className="order-5 md:order-2 lg:order-none" action={isAdmin && <EditTenantDialog tenant={tenant} />}>
-            <MetadataList>
-              <MetadataItem label="Plan">{tenant.plan ?? <span className="text-secondary">Not set</span>}</MetadataItem>
-              <MetadataItem label="Language">{language[tenant.defaultLanguage]}</MetadataItem>
-              <MetadataItem label="Time zone">{(t.timeZone as Record<string, string>)[tenant.timeZone] ?? tenant.timeZone}</MetadataItem>
-            </MetadataList>
-          </Section>
-
-          <Section title="People" className="order-6 md:order-3 lg:order-none">
-            <MetadataList>
-              <MetadataItem label="Owners">{num(tenant.owners)}</MetadataItem>
-              <MetadataItem label="Active staff">{num(tenant.activeStaff)}</MetadataItem>
-              <MetadataItem label="Active clients">{num(tenant.activeClients)}</MetadataItem>
-              <MetadataItem label="Last sign-in">{tenant.lastActivity ? c.ago(tenant.lastActivity) : <span className="text-secondary">None yet</span>}</MetadataItem>
-            </MetadataList>
-            {isAdmin && tenant.status !== "onboarding" && <div><InviteOwnerDialog tenant={tenant} /></div>}
-          </Section>
-
-          <Section title="Branding" className="order-7 md:order-4 lg:order-none">
-            <div className="flex items-center gap-3">
-              {tenant.branding.mark ? (
-                <img src={tenant.branding.mark} alt="" className="size-11 rounded-lg object-contain" />
-              ) : (
-                <span
-                  aria-hidden
-                  className="grid size-11 shrink-0 place-items-center rounded-lg font-bold text-white"
-                  style={{ background: tenant.branding.primary ?? "var(--color-neutral)" }}
-                >
-                  {initials(tenant.branding.shortName, tenant.branding.displayName)}
-                </span>
-              )}
-              <span className="flex min-w-0 flex-col">
-                <span className="font-semibold">{tenant.branding.displayName}</span>
-                {tenant.branding.primary ? (
-                  <span className="text-sm text-secondary">
-                    Primary <span className="font-mono">{tenant.branding.primary.toUpperCase()}</span>
-                    {ratio ? `, ${ratio.toFixed(1)}:1 with white` : ""}
-                  </span>
-                ) : (
-                  <span className="text-sm text-secondary">Tendline colours until the agency sets its own</span>
                 )}
-              </span>
-            </div>
-            {/* TEN-03: white text on the primary colour needs 4.5:1 (WCAG AA), as Settings: Branding checks. */}
-            {ratio !== null && ratio < TEXT_CONTRAST_MIN && (
-              <div className="flex flex-col gap-1">
-                <span>
-                  <Badge size="sm" color="warning" variant="soft">
-                    <AlertTriangle aria-hidden />
-                    {t.lowContrast}
-                  </Badge>
-                </span>
-                <span className="text-sm text-secondary">{t.lowContrastWhy}</span>
-              </div>
-            )}
-            <p className="text-sm text-secondary">The agency edits its own branding in its Settings. Shown here read-only.</p>
-          </Section>
-        </div>
-      </div>
-    </div>
+                {!isAdmin && !open && (tenant.status === "active" || tenant.status === "suspended") && <p className="text-sm text-secondary">Only a platform admin can ask for this.</p>}
+                {past.length > 0 && (
+                  <ul className="flex flex-col gap-2 border-t border-base-300 pt-3 text-sm">
+                    {past.map((r) => (
+                      <li key={r.id} className="flex flex-col">
+                        <span>
+                          <span className="font-semibold">{t.requestKind[r.kind]}</span> · {t.requestState[r.state].toLowerCase()}
+                          {r.decidedAt ? `, ${c.day(r.decidedAt)}` : ""}
+                        </span>
+                        <span className="text-secondary">
+                          {r.requestedBy.name}
+                          {r.decidedBy ? `, ${r.state === "declined" ? "declined" : "approved"} by ${r.decidedBy.name}` : ""}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardBody>
+            </RecordSection>
+
+            <RecordSection id="domains" title="Domains">
+              <CardBody className="gap-4">
+                <TenantDomains tenantId={tenant.id} slug={tenant.slug} domains={tenant.domains} canEdit={isAdmin} selected={selected ?? null} />
+                {/* TEN-02: said here, not on the Tenants list. */}
+                {tenant.domains.length > 0 && !tenant.customDomain && <p className="text-sm text-secondary">Custom domain not set: every address is a name under Tendline's.</p>}
+              </CardBody>
+            </RecordSection>
+
+            <RecordSection id="features" title="Features">
+              <CardBody className="gap-4">
+                <p className="text-sm text-secondary">{isAdmin ? "On applies at once. Off asks first." : "Only a platform admin can turn add-ons on or off."}</p>
+                <div className="flex flex-col">
+                  {TENANT_FLAGS.map((f) => (
+                    <FlagSwitch
+                      key={f}
+                      tenantId={tenant.id}
+                      agency={tenant.name}
+                      flag={f}
+                      on={tenant.flags[f]}
+                      disabled={!isAdmin}
+                      noProvider={tenant.noProvider.includes(f)}
+                      notBuilt={TENANT_FLAGS_NOT_BUILT.includes(f)}
+                    />
+                  ))}
+                </div>
+              </CardBody>
+            </RecordSection>
+          </>
+        }
+        side={
+          <>
+            <RecordSection id="contract" title="Contract" action={isAdmin && <EditTenantDialog tenant={tenant} />}>
+              <CardBody>
+                <MetadataList layout="stack">
+                  <MetadataItem label="Plan">{tenant.plan ?? <span className="text-secondary">Not set</span>}</MetadataItem>
+                  <MetadataItem label="Language">{language[tenant.defaultLanguage]}</MetadataItem>
+                  <MetadataItem label="Time zone">{(t.timeZone as Record<string, string>)[tenant.timeZone] ?? tenant.timeZone}</MetadataItem>
+                </MetadataList>
+              </CardBody>
+            </RecordSection>
+
+            <RecordSection id="people" title="People" action={isAdmin && tenant.status !== "onboarding" && <InviteOwnerDialog tenant={tenant} />}>
+              <CardBody>
+                <MetadataList layout="stack">
+                  <MetadataItem label="Owners">{num(tenant.owners)}</MetadataItem>
+                  <MetadataItem label="Active staff">{num(tenant.activeStaff)}</MetadataItem>
+                  <MetadataItem label="Active clients">{num(tenant.activeClients)}</MetadataItem>
+                  <MetadataItem label="Last sign-in">{tenant.lastActivity ? c.ago(tenant.lastActivity) : <span className="text-secondary">None yet</span>}</MetadataItem>
+                </MetadataList>
+              </CardBody>
+            </RecordSection>
+
+            <RecordSection id="branding" title="Branding">
+              <CardBody className="gap-4">
+                <div className="flex items-center gap-3">
+                  {tenant.branding.mark ? (
+                    <img src={tenant.branding.mark} alt="" className="size-11 rounded-lg object-contain" />
+                  ) : (
+                    <span
+                      aria-hidden
+                      className="grid size-11 shrink-0 place-items-center rounded-lg font-bold text-white"
+                      style={{ background: tenant.branding.primary ?? "var(--color-neutral)" }}
+                    >
+                      {initials(tenant.branding.shortName, tenant.branding.displayName)}
+                    </span>
+                  )}
+                  <span className="flex min-w-0 flex-col">
+                    <span className="font-semibold">{tenant.branding.displayName}</span>
+                    {tenant.branding.primary ? (
+                      <span className="text-sm text-secondary">
+                        Primary <span className="font-mono">{tenant.branding.primary.toUpperCase()}</span>
+                        {ratio ? `, ${ratio.toFixed(1)}:1 with white` : ""}
+                      </span>
+                    ) : (
+                      <span className="text-sm text-secondary">Tendline colours until the agency sets its own</span>
+                    )}
+                  </span>
+                </div>
+                {/* TEN-03: white text on the primary colour needs 4.5:1 (WCAG AA), as Settings: Branding checks. */}
+                {ratio !== null && ratio < TEXT_CONTRAST_MIN && (
+                  <div className="flex flex-col gap-1">
+                    <span>
+                      <Badge size="sm" color="warning" variant="soft">
+                        <AlertTriangle aria-hidden />
+                        {t.lowContrast}
+                      </Badge>
+                    </span>
+                    <span className="text-sm text-secondary">{t.lowContrastWhy}</span>
+                  </div>
+                )}
+                <p className="text-sm text-secondary">The agency edits its own branding in its Settings. Shown here read-only.</p>
+              </CardBody>
+            </RecordSection>
+
+            <RecordSection id="data" title="Where the data lives">
+              <CardBody className="gap-3">
+                {tenant.movingSince && (
+                  <Alert color="warning" variant="soft">
+                    <AlertContent>
+                      <AlertDescription>{t.moving.now(c.time(tenant.movingSince))}</AlertDescription>
+                    </AlertContent>
+                  </Alert>
+                )}
+                {/* Label above value: the values are sentences. */}
+                <MetadataList layout="stack">
+                  <MetadataItem label="Database">
+                    {t.placement[tenant.placement]}
+                    {tenant.databaseRef && <span className="text-secondary"> ({tenant.databaseRef})</span>}
+                  </MetadataItem>
+                  <MetadataItem label="Backups">35-day point-in-time restore in production, copied to a second region</MetadataItem>
+                  <MetadataItem label="Moving it">
+                    <span className="text-secondary">{t.moving.how}</span>
+                  </MetadataItem>
+                </MetadataList>
+              </CardBody>
+            </RecordSection>
+          </>
+        }
+      />
+    </article>
   );
 }

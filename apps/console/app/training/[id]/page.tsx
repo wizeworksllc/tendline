@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Alert, Breadcrumb, Card, CardBody, EmptyState, Heading, Progress, Table } from "@wizeworks/silicaui-react";
+import { Alert, Card, CardBody, EmptyState, MetadataItem, MetadataList, Progress, Table } from "@wizeworks/silicaui-react";
 import type { PlatformCourseDetail } from "@tendline/contracts";
 import { consoleWords, courseBuilderWords, terms } from "@tendline/i18n";
 import { CourseBadge, LESSON_ICON, editHref, previewHref } from "@tendline/ui/course-builder";
 import { length, longLength } from "@tendline/ui/course-builder/lines";
 import { Building2, ChevronRight, Clock, Eye, Info, Pencil } from "@tendline/ui/icons";
-import { PageHeader } from "@tendline/ui/page-header";
 import { Pager } from "@/components/pager";
+import { PageCrumbs, RecordColumns, RecordHeader, RecordSection } from "@/components/record-parts";
 import { currentOperator } from "@/lib/api";
 import { clock } from "@/lib/format";
 import { AgencyButton, EditReach, LiveMenu, PutBack } from "../builder";
@@ -35,46 +35,51 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
   const size = t.size(course.lessons.length, longLength(minutes, "en"));
   const canSend = isAdmin && course.published && !retired;
 
+  // D-131, a record: the breadcrumb, the course's header (its name and state, its size, and Preview, Edit course
+  // and More), then the agencies that have it beside its summary, lessons and who takes it.
   return (
-    <article className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <Breadcrumb>
-          <li><Link href="/training">{t.title}</Link></li>
-          <li><span aria-current="page">{course.title.en}</span></li>
-        </Breadcrumb>
-        <PageHeader
-          title={course.title.en}
-          badge={(retired || !course.published) && <CourseBadge status={course.status} lang="en" />}
-          description={[about && (/[.!?]$/.test(about) ? about : `${about}.`), size].filter(Boolean).join(" ")}
-          actions={
-            <>
-              {course.published && (
-                <Link href={previewHref(id)} className="btn">
-                  <Eye aria-hidden />
-                  {t.preview}
-                </Link>
-              )}
-              {canSend && (
-                <Link href={editHref(id)} className="btn btn-primary">
-                  <Pencil aria-hidden />
-                  {t.editCourse}
-                </Link>
-              )}
-              {isAdmin && (retired ? <PutBack courseId={id} /> : <LiveMenu course={{ id, title: course.title, status: course.status }} />)}
-            </>
-          }
-        />
-      </div>
+    <article aria-labelledby="course-title" className="flex flex-col gap-6">
+      <PageCrumbs items={[{ label: t.title, href: "/training" }, { label: course.title.en }]} />
+      <RecordHeader
+        titleId="course-title"
+        title={course.title.en}
+        badge={(retired || !course.published) && <CourseBadge status={course.status} lang="en" />}
+        facts={size}
+        actions={
+          <>
+            {course.published && (
+              <Link href={previewHref(id)} className="btn">
+                <Eye aria-hidden />
+                {t.preview}
+              </Link>
+            )}
+            {canSend && (
+              <Link href={editHref(id)} className="btn btn-primary">
+                <Pencil aria-hidden />
+                {t.editCourse}
+              </Link>
+            )}
+            {isAdmin && (retired ? <PutBack courseId={id} /> : <LiveMenu course={{ id, title: course.title, status: course.status }} />)}
+          </>
+        }
+      />
 
       <Notice course={course} retired={retired} isAdmin={isAdmin} />
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <Agencies course={course} canSend={canSend} all={all === "1"} page={Math.max(1, Number(page) || 1)} />
-        <div className="grid grid-cols-1 items-start gap-5 sm:max-lg:grid-cols-2">
-          <Lessons course={course} />
-          <WhoTakesIt course={course} canEdit={canSend} />
-        </div>
-      </div>
+      <RecordColumns
+        main={<Agencies course={course} canSend={canSend} all={all === "1"} page={Math.max(1, Number(page) || 1)} />}
+        side={
+          <>
+            <RecordSection id="about" title={t.aboutCourse}>
+              <CardBody>
+                <p className={about ? "max-w-prose" : "text-secondary"}>{about ?? t.noSummary}</p>
+              </CardBody>
+            </RecordSection>
+            <Lessons course={course} />
+            <WhoTakesIt course={course} canEdit={canSend} />
+          </>
+        }
+      />
     </article>
   );
 }
@@ -111,74 +116,74 @@ async function Agencies({ course, canSend, all, page }: { course: PlatformCourse
   const at = Math.min(page, Math.max(1, Math.ceil(count / PER_PAGE)));
   const shown = all ? course.agencies.slice((at - 1) * PER_PAGE, at * PER_PAGE) : course.agencies.slice(0, SHORT);
   return (
-    <Card className="card-table @container min-w-0">
-      <CardBody className="gap-1 pb-3">
-        <Heading level={2} size={5}>{t.agencies}</Heading>
-        <p className="text-sm text-secondary">{t.haveIt(course.agencies.filter((a) => a.sent).length, count, course.reach.allAgencies && course.published)}</p>
-      </CardBody>
-      {count ? (
-        <Table size="sm" stack="xl">
-          <caption className="sr-only">{t.agencies}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t.agency}</th>
-              <th scope="col">{t.sent}</th>
-              <th scope="col">{t.finished}</th>
-              {canSend && <th scope="col"><span className="sr-only">{t.actions}</span></th>}
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((a) => (
-              <tr key={a.tenant.id}>
-                <th scope="row">{a.tenant.name}</th>
-                <td data-label={t.sent} className="whitespace-nowrap">
-                  {a.sent ? (a.sentAt ? c.day(a.sentAt) : t.onItsWay) : <span className="text-secondary">{t.notSent}</span>}
-                </td>
-                <td data-label={t.finished}>
-                  {a.assigned ? (
-                    <span className="flex min-w-32 flex-col gap-1.5">
-                      <span className="text-sm tabular-nums">{t.people(a.finished, a.assigned)}</span>
-                      <Progress color="primary" size="sm" value={a.finished} max={a.assigned} aria-label={t.people(a.finished, a.assigned)} />
-                    </span>
-                  ) : (
-                    <span className="text-secondary">{t.nobody}</span>
-                  )}
-                </td>
-                {canSend && (
-                  <td>
-                    <div className="flex justify-end">
-                      <AgencyButton courseId={course.id} agency={a.tenant} sent={a.sent} />
-                    </div>
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      ) : (
-        <CardBody>
-          <EmptyState icon={<Building2 aria-hidden />} title={t.noAgencies} description={t.noAgenciesText} />
+    <RecordSection
+      id="agencies"
+      title={t.agencies}
+      all={count > SHORT ? { href: all ? `/training/${course.id}` : `/training/${course.id}?all=1`, label: all ? t.seeFewer : t.seeAll(count) } : null}
+      card={false}
+    >
+      <Card className="card-table @container min-w-0">
+        <CardBody className="pb-3">
+          <p className="text-sm text-secondary">{t.haveIt(course.agencies.filter((a) => a.sent).length, count, course.reach.allAgencies && course.published)}</p>
         </CardBody>
-      )}
-      <CardBody className="gap-3 border-t border-base-300 py-3">
-        {all && <Pager page={at} pageSize={PER_PAGE} total={count} />}
-        {count > SHORT && (
-          <Link href={all ? `/training/${course.id}` : `/training/${course.id}?all=1`} scroll={false} className="link link-primary w-fit font-semibold">
-            {all ? t.seeFewer : t.seeAll(count)}
-          </Link>
+        {count ? (
+          <Table size="sm" stack="xl">
+            <caption className="sr-only">{t.agencies}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t.agency}</th>
+                <th scope="col">{t.sent}</th>
+                <th scope="col">{t.finished}</th>
+                {canSend && <th scope="col"><span className="sr-only">{t.actions}</span></th>}
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((a) => (
+                <tr key={a.tenant.id}>
+                  <th scope="row">{a.tenant.name}</th>
+                  <td data-label={t.sent} className="whitespace-nowrap">
+                    {a.sent ? (a.sentAt ? c.day(a.sentAt) : t.onItsWay) : <span className="text-secondary">{t.notSent}</span>}
+                  </td>
+                  <td data-label={t.finished}>
+                    {a.assigned ? (
+                      <span className="flex min-w-32 flex-col gap-1.5">
+                        <span className="text-sm tabular-nums">{t.people(a.finished, a.assigned)}</span>
+                        <Progress color="primary" size="sm" value={a.finished} max={a.assigned} aria-label={t.people(a.finished, a.assigned)} />
+                      </span>
+                    ) : (
+                      <span className="text-secondary">{t.nobody}</span>
+                    )}
+                  </td>
+                  {canSend && (
+                    <td>
+                      <div className="flex justify-end">
+                        <AgencyButton courseId={course.id} agency={a.tenant} sent={a.sent} />
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        ) : (
+          <CardBody>
+            <EmptyState icon={<Building2 aria-hidden />} title={t.noAgencies} description={t.noAgenciesText} />
+          </CardBody>
         )}
-        <p className="text-sm text-secondary">{t.countsOnly}</p>
-      </CardBody>
-    </Card>
+        <CardBody className="gap-3 border-t border-base-300 py-3">
+          {all && <Pager page={at} pageSize={PER_PAGE} total={count} />}
+          <p className="text-sm text-secondary">{t.countsOnly}</p>
+        </CardBody>
+      </Card>
+    </RecordSection>
   );
 }
 
 function Lessons({ course }: { course: PlatformCourseDetail }) {
   const kind = courseBuilderWords("en").kind;
   return (
-    <Card className="overflow-hidden">
-      <CardBody className="gap-1 p-4 sm:px-5">
-        <Heading level={2} size={5}>{t.lessons}</Heading>
+    <RecordSection id="lessons" title={t.lessons}>
+      <CardBody className="p-4 sm:px-5">
         <p className="text-sm text-secondary">{t.lessonsText}</p>
       </CardBody>
       <ol>
@@ -205,7 +210,7 @@ function Lessons({ course }: { course: PlatformCourseDetail }) {
           );
         })}
       </ol>
-    </Card>
+    </RecordSection>
   );
 }
 
@@ -217,21 +222,14 @@ function WhoTakesIt({ course, canEdit }: { course: PlatformCourseDetail; canEdit
     { label: t.staff, value: reach.staffRoles.map((r) => terms("en").staffRole[r]).join(", ") || t.agencyDecides },
   ];
   return (
-    <Card>
-      <CardBody className="gap-1 p-4 sm:px-5">
-        <div className="flex items-center justify-between gap-3 pb-2">
-          <Heading level={2} size={5}>{t.who}</Heading>
-          {canEdit && <EditReach courseId={course.id} title={course.title.en} reach={reach} agencies={course.agencies.map((a) => a.tenant)} />}
-        </div>
-        <dl>
+    <RecordSection id="who" title={t.who} action={canEdit && <EditReach courseId={course.id} title={course.title.en} reach={reach} agencies={course.agencies.map((a) => a.tenant)} />}>
+      <CardBody>
+        <MetadataList layout="stack">
           {rows.map((r) => (
-            <div key={r.label} className="flex flex-col gap-0.5 border-t border-base-300 py-2.5">
-              <dt className="text-sm text-secondary">{r.label}</dt>
-              <dd>{r.value}</dd>
-            </div>
+            <MetadataItem key={r.label} label={r.label}>{r.value}</MetadataItem>
           ))}
-        </dl>
+        </MetadataList>
       </CardBody>
-    </Card>
+    </RecordSection>
   );
 }
