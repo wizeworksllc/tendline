@@ -30,14 +30,22 @@ export const onCallWeek = (monday: string) => get<OnCallWeek>(`/on-call?week=${e
 /** Everyone who works here, with their work phone: who can go, and who does the next step. */
 export const colleagues = async () => (await get<Directory>("/directory")).items.map(({ id, name, phone }) => ({ id, name, phone }));
 
-/** CRISIS-06: calls to the crisis number not logged yet; `on` is false without the phone add-on. */
-export const phoneCalls = () => get<PhoneCallList>("/phone-calls");
+/**
+ * CRISIS-06: calls to the crisis number not logged yet; `on` is false without the phone add-on.
+ * Only a reader who can log calls may list them: for anyone else (an Owner, Operations) the list is off, not an error.
+ */
+export async function phoneCalls(): Promise<PhoneCallList> {
+  const res = await api("/phone-calls");
+  if (res.status === 403) return { on: false, items: [] };
+  if (!res.ok) throw new Error(`GET /phone-calls failed with ${res.status}`);
+  return (await res.json()) as PhoneCallList;
+}
 
 /** One call from the crisis number, or null when there is none or it is logged already. */
 export async function phoneCall(id: string | undefined): Promise<PhoneCall | null> {
   if (!id) return null;
   const res = await api(`/phone-calls/${encodeURIComponent(id)}`);
-  if (res.status === 404) return null;
+  if (res.status === 404 || res.status === 403) return null;
   if (!res.ok) throw new Error(`GET /phone-calls/:id failed with ${res.status}`);
   const call = (await res.json()) as PhoneCall;
   return call.logged ? null : call;

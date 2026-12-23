@@ -1,0 +1,19 @@
+{
+  "kind": "fixed",
+  "apps": {
+    "field": {
+      "place": "crisis"
+    }
+  },
+  "requirements": [
+    "CRISIS-06"
+  ],
+  "en": {
+    "title": "Crisis line opens for Owners and Operations",
+    "text": "The Crisis line page showed an error for people who can read calls but not log them. It now opens for them too."
+  },
+  "es": {
+    "title": "Línea de crisis se abre para Dueños y Operaciones",
+    "text": "La página de la línea de crisis mostraba un error a quienes pueden leer llamadas pero no registrarlas. Ahora se abre también para ellos."
+  }
+}
