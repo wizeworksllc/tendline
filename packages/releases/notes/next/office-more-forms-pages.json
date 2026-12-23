@@ -1,0 +1,22 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "roles": ["owner", "operations"]
+    }
+  },
+  "requirements": [
+    "STAFF-01",
+    "CONTENT-09",
+    "WEB-07",
+    "REF-02"
+  ],
+  "en": {
+    "title": "Add staff, events, the website footer and referral details have pages",
+    "text": "These longer forms now open their own page, with the fields in sections. Cancel takes you back to where you were."
+  },
+  "es": {
+    "title": "Personal nuevo, eventos, pie del sitio y referidos abren página",
+    "text": "Estos formularios más largos ahora abren su propia página, con los campos por secciones. Cancelar le regresa a donde estaba."
+  }
+}

@@ -8,11 +8,9 @@ import { StatStrip } from "@tendline/ui/stat-strip";
 import { IndexNumber, IndexViews } from "@/components/index-parts";
 import { Pager } from "@/components/pager";
 import { SettingsLinks } from "@/components/settings/settings-links";
-import { listStaff } from "@/app/individuals/data";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { listStaffPage, type StaffFilters } from "./data";
-import { AddStaffDialog } from "./dialogs";
 import { StaffToolbar } from "./filters";
 import { StaffCards } from "./staff-cards";
 import { StaffResults, StaffSearchProvider } from "./staff-search";
@@ -36,7 +34,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   const status = f.status === "inactive" ? "inactive" : "active";
   const [can, { lang, t: words }] = await Promise.all([rights(), getWords()]);
   const t = words.visits.staff;
-  const [list, people] = await Promise.all([listStaffPage({ ...f, status }), can.staff ? listStaff() : Promise.resolve([])]);
+  const list = await listStaffPage({ ...f, status });
   const { items, month, counts, attention, total, page, pageSize } = list;
 
   const cards = raw.view === "cards";
@@ -73,7 +71,8 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
                     {t.exportStaff}
                   </a>
                 )}
-                {can.staff && <AddStaffDialog people={people} />}
+                {/* D-131: eight fields, so Add staff is a page of its own. */}
+                {can.staff && <Link href="/staff/new" className="btn btn-primary">{words.visits.staff.add}</Link>}
               </>
             ) : undefined
           }

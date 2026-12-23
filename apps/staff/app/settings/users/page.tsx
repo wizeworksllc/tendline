@@ -10,7 +10,7 @@ import { RangeSelect } from "@/components/range-select";
 import { RowMatch, RowResults, RowSearchProvider } from "@/components/row-search";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { getWords } from "@/lib/lang";
-import { AddStaffDialog } from "@/app/staff/dialogs";
+import { rights } from "@/lib/rights";
 import { getPeople, getPortalUsers } from "./data";
 import { LastActive } from "@/components/last-active";
 import { PortalUsersTable } from "./portal-users";
@@ -38,7 +38,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const show = USERS_SHOWS.find((s) => s === query.show) ?? "people";
   const cards = show === "people" && query.view === "cards";
   const role = STAFF_ROLES.find((r) => r === query.role) ?? "owner";
-  const [people, portalUsers, { t }] = await Promise.all([getPeople(), getPortalUsers(), getWords()]);
+  const [people, portalUsers, can, { t }] = await Promise.all([getPeople(), getPortalUsers(), rights(), getWords()]);
   const w = t.settings.users;
   const href = (view?: string) => {
     const p = new URLSearchParams(Object.entries({ show: show === "people" ? undefined : show, view }).filter(([, v]) => v) as [string, string][]);
@@ -47,7 +47,7 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   const names = { people: w.people, portal: w.portal.tab, roles: w.roles };
 
   return (
-    <SettingsPage title={t.shared.settingsNav.pages.users.label} description={w.lede} actions={<AddStaffDialog people={people.items} />}>
+    <SettingsPage title={t.shared.settingsNav.pages.users.label} description={w.lede} actions={can.staff ? <Link href="/staff/new?from=users" className="btn btn-primary">{t.visits.staff.add}</Link> : undefined}>
       <RowSearchProvider>
         <section aria-label={names[show]} className="flex flex-col gap-3">
           <UsersToolbar

@@ -5,9 +5,9 @@ import type { CompanyCalendar, CompanyEvent } from "@tendline/contracts";
 import { CalendarDays, ChevronLeft, ChevronRight } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { Muted } from "@/components/definitions";
-import { api } from "@/lib/api";
 import { getWords } from "@/lib/lang";
-import { EventDialog, RemoveEventButton } from "./dialogs";
+import { getCalendar } from "./data";
+import { RemoveEventButton } from "./dialogs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getWords();
@@ -31,15 +31,13 @@ const ORDER: Record<Row["kind"], number> = { holiday: 0, event: 1, off: 2 };
  * events here. Who is off (PTO-04): approved time off, a name and its days only.
  */
 export default async function CalendarPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
-  const asked = (await searchParams).month;
-  const query = asked && /^\d{4}-\d{2}$/.test(asked) ? `?month=${asked}` : "";
-  const [res, { lang, t, terms, f }] = await Promise.all([api(`/calendar${query}`), getWords()]);
-  if (!res.ok) throw new Error(`GET /calendar failed with ${res.status}`);
-  const cal = (await res.json()) as CompanyCalendar;
+  const [cal, { lang, t, terms, f }] = await Promise.all([getCalendar((await searchParams).month), getWords()]);
   const w = t.calendar;
   const es = lang === "es";
   const thisMonth = cal.today.slice(0, 7);
   const href = (m: string) => (m === thisMonth ? "/calendar" : `/calendar?month=${m}`);
+  // D-131: the event forms are pages; the month on screen goes along, to come back to it.
+  const month = cal.month === thisMonth ? "" : `?month=${cal.month}`;
 
   const rows: Row[] = [
     ...cal.holidays.map((h) => ({ kind: "holiday" as const, day: h.day, name: h.name })),
@@ -56,7 +54,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={w.title} description={w.lede} actions={cal.canEdit ? <EventDialog day={cal.month === thisMonth ? cal.today : `${cal.month}-01`} /> : undefined} />
+      <PageHeader title={w.title} description={w.lede} actions={cal.canEdit ? <Link href={`/calendar/new${month}`} className="btn">{w.add}</Link> : undefined} />
 
       <nav aria-label={w.title} className="flex flex-wrap items-center gap-2">
         <Link href={href(step(cal.month, -1))} className="btn btn-square max-sm:size-11" aria-label={w.previous}>
@@ -120,7 +118,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
                       <td className="w-px whitespace-nowrap text-end">
                         {r.kind === "event" && (
                           <span className="inline-flex gap-1">
-                            <EventDialog event={r.event} />
+                            <Link href={`/calendar/${r.event.id}/edit${month}`} className="btn btn-sm max-sm:min-h-11" aria-label={t.common.editNamed(titleOf(r.event))}>{t.common.edit}</Link>
                             <RemoveEventButton event={r.event} title={titleOf(r.event)} />
                           </span>
                         )}

@@ -274,6 +274,12 @@ const en = {
     saveFooter: "Save footer",
     publicEmailHint: "Shown on the website. The footer asks people not to email private details about an individual.",
     phoneHoursHint: "For example: Weekdays 8 AM to 5 PM",
+    /** The hint under the Spanish phone hours: the example is in Spanish, as the field asks. */
+    phoneHoursHintEs: "For example: Entre semana, de 8 a. m. a 5 p. m.",
+    /** D-131: the footer's form page. */
+    footerLede: "What the footer of your public website shows. A detail left empty is left off.",
+    footerReach: "How to reach you",
+    footerAbout: "About the agency",
     taglineHint: "Who you serve and where, in one or two sentences",
     certificateHint: "Your clinical lead's number from the BACB registry, which anyone can look up",
     /** WEB-09: people on the website. */
@@ -1275,6 +1281,10 @@ const es: Words = {
     saveFooter: "Guardar pie de página",
     publicEmailHint: "Se muestra en el sitio web. El pie de página pide no enviar por correo datos de las personas atendidas.",
     phoneHoursHint: "Por ejemplo: Weekdays 8 AM to 5 PM",
+    phoneHoursHintEs: "Por ejemplo: Entre semana, de 8 a. m. a 5 p. m.",
+    footerLede: "Lo que muestra el pie de página de su sitio web público. Un dato vacío no se muestra.",
+    footerReach: "Cómo comunicarse",
+    footerAbout: "Sobre la agencia",
     taglineHint: "A quién sirve y dónde, en una o dos oraciones",
     certificateHint: "El número de su líder clínico en el registro de la BACB, que cualquiera puede consultar",
     member: {

@@ -39,14 +39,17 @@ test("PLAT-01 STAFF-01 CLIENT-05 a staff member who leaves is deactivated: their
   await english(office);
   const page = await office.newPage();
   await open(page, `${ORIGINS.staff}/staff`);
-  await page.getByRole("button", { name: "Add staff" }).click();
+  // D-131: eight fields, so Add staff has its own page.
+  await page.getByRole("link", { name: "Add staff" }).click();
+  await page.waitForURL(/\/staff\/new$/);
+  const form = page.getByRole("main");
+  await form.getByLabel("Full name").fill(name);
+  await form.getByLabel("Work email").fill(email);
+  await form.getByLabel("Job title").fill("BCBA");
+  await form.getByRole("checkbox", { name: "Consultant", exact: true }).uncheck();
+  await form.getByRole("checkbox", { name: "BCBA", exact: true }).check();
+  await form.getByRole("button", { name: "Add staff" }).click();
   const dialog = openDialog(page);
-  await dialog.getByLabel("Full name").fill(name);
-  await dialog.getByLabel("Work email").fill(email);
-  await dialog.getByLabel("Job title").fill("BCBA");
-  await dialog.getByRole("checkbox", { name: "Consultant", exact: true }).uncheck();
-  await dialog.getByRole("checkbox", { name: "BCBA", exact: true }).check();
-  await save(page, "Add staff");
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   const staffUrl = page.url();
   const staffId = staffUrl.split("/").pop()!;

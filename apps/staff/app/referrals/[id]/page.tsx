@@ -22,11 +22,10 @@ import { getWords } from "@/lib/lang";
 import { dueText, left } from "@/lib/referrals";
 import { rights, type Rights } from "@/lib/rights";
 import { currentUser } from "@/lib/session";
-import { listRegionalCenters } from "@/app/regional-centers/data";
 import { PageCrumbs, RecordColumns, RecordHeader, RecordSection } from "@/components/record-parts";
 import { getReferral } from "../data";
 import { ReferralActions } from "../decision-dialogs";
-import { AddFileDialog, AddUciDialog, EditDetailsDialog } from "../detail-dialogs";
+import { AddFileDialog, AddUciDialog } from "../detail-dialogs";
 import { emailFailed, eventText, isOpen, nextLine, referralPage, shortCenter, spoken } from "../referrals";
 import { ReferralStatusBadge } from "../referrals-table";
 
@@ -373,10 +372,12 @@ async function Details({ r, canEdit }: { r: ReferralDetail; canEdit: boolean }) 
   const k = t.clients.field;
   const none = <span className="text-secondary">{k.notGiven}</span>;
   const living = r.living && terms.livingSituation[r.living];
-  // A center no longer in use stays a choice for the referral that has it.
-  const centers = canEdit ? (await listRegionalCenters()).filter((c) => c.active || c.id === r.regionalCenter.id).map((c) => ({ id: c.id, name: c.name })) : [];
   return (
-    <RecordSection id="details-title" title={w.details} action={canEdit && <EditDetailsDialog referral={r} centers={centers} />}>
+    <RecordSection
+      id="details-title"
+      title={w.details}
+      action={canEdit && <Link href={`/referrals/${r.id}/edit`} className="btn btn-sm max-sm:min-h-11" aria-label={t.common.editNamed(w.details)}>{t.common.edit}</Link>}
+    >
       <CardBody className="gap-3">
       <MetadataList layout="stack">
         <MetadataItem label={k.dob}>{f.date(r.dob)} <span className="text-secondary">({r.age})</span></MetadataItem>
