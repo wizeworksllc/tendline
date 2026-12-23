@@ -1,0 +1,20 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {},
+    "field": {},
+    "portal": {},
+    "console": {}
+  },
+  "requirements": [
+    "PLAT-08"
+  ],
+  "en": {
+    "title": "On a phone, dialogs open from the bottom of the screen",
+    "text": "Forms and questions that open over a page now rise from the bottom edge on a narrow phone, where your thumb is."
+  },
+  "es": {
+    "title": "En un teléfono, los diálogos se abren desde abajo",
+    "text": "Los formularios y las preguntas que se abren sobre una página ahora suben desde el borde de abajo en un teléfono angosto, donde está su pulgar."
+  }
+}
