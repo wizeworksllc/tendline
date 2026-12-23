@@ -27,7 +27,7 @@ export default async function WebsiteSectionPage({ params }: { params: Promise<{
   const w = t.settings.website;
   const title = w.block.editTitle(terms.websiteBlock[kind]);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.shared.settingsNav.title, href: "/settings" }, { label: t.shared.settingsNav.pages.website.label, href: "/settings/website" }, { label: title }]} />
       <PageHeader title={title} description={w.block.editText} />
       <SectionForm block={block} agencyName={branding?.displayName ?? w.agency} />

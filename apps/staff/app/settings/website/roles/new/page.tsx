@@ -17,7 +17,7 @@ export default async function NewRolePage() {
   if (website.roles.length >= MAX_JOB_OPENINGS) notFound();
   const w = t.settings.website.role;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.shared.settingsNav.title, href: "/settings" }, { label: t.shared.settingsNav.pages.website.label, href: "/settings/website" }, { label: w.add }]} />
       <PageHeader title={w.add} description={w.addText} />
       <RoleForm role={null} />

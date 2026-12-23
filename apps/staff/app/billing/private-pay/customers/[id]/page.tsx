@@ -39,7 +39,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
   const bill = can.billing ? billSessions.bind(null, cu.id, u?.draftId ?? null, u?.sessionIds ?? []) : null;
 
   return (
-    <article aria-labelledby="customer-title" className="flex flex-col gap-6">
+    <article aria-labelledby="customer-title" className="flex flex-col gap-page">
       <PageCrumbs
         items={[
           { label: t.office.billing.title, href: "/billing" },

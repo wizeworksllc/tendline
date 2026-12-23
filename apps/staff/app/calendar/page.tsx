@@ -53,7 +53,7 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
   const forOf = (e: CompanyEvent) => (e.forRoles.length ? e.forRoles.map((r) => terms.staffRole[r]).join(", ") : w.everyone);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageHeader title={w.title} description={w.lede} actions={cal.canEdit ? <Link href={`/calendar/new${month}`} className="btn">{w.add}</Link> : undefined} />
 
       <nav aria-label={w.title} className="flex flex-wrap items-center gap-2">

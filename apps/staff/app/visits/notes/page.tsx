@@ -35,7 +35,7 @@ export default async function NotesOverduePage() {
   const k = words.visits.table;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageHeader title={report.items.length ? t.counted(t.notesOverdue, report.items.length) : t.notesOverdue} description={w.lede(report.hours)} />
       {report.items.length ? (
         <div className="@container flex flex-col gap-3">

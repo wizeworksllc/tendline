@@ -234,7 +234,7 @@ export function ContentEditor({ draft, regions, today, now, agency }: { draft: C
   const englishOf = (n: number) => blocks.en[n];
 
   return (
-    <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">
+    <div className="grid grid-cols-1 items-start gap-page xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">
       <div className="flex min-w-0 flex-col gap-5">
         {error && (
           <div ref={errorRef} tabIndex={-1} className="outline-none">
@@ -476,7 +476,7 @@ export function ContentEditor({ draft, regions, today, now, agency }: { draft: C
       </div>
 
       {/* Tablets put the settings side by side under the text; wide screens give them a column. */}
-      <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2 xl:grid-cols-1">
+      <div className="grid grid-cols-1 items-start gap-page md:grid-cols-2 xl:grid-cols-1">
         <Card>
           <CardBody className="gap-5">
             {/* Each side panel starts with the same heading as every panel; the group keeps its own name for screen readers. */}

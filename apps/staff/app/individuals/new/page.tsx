@@ -29,7 +29,7 @@ export default async function AddClientPage() {
   ]);
   const w = t.clients.dialogs;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.clients.list.title, href: "/individuals" }, { label: w.addTitle }]} />
       <PageHeader title={w.addTitle} description={w.addText} />
       <AddClientForm centers={centers.filter((c) => c.active).map((c) => ({ id: c.id, label: c.shortName ?? c.name }))} bcbas={bcbas} />

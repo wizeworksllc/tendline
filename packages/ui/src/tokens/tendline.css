@@ -522,6 +522,14 @@
   z-index: 1;
 }
 
+/* D-135: the space between a page's parts (its header, numbers, toolbar, panels and
+   columns) in every app page: `gap-page`. One value, so one change here moves
+   every page. In rem, so it grows when a person makes the text bigger. Silica
+   has no spacing token yet; when it has one, point this at it. */
+@theme {
+  --spacing-page: 1.5rem;
+}
+
 /* Type scale: ratio 1.2 from 16 px (do-not-do §2). Replaces Tailwind's default. */
 @theme {
   --text-xs: 0.8125rem;

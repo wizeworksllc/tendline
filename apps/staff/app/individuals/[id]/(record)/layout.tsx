@@ -68,7 +68,7 @@ export default async function ClientLayout({ params, children }: { params: Promi
   const callInHeader = !bookable && canLog;
 
   return (
-    <article aria-labelledby="client-name" className="flex flex-col gap-6">
+    <article aria-labelledby="client-name" className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.clients.list.title, href: "/individuals" }, { label: name }]} />
 
       <RecordHeader

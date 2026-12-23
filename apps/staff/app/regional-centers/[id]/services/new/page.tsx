@@ -20,7 +20,7 @@ export default async function NewServicePage({ params }: { params: Promise<{ id:
   if (!c || !c.active) notFound();
   const w = t.office.centers.form;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.office.centers.title, href: "/regional-centers" }, { label: c.name, href: centerPage(c.id) }, { label: w.addService }]} />
       <PageHeader title={w.addService} description={w.addServiceText(shortOf(c))} />
       <NewServiceForm centerId={c.id} back={centerPage(c.id)} />

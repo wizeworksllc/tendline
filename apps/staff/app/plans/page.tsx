@@ -65,7 +65,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
 
   return (
     <PlanSearch>
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-page">
         <PageHeader title={w.title} description={summary} actions={
             canWrite || canTemplates ? (
               <>

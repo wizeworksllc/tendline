@@ -11,14 +11,14 @@ import { ReportsNav } from "./reports-nav";
 export default async function ReportsLayout({ children }: { children: React.ReactNode }) {
   const [{ lang, t }, me] = await Promise.all([getWords(), currentUser()]);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageHeader
         title={t.office.reports.title}
         description={t.office.reports.lede}
         actions={<MonthlyReportMenu months={monthOptions(today(), 6, lang)} />}
       />
       <ReportsNav reports={reportsFor(me?.roles ?? [])} />
-      <div className="flex min-w-0 flex-col gap-6">{children}</div>
+      <div className="flex min-w-0 flex-col gap-page">{children}</div>
     </div>
   );
 }

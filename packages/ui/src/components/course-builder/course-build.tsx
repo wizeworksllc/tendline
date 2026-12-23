@@ -236,7 +236,7 @@ export function CourseBuild({ course, app, publish }: BuildProps & { publish: Re
   const editAbout = () => setAboutOpen(true);
 
   return (
-    <div className="@container flex flex-col gap-6">
+    <div className="@container flex flex-col gap-page">
       <div className="flex flex-col gap-2">
         <Breadcrumb>
           <li><Link href="/training">{w.training}</Link></li>

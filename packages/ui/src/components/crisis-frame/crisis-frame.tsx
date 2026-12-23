@@ -360,7 +360,7 @@ export function CrisisFrame(p: CrisisFrameProps) {
         {...(p.bleed ? { bleed: p.bleed } : {})}
         {...(p.stick ? { stick: p.stick } : {})}
       />
-      <div className="flex flex-col gap-4 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-start md:gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] xl:gap-6">
+      <div className="flex flex-col gap-4 md:grid md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] md:items-start md:gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] xl:gap-page">
         {/* A phone reads steps, form, then the rest; from 768 px the steps column stays in view beside the form. */}
         <div className="contents md:sticky md:top-[10.5rem] md:flex md:max-h-[calc(100dvh-11.5rem)] md:min-w-0 md:flex-col md:gap-5 md:overflow-y-auto lg:top-[7rem] lg:max-h-[calc(100dvh-8.5rem)]">
           <div className="order-1 flex min-w-0 flex-col gap-4 md:gap-5">

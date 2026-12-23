@@ -35,7 +35,7 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
         badge={g.metOn && <StateLabel text={w.metOn(f.date(g.metOn))} tone="ok" />}
         facts={[name, goalHow(g, { t, f })].join(" · ")}
       />
-      <div className="flex min-w-0 flex-col gap-6 lg:max-w-4xl">
+      <div className="flex min-w-0 flex-col gap-page lg:max-w-4xl">
         <GoalCard goal={g} named={false} />
         {g.points.length > 0 && (
           <Card className="card-table">

@@ -75,7 +75,7 @@ export default async function BrandingPage() {
     <SettingsPage title={t.shared.settingsNav.pages.branding.label} description={w.lede}>
       {/* Two columns once the page itself is wide enough, whatever the window: the settings menu takes room beside it on a laptop. */}
       <div className="@container">
-        <div className="grid grid-cols-1 gap-6 @2xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-page @2xl:grid-cols-2">
           <SettingsSection id="brand-name" title={w.nameContact} actions={<EditContactDialog branding={branding} />}>
             <Definitions
               rows={[

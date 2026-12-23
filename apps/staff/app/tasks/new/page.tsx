@@ -17,7 +17,7 @@ export default async function AddTaskPage({ searchParams }: { searchParams: Prom
   const [options, user, { t }] = await Promise.all([taskOptions(), currentUser(), getWords()]);
   const w = t.work.tasks;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: w.title, href: `/tasks${list ? `?${list}` : ""}` }, { label: w.addTitle }]} />
       <PageHeader title={w.addTitle} description={w.addText} />
       <TaskForm options={options} me={user?.id ?? null} list={list} />

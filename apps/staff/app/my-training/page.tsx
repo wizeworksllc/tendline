@@ -22,7 +22,7 @@ export default async function MyTrainingPage() {
   const t = words.visits.myTraining;
   const portal = portalWords(lang);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageHeader title={t.title} description={t.lede} />
       {training.items.length ? (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">

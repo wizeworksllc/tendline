@@ -26,7 +26,7 @@ export default async function AddStaffPage({ searchParams }: { searchParams: Pro
     ? [{ label: t.shared.settingsNav.title, href: "/settings" }, { label: t.shared.settingsNav.pages.users.label, href: back }]
     : [{ label: w.title, href: back }];
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[...crumbs, { label: w.addTitle }]} />
       <PageHeader title={w.addTitle} description={w.addText} />
       <AddStaffForm people={people} back={back} />

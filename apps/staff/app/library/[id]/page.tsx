@@ -42,7 +42,7 @@ export default async function ContentPage({ params, searchParams }: Props) {
   const live = item.status === "live";
 
   return (
-    <article aria-labelledby="item-title" className="flex flex-col gap-6">
+    <article aria-labelledby="item-title" className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.office.library.title, href: "/library" }, { label: item.title }]} />
 
       {/* D-131: three buttons at most. Who read it opens from the details beside the item. */}

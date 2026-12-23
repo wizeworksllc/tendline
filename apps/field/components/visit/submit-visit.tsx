@@ -116,7 +116,7 @@ export function SubmitVisit({ visit, panel }: { visit: Visit; panel?: { next: st
     return (
       <>
         {/* From 1024 px the row ends the visit; under it, it is the screen's footer. */}
-        <div className="flex items-center justify-end gap-6 [&>p]:mr-auto max-lg:hidden">{row}</div>
+        <div className="flex items-center justify-end gap-page [&>p]:mr-auto max-lg:hidden">{row}</div>
         <div className="lg:hidden">
           <ActionFooter>{row}</ActionFooter>
         </div>

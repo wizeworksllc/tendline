@@ -37,7 +37,7 @@ export default async function GeneralPage() {
     <SettingsPage title={t.shared.settingsNav.pages.general.label} description={w.lede}>
       {/* Two columns once the page itself is wide enough, whatever the window: the settings menu takes room beside it on a laptop. */}
       <div className="@container">
-        <div className="grid grid-cols-1 gap-6 @2xl:grid-cols-2">
+        <div className="grid grid-cols-1 gap-page @2xl:grid-cols-2">
           <SettingsSection id="agency-details" title={w.details} actions={<EditProfileDialog profile={profile} />}>
             <Definitions
               rows={[

@@ -49,7 +49,7 @@ export default async function CommunityPartnersPage({ searchParams }: { searchPa
   };
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageHeader title={w.list} description={t.office.partners.lede} actions={partners.length > 0 && add} />
       <ActList title={t.office.billing.home.todo.title} lines={listTodo(items, can, lang)} />
       {partners.length ? (

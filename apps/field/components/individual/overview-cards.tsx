@@ -35,7 +35,7 @@ export function NextVisitCard({ k, stop, words, className = "" }: { k: MyClient;
   const drive = now ? undefined : stop?.drive;
   return (
     <Card className={`@container border-primary ${className}`}>
-      <CardBody className="gap-4 @xl:flex-row @xl:items-start @xl:justify-between @xl:gap-6">
+      <CardBody className="gap-4 @xl:flex-row @xl:items-start @xl:justify-between @xl:gap-page">
         <div className="contents @xl:flex @xl:min-w-0 @xl:flex-col @xl:gap-4">
           <div className="flex min-w-0 flex-col gap-0.5">
             <h2 className="flex flex-col gap-0.5">
@@ -106,7 +106,7 @@ export function GoalsCard({ id, goals, words, className = "" }: { id: string; go
           {active.slice(0, PANEL_ROWS).map((g) => {
             const trend = goalTrend(g, words);
             return (
-              <ListRow key={g.id} className="items-center gap-3 px-0 py-3 @xl:gap-6">
+              <ListRow key={g.id} className="items-center gap-3 px-0 py-3 @xl:gap-page">
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="font-semibold">{g.name}</span>
                   <span className="text-sm text-secondary @md:hidden">{w.targetShort(goalAmount(g.method, g.target, words))}</span>

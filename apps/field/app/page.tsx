@@ -98,7 +98,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         tools={<NoticesButton unread={notices.unread} label={w.notices(notices.unread)} />}
         sync
       />
-      <main className={`${PAGE} @container flex flex-col gap-6 pb-28 lg:pb-12`}>
+      <main className={`${PAGE} @container flex flex-col gap-page pb-28 lg:pb-12`}>
         <p className="-mt-1 max-w-prose text-sm text-secondary md:text-base lg:-mt-5">{w.dated(f.label(f.longDay(day.today)), lede)}</p>
         <OutboxNotice />
 

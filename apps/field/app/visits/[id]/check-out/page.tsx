@@ -46,8 +46,8 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
     <>
       <StepBar mine={mine} title={w.title} short={w.barTitle} back={{ href: `/visits/${id}`, label: w.backToVisit, text: t.visit.title }} crisisLine={branding!.crisisLineNumber} words={words} />
       {/* One column on a phone; the time over two columns on a tablet; from 1024 px the checks are a side column. */}
-      <main className={`${PAGE} grid grid-cols-1 content-start gap-6 pb-40 md:grid-cols-2 md:items-start lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-12`}>
-        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
+      <main className={`${PAGE} grid grid-cols-1 content-start gap-page pb-40 md:grid-cols-2 md:items-start lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-12`}>
+        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-page">
           <div className="min-w-0 max-md:order-1 md:col-span-2">
             <TimeCard minutes={mine.minutesSoFar ?? 0} booked={v.scheduledMinutes} bills={v.service.unit}>
               <div className="@container">
@@ -58,14 +58,14 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
               </div>
             </TimeCard>
           </div>
-          <div className="contents md:flex md:min-w-0 md:flex-col md:gap-6">
+          <div className="contents md:flex md:min-w-0 md:flex-col md:gap-page">
             <LeaveCard mine={mine} note={note} words={words} className="max-md:order-3" />
             <div className="min-w-0 max-md:order-4">
               <CostsCard visit={v} flagPercent={mine.limits.mileageFlagPercent} open />
             </div>
           </div>
         </div>
-        <div className="contents md:flex md:min-w-0 md:flex-col md:gap-6">
+        <div className="contents md:flex md:min-w-0 md:flex-col md:gap-page">
           <CheckCard title={w.checks.title} rows={rows} words={{ pass: w.checks.allPass, review: w.checks.review }} className={review ? "max-md:order-2" : "max-md:order-5"} />
           {next && (
             <div className="min-w-0 max-md:order-6">

@@ -76,7 +76,7 @@ export function Shelves({ announcements, articles }: { announcements: ContentRow
         </Card>
       ) : (
         // A phone reads one column; from 768 px both kinds sit side by side, and one kind takes the width.
-        <div className={`grid grid-cols-1 gap-6 md:items-start ${shelves.length > 1 ? "md:grid-cols-2" : ""}`}>
+        <div className={`grid grid-cols-1 gap-page md:items-start ${shelves.length > 1 ? "md:grid-cols-2" : ""}`}>
           {shelves.map((s) => (
             <Shelf key={s.key} title={s.title} empty={s.empty} items={s.items} />
           ))}

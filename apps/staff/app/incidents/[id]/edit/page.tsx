@@ -19,7 +19,7 @@ export default async function ChangeIncidentPage({ params }: { params: Promise<{
   const w = t.quality.incidents;
   const back = `/incidents/${incident.id}`;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: w.title, href: "/incidents" }, { label: kindName(incident.kind, lang, terms), href: back }, { label: w.editTitle }]} />
       <PageHeader title={w.editTitle} description={w.editText} />
       <IncidentForm incident={incident} options={options} now={options.now} back={back} />

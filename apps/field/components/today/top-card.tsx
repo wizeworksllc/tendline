@@ -53,7 +53,7 @@ export function TopCard({ stop: s, today, underWay, crisisLine, words }: { stop:
   return (
     <Card className="@container border-primary">
       <CardBody className="gap-4">
-        <div className="flex flex-col gap-3 @xl:flex-row @xl:items-start @xl:justify-between @xl:gap-6">
+        <div className="flex flex-col gap-3 @xl:flex-row @xl:items-start @xl:justify-between @xl:gap-page">
           <div className="flex min-w-0 flex-col gap-0.5">
             <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
               <Heading level={2} size={3}>{stopName(s)}</Heading>

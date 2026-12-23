@@ -24,7 +24,7 @@ export default async function AddPartnerPage() {
   const w = t.settings.facilities;
   const say = t.office.partners.add;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: w.list, href: "/community-partners" }, { label: w.add }]} />
       <PageHeader
         title={w.add}

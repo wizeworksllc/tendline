@@ -22,7 +22,7 @@ export default async function EditCustomerPage({ params }: { params: Promise<{ i
   const w = t.office.records.customer;
   const back = customerPage(cu.id);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs
         items={[
           { label: t.office.billing.title, href: "/billing" },

@@ -53,7 +53,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
   const give = !retired && can.training && (course.assignable.length > 0 || course.assignableStaff.length > 0);
 
   return (
-    <article aria-labelledby="course-title" className="flex flex-col gap-6">
+    <article aria-labelledby="course-title" className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.title, href: "/training" }, { label: title }]} />
       <RecordHeader
         titleId="course-title"

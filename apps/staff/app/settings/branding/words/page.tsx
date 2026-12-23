@@ -16,7 +16,7 @@ export default async function BrandingWordsPage() {
   if (!branding) notFound();
   const w = t.settings.branding;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.shared.settingsNav.title, href: "/settings" }, { label: t.shared.settingsNav.pages.branding.label, href: "/settings/branding" }, { label: w.editWords }]} />
       <PageHeader title={w.editWords} description={w.wordsHint} />
       <WordsForm terminology={branding.terminology} />

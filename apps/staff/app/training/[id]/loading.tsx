@@ -5,7 +5,7 @@ import { getWords } from "@/lib/lang";
 export default async function Loading() {
   const { t } = await getWords();
   return (
-    <div role="status" aria-busy="true" aria-label={t.visits.training.loadingCourse} className="flex flex-col gap-6">
+    <div role="status" aria-busy="true" aria-label={t.visits.training.loadingCourse} className="flex flex-col gap-page">
       <div className="flex flex-col gap-2">
         <Skeleton className="h-4 w-48" />
         <Skeleton className="h-8 w-72 max-w-full" />

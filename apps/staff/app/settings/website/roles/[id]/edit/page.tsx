@@ -17,7 +17,7 @@ export default async function EditRolePage({ params }: { params: Promise<{ id: s
   if (!role) notFound();
   const title = t.settings.editNamed(role.title[lang]);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.shared.settingsNav.title, href: "/settings" }, { label: t.shared.settingsNav.pages.website.label, href: "/settings/website" }, { label: title }]} />
       <PageHeader title={title} description={t.settings.website.role.editText} />
       <RoleForm role={role} />

@@ -25,7 +25,7 @@ export default async function Settings() {
   const home = await settingsHome(groups);
   const w = t.shared.settingsNav;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <SettingsHomeView home={home} title={w.title} lede={w.home.lede} />
     </div>
   );

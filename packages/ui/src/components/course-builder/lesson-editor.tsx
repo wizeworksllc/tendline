@@ -292,7 +292,7 @@ export function LessonEditor({ course, lessonId, app }: { course: CourseEditor; 
   );
 
   return (
-    <div ref={box} className="@container flex flex-col gap-6">
+    <div ref={box} className="@container flex flex-col gap-page">
       <div className="flex flex-col gap-2">
         <Breadcrumb>
           <li><Link href="/training">{w.training}</Link></li>
@@ -327,7 +327,7 @@ export function LessonEditor({ course, lessonId, app }: { course: CourseEditor; 
       <Notices error={error} warnings={warnings} lang={lang} />
 
       {page ? (
-        <div className="grid grid-cols-1 items-start gap-6 @3xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
+        <div className="grid grid-cols-1 items-start gap-page @3xl:grid-cols-[minmax(0,2fr)_minmax(18rem,1fr)]">
           <div className="flex min-w-0 flex-col gap-5">
             {words}
             {quiz}
@@ -338,7 +338,7 @@ export function LessonEditor({ course, lessonId, app }: { course: CourseEditor; 
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-6 @3xl:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-page @3xl:grid-cols-2">
           <div className="flex min-w-0 flex-col gap-5">
             {lesson.kind === "video" ? <VideoCard {...file} /> : <DocumentCard {...file} />}
             {lesson.kind === "video" && <CaptionsCard {...file} />}

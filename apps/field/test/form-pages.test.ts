@@ -15,7 +15,7 @@ describe("D-131 the consultant app's form pages", () => {
     const parts = read("components/record-parts.tsx");
     const frame = parts.slice(parts.indexOf("export function FormPage"));
     expect(frame).toContain("crumb={<PageCrumbs items={crumbs} />}");
-    expect(frame).toContain("flex flex-col gap-6");
+    expect(frame).toContain("flex flex-col gap-page");
   });
 
   it.each(PAGES)("D-131 %s is a form page of one column", (file) => {

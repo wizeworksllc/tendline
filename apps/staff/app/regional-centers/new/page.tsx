@@ -16,7 +16,7 @@ export default async function AddCenterPage() {
   if (!can.settings) notFound();
   const w = t.office.centers;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: w.title, href: "/regional-centers" }, { label: w.form.add }]} />
       <PageHeader title={w.form.add} description={w.form.addText} />
       <AddCenterForm />

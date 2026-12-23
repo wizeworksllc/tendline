@@ -19,7 +19,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
   const own = items.filter((c) => !c.byTendline && c.status !== "retired");
   const add = canBuild && <NewCourseButton courses={own.map((c) => ({ id: c.id, title: c.title }))} />;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageHeader title={t.title} description={t.lede} actions={items.length > 0 && add} />
       <Courses
         rows={items.map((c) => ({

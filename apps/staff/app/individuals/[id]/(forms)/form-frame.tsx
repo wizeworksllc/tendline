@@ -24,7 +24,7 @@ export async function FormFrame({
 }) {
   const { t } = await getWords();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs
         items={[
           { label: t.clients.list.title, href: "/individuals" },

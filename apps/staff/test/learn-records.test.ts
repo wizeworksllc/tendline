@@ -12,7 +12,7 @@ describe("office library and training records follow the record page standard (D
 
   it.each(records)("CONTENT-04 CONTENT-10 LMS-01 D-131 %s is an article with the shared breadcrumb, header and columns", (file) => {
     const page = read(file);
-    expect(page).toMatch(/<article aria-labelledby="[a-z]+-title" className="flex flex-col gap-6">/);
+    expect(page).toMatch(/<article aria-labelledby="[a-z]+-title" className="flex flex-col gap-page">/);
     expect(page).toContain("<PageCrumbs");
     expect(page).toContain("<RecordHeader");
     expect(page).toContain("<RecordColumns");

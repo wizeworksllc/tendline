@@ -20,7 +20,7 @@ export default async function MyCallsPage({ searchParams }: { searchParams: Prom
   return (
     <>
       <AppBar start={<BackLink href="/crisis" label={w.backToLine} />} title={w.allYourCalls} />
-      <main className={`${PAGE} flex flex-col gap-6 pb-28 lg:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
         <p className="max-w-prose text-sm text-secondary md:text-base">{w.yourCallsText}</p>
         <Card>
           <CardBody>

@@ -53,7 +53,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
         crumb={many ? <PageCrumbs items={[{ label: t.training.title, href: "/training" }, { label: title }]} /> : undefined}
         title={title}
       />
-      <main className={`${PAGE} flex flex-col gap-6 pb-28 lg:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
         {course.completedOn ? (
           <Alert color="success" variant="soft" role="status">
             <CircleCheck aria-hidden />

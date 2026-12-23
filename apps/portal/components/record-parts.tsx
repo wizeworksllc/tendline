@@ -46,7 +46,7 @@ export function RecordBar({ back, mark, language }: { back?: Crumb & { href: str
 /**
  * D-131 (record pages): one record. Under 1024 px the bar above; from 1024 px the breadcrumb (`crumbs`: the
  * place, then the record) with the other language at its end. The page puts its `RecordHeader` and its columns
- * inside, `gap-6` apart. `back` is where the phone's way back goes; `room` is the bottom room a fixed footer needs.
+ * inside, `gap-page` apart. `back` is where the phone's way back goes; `room` is the bottom room a fixed footer needs.
  */
 export function RecordPage({
   titleId,
@@ -69,7 +69,7 @@ export function RecordPage({
     <>
       <RecordBar back={back} mark={mark} language={language} />
       <main className={`${PAGE} ${READING} ${room}`}>
-        <article aria-labelledby={titleId} className="flex flex-col gap-6">
+        <article aria-labelledby={titleId} className="flex flex-col gap-page">
           <div className="flex min-h-8 flex-wrap items-center justify-between gap-x-6 gap-y-1 max-lg:hidden">
             <PageCrumbs items={crumbs} />
             {language}

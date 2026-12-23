@@ -17,7 +17,7 @@ export default async function NewTestimonialPage() {
   if (website.testimonials.length >= MAX_TESTIMONIALS) notFound();
   const w = t.settings.website.testimonials;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.shared.settingsNav.title, href: "/settings" }, { label: t.shared.settingsNav.pages.website.label, href: "/settings/website" }, { label: w.add }]} />
       <PageHeader title={w.add} description={w.addText} />
       <TestimonialForm quote={null} />

@@ -3,7 +3,7 @@ import { Card, Skeleton } from "@wizeworks/silicaui-react";
 /** First load: rows shaped like the real table (components.md: Loading). */
 export default function Loading() {
   return (
-    <div className="flex flex-col gap-6" aria-busy="true">
+    <div className="flex flex-col gap-page" aria-busy="true">
       <Skeleton className="h-9 w-48" />
       <Card className="flex flex-col gap-3 p-4">
         {[0, 1, 2, 3, 4, 5, 6, 7].map((i) => <Skeleton key={i} className="h-10" />)}

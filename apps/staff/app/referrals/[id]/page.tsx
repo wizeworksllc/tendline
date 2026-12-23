@@ -57,7 +57,7 @@ export default async function ReferralPage({ params, searchParams }: Props) {
   const open = isOpen(r);
   const canWork = can.intake && open;
   return (
-    <article aria-labelledby="referral-title" className={`flex flex-col gap-6 ${canWork ? "max-md:pb-20" : ""}`}>
+    <article aria-labelledby="referral-title" className={`flex flex-col gap-page ${canWork ? "max-md:pb-20" : ""}`}>
       <PageCrumbs items={[{ label: w.title, href: "/referrals" }, { label: fullName(r) }]} />
 
       <RecordHeader

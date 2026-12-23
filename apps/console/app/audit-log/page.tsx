@@ -141,7 +141,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
   const filtered = Boolean(log.tenantId || log.action || log.operatorId);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageHeader
         title="Audit log"
         description="Every change an operator made in the console: agencies, addresses, add-ons, training courses, two-person requests and restore tests. What support did inside an agency is in that agency's own audit log, which its Owners read."

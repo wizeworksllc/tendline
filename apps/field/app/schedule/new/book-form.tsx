@@ -37,7 +37,7 @@ export function BookForm({ options, staffId, day, today, clientId, back }: { opt
   const own = chosen?.facilityId ?? null;
 
   return (
-    <form ref={form} action={send} className="flex flex-col gap-6">
+    <form ref={form} action={send} className="flex flex-col gap-page">
       <input type="hidden" name="staffId" value={staffId} />
       <FormSection id={`${id}-who`} title={w.who}>
         <FieldPair>

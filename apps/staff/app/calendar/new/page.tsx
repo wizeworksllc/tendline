@@ -18,7 +18,7 @@ export default async function AddEventPage({ searchParams }: { searchParams: Pro
   const w = t.calendar;
   const back = monthHref(cal);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: w.title, href: back }, { label: w.addTitle }]} />
       <PageHeader title={w.addTitle} description={w.addLede} />
       <EventForm day={cal.month === cal.today.slice(0, 7) ? cal.today : `${cal.month}-01`} back={back} />

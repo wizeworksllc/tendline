@@ -22,7 +22,7 @@ export function GoalCard({ goal: g, href, named = true }: { goal: MyClientGoal; 
   return (
     <Card className="@container">
       <CardBody className="gap-3">
-        <div className="flex flex-col gap-1 @md:flex-row @md:items-start @md:justify-between @md:gap-6">
+        <div className="flex flex-col gap-1 @md:flex-row @md:items-start @md:justify-between @md:gap-page">
           {named && (
             <div className="flex min-w-0 flex-col gap-0.5">
               <Heading level={2} size={6}>{g.name}</Heading>

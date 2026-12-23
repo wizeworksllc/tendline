@@ -456,7 +456,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const reportsAll = user?.id ? `/reports/deadlines?writer=${encodeURIComponent(user.id)}` : "/reports/deadlines";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageHeader
         title={t.title}
         description={today ? `${f.label(f.longDay(today))} · ${todaySummary(ordered, lang)}` : todaySummary(ordered, lang)}

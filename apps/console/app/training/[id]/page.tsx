@@ -38,7 +38,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
   // D-131, a record: the breadcrumb, the course's header (its name and state, its size, and Preview, Edit course
   // and More), then the agencies that have it beside its summary, lessons and who takes it.
   return (
-    <article aria-labelledby="course-title" className="flex flex-col gap-6">
+    <article aria-labelledby="course-title" className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.title, href: "/training" }, { label: course.title.en }]} />
       <RecordHeader
         titleId="course-title"

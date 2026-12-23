@@ -12,7 +12,7 @@ describe("office money records follow the record page standard (D-131)", () => {
 
   it.each(records)("BILL-01 PAY-01 BILL-07 D-131 %s uses the shared breadcrumb and record header", (file) => {
     const page = read(file);
-    expect(page).toMatch(/<article aria-labelledby="[a-z]+-title" className="flex flex-col gap-6">/);
+    expect(page).toMatch(/<article aria-labelledby="[a-z]+-title" className="flex flex-col gap-page">/);
     expect(page).toContain("<PageCrumbs");
     expect(page).toContain("<RecordHeader");
     expect(page).not.toContain("<Breadcrumb>");

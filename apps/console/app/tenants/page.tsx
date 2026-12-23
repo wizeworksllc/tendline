@@ -47,7 +47,7 @@ export default async function TenantsPage() {
   const isAdmin = me?.roles.includes("platform_admin") ?? false;
 
   return (
-    <div className="@container flex flex-col gap-6">
+    <div className="@container flex flex-col gap-page">
       <PageHeader
         title="Tenants"
         description="Every agency on Tendline. Counts only: client records stay inside each agency."

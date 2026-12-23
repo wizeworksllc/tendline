@@ -134,7 +134,7 @@ export default async function WebsitePage() {
         <OpenRoles roles={website.roles} />
       </section>
 
-      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-page xl:grid-cols-2">
         <SettingsSection id="footer-details" title={w.footer} actions={<Link href="/settings/website/footer" className="btn btn-sm max-sm:min-h-11" aria-label={w.editFooter}>{t.common.edit}</Link>}>
           <Definitions
             rows={[

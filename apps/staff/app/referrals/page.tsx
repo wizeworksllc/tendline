@@ -61,7 +61,7 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
 
   return (
     <ReferralSearch>
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-page">
         <PageHeader
           title={w.title}
           description={w.lede(answered ? fmt.duration(averageMinutes ?? 0) : null)}

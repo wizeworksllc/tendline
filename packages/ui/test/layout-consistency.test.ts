@@ -122,15 +122,16 @@ describe("layout standard (D-65)", () => {
     }
   });
 
-  it("PLAT-08 a staff or console page stacks at gap-6", () => {
-    const pages = files.filter((f) => /^apps\/(staff|console)\/app\/.*(page|layout|loading)\.tsx$/.test(f.path));
+  it("PLAT-08 D-135 a page stacks its parts at the page token, gap-page", () => {
+    // A record tab (a folder named (record)) sits inside its record's page, which owns the spacing.
+    const pages = files.filter((f) => /^apps\/(staff|console|field|portal)\/app\/.*(page|layout|loading)\.tsx$/.test(f.path) && !f.path.includes("/(record)/"));
     const roots = pages.flatMap((f) => {
       const at = f.text.indexOf("return (");
-      const root = at < 0 ? null : /className="(?:@container )?flex (?:max-w-\S+ )?flex-col gap-([0-9.]+)/.exec(f.text.slice(at, at + 400));
+      const root = at < 0 ? null : /^\s*<(?:main|div|article)\b[^>]*?className=\{?["`](?:\$\{PAGE\} )?(?:@container )?flex (?:flex-1 )?(?:max-w-\S+ )?flex-col gap-([a-z0-9.]+)/.exec(f.text.slice(at + 8, at + 400));
       return root ? [{ path: f.path, gap: root[1] }] : [];
     });
-    expect(roots.filter((r) => r.gap === "6").length).toBeGreaterThan(40);
-    expect(roots.filter((r) => r.gap === "5").map((r) => r.path)).toEqual([]);
+    expect(roots.filter((r) => r.gap === "page").length).toBeGreaterThan(60);
+    expect(roots.filter((r) => r.gap !== "page").map((r) => `${r.path} gap-${r.gap}`)).toEqual([]);
   });
 
   it("PLAT-08 a small action button is the plain button: ghost or outline only for an icon-only control with a name", () => {

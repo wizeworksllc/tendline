@@ -58,7 +58,7 @@ export default async function NotificationsPage() {
   const description = list.unread === 0 ? t.nothingUnread : t.unread(list.unread);
 
   return (
-    <div className="flex max-w-4xl flex-col gap-6">
+    <div className="flex max-w-4xl flex-col gap-page">
       <PageHeader
         title={t.title}
         description={description}

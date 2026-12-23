@@ -38,7 +38,7 @@ export default async function NotePage({ params, searchParams }: { params: Promi
   const frame = (title: string, header: React.ReactNode, body: React.ReactNode) => (
     <RecordPage titleId="note-title" crumbs={[{ label: t.notes.title, href: "/notes" }, { label: title }]} back={{ href: back, label: t.teamNotes.title }}>
       {header}
-      <div className="flex min-w-0 flex-col gap-6 lg:max-w-4xl">{body}</div>
+      <div className="flex min-w-0 flex-col gap-page lg:max-w-4xl">{body}</div>
     </RecordPage>
   );
 

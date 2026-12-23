@@ -168,7 +168,7 @@ function ReferralCards({ groups, today }: { groups: Group[]; today: string }) {
   const { lang, t, terms } = useWords();
   const w = t.clients.referrals;
   return (
-    <div className="@container flex flex-col gap-6">
+    <div className="@container flex flex-col gap-page">
       {groups.map((g) => (
         <section key={g.key} aria-label={g.title ?? undefined} className="flex flex-col gap-3">
           {g.title && (

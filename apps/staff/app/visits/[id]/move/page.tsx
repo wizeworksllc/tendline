@@ -23,7 +23,7 @@ export default async function MoveVisitPage({ params }: { params: Promise<{ id: 
   const a = visit.authorization;
   const day = visit.scheduledStart.day;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs
         items={[
           { label: t.visits.visits.title, href: `/visits?day=${day}` },

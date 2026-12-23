@@ -89,7 +89,7 @@ export function AuthFrame({
             {t.otherLanguage}
           </a>
         )}
-        <div className={`flex w-full flex-col gap-6 ${wide ? "max-w-xl" : "max-w-sm"}`}>
+        <div className={`flex w-full flex-col gap-page ${wide ? "max-w-xl" : "max-w-sm"}`}>
           <div className="flex justify-center sm:hidden">
             <AgencyLockup branding={branding} size="lg" height={Math.min(logo, PHONE_LOGO_MAX)} />
           </div>
@@ -144,7 +144,7 @@ export function AuthFrame({
               />
             )}
             {(aside || help || phoneApp) && (
-              <div className="flex max-w-prose flex-col gap-6">
+              <div className="flex max-w-prose flex-col gap-page">
                 {aside ?? (help && (
                   <div className="flex flex-col gap-1.5">
                     <Heading level={2} size={6} className="text-current">{t.helpTitle}</Heading>

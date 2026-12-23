@@ -75,7 +75,7 @@ export function NotesList({ notes, base, list, about, text, who = false, newNote
   return (
     <>
       <AppBar start={<BackLink href={base} label={w.back} className="lg:hidden" />} crumb={<PageCrumbs items={crumbs} />} title={w.title} />
-      <main className={`${PAGE} flex flex-col gap-6 pb-28 lg:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex flex-col gap-0.5">
             <span className="text-xl font-semibold">{about}</span>

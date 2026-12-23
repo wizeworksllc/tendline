@@ -20,7 +20,7 @@ export default async function EditStaffPage({ params }: { params: Promise<{ id: 
   if (!person) notFound();
   const w = t.office.records.staff;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.visits.staff.title, href: "/staff" }, { label: person.name, href: `/staff/${person.id}` }, { label: w.editTitle }]} />
       <PageHeader title={w.editTitle} description={w.editLede(person.name)} />
       <StaffForm person={person} people={people} />

@@ -48,7 +48,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
     </>
   );
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <Breadcrumb>
         <li><Link href="/billing">{t.office.billing.title}</Link></li>
         <li><Link href={BASE}>{t.office.privatePay.title}</Link></li>

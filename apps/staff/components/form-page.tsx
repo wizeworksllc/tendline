@@ -61,7 +61,7 @@ export function PageForm({
     <FormColumn>
       <Card>
         <CardBody>
-          <form ref={form} action={formAction} className="flex flex-col gap-6">
+          <form ref={form} action={formAction} className="flex flex-col gap-page">
             <FieldErrorsProvider errors={errors} onClear={(name) => setCleared({ from: state, names: [...gone, name] })}>
               {children(state.values)}
             </FieldErrorsProvider>

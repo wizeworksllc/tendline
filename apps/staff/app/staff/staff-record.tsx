@@ -58,7 +58,7 @@ export async function StaffRecord({
   const facts = [person.title, person.region, person.startDate && r.started(f.date(person.startDate))].filter(Boolean).join(" · ");
 
   return (
-    <article aria-labelledby="staff-name" className="flex flex-col gap-6">
+    <article aria-labelledby="staff-name" className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: s.title, href: "/staff" }, { label: person.name }]} />
 
       <RecordHeader

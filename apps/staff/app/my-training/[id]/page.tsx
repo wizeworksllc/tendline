@@ -44,7 +44,7 @@ export default async function MyCoursePage({ params, searchParams }: Props) {
   const justDone = asked.done ? course.lessons.find((l) => l.id === asked.done && l.state === "done") : undefined;
 
   return (
-    <article aria-labelledby="course-title" className="flex flex-col gap-6">
+    <article aria-labelledby="course-title" className="flex flex-col gap-page">
       {/* LMS-02: the trail always says My training. With one course, My training opens this page, so it is not a link. */}
       <PageCrumbs items={[{ label: mine.title, ...(many ? { href: "/my-training" } : {}) }, { label: title }]} />
       <RecordHeader titleId="course-title" title={title} facts={course.summary && localize(course.summary, lang)} />
@@ -75,7 +75,7 @@ export default async function MyCoursePage({ params, searchParams }: Props) {
       )}
 
       {/* From a tablet the lesson is on the left and the list of lessons beside it; on a wide screen the video stops growing. */}
-      <div className="flex flex-col gap-5 md:grid md:grid-cols-[minmax(0,1fr)_17rem] md:items-start lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] min-[1800px]:grid-cols-[minmax(0,64rem)_24rem]">
+      <div className="flex flex-col gap-5 md:grid md:grid-cols-[minmax(0,1fr)_17rem] md:items-start lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-page xl:grid-cols-[minmax(0,1fr)_24rem] min-[1800px]:grid-cols-[minmax(0,64rem)_24rem]">
         <div className="flex min-w-0 flex-col gap-5">
           <MyLesson
             key={lesson.id}

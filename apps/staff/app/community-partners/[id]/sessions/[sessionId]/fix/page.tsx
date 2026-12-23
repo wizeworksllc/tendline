@@ -22,7 +22,7 @@ export default async function FixSessionPage({ params }: { params: Promise<{ id:
   if (!s.overdue) redirect(`${partnerPage(f.id)}#partner-sessions`);
   const w = t.office.partners.fixing;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.settings.facilities.list, href: "/community-partners" }, { label: f.name, href: partnerPage(f.id) }, { label: w.title }]} />
       <PageHeader title={w.title} description={sessionLine(s, lang)} />
       <FixSessionForm session={s} today={list.today} />

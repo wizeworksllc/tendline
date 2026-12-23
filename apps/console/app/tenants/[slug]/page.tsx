@@ -51,7 +51,7 @@ export default async function TenantPage({ params, searchParams }: Props) {
     One column under 64rem of page width, the facts after the set-up.
   */
   return (
-    <article aria-labelledby="tenant-name" className="flex flex-col gap-6">
+    <article aria-labelledby="tenant-name" className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: w.list, href: "/tenants" }, { label: tenant.name }]} />
       <RecordHeader
         titleId="tenant-name"

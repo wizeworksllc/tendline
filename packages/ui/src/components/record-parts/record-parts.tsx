@@ -83,12 +83,12 @@ export function RecordHeader({
  * phone needs before the main one (a crisis plan's calls).
  */
 export function RecordColumns({ main, side, sideFirst = false }: { main: ReactNode; side?: ReactNode; sideFirst?: boolean }) {
-  if (!side) return <div className="flex min-w-0 flex-col gap-6">{main}</div>;
+  if (!side) return <div className="flex min-w-0 flex-col gap-page">{main}</div>;
   return (
     <div className="@container">
-      <div className="grid grid-cols-1 items-start gap-6 @5xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className={`flex min-w-0 flex-col gap-6 ${sideFirst ? "@max-5xl:order-2" : ""}`}>{main}</div>
-        <div className="flex min-w-0 flex-col gap-6">{side}</div>
+      <div className="grid grid-cols-1 items-start gap-page @5xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className={`flex min-w-0 flex-col gap-page ${sideFirst ? "@max-5xl:order-2" : ""}`}>{main}</div>
+        <div className="flex min-w-0 flex-col gap-page">{side}</div>
       </div>
     </div>
   );
@@ -141,7 +141,7 @@ export function RecordSection({
  * The page passes its own `<form>` element so server actions stay its own.
  */
 export function FormColumn({ children }: { children: ReactNode }) {
-  return <div className="flex w-full max-w-[680px] flex-col gap-6">{children}</div>;
+  return <div className="flex w-full max-w-[680px] flex-col gap-page">{children}</div>;
 }
 
 /** One section of a form page: a heading, a line that says why it is asked when that helps, then its fields. */
