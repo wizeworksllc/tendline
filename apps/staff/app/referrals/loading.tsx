@@ -1,7 +1,7 @@
 import { Skeleton } from "@wizeworks/silicaui-react";
 import { getWords } from "@/lib/lang";
 
-/** Shaped like the list: header, tabs, then the table. */
+/** Shaped like the list: header, the row of filters, then the table. */
 export default async function Loading() {
   const { t } = await getWords();
   return (

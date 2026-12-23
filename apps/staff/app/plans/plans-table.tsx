@@ -1,17 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { createContext, use, useId, useState } from "react";
-import { Card, EmptyState, Input, NativeSelect, Table } from "@wizeworks/silicaui-react";
+import { createContext, use, useState } from "react";
+import { Card, EmptyState, SearchInput, Table } from "@wizeworks/silicaui-react";
 import type { PlanSummary } from "@tendline/contracts";
-import { Search } from "@tendline/ui/icons";
+import { IndexFilters } from "@/components/index-filters";
 import { StateLabel } from "@/components/state-label";
 import { clientInitials, fullName, listName } from "@/lib/clients";
 import { planAction, planState, planWhen, signatureCount, type PlanRights } from "@/lib/plans";
 import { useWords } from "@/components/lang";
 
-// The search box sits beside the tabs and the table below, so they share the words typed.
+// The search box sits in the toolbar and the table below it, so they share the words typed.
 // The words stay in the browser: a client's name never goes into the address or a log.
 const SearchContext = createContext<[string, (q: string) => void]>(["", () => {}]);
 
@@ -20,44 +19,31 @@ export function PlanSearch({ children }: { children: React.ReactNode }) {
   return <SearchContext value={state}>{children}</SearchContext>;
 }
 
-/** Search, and a BCBA picker for people who see every client (an empty list hides it). */
-export function PlanFilters({ bcbas }: { bcbas: { id: string; name: string }[] }) {
+type Choice = { value: string; label: string; count: number };
+
+/**
+ * CLIENT-02, D-131: the row above the plan list, on the shared index toolbar. Status first (it starts on Need
+ * action), the plan type beside it on a wide screen, and a BCBA in the Filters panel for people who see every
+ * client (an empty list leaves it out). Then the search box, whose words stay in the browser.
+ */
+export function PlanFilters({ statuses, types, bcbas }: { statuses: Choice[]; types: Choice[]; bcbas: { id: string; name: string }[] }) {
   const { t } = useWords();
   const w = t.clients.plans;
   const [q, setQ] = use(SearchContext);
-  const router = useRouter();
-  const params = useSearchParams();
-  const searchId = useId();
-  const bcbaId = useId();
   return (
-    <>
-      <label htmlFor={searchId} className="sr-only">{w.search}</label>
-      <div className="relative min-w-0 flex-1 sm:w-72 sm:flex-none">
-        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
-        <Input id={searchId} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={w.search} className="w-full pl-9" />
-      </div>
-      {bcbas.length > 0 && (
-        <>
-      <label htmlFor={bcbaId} className="sr-only">{t.clients.field.bcba}</label>
-      <NativeSelect
-        id={bcbaId}
-        value={params.get("bcba") ?? ""}
-        onChange={(e) => {
-          const next = new URLSearchParams(params);
-          if (e.target.value) next.set("bcba", e.target.value);
-          else next.delete("bcba");
-          router.replace(next.size ? `/plans?${next}` : "/plans", { scroll: false });
-        }}
-        className="w-full sm:w-auto"
-      >
-        <option value="">{w.allBcbas}</option>
-        {bcbas.map((s) => (
-          <option key={s.id} value={s.id}>{s.name}</option>
-        ))}
-      </NativeSelect>
-        </>
-      )}
-    </>
+    <IndexFilters
+      path="/plans"
+      title={w.filtersTitle}
+      filters={[
+        { key: "view", label: w.statusTabs, place: "row", start: "action", options: statuses },
+        { key: "type", label: w.types, place: "wide", options: types },
+        ...(bcbas.length
+          ? [{ key: "bcba", label: t.clients.field.bcba, place: "panel" as const, options: [{ value: "", label: w.allBcbas }, ...bcbas.map((b) => ({ value: b.id, label: b.name }))] }]
+          : []),
+      ]}
+    >
+      <SearchInput aria-label={w.search} placeholder={w.search} value={q} onValueChange={setQ} className="min-w-0 flex-1 sm:w-72 sm:flex-none" />
+    </IndexFilters>
   );
 }
 

@@ -563,9 +563,15 @@ const en = {
     loading: "Loading referrals",
     /** REF-04: the one line under the title. */
     lede: (average: string | null) => (average ? `The average first answer this month took ${average}.` : "No referral got a first answer yet this month."),
-    /** DASH-02: the list opened from Today, filtered to the late ones. */
-    lateOnly: (n: number) => (n === 1 ? "You see only the referral that is late." : `You see only the ${n} referrals that are late.`),
     showAllOpen: "Show all open",
+    /** D-131: the toolbar and the number strip. DASH-02: Today opens the list on the late first answers. */
+    filtersTitle: "Filter referrals",
+    numbers: "Referrals in numbers",
+    dueFilter: "Answer time",
+    anyDue: "Any answer time",
+    lateDue: "Late first answer",
+    noneLate: "No late first answers",
+    noneLateText: "Every new referral got its first answer in time.",
     statusTabs: "Which referrals",
     noneIn: { open: "No open referrals", waitlisted: "No waitlisted referrals", accepted: "No accepted referrals", declined: "No declined referrals" },
     search: "Search referrals",
@@ -876,7 +882,9 @@ const en = {
     footnote:
       "A plan becomes final when everyone listed has signed. Final plans are locked: changes start a new version, and every earlier version stays on the individual's record.",
     types: "Plan types",
-    byType: "By type",
+    /** D-131: the toolbar's Filters panel, and the box above the list. */
+    filtersTitle: "Filter plans",
+    needsLook: "Needs a look",
     everyType: "Every type",
     comingDue: "Coming due",
     dueNext: (n: number) => `${n} ${n === 1 ? "plan reaches its" : "plans reach their"} review date in the next 30 days.`,
@@ -1629,8 +1637,14 @@ const es: Words = {
     title: "Referidos",
     loading: "Cargando referidos",
     lede: (average) => (average ? `La primera respuesta tardó en promedio ${average} este mes.` : "Ningún referido recibió una primera respuesta aún este mes."),
-    lateOnly: (n) => (n === 1 ? "Solo ve el referido que está atrasado." : `Solo ve los ${n} referidos que están atrasados.`),
     showAllOpen: "Mostrar todos los abiertos",
+    filtersTitle: "Filtrar referidos",
+    numbers: "Referidos en números",
+    dueFilter: "Tiempo de respuesta",
+    anyDue: "Cualquier tiempo de respuesta",
+    lateDue: "Primera respuesta atrasada",
+    noneLate: "Ninguna primera respuesta atrasada",
+    noneLateText: "Cada referido nuevo recibió su primera respuesta a tiempo.",
     statusTabs: "Qué referidos",
     noneIn: {
       open: "No hay referidos abiertos",
@@ -1936,7 +1950,8 @@ const es: Words = {
     footnote:
       "Un plan queda final cuando todos los de la lista lo firman. Los planes finales quedan bloqueados: los cambios empiezan una versión nueva, y cada versión anterior queda en el expediente de la persona.",
     types: "Tipos de plan",
-    byType: "Por tipo",
+    filtersTitle: "Filtrar planes",
+    needsLook: "Para revisar",
     everyType: "Todos los tipos",
     comingDue: "Próximas revisiones",
     dueNext: (n) => `${n} ${n === 1 ? "plan llega a su" : "planes llegan a su"} fecha de revisión en los próximos 30 días.`,

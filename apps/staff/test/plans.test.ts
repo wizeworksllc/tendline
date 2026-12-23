@@ -61,9 +61,26 @@ describe("Plans list (CLIENT-02)", () => {
     expect(staffWords("es").clients.plans.due(8)).toBe("8 para revisar en 30 días");
   });
 
-  it("CLIENT-02 has a short phone label for every tab", () => {
+  it("CLIENT-02 D-131 follows the index page standard: Status, type and BCBA as filters, not tabs or a side list", () => {
+    const page = read("../app/plans/page.tsx");
+    expect(page).not.toContain("StatusTabs");
+    expect(page).not.toContain("<aside");
+    // The plans coming due are the one Needs a look line, opening that status.
+    expect(page).toContain('<ActList title={w.needsLook} lines={coming} />');
+    expect(page).toContain('href: href({ view: "due", type: undefined })');
+    const table = read("../app/plans/plans-table.tsx");
+    expect(table).toContain("<IndexFilters");
+    // Status first, starting on Need action; the type beside it on a wide screen; the BCBA in the panel.
+    expect(table).toContain('{ key: "view", label: w.statusTabs, place: "row", start: "action", options: statuses }');
+    expect(table).toContain('{ key: "type", label: w.types, place: "wide", options: types }');
+    expect(table).toContain('place: "panel" as const');
+    // The search words stay in the browser.
+    expect(table).toContain("<SearchInput");
+    expect(table).not.toContain("router.replace");
     for (const lang of ["en", "es"] as const) {
-      for (const label of Object.values(terms(lang).planViewShort)) expect(words(label)).toBe(1);
+      const w = staffWords(lang);
+      expect(w.shared.index.withCount(terms(lang).planTypePlural.crisis, 4)).toMatch(/\(4\)$/);
+      expect(w.clients.plans.filtersTitle.length).toBeGreaterThan(0);
     }
   });
 

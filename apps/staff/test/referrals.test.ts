@@ -75,7 +75,7 @@ describe("Referrals list (D-117)", () => {
     const lines = listTodo(todo, { intake: true }, "en");
     expect(lines.map((l) => [l.key, l.href])).toEqual([
       ["a", "/referrals/a?open=contact"],
-      ["accepted", "/referrals?view=accepted"],
+      ["accepted", "/referrals?status=accepted"],
       ["b", "/referrals/b"],
       ["c", "/referrals/c?open=contact"],
     ]);
@@ -85,11 +85,47 @@ describe("Referrals list (D-117)", () => {
     expect(listTodo({ late: [], due: [], unplanned: [], noAuthorization: 0 }, { intake: true }, "en")).toEqual([]);
   });
 
-  it("REF-04 CLIENT-01 names the person in full, in one table that stacks on a phone, with a select for the tabs", () => {
+  it("REF-04 CLIENT-01 names the person in full, in one table that stacks on a phone", () => {
     const table = read("app/referrals/referrals-table.tsx");
     expect(table).toContain("fullName(r)");
     expect(table).not.toContain("shortName(");
-    expect(read("app/referrals/page.tsx")).toContain('phone="select"');
+    expect(table).toContain('<Table size="sm" stack="xl">');
+  });
+
+  it("REF-04 REF-05 D-131 follows the index page standard: a Status filter, not tabs, and a Table and Cards switch", () => {
+    const page = read("app/referrals/page.tsx");
+    expect(page).not.toContain("StatusTabs");
+    expect(page).toContain("<StatStrip");
+    expect(page).toContain("<IndexViews");
+    expect(page).toContain("<ReferralToolbar");
+    // view now says Table or Cards: an old ?view=accepted link opens ?status=accepted.
+    expect(page).toContain('redirect(oldStatus === "open" ? "/referrals" : `/referrals?status=${oldStatus}`)');
+    // DASH-02: the late first answers are a number of the strip and a filter of Open.
+    expect(page).toContain('href: href({ status: undefined, due: "late" }), current: late');
+    const filters = read("app/referrals/filters.tsx");
+    expect(filters).toContain('{ key: "status", label: w.statusTabs, place: "row", start: "open", resets: ["due"], options: statuses }');
+    expect(filters).toContain('{ value: "late", label: w.lateDue, count: late }');
+    // The search box sits in the toolbar; its words filter in the browser and never reach the address.
+    expect(filters).toContain("<ReferralSearchBox />");
+    expect(read("app/referrals/referrals-table.tsx")).toContain("const SearchContext = createContext");
+  });
+
+  it("REF-04 D-131 gives each card the row's facts, initials for the person, and the name's link over the card", () => {
+    const table = read("app/referrals/referrals-table.tsx");
+    const cards = table.slice(table.indexOf("function ReferralCards"));
+    // A referral has no photo, so the card shows initials (PLAT-12).
+    expect(cards).toContain('<PersonAvatar name={fullName(r)} photoId={null} size="lg" label={false}');
+    expect(cards).toContain('<Card className="row-link-host w-full">');
+    expect(cards).toContain('className="row-link min-w-0 truncate font-semibold"');
+    for (const fact of ["personBadge(r, lang)", "w.serviceAge(", "<Standing r={r} today={today} />", "received(r.receivedAt, today, lang)", "terms.referralSource[r.source]", "r.coordinator.name", "r.coordinator.phone"]) {
+      expect(cards).toContain(fact);
+    }
+    expect(cards).toContain("@2xl:grid-cols-2 @5xl:grid-cols-3");
+    for (const lang of ["en", "es"] as const) {
+      const w = staffWords(lang).clients.referrals;
+      expect(staffWords(lang).shared.index.withCount(w.lateDue, 3)).toMatch(/\(3\)$/);
+      expect(w.noneLate.length).toBeGreaterThan(0);
+    }
   });
 
   it("REF-05 D-62 shows every status as the same short badge", () => {

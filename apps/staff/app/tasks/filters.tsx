@@ -1,64 +1,36 @@
 "use client";
 
-import { useId } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
-import { NativeSelect } from "@wizeworks/silicaui-react";
 import type { TaskOptions, TaskView } from "@tendline/contracts";
+import { IndexFilters } from "@/components/index-filters";
 import { useWords } from "@/components/lang";
 
-/**
- * One select that narrows the list by a key in the address, so the view can be kept as a link.
- * The empty value is the default ("Everyone", or "My tasks"). Changing it goes back to the list,
- * so an open task's panel closes.
- */
-function QuerySelect({ name, label, options, drop = [] }: { name: string; label: string; options: { id: string; text: string }[]; drop?: string[] }) {
-  const router = useRouter();
-  const params = useSearchParams();
-  const id = useId();
-  return (
-    <>
-      <label htmlFor={id} className="sr-only">{label}</label>
-      <NativeSelect
-        id={id}
-        value={params.get(name) ?? ""}
-        onChange={(e) => {
-          const next = new URLSearchParams(params);
-          if (e.target.value) next.set(name, e.target.value);
-          else next.delete(name);
-          for (const key of ["page", ...drop]) next.delete(key);
-          router.push(next.size ? `/tasks?${next}` : "/tasks");
-        }}
-        className="w-auto max-w-56 max-sm:min-w-0 max-sm:flex-1"
-      >
-        {options.map((o) => (
-          <option key={o.id} value={o.id}>{o.text}</option>
-        ))}
-      </NativeSelect>
-    </>
-  );
-}
+type Choice = { value: string; label: string; count: number };
 
 /**
- * TASK-04: whose tasks (mine, the ones I gave, and every task for Owner and Operations),
- * then, on All tasks, one person or one client.
+ * TASK-04, D-131: the row above the task list, on the shared index toolbar. Status first (it starts on Not
+ * done), then whose tasks (mine, the ones I gave, and every task for Owner and Operations) beside it on a wide
+ * screen, then, on All tasks, one person or one individual in the Filters panel. Every choice lives in the
+ * address, so the list can be kept as a link; a change goes back to the list, so an open task's panel closes.
  */
-export function TaskFilters({ views, view, options }: { views: readonly TaskView[]; view: TaskView; options: TaskOptions | null }) {
+export function TaskFilters({ states, views, view, options }: { states: Choice[]; views: readonly TaskView[]; view: TaskView; options: TaskOptions | null }) {
   const { t: words, terms } = useWords();
   const t = words.work.tasks;
+  const all = view === "all" && options;
   return (
-    <div className="flex w-full flex-wrap gap-2 sm:w-auto">
-      <QuerySelect
-        name="view"
-        label={t.whose}
-        options={views.map((v) => ({ id: v === "mine" ? "" : v, text: terms.taskView[v] }))}
-        drop={["assignee", "client"]}
-      />
-      {view === "all" && options && (
-        <>
-          <QuerySelect name="assignee" label={t.personFilter} options={[{ id: "", text: t.everyone }, ...options.people.map((p) => ({ id: p.id, text: p.name }))]} />
-          <QuerySelect name="client" label={t.clientFilter} options={[{ id: "", text: t.allClients }, ...options.clients.map((c) => ({ id: c.id, text: `${c.lastName}, ${c.firstName}` }))]} />
-        </>
-      )}
-    </div>
+    <IndexFilters
+      path="/tasks"
+      title={t.filtersTitle}
+      filters={[
+        { key: "state", label: t.shown, place: "row", start: "not_done", options: states },
+        // A person or an individual is a filter of All tasks only.
+        { key: "view", label: t.whose, place: "wide", start: "mine", resets: ["assignee", "client"], options: views.map((v) => ({ value: v, label: terms.taskView[v] })) },
+        ...(all
+          ? [
+              { key: "assignee", label: t.personFilter, place: "panel" as const, options: [{ value: "", label: t.everyone }, ...options.people.map((p) => ({ value: p.id, label: p.name }))] },
+              { key: "client", label: t.clientFilter, place: "panel" as const, options: [{ value: "", label: t.allClients }, ...options.clients.map((c) => ({ value: c.id, label: `${c.lastName}, ${c.firstName}` }))] },
+            ]
+          : []),
+      ]}
+    />
   );
 }

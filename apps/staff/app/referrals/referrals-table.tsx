@@ -2,9 +2,10 @@
 
 import { createContext, use, useState } from "react";
 import Link from "next/link";
-import { Badge, Card, EmptyState, SearchInput, Table } from "@wizeworks/silicaui-react";
+import { Badge, Card, CardBody, EmptyState, SearchInput, Table } from "@wizeworks/silicaui-react";
 import type { ReferralStatus, ReferralSummary, ReferralView } from "@tendline/contracts";
 import { AlertTriangle, CircleX } from "@tendline/ui/icons";
+import { PersonAvatar } from "@/components/person-avatar";
 import { StateLabel } from "@/components/state-label";
 import { useWords } from "@/components/lang";
 import { fullName } from "@/lib/clients";
@@ -22,7 +23,7 @@ export function ReferralSearch({ children }: { children: React.ReactNode }) {
 export function ReferralSearchBox() {
   const w = useWords().t.clients.referrals;
   const [q, setQ] = use(SearchContext);
-  return <SearchInput aria-label={w.search} placeholder={w.searchHint} value={q} onValueChange={setQ} className="w-full sm:w-72" />;
+  return <SearchInput aria-label={w.search} placeholder={w.searchHint} value={q} onValueChange={setQ} className="min-w-0 flex-1 sm:w-72 sm:flex-none" />;
 }
 
 function matches(r: ReferralSummary, q: string) {
@@ -97,11 +98,25 @@ function ReferralRow({ r, today }: { r: ReferralSummary; today: string }) {
   );
 }
 
+type Group = { key: string; title: string | null; text: string | null; rows: ReferralSummary[] };
+
+/** Open referrals come in two groups, who needs a first answer and who the office talks with; any other status is one. */
+function groupsOf(shown: ReferralSummary[], view: ReferralView, w: ReturnType<typeof useWords>["t"]["clients"]["referrals"]): Group[] {
+  if (view !== "open") return [{ key: view, title: null, text: null, rows: shown }];
+  const fresh = shown.filter((r) => r.status === "new");
+  const talking = shown.filter((r) => r.status === "contacted");
+  return [
+    { key: "new", title: w.group.new(fresh.length), text: w.group.newText, rows: fresh },
+    { key: "talking", title: w.group.talking(talking.length), text: w.group.talkingText, rows: talking },
+  ].filter((g) => g.rows.length);
+}
+
 /**
  * REF-04, REF-05 (D-117): who needs a first answer, the least time left on top,
- * then who the office talks with. A row opens the referral's own page.
+ * then who the office talks with. A row or card opens the referral's own page.
+ * D-131: the same rows as a table or as cards (?view=cards); the search words filter both, in the browser.
  */
-export function ReferralsTable({ items, view, today }: { items: ReferralSummary[]; view: ReferralView; today: string }) {
+export function ReferralsTable({ items, view, today, cards }: { items: ReferralSummary[]; view: ReferralView; today: string; cards: boolean }) {
   const { t } = useWords();
   const w = t.clients.referrals;
   const [q] = use(SearchContext);
@@ -113,15 +128,8 @@ export function ReferralsTable({ items, view, today }: { items: ReferralSummary[
       </Card>
     );
   }
-  const fresh = shown.filter((r) => r.status === "new");
-  const talking = shown.filter((r) => r.status === "contacted");
-  const groups =
-    view === "open"
-      ? [
-          { key: "new", title: w.group.new(fresh.length), text: w.group.newText, rows: fresh },
-          { key: "talking", title: w.group.talking(talking.length), text: w.group.talkingText, rows: talking },
-        ].filter((g) => g.rows.length)
-      : [{ key: view, title: null, text: null, rows: shown }];
+  const groups = groupsOf(shown, view, w);
+  if (cards) return <ReferralCards groups={groups} today={today} />;
   return (
     <Card className="@container">
       <Table size="sm" stack="xl">
@@ -148,5 +156,68 @@ export function ReferralsTable({ items, view, today }: { items: ReferralSummary[
         ))}
       </Table>
     </Card>
+  );
+}
+
+/**
+ * REF-04, D-131: the Cards view. A card holds what a row holds, in the same order: the person's initials (a
+ * referral has no photo), name and badge, service and age, the next step or decision, when and how it came, and
+ * the Service Coordinator. D-64: the name's link covers the card. Three across with room, two on a tablet, one on a phone.
+ */
+function ReferralCards({ groups, today }: { groups: Group[]; today: string }) {
+  const { lang, t, terms } = useWords();
+  const w = t.clients.referrals;
+  return (
+    <div className="@container flex flex-col gap-6">
+      {groups.map((g) => (
+        <section key={g.key} aria-label={g.title ?? undefined} className="flex flex-col gap-3">
+          {g.title && (
+            <p>
+              <span className="font-semibold">{g.title}</span> <span className="text-secondary">{g.text}</span>
+            </p>
+          )}
+          <ul className="grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
+            {g.rows.map((r) => {
+              const badge = personBadge(r, lang);
+              return (
+                <li key={r.id} className="flex">
+                  <Card className="row-link-host w-full">
+                    <CardBody className="gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <PersonAvatar name={fullName(r)} photoId={null} size="lg" label={false} className="flex-none" />
+                        <div className="min-w-0">
+                          <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                            <Link href={referralPage(r.id)} className="row-link min-w-0 truncate font-semibold">{fullName(r)}</Link>
+                            {badge && <StateLabel text={badge} tone="warning" size="sm" />}
+                          </div>
+                          <div className="truncate text-sm text-secondary">{w.serviceAge(terms.service[r.service], r.age)}</div>
+                        </div>
+                      </div>
+                      <Standing r={r} today={today} />
+                      <dl className="mt-auto flex flex-col gap-1.5 border-t border-base-300 pt-3 text-sm">
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-secondary">{w.cameIn}</dt>
+                          <dd className="min-w-0 text-end">
+                            <span className="block whitespace-nowrap">{received(r.receivedAt, today, lang)}</span>
+                            <span className="block truncate text-secondary">{terms.referralSource[r.source]}, {shortCenter(r.regionalCenter)}</span>
+                          </dd>
+                        </div>
+                        <div className="flex justify-between gap-3">
+                          <dt className="text-secondary">{w.coordinator}</dt>
+                          <dd className="min-w-0 text-end">
+                            <span className="block truncate">{r.coordinator.name}</span>
+                            {r.coordinator.phone && <span className="block whitespace-nowrap text-secondary">{r.coordinator.phone}</span>}
+                          </dd>
+                        </div>
+                      </dl>
+                    </CardBody>
+                  </Card>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
   );
 }

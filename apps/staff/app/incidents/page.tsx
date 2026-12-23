@@ -4,10 +4,10 @@ import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import { INCIDENT_PAGE_SIZE, INCIDENT_VIEWS, type IncidentView } from "@tendline/contracts";
 import { ShieldAlert } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
+import { IndexFilters } from "@/components/index-filters";
 import { Pager } from "@/components/pager";
 import { StateLabel } from "@/components/state-label";
 import { SettingsLinks } from "@/components/settings/settings-links";
-import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
 import { kindName, clientLabel } from "@/lib/incidents";
 import { incidentOptions, listIncidents, listSpecialReports } from "./data";
@@ -22,11 +22,13 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * QA-01, QA-02: incidents the reader sees. Those who review get Waiting (the
  * longest wait first), Reviewed and the ones they reported; anyone else gets
- * the same tabs over what they see. D-64: the day is the row's one link.
+ * the same choices over what they see. D-64: the day is the row's one link.
+ * D-131, the index page standard: the header, then Status as the one filter (it starts on Waiting; the office's
+ * Special reports is one of its choices), the table and its pager. Table only: an incident is found by its day.
  */
 export default async function IncidentsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
-  // D-102: Special reports is the office's own tab, beside the views over incidents.
+  // D-102: Special reports is the office's own list, a choice beside the views over incidents.
   const special = raw.view === "special";
   const view: IncidentView = INCIDENT_VIEWS.find((v) => v === raw.view) ?? "waiting";
   const [list, options, all] = await Promise.all([listIncidents({ view, page: special ? undefined : raw.page }), incidentOptions(), getWords()]);
@@ -34,9 +36,8 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
   const reports = special && list.specialDue !== null ? await listSpecialReports() : null;
   const now = options.now;
   const t = words.quality.incidents;
-  const href = (v: IncidentView) => (v === "waiting" ? "/incidents" : `/incidents?view=${v}`);
-  const tabs = INCIDENT_VIEWS.map((v) => ({ label: terms.incidentView[v], href: href(v), count: list.counts[v], current: !reports && v === view }));
-  if (list.specialDue !== null) tabs.push({ label: words.quality.special.tab, href: "/incidents?view=special", count: list.specialDue, current: !!reports });
+  const statuses: { value: string; label: string; count: number }[] = INCIDENT_VIEWS.map((v) => ({ value: v, label: terms.incidentView[v], count: list.counts[v] }));
+  if (list.specialDue !== null) statuses.push({ value: "special", label: words.quality.special.tab, count: list.specialDue });
 
   return (
     <div className="flex flex-col gap-6">
@@ -51,7 +52,7 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
           </>
         }
       />
-      <StatusTabs phone="select" label={t.shown} tabs={tabs} />
+      <IndexFilters path="/incidents" title={t.title} filters={[{ key: "view", label: t.shown, place: "row", start: "waiting", options: statuses }]} />
       {reports ? (
         <SpecialList list={reports} words={all} />
       ) : list.items.length ? (

@@ -2975,6 +2975,9 @@ export const REFERRAL_VIEWS = ["open", "waitlisted", "accepted", "declined"] as 
 export type ReferralView = (typeof REFERRAL_VIEWS)[number];
 /** The query keys GET /referrals reads, also the page's URL. Never a person's name. */
 export const REFERRAL_LIST_QUERY = ["view", "page"] as const;
+/** D-131: the staff Referrals page's address. status is the API's view; due=late lists the late first answers (DASH-02); view=cards shows cards. */
+export const REFERRAL_PAGE_QUERY = ["status", "due", "view", "page"] as const;
+export type ReferralPageQuery = Partial<Record<(typeof REFERRAL_PAGE_QUERY)[number], string>>;
 /** REF-04: hours to respond, not counting weekends and holidays. */
 export const REFERRAL_CLOCK_HOURS = 24;
 /** A referral in one of these statuses does not change again. */
