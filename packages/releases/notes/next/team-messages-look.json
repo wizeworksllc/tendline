@@ -1,0 +1,23 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "place": "conversations"
+    },
+    "field": {
+      "place": "conversations"
+    }
+  },
+  "requirements": [
+    "MSG-01",
+    "MSG-03"
+  ],
+  "en": {
+    "title": "Team messages fills the screen",
+    "text": "Your conversations are at the left and the open one fills the rest, with the box to write in at the bottom. In a group, People adds people, renames it or leaves."
+  },
+  "es": {
+    "title": "Mensajes del equipo ocupa toda la pantalla",
+    "text": "Sus conversaciones están a la izquierda y la abierta ocupa el resto, con el cuadro para escribir abajo. En un grupo, Personas agrega personas, cambia el nombre o sale."
+  }
+}

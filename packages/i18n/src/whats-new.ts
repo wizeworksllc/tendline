@@ -73,6 +73,7 @@ const NAV: Partial<Record<ReleasePlace, NavKey>> = {
   billing: "billing",
   clients: "clients",
   communityPartners: "communityPartners",
+  conversations: "conversations",
   crisis: "crisis",
   incidents: "incidents",
   individualNotes: "individualNotes",

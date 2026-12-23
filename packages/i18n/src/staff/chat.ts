@@ -4,8 +4,8 @@
 const en = {
   title: "Team messages",
   loading: "Loading messages",
-  lede: "Talk with colleagues, one to one or in a group. Messages can name an individual: only the people in the conversation read them.",
-  start: "New",
+  lede: "Talk with colleagues, one to one or in a group.",
+  start: "New message",
   startTitle: "Start a conversation",
   startText: "Choose one person to write to them. Choose more, or give it a name, to start a group.",
   to: "To",
@@ -16,7 +16,7 @@ const en = {
   noneTitle: "No conversations yet",
   noneText: "Start one with a colleague, or a group for a team.",
   pickTitle: "Choose a conversation",
-  pickText: "Its messages show here.",
+  pickText: "Or start a new one with a colleague or a group.",
   people: (n: number) => (n === 1 ? "1 person" : `${n} people`),
   you: "You",
   justYou: "Only you are left in this group.",
@@ -50,6 +50,14 @@ const en = {
   leaving: "Leaving…",
   refresh: "New messages",
   sentAt: (when: string) => `Sent ${when}`,
+  conversations: "Conversations",
+  find: "Find a person or group",
+  noMatch: "No person or group by that name.",
+  clearSearch: "Clear search",
+  writeTo: (name: string) => `Write to ${name}`,
+  sendHint: "Enter starts a new line. Ctrl + Enter sends.",
+  close: "Close",
+  youMark: "(you)",
 };
 
 type Words = typeof en;
@@ -57,8 +65,8 @@ type Words = typeof en;
 const es: Words = {
   title: "Mensajes del equipo",
   loading: "Cargando mensajes",
-  lede: "Hable con sus colegas, uno a uno o en grupo. Los mensajes pueden nombrar a una persona atendida: solo quienes están en la conversación los leen.",
-  start: "Nueva",
+  lede: "Hable con sus colegas, uno a uno o en grupo.",
+  start: "Mensaje nuevo",
   startTitle: "Iniciar una conversación",
   startText: "Elija a una persona para escribirle. Elija a más, o dele un nombre, para iniciar un grupo.",
   to: "Para",
@@ -69,7 +77,7 @@ const es: Words = {
   noneTitle: "Aún no hay conversaciones",
   noneText: "Inicie una con un colega, o un grupo para un equipo.",
   pickTitle: "Elija una conversación",
-  pickText: "Sus mensajes aparecen aquí.",
+  pickText: "O inicie una nueva con un colega o un grupo.",
   people: (n: number) => (n === 1 ? "1 persona" : `${n} personas`),
   you: "Usted",
   justYou: "Solo usted queda en este grupo.",
@@ -103,6 +111,14 @@ const es: Words = {
   leaving: "Saliendo…",
   refresh: "Mensajes nuevos",
   sentAt: (when: string) => `Enviado ${when}`,
+  conversations: "Conversaciones",
+  find: "Buscar una persona o un grupo",
+  noMatch: "Ninguna persona ni grupo con ese nombre.",
+  clearSearch: "Borrar búsqueda",
+  writeTo: (name: string) => `Escribir a ${name}`,
+  sendHint: "Enter empieza una línea nueva. Ctrl + Enter envía.",
+  close: "Cerrar",
+  youMark: "(usted)",
 };
 
 export const chat = { en, es };

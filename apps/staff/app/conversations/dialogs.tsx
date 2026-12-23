@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@wizeworks/silicaui-react";
+import { Pencil, Plus, UserPlus } from "@tendline/ui/icons";
 import { STAFF_MESSAGE_MAX } from "@tendline/contracts";
 import { FormDialog, MultiSelectField, picked, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
@@ -10,7 +11,7 @@ import { addPeople, renameGroup, startConversation } from "./actions";
 export function StartDialog({ people }: { people: Record<string, string> }) {
   const w = useWords().t.chat;
   return (
-    <FormDialog trigger={<Button color="primary">{w.start}</Button>} title={w.startTitle} description={w.startText} action={startConversation} submitLabel={w.open}>
+    <FormDialog trigger={<Button color="primary"><Plus aria-hidden />{w.start}</Button>} title={w.startTitle} description={w.startText} action={startConversation} submitLabel={w.open}>
       {(v) => (
         <>
           <MultiSelectField label={w.to} name="staffIds" options={people} defaultValue={picked(v?.staffIds)} placeholder={w.toPick} />
@@ -25,7 +26,7 @@ export function StartDialog({ people }: { people: Record<string, string> }) {
 export function RenameDialog({ id, name }: { id: string; name: string }) {
   const w = useWords().t.chat;
   return (
-    <FormDialog trigger={<Button size="sm">{w.rename}</Button>} title={w.renameTitle} action={renameGroup.bind(null, id)} submitLabel={w.save}>
+    <FormDialog trigger={<Button size="sm"><Pencil aria-hidden />{w.rename}</Button>} title={w.renameTitle} action={renameGroup.bind(null, id)} submitLabel={w.save}>
       {(v) => <TextField label={w.groupName} name="name" defaultValue={v?.name ?? name} maxLength={STAFF_MESSAGE_MAX.groupName} required />}
     </FormDialog>
   );
@@ -35,7 +36,7 @@ export function RenameDialog({ id, name }: { id: string; name: string }) {
 export function AddDialog({ id, people }: { id: string; people: Record<string, string> }) {
   const w = useWords().t.chat;
   return (
-    <FormDialog trigger={<Button size="sm">{w.add}</Button>} title={w.addTitle} description={w.addText} action={addPeople.bind(null, id)} submitLabel={w.add}>
+    <FormDialog trigger={<Button size="sm"><UserPlus aria-hidden />{w.add}</Button>} title={w.addTitle} description={w.addText} action={addPeople.bind(null, id)} submitLabel={w.add}>
       {(v) => <MultiSelectField label={w.to} name="staffIds" options={people} defaultValue={picked(v?.staffIds)} placeholder={w.toPick} />}
     </FormDialog>
   );
