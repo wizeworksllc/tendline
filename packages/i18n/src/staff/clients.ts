@@ -100,10 +100,6 @@ const en = {
     numbers: "Individuals in numbers",
     activeTitle: "Active",
     numberDesc: { active: "Getting services now", ending: "Ask for new ones", unauthorized: "Visits can’t be billed", intake: "Still in intake" },
-    withCount: (label: string, n: number) => `${label} (${n})`,
-    views: "View",
-    asTable: "Table",
-    asCards: "Cards",
     /** The search box and the results it finds. */
     searching: "Searching…",
     noMatchLine: "No individuals match.",
@@ -1192,10 +1188,6 @@ const es: Words = {
     numbers: "Personas en números",
     activeTitle: "Activas",
     numberDesc: { active: "Reciben servicios ahora", ending: "Pida nuevas", unauthorized: "Las visitas no se pueden facturar", intake: "Todavía en admisión" },
-    withCount: (label, n) => `${label} (${n})`,
-    views: "Vista",
-    asTable: "Tabla",
-    asCards: "Tarjetas",
     searching: "Buscando…",
     noMatchLine: "Ninguna persona coincide.",
     matchLine: (n, shown) =>

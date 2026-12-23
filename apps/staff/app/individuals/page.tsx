@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card, CardBody, EmptyState, StatDesc, StatTitle, StatValue } from "@wizeworks/silicaui-react";
-import { Download, LayoutGrid, List, Users } from "@tendline/ui/icons";
+import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
+import { Download, Users } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { StatStrip } from "@tendline/ui/stat-strip";
-import { ViewSwitch } from "@tendline/ui/view-switch";
+import { IndexNumber, IndexViews } from "@/components/index-parts";
 import { Pager } from "@/components/pager";
 import { CLIENT_ATTENTION, CLIENT_EXPORT_QUERY, CLIENT_LIST_QUERY, CLIENT_STATUSES, clientScopeOf, roleCan } from "@tendline/contracts";
 import { currentUser } from "@/lib/session";
@@ -66,18 +66,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   const shows = CLIENT_ATTENTION.map((a) => ({ key: a, words: w.attention[a], count: attention[a] }));
   // The line under the title says what a status means; on Active the number strip says it.
   const summary = status === "on_hold" ? w.onHold(counts.on_hold) : status === "discharged" ? w.discharged(counts.discharged) : undefined;
-  const view = (
-    <ViewSwitch
-      label={w.views}
-      current={cards ? "cards" : "table"}
-      link={Link}
-      iconOnly
-      views={[
-        { key: "table", text: w.asTable, href: href({ view: undefined, page: f.page }), icon: <List aria-hidden /> },
-        { key: "cards", text: w.asCards, href: href({ view: "cards", page: f.page }), icon: <LayoutGrid aria-hidden /> },
-      ]}
-    />
-  );
+  const view = <IndexViews cards={cards} tableHref={href({ view: undefined, page: f.page })} cardsHref={href({ view: "cards", page: f.page })} words={t.shared.index} />;
 
   return (
     <ClientSearchProvider>
@@ -109,16 +98,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
             ...shows.map((x) => ({ key: x.key, title: x.words.pill, count: x.count, desc: w.numberDesc[x.key], href: href({ attention: x.key }), current: f.attention === x.key })),
           ].map((n) => (
             // D-131: each number is a link that sets the Show filter; the one in use is marked.
-            <Link
-              key={n.key}
-              href={n.href}
-              aria-current={n.current ? "true" : undefined}
-              className={`stat relative hover:bg-base-200 ${n.current ? "after:absolute after:inset-x-0 after:bottom-0 after:h-1 after:bg-primary" : ""}`}
-            >
-              <StatTitle className={n.current ? "font-semibold text-primary" : undefined}>{n.title}</StatTitle>
-              <StatValue className={`tabular-nums ${n.current ? "text-primary" : ""}`}>{n.count}</StatValue>
-              <StatDesc>{n.desc}</StatDesc>
-            </Link>
+            <IndexNumber key={n.key} href={n.href} title={n.title} count={n.count} desc={n.desc} current={n.current} />
           ))}
         </StatStrip>
       )}
