@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Breadcrumb, Card, CardBody, EmptyState, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import { CONTENT_CONFIRM_VIEWS, type ContentConfirmView, type LocalTime } from "@tendline/contracts";
 import type { StaffFormat } from "@tendline/i18n";
@@ -12,6 +11,7 @@ import { StateLabel } from "@/components/state-label";
 import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
 import { ExportLink } from "@/app/visits/export-link";
+import { PageCrumbs } from "@/components/record-parts";
 import { RemindButton } from "../../buttons";
 import { getConfirmations } from "../../data";
 
@@ -42,11 +42,7 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
 
   return (
     <div className="flex flex-col gap-6">
-      <Breadcrumb>
-        <li><Link href="/library">{t.office.library.title}</Link></li>
-        <li><Link href={`/library/${id}`}>{data.title}</Link></li>
-        <li><span aria-current="page">{w.title}</span></li>
-      </Breadcrumb>
+      <PageCrumbs items={[{ label: t.office.library.title, href: "/library" }, { label: data.title, href: `/library/${id}` }, { label: w.title }]} />
       <PageHeader
         title={w.title}
         description={w.lede(data.liveVersion, f.dateShort(data.versionOn))}

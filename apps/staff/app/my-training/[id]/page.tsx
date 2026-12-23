@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Breadcrumb, Heading } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Heading } from "@wizeworks/silicaui-react";
 import { localize, portalWords } from "@tendline/i18n";
 import { LessonList, lessonMeta, nextLesson } from "@tendline/ui/course-parts";
 import { CircleCheck, Download } from "@tendline/ui/icons";
+import { PageCrumbs, RecordHeader } from "@/components/record-parts";
 import { getWords } from "@/lib/lang";
 import { getMyTraining } from "../data";
 import { MyLesson } from "./lesson-view";
@@ -44,15 +45,9 @@ export default async function MyCoursePage({ params, searchParams }: Props) {
 
   return (
     <article aria-labelledby="course-title" className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1.5">
-        {/* LMS-02: the trail always says My training. With one course, My training opens this page, so it is not a link. */}
-        <Breadcrumb>
-          <li>{many ? <Link href="/my-training">{mine.title}</Link> : <span>{mine.title}</span>}</li>
-          <li><span aria-current="page">{title}</span></li>
-        </Breadcrumb>
-        <h1 id="course-title">{title}</h1>
-        {course.summary && <p className="max-w-prose text-secondary">{localize(course.summary, lang)}</p>}
-      </div>
+      {/* LMS-02: the trail always says My training. With one course, My training opens this page, so it is not a link. */}
+      <PageCrumbs items={[{ label: mine.title, ...(many ? { href: "/my-training" } : {}) }, { label: title }]} />
+      <RecordHeader titleId="course-title" title={title} facts={course.summary && localize(course.summary, lang)} />
 
       {course.completedOn ? (
         <Alert color="success" variant="soft" role="status">

@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Breadcrumb, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import type { CrisisClient, PlanSectionTemplate, PlanStep } from "@tendline/contracts";
 import type { StaffFormat, StaffWords } from "@tendline/i18n";
 import { initials } from "@tendline/ui";
+import { PageHeader } from "@tendline/ui/page-header";
 import { AlertTriangle, Siren } from "@tendline/ui/icons";
 import { listStaff } from "@/app/individuals/data";
 import { SectionBody } from "@/app/plans/plan-record";
 import { redirect } from "next/navigation";
 import { roleCan } from "@tendline/contracts";
 import { NO_ACCESS_PATH } from "@/lib/api";
+import { PageCrumbs } from "@/components/record-parts";
 import { currentUser } from "@/lib/session";
 import { fullName } from "@/lib/clients";
 import { received } from "@/lib/crisis";
@@ -39,14 +41,8 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
     const clients = await crisisClients();
     return (
       <div className="flex flex-col gap-6">
-        <Breadcrumb>
-          <li><Link href="/crisis">{t.office.crisis.title}</Link></li>
-          <li><span aria-current="page">{w.title}</span></li>
-        </Breadcrumb>
-        <header className="flex flex-col gap-1">
-          <h1>{w.title}</h1>
-          <p className="max-w-prose text-secondary">{w.pickText}</p>
-        </header>
+        <PageCrumbs items={[{ label: t.office.crisis.title, href: "/crisis" }, { label: w.title }]} />
+        <PageHeader title={w.title} description={w.pickText} />
         <Card className="max-w-xl">
           <CardBody>
             <PickClient clients={clients} />
@@ -66,21 +62,20 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
     .filter((x) => x.title && !seen.has(x.title) && seen.add(x.title));
   const c = screen.client;
   return (
-    <article aria-labelledby="call-title" className="flex flex-col gap-6">
-      <Breadcrumb>
-        <li><Link href="/crisis">{t.office.crisis.title}</Link></li>
-        <li><span aria-current="page">{w.title}</span></li>
-      </Breadcrumb>
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 id="call-title">{w.about(fullName(c))}</h1>
-          <p className="text-secondary">
+    <div className="flex flex-col gap-6">
+      <PageCrumbs items={[{ label: t.office.crisis.title, href: "/crisis" }, { label: w.title }]} />
+      {/* D-131: a form page has no header buttons; changing who the call is about is a link in its line. */}
+      <PageHeader
+        title={w.about(fullName(c))}
+        description={
+          <>
             {c.uci ? `UCI ${c.uci} · ` : ""}
             {week.now ? w.onCall(week.now.staff.name) : t.office.crisis.nobody}
-          </p>
-        </div>
-        <Link href="/crisis/new" className="btn">{w.change}</Link>
-      </header>
+            {" · "}
+            <Link href="/crisis/new" className="link font-semibold">{w.change}</Link>
+          </>
+        }
+      />
 
       <CallForm
         clientId={c.id}
@@ -112,7 +107,7 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
           </>
         }
       />
-    </article>
+    </div>
   );
 }
 

@@ -88,6 +88,7 @@ const en = {
   questions: {
     title: "Questions to the office",
     loading: "Loading questions",
+    details: "Details",
     ledeOffice: (waiting: number) => (waiting ? `${waiting} waiting for an answer. Each answer goes to the person who asked.` : "Every question has an answer."),
     ledeReader: "Ask how something works at the agency. The office answers here and sends you a notice.",
     shown: "Questions shown",
@@ -218,6 +219,7 @@ const es: Words = {
   questions: {
     title: "Preguntas a la oficina",
     loading: "Cargando preguntas",
+    details: "Datos",
     ledeOffice: (waiting) => (waiting ? `${waiting} esperan respuesta. Cada respuesta va a quien preguntó.` : "Todas las preguntas tienen respuesta."),
     ledeReader: "Pregunte cómo funciona algo en la agencia. La oficina responde aquí y le envía un aviso.",
     shown: "Preguntas que se muestran",

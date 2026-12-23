@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Breadcrumb, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
-import { PageHeader } from "@tendline/ui/page-header";
+import { CardBody } from "@wizeworks/silicaui-react";
 import { Definitions } from "@/components/definitions";
+import { PageCrumbs, RecordColumns, RecordHeader, RecordSection } from "@/components/record-parts";
 import { StateLabel } from "@/components/state-label";
 import { getWords } from "@/lib/lang";
 import { readerToday } from "@/lib/zone";
@@ -27,48 +27,51 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
   const when = (x: NonNullable<typeof q.answeredAt>) => f.label(f.dayTime(x, today));
 
   return (
-    <div className="flex flex-col gap-6">
-      <Breadcrumb>
-        <li><Link href="/library">{words.office.library.title}</Link></li>
-        <li><Link href="/library/questions">{t.title}</Link></li>
-        <li><span aria-current="page">{t.askField}</span></li>
-      </Breadcrumb>
-      <PageHeader
+    <article aria-labelledby="question-title" className="flex flex-col gap-6">
+      <PageCrumbs items={[{ label: words.office.library.title, href: "/library" }, { label: t.title, href: "/library/questions" }, { label: t.askField }]} />
+      <RecordHeader
+        titleId="question-title"
         title={t.askField}
-        description={q.answeredAt ? <StateLabel text={t.answered} tone="ok" /> : <StateLabel text={t.waiting} tone="warning" />}
+        badge={q.answeredAt ? <StateLabel text={t.answered} tone="ok" /> : <StateLabel text={t.waiting} tone="warning" />}
+        facts={`${q.askedBy.name} · ${when(q.askedAt)}`}
         actions={q.can.answer ? <AnswerDialog id={q.id} answer={q.answer} /> : undefined}
       />
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <Card>
-            <CardBody className="gap-2">
-              <Heading level={2} size={5}>{t.askField}</Heading>
-              <p className="max-w-prose whitespace-pre-line">{q.question}</p>
-            </CardBody>
-          </Card>
-          <Card>
-            <CardBody className="gap-2">
-              <Heading level={2} size={5}>{t.answer}</Heading>
-              {q.answeredAt ? <p className="max-w-prose whitespace-pre-line">{q.answer}</p> : <p className="text-secondary">{t.waitingText}</p>}
-            </CardBody>
-          </Card>
-          {q.can.guide && <GuideButton id={q.id} />}
-          {q.guideId && q.can.answer && (
-            <p className="flex flex-wrap items-center gap-3 text-sm text-secondary">
-              {t.guideMade}
-              <Link href={`/library/${q.guideId}/edit`} className="btn">{t.openGuide}</Link>
-            </p>
-          )}
-        </div>
-        <Definitions
-          rows={[
-            [t.askedBy, q.askedBy.name],
-            [t.asked, when(q.askedAt)],
-            ...(q.answeredAt ? ([[t.answeredBy, when(q.answeredAt)]] as [string, string][]) : []),
-            ...(q.answeredBy ? ([[t.answerer, q.answeredBy]] as [string, string][]) : []),
-          ]}
-        />
-      </div>
-    </div>
+      <RecordColumns
+        main={
+          <>
+            <RecordSection id="asked-title" title={t.askField}>
+              <CardBody>
+                <p className="max-w-prose whitespace-pre-line">{q.question}</p>
+              </CardBody>
+            </RecordSection>
+            <RecordSection id="answer-title" title={t.answer}>
+              <CardBody>
+                {q.answeredAt ? <p className="max-w-prose whitespace-pre-line">{q.answer}</p> : <p className="text-secondary">{t.waitingText}</p>}
+              </CardBody>
+            </RecordSection>
+            {q.can.guide && <GuideButton id={q.id} />}
+            {q.guideId && q.can.answer && (
+              <p className="flex flex-wrap items-center gap-3 text-sm text-secondary">
+                {t.guideMade}
+                <Link href={`/library/${q.guideId}/edit`} className="btn">{t.openGuide}</Link>
+              </p>
+            )}
+          </>
+        }
+        side={
+          <RecordSection id="details-title" title={t.details} card={false}>
+            <Definitions
+              layout="stack"
+              rows={[
+                [t.askedBy, q.askedBy.name],
+                [t.asked, when(q.askedAt)],
+                ...(q.answeredAt ? ([[t.answeredBy, when(q.answeredAt)]] as [string, string][]) : []),
+                ...(q.answeredBy ? ([[t.answerer, q.answeredBy]] as [string, string][]) : []),
+              ]}
+            />
+          </RecordSection>
+        }
+      />
+    </article>
   );
 }

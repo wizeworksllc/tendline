@@ -60,7 +60,7 @@ export function RemindButton({ id, waiting }: { id: string; waiting: number }) {
       ]}
       confirmLabel={w.send}
       pendingLabel={w.sending}
-      cancelLabel={t.common.cancel}
+      cancelLabel={w.notYet}
       run={async () => {
         const done = await remindContent(id);
         if (!done.ok) return done.error;

@@ -11,6 +11,7 @@ import { CheckboxesField, FieldErrorsProvider, picked, TextAreaField, DateTextFi
 import { FieldMessage } from "@tendline/ui/field-message";
 import { initialFormState } from "@/lib/form-state";
 import { useWords } from "@/components/lang";
+import { FieldPair, FormActions, FormColumn, FormSection } from "@/components/record-parts";
 import { logCall } from "./actions";
 import { guardAction } from "@tendline/ui/app-updated";
 
@@ -150,94 +151,99 @@ export function CallForm({
           if (el instanceof HTMLInputElement && el.name === "caller") setCaller(el.value);
           if ((el instanceof HTMLSelectElement || el instanceof HTMLInputElement) && el.name in errors) clearError(el.name);
         }}
-        className="flex flex-col gap-5"
       >
-        <FieldErrorsProvider errors={errors} onClear={clearError}>
-        <input type="hidden" name="clientId" value={clientId} />
-        {steps.filter((x) => x.title in tried).map((x) => (
-          <input key={x.title} type="hidden" name="stepsUsed" value={x.title} />
-        ))}
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_8rem]">
-          <DateTextField mode="type" label={w.date} name="day" defaultValue={v?.day ?? now.day} required />
-          <TextField label={w.time} name="time" type="time" defaultValue={v?.time ?? now.time} hint={w.yourTime} required />
-          <TextField label={w.length} name="minutes" inputMode="numeric" defaultValue={v?.minutes ?? ""} maxLength={3} hint={w.lengthHint} />
-        </div>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <TextField label={w.caller} name="caller" defaultValue={v?.caller ?? ""} hint={w.callerHint} maxLength={120} required />
-          <div className="flex flex-col gap-1.5">
-            <Label htmlFor={languageId}>{w.callerLanguage}</Label>
-            <NativeSelect id={languageId} name="callerLanguage" defaultValue={v?.callerLanguage ?? ""}>
-              <option value="">{w.notNoted}</option>
-              {LANGUAGES.map((l) => (
-                <option key={l} value={l}>{terms.language[l]}</option>
-              ))}
-            </NativeSelect>
-          </div>
-          <Field className="sm:col-span-2 lg:col-span-1" {...(errors.takenBy ? { status: "error" as const } : {})}>
-            <Label htmlFor={takerId}>{w.takenBy}</Label>
-            <NativeSelect key={v?.takenBy ?? onCall ?? ""} id={takerId} name="takenBy" defaultValue={v?.takenBy ?? onCall ?? ""} required>
-              <option value="">{w.chooseAnswered}</option>
-              {staff.map((s) => (
-                <option key={s.id} value={s.id}>{s.name}</option>
-              ))}
-            </NativeSelect>
-            <FieldMessage>{errors.takenBy}</FieldMessage>
-          </Field>
-        </div>
-        <CheckboxesField legend={w.happening} name="concerns" options={Object.fromEntries(CRISIS_CONCERNS.map((k) => [k, terms.crisisConcern[k]]))} checked={picked(v?.concerns)} />
-        <TextAreaField label={w.happened} name="situation" defaultValue={v?.situation} maxLength={2000} rows={3} required />
-        <TextAreaField label={w.did} name="actions" defaultValue={v?.actions} maxLength={2000} rows={3} hint={w.didHint} />
-
-        <Fieldset>
-          <FieldsetLegend>{w.outcome}</FieldsetLegend>
-          <RadioGroup name="outcome" defaultValue={v?.outcome ?? "calmed"} color="primary" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {CRISIS_OUTCOMES.map((o) => (
-              <RadioOption key={o} value={o}>{terms.crisisOutcome[o]}</RadioOption>
-            ))}
-          </RadioGroup>
-        </Fieldset>
-
-        <Fieldset className="scroll-mt-40">
-          <FieldsetLegend>{w.followUp}</FieldsetLegend>
-          <RadioGroup name="followUp" value={followUp} onValueChange={(x) => setFollowUp(x as FollowUpKind)} orientation="horizontal" color="primary">
-            {FOLLOW_UP_KINDS.map((k) => (
-              <RadioOption key={k} value={k}>{terms.followUpKind[k]}</RadioOption>
-            ))}
-          </RadioGroup>
-          {followUp !== "none" && (
-            <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field {...(errors.followUpStaffId ? { status: "error" as const } : {})}>
-                <Label htmlFor={doerId}>{followUp === "visit" ? w.whoVisits : w.whoDoes}</Label>
-                <NativeSelect key={v?.followUpStaffId ?? ""} id={doerId} name="followUpStaffId" defaultValue={v?.followUpStaffId ?? ""} required>
-                  <option value="">{w.chooseWho}</option>
-                  {staff.map((s) => (
-                    <option key={s.id} value={s.id}>{s.name}</option>
+        {/* D-131: a form page's one column of sections, the main job at the bottom right. */}
+        <FormColumn>
+          <FieldErrorsProvider errors={errors} onClear={clearError}>
+          <input type="hidden" name="clientId" value={clientId} />
+          {steps.filter((x) => x.title in tried).map((x) => (
+            <input key={x.title} type="hidden" name="stepsUsed" value={x.title} />
+          ))}
+          <FormSection id={`${languageId}-call`} title={w.callPart}>
+            <FieldPair>
+              <DateTextField mode="type" label={w.date} name="day" defaultValue={v?.day ?? now.day} required />
+              <TextField label={w.time} name="time" type="time" defaultValue={v?.time ?? now.time} hint={w.yourTime} required />
+            </FieldPair>
+            <TextField label={w.length} name="minutes" inputMode="numeric" defaultValue={v?.minutes ?? ""} maxLength={3} hint={w.lengthHint} />
+            <FieldPair>
+              <TextField label={w.caller} name="caller" defaultValue={v?.caller ?? ""} hint={w.callerHint} maxLength={120} required />
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor={languageId}>{w.callerLanguage}</Label>
+                <NativeSelect id={languageId} name="callerLanguage" defaultValue={v?.callerLanguage ?? ""}>
+                  <option value="">{w.notNoted}</option>
+                  {LANGUAGES.map((l) => (
+                    <option key={l} value={l}>{terms.language[l]}</option>
                   ))}
                 </NativeSelect>
-                <FieldMessage>{errors.followUpStaffId}</FieldMessage>
-              </Field>
-              <TextField
-                label={w.note}
-                name="followUpNote"
-                defaultValue={v?.followUpNote ?? ""}
-                hint={followUp === "visit" ? w.visitHint : w.taskHint}
-                maxLength={500}
-              />
-            </div>
-          )}
-        </Fieldset>
+              </div>
+            </FieldPair>
+            <Field {...(errors.takenBy ? { status: "error" as const } : {})}>
+              <Label htmlFor={takerId}>{w.takenBy}</Label>
+              <NativeSelect key={v?.takenBy ?? onCall ?? ""} id={takerId} name="takenBy" defaultValue={v?.takenBy ?? onCall ?? ""} required>
+                <option value="">{w.chooseAnswered}</option>
+                {staff.map((s) => (
+                  <option key={s.id} value={s.id}>{s.name}</option>
+                ))}
+              </NativeSelect>
+              <FieldMessage>{errors.takenBy}</FieldMessage>
+            </Field>
+          </FormSection>
+          <FormSection id={`${languageId}-situation`} title={w.situationPart}>
+            <CheckboxesField legend={w.happening} name="concerns" options={Object.fromEntries(CRISIS_CONCERNS.map((k) => [k, terms.crisisConcern[k]]))} checked={picked(v?.concerns)} />
+            <TextAreaField label={w.happened} name="situation" defaultValue={v?.situation} maxLength={2000} rows={3} required />
+            <TextAreaField label={w.did} name="actions" defaultValue={v?.actions} maxLength={2000} rows={3} hint={w.didHint} />
+          </FormSection>
+          <FormSection id={`${languageId}-after`} title={w.afterPart}>
+            <Fieldset>
+              <FieldsetLegend>{w.outcome}</FieldsetLegend>
+              <RadioGroup name="outcome" defaultValue={v?.outcome ?? "calmed"} color="primary" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {CRISIS_OUTCOMES.map((o) => (
+                  <RadioOption key={o} value={o}>{terms.crisisOutcome[o]}</RadioOption>
+                ))}
+              </RadioGroup>
+            </Fieldset>
 
-        </FieldErrorsProvider>
-        {(endedOffline || state.error) && (
-          <Alert role="alert" color="error" variant="soft">
-            {endedOffline ? crisisFrameWords(lang).endOffline("screen") : state.error}
-          </Alert>
-        )}
-        {/* On a phone the save button takes the full width, above Cancel, where the thumb is. */}
-        <div className="flex flex-wrap justify-end gap-2 max-sm:flex-col-reverse max-sm:*:w-full">
-          <Link href="/crisis" className="btn btn-ghost">{t.common.cancel}</Link>
-          <Button type="submit" color="primary" loading={pending}>{w.save}</Button>
-        </div>
+            <Fieldset className="scroll-mt-40">
+              <FieldsetLegend>{w.followUp}</FieldsetLegend>
+              <RadioGroup name="followUp" value={followUp} onValueChange={(x) => setFollowUp(x as FollowUpKind)} orientation="horizontal" color="primary">
+                {FOLLOW_UP_KINDS.map((k) => (
+                  <RadioOption key={k} value={k}>{terms.followUpKind[k]}</RadioOption>
+                ))}
+              </RadioGroup>
+              {followUp !== "none" && (
+                <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <Field {...(errors.followUpStaffId ? { status: "error" as const } : {})}>
+                    <Label htmlFor={doerId}>{followUp === "visit" ? w.whoVisits : w.whoDoes}</Label>
+                    <NativeSelect key={v?.followUpStaffId ?? ""} id={doerId} name="followUpStaffId" defaultValue={v?.followUpStaffId ?? ""} required>
+                      <option value="">{w.chooseWho}</option>
+                      {staff.map((s) => (
+                        <option key={s.id} value={s.id}>{s.name}</option>
+                      ))}
+                    </NativeSelect>
+                    <FieldMessage>{errors.followUpStaffId}</FieldMessage>
+                  </Field>
+                  <TextField
+                    label={w.note}
+                    name="followUpNote"
+                    defaultValue={v?.followUpNote ?? ""}
+                    hint={followUp === "visit" ? w.visitHint : w.taskHint}
+                    maxLength={500}
+                  />
+                </div>
+              )}
+            </Fieldset>
+          </FormSection>
+          </FieldErrorsProvider>
+          {(endedOffline || state.error) && (
+            <Alert role="alert" color="error" variant="soft">
+              {endedOffline ? crisisFrameWords(lang).endOffline("screen") : state.error}
+            </Alert>
+          )}
+          <FormActions>
+            <Link href="/crisis" className="btn btn-ghost">{t.common.cancel}</Link>
+            <Button type="submit" color="primary" loading={pending}>{w.save}</Button>
+          </FormActions>
+        </FormColumn>
       </form>
     </CrisisFrame>
   );
