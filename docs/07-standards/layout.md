@@ -97,6 +97,7 @@ One place in staff, field, portal and console:
 - **Inside the card, at the right (D-143).** The search box sits in the toolbar at the top of the list's card: the filters at the left (see [Index pages](#index-pages)), the search at the right end, then the view switch. Team messages and Tasks put Find in their list card the same way. Brandon, Dec 23, 2026: "this allows it to better align with what the search is doing everywhere." This replaces the Dec 14 rule that put it above the card.
 - **One shared row.** `ListToolbar` from `@tendline/ui/list-toolbar`: `start` holds the filters, the children hold the search box and the view switch. A page whose tabs split it into parts (Time, Settings) keeps `StatusTabs`, with its search as `StatusTabs` children.
 - **One width.** 18rem (`w-full sm:w-72`) once it shares the row, the default input size, a search icon at the left, an `sr-only` label.
+- **A narrow list card beside an open item (D-144).** Approvals passes `fill` to `IndexFilters`: at every width, as on a phone, the status and Filters share line one and the search fills line two. Every other filter (the consultant) is in the Filters panel, and Clear waits there too.
 - **On a phone** the end part drops to its own line under the tabs or heading and takes the full width.
 - **Not list searches:** the search palette (Ctrl K), and a picker that chooses one record (the staff Crisis page's "Log a call" Combobox; the consultant app's "Who is the call about?" card, where the search is the question). Those stay where their task is.
 
