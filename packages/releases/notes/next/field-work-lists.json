@@ -1,0 +1,26 @@
+{
+  "kind": "changed",
+  "apps": {
+    "field": {
+      "roles": ["consultant", "bcba"],
+      "place": "tasks"
+    }
+  },
+  "requirements": [
+    "TASK-04",
+    "VISIT-19",
+    "VISIT-24",
+    "QA-01",
+    "PLAT-04",
+    "CONTENT-02",
+    "LMS-02"
+  ],
+  "en": {
+    "title": "Filters in place of tabs on your lists",
+    "text": "Tasks, Service logs, Incidents, Notices, Individual notes and My training now have a filter above the list, with counts. News and library adds a search of titles."
+  },
+  "es": {
+    "title": "Filtros en lugar de pestañas en sus listas",
+    "text": "Tareas, Registros de servicio, Incidentes, Avisos, Notas individuales y Mi capacitación tienen un filtro sobre la lista, con números. Noticias y biblioteca busca por título."
+  }
+}

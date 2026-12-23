@@ -1,6 +1,6 @@
 // The consultant app's own lists (NAV-15, D-91): the schedule, service logs,
 // and mileage and expenses of the signed-in person, and what the sidebar says.
-import type { ApprovalEntry, ExpenseCategory, FacilitySession, LocalTime, PrivatePayService, VisitSummary } from "./index.ts";
+import type { ApprovalEntry, ContentView, ExpenseCategory, FacilitySession, LocalTime, PrivatePayService, VisitSummary } from "./index.ts";
 
 /** GET /api/v1/me/status: what the consultant app's sidebar shows beside the counts of /me/nav-counts. */
 export interface MyStatus {
@@ -17,6 +17,22 @@ export type ScheduleView = (typeof SCHEDULE_VIEWS)[number];
 /** The tabs of My tasks in the consultant app: still to do, done, and the ones the person gave someone else. */
 export const MY_TASK_TABS = ["todo", "done", "made"] as const;
 export type MyTaskTab = (typeof MY_TASK_TABS)[number];
+
+/** D-131: the Status filter of the person's own notes (VISIT-24): both, the drafts to finish, or the submitted ones. */
+export const MY_NOTE_FILTERS = ["all", "drafts", "submitted"] as const;
+export type MyNoteFilter = (typeof MY_NOTE_FILTERS)[number];
+
+/** D-131: the Status filter of the person's own courses (LMS-02): every course, the ones still open, or the finished ones. */
+export const MY_TRAINING_FILTERS = ["all", "open", "done"] as const;
+export type MyTrainingFilter = (typeof MY_TRAINING_FILTERS)[number];
+
+/** D-131: the Status filter of the consultant's notices (PLAT-04): the unread ones, or every one. */
+export const MY_NOTICE_FILTERS = ["unread", "all"] as const;
+export type MyNoticeFilter = (typeof MY_NOTICE_FILTERS)[number];
+
+/** D-131: the Kind filter of the consultant's News and library (CONTENT-02): both shelves, or one. */
+export const MY_LIBRARY_KINDS = ["all", "announcement", "article"] as const satisfies readonly ContentView[];
+export type MyLibraryKind = (typeof MY_LIBRARY_KINDS)[number];
 
 /** The most days GET /api/v1/me/schedule gives: six weeks, for a month's grid. */
 export const SCHEDULE_MAX_DAYS = 42;

@@ -4,7 +4,7 @@ import { ListTodo } from "@tendline/ui/icons";
 import { getMyTasks, getMyTaskTabs, getTask } from "@/app/tasks/data";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
-import { LinkTabs } from "@/components/link-tabs";
+import { IndexFilters } from "@/components/index-filters";
 import { Pager } from "@/components/pager";
 import { getWords } from "@/lib/lang";
 import { signedIn } from "@/lib/session";
@@ -21,7 +21,9 @@ export const pageOf = (page: string | undefined) => Math.max(1, Number.parseInt(
 /**
  * TASK-01 to TASK-04 (D-98): the tasks and, from 1280 px, the open one beside
  * them: the one asked for (`id`), or the first. Under 1280 px the list and the
- * task are two screens. A task's own address opens the tab it is on.
+ * task are two screens. A task's own address opens the choice it is on.
+ * D-131, the index page standard: the line of what is due, then one filter, Which tasks (To do, Done, Given
+ * by me, kept as `?tab=`), the list and its pager. A list, not a table: the open task sits beside it.
  */
 export async function TasksScreen({ id, tab: asked, page }: { id?: string; tab?: MyTaskTab; page: number }) {
   const [me, today, words, counts, chosen] = await Promise.all([signedIn(), readerToday(), getWords(), getMyTaskTabs(), id ? getTask(id) : null]);
@@ -54,9 +56,19 @@ export async function TasksScreen({ id, tab: asked, page }: { id?: string; tab?:
       <main className={`${PAGE} flex flex-1 flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
         <div className={`flex flex-col gap-3 ${listOnly}`}>
           <p className="text-secondary">{due || w.nothingDue}</p>
-          <LinkTabs
-            label={w.tabs}
-            tabs={MY_TASK_TABS.map((x) => ({ label: w.tab[x], href: listHref(x), current: x === tab, ...(x === "done" ? {} : { count: x === "todo" ? counts.open : counts.given }) }))}
+          <IndexFilters
+            path="/tasks"
+            title={w.title}
+            filters={[
+              {
+                key: "tab",
+                label: w.tabs,
+                place: "row",
+                // A task's own address has no tab: the select shows the one the task is on.
+                start: asked ? "todo" : tab,
+                options: MY_TASK_TABS.map((x) => ({ value: x, label: w.tab[x], ...(x === "done" ? {} : { count: x === "todo" ? counts.open : counts.given }) })),
+              },
+            ]}
           />
         </div>
         <div className={`contents ${listOnly}`}>

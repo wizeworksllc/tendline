@@ -107,6 +107,8 @@ const en = {
   open: "Open",
   individual: "Individual",
   everyone: "Everyone",
+  /** D-131: the title of the Filters panel. */
+  filtersTitle: "Filter incidents",
 };
 
 const es: typeof en = {
@@ -212,6 +214,7 @@ const es: typeof en = {
   open: "Abrir",
   individual: "Persona",
   everyone: "Todas",
+  filtersTitle: "Filtrar incidentes",
 };
 
 export const incidents = { en, es };

@@ -146,6 +146,8 @@ const en = {
     approved: (when: string) => `Approved ${when}`,
     individual: "Individual",
     everyone: "Everyone",
+    /** D-131: the title of the Filters panel. */
+    filtersTitle: "Filter service logs",
     backToLogs: "Back to service logs",
     openVisit: "Open visit",
     message: "Message",
@@ -473,6 +475,7 @@ const es: typeof en = {
     approved: (when) => `Aprobado ${when}`,
     individual: "Persona",
     everyone: "Todas",
+    filtersTitle: "Filtrar registros",
     backToLogs: "Volver a los registros de servicio",
     openVisit: "Abrir visita",
     message: "Mensaje",

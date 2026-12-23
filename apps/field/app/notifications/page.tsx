@@ -1,8 +1,8 @@
 import { Badge, Button, Card, CardBody, EmptyState, Heading, List, ListRow } from "@wizeworks/silicaui-react";
-import { noticeDays, type NotificationKind } from "@tendline/contracts";
+import { MY_NOTICE_FILTERS, noticeDays, type NotificationKind } from "@tendline/contracts";
 import { AlertTriangle, Archive, Bell, CalendarCheck, CalendarDays, CalendarX, ChevronRight, Clock, FileClock, GraduationCap, IdCard, Inbox, ListTodo, MapPin, Megaphone, MessageCircleQuestion, MessagesSquare, Printer, QrCode, ShieldAlert, Timer, type LucideIcon, Undo2 } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
-import { LinkTabs } from "@/components/link-tabs";
+import { IndexFilters } from "@/components/index-filters";
 import { getWords } from "@/lib/lang";
 import { readerToday } from "@/lib/zone";
 import { readAllNotices } from "./actions";
@@ -49,6 +49,8 @@ const ICON: Record<NotificationKind, LucideIcon> = {
  * on the reader's clock (Today, Yesterday, then the day), with only the time on
  * each row, as on the staff Notices page. A visit sent back opens its note;
  * other notices are the office's to act on, so they only inform. Unread first; All holds the read ones too.
+ * D-131, the index page standard: one filter, Which notices (Unread or All, kept as `?tab=all`), with Mark
+ * all read at the end of its row, then the days.
  */
 export default async function NotificationsPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
   const all = (await searchParams).tab === "all";
@@ -58,20 +60,25 @@ export default async function NotificationsPage({ searchParams }: { searchParams
     <>
       <AppBar title={t.notices.title} />
       <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <LinkTabs
-            label={t.notices.tabs}
-            tabs={[
-              { label: t.notices.unreadTab, href: "/notifications", count: list.unread, current: !all },
-              { label: t.notices.allTab, href: "/notifications?tab=all", current: all },
-            ]}
-          />
+        <IndexFilters
+          path="/notifications"
+          title={t.notices.title}
+          filters={[
+            {
+              key: "tab",
+              label: t.notices.tabs,
+              place: "row",
+              start: "unread",
+              options: MY_NOTICE_FILTERS.map((x) => ({ value: x, label: x === "all" ? t.notices.allTab : t.notices.unreadTab, count: x === "all" ? list.items.length : list.unread })),
+            },
+          ]}
+        >
           {list.unread > 0 && (
             <form action={readAllNotices}>
               <Button type="submit">{t.notices.markAll}</Button>
             </form>
           )}
-        </div>
+        </IndexFilters>
         {shown.length ? (
           noticeDays(shown, today).map((d) => (
             <section key={d.day} aria-labelledby={`day-${d.day}`} className="flex flex-col gap-2">

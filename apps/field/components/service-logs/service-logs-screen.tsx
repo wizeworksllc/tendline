@@ -3,9 +3,9 @@ import { SERVICE_LOG_OWED_GROUPS, SERVICE_LOG_VIEWS, type MyServiceLogs, type Se
 import { ClipboardList } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
-import { ClientFilter } from "@/components/client-filter";
 import { DoneBar } from "@/components/done-bar";
-import { LinkTabs } from "@/components/link-tabs";
+import { IndexFilters } from "@/components/index-filters";
+import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { nextOwed, serviceLogsHref } from "@/lib/service-logs";
 import { read } from "@/lib/read";
@@ -18,6 +18,9 @@ import { LogPanel, openLog } from "./log-panel";
  * first; In review and Approved the submitted ones. From 1280 px the open visit
  * is beside the list: the one asked for (`open`), or the first. Under 1280 px
  * the list and the visit are two screens.
+ * D-131, the index page standard: what is owed, then the filters (Status first, kept as `?view=`; Approved
+ * adds the individual, beside it from 1280 px and in the Filters panel under that), the list. A list, not a
+ * table: the open visit sits beside it. Individuals show by first name and initial, never in the address.
  */
 export async function ServiceLogsScreen({ view, open: asked, client }: { view: ServiceLogView; open?: string; client?: string }) {
   const q = new URLSearchParams({ view, ...(client ? { client } : {}) });
@@ -33,6 +36,8 @@ export async function ServiceLogsScreen({ view, open: asked, client }: { view: S
   const owed = SERVICE_LOG_OWED_GROUPS.filter((g) => c[g] > 0).map((g) => w.owed[g](c[g])).join(", ");
   // Only what the person owes is counted: four tabs' worth of numbers did not fit a phone (D-99).
   const count: Partial<Record<ServiceLogView, number>> = { todo: c.sent_back + c.late + c.to_submit };
+  // Approved narrows to one individual once there are two to choose from.
+  const byClient = view === "approved" && (list.clients.length > 1 || list.client !== null);
   return (
     <>
       <AppBar
@@ -52,22 +57,23 @@ export async function ServiceLogsScreen({ view, open: asked, client }: { view: S
       <main className={`${PAGE} flex flex-1 flex-col gap-4 md:gap-5 lg:pb-12 ${alone ? "pb-36" : "pb-28"}`}>
         <div className={`flex flex-col gap-3 ${listOnly}`}>
           <p className="text-secondary">{owed || w.allSubmitted}</p>
-          <LinkTabs label={w.views} tabs={SERVICE_LOG_VIEWS.map((x) => ({ label: w.view[x], href: serviceLogsHref(x), current: x === view, ...(count[x] === undefined ? {} : { count: count[x] }) }))} />
+          <IndexFilters
+            path="/service-logs"
+            title={w.filtersTitle}
+            filters={[
+              // A change of status or individual closes the open visit, as the tabs did.
+              { key: "view", label: w.views, place: "row", start: "todo", resets: ["client", "open"], options: SERVICE_LOG_VIEWS.map((x) => ({ value: x, label: w.view[x], ...(count[x] === undefined ? {} : { count: count[x] }) })) },
+              ...(byClient
+                ? [{ key: "client", label: w.individual, place: "wide" as const, resets: ["open"], options: [{ value: "", label: w.everyone }, ...list.clients.map((x) => ({ value: x.id, label: clientName(x) }))] }]
+                : []),
+            ]}
+          />
         </div>
         <div className={`contents ${listOnly}`}>
           <DoneBar label={w.open} />
         </div>
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(22rem,1fr)_minmax(0,1.6fr)]">
           <div className={`flex min-w-0 flex-col gap-4 ${listOnly}`}>
-            {view === "approved" && (
-              <ClientFilter
-                label={w.individual}
-                everyone={w.everyone}
-                clients={list.clients}
-                value={list.client}
-                hrefs={Object.fromEntries([["", serviceLogsHref("approved")], ...list.clients.map((c) => [c.id, serviceLogsHref("approved", { client: c.id })])])}
-              />
-            )}
             <LogList list={list} shown={opened ? id : null} words={words} />
           </div>
           {opened ? (

@@ -4,9 +4,8 @@ import { FIELD_INCIDENT_TABS, type FieldIncidentTab, type Incident, type Inciden
 import { Plus, ShieldAlert } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
-import { ClientFilter } from "@/components/client-filter";
 import { DoneBar } from "@/components/done-bar";
-import { LinkTabs } from "@/components/link-tabs";
+import { IndexFilters } from "@/components/index-filters";
 import { api } from "@/lib/api";
 import { clientName } from "@/lib/format";
 import { incidentsHref } from "@/lib/incidents";
@@ -31,6 +30,9 @@ async function openIncident(id: string): Promise<Incident | null> {
  * the report form, is beside the list; under 1280 px each is its own screen.
  * `open`: the incident asked for. `report`: "new", or an incident to change.
  * `client`: the list narrowed to one individual. `about`: who a new report is about.
+ * D-131, the index page standard: the line of what waits and Report incident, then the filters (Status first,
+ * kept as `?view=`; the individual beside it from 1280 px and in the Filters panel under that), the list. A
+ * list, not a table: the open incident sits beside it.
  */
 export async function IncidentsScreen({ view: asked, open, client, report, about }: { view?: FieldIncidentTab; open?: string; client?: string; report?: string; about?: string }) {
   const words = await getWords();
@@ -84,9 +86,25 @@ export async function IncidentsScreen({ view: asked, open, client, report, about
             <p className="text-secondary">{named ? `${clientName(named)} · ${line}` : line}</p>
             {reportButton}
           </div>
-          <LinkTabs
-            label={w.views}
-            tabs={FIELD_INCIDENT_TABS.map((x) => ({ label: w.view[x], href: incidentsHref(x, { client: filter }), current: x === view, ...(x === "waiting" && list.counts.waiting ? { count: list.counts.waiting } : {}) }))}
+          <IndexFilters
+            path="/incidents"
+            title={w.filtersTitle}
+            filters={[
+              // A change closes the open incident or the report form, as the tabs did. With no view asked
+              // (a notice's link), the select shows the one the open incident is on.
+              {
+                key: "view",
+                label: w.views,
+                place: "row",
+                start: asked ? "waiting" : view,
+                resets: ["open", "report", "about"],
+                options: FIELD_INCIDENT_TABS.map((x) => ({ value: x, label: w.view[x], ...(x === "waiting" ? { count: list.counts.waiting } : {}) })),
+              },
+              // One individual, once there are two to choose from.
+              ...(options.clients.length > 1 || filter
+                ? [{ key: "client", label: w.individual, place: "wide" as const, resets: ["open", "report", "about"], options: [{ value: "", label: w.everyone }, ...options.clients.map((c) => ({ value: c.id, label: clientName(c) }))] }]
+                : []),
+            ]}
           />
         </div>
         <div className={`contents ${listOnly}`}>
@@ -94,13 +112,6 @@ export async function IncidentsScreen({ view: asked, open, client, report, about
         </div>
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(22rem,1fr)_minmax(0,1.6fr)]">
           <div className={`flex min-w-0 flex-col gap-4 ${listOnly}`}>
-            <ClientFilter
-              label={w.individual}
-              everyone={w.everyone}
-              clients={options.clients}
-              value={filter}
-              hrefs={Object.fromEntries([["", incidentsHref(view)], ...options.clients.map((c) => [c.id, incidentsHref(view, { client: c.id })])])}
-            />
             <IncidentList list={list} view={view} client={filter} shown={shown?.id ?? null} today={today} words={words} />
           </div>
           {forming ? (
