@@ -79,13 +79,15 @@ export function RecordHeader({
  * 64rem of page width, one column below it with the side column after the
  * main one. The side column holds the record's facts (Details, Team,
  * Authorization): each a card with its heading and one small button.
+ * `sideFirst` puts the side column first in one column, for a side column a
+ * phone needs before the main one (a crisis plan's calls).
  */
-export function RecordColumns({ main, side }: { main: ReactNode; side?: ReactNode }) {
+export function RecordColumns({ main, side, sideFirst = false }: { main: ReactNode; side?: ReactNode; sideFirst?: boolean }) {
   if (!side) return <div className="flex min-w-0 flex-col gap-6">{main}</div>;
   return (
     <div className="@container">
       <div className="grid grid-cols-1 items-start gap-6 @5xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-6">{main}</div>
+        <div className={`flex min-w-0 flex-col gap-6 ${sideFirst ? "@max-5xl:order-2" : ""}`}>{main}</div>
         <div className="flex min-w-0 flex-col gap-6">{side}</div>
       </div>
     </div>

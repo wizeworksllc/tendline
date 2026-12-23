@@ -1,8 +1,8 @@
 import { Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import type { MyCenter } from "@tendline/contracts";
-import { AppBar, PAGE } from "@/components/app-bar";
-import { BackLink } from "@/components/back-link";
+import { PersonAvatar } from "@/components/person-avatar";
 import { ContactLines, MineHere, OthersHere, WhyHere } from "@/components/place-parts";
+import { RecordColumns, RecordHeader, RecordPage } from "@/components/record-parts";
 import { getWords } from "@/lib/lang";
 import { readOne } from "@/lib/read";
 
@@ -10,18 +10,19 @@ export async function generateMetadata() {
   return { title: (await getWords()).t.places.centersTitle };
 }
 
-/** VISIT-18 (D-91): one Regional Center: who to call, its Service Coordinators for this person's individuals, and who is served there. */
+/** VISIT-18 (D-91), D-131: one Regional Center: who to call, its Service Coordinators for this person's individuals, and who is served there. On a phone who to call comes first. */
 export default async function RegionalCenterPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [center, words] = await Promise.all([readOne<MyCenter>(`/me/places/centers/${encodeURIComponent(id)}`), getWords()]);
   const w = words.t.places;
   return (
-    <>
-      <AppBar start={<BackLink href="/regional-centers" label={w.backToCenters} />} title={center.name} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
-        <WhyHere place={center} words={words} />
-        <div className="flex flex-col gap-4 md:gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6">
-          <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-2 md:items-start md:gap-5 lg:order-2 lg:grid-cols-1">
+    <RecordPage titleId="center-name" crumbs={[{ label: w.centersTitle, href: "/regional-centers" }, { label: center.name }]}>
+      <RecordHeader titleId="center-name" title={center.name} photo={<PersonAvatar name={center.name} size="lg" shape="rounded" label={false} />} />
+      <WhyHere place={center} words={words} />
+      <RecordColumns
+        sideFirst
+        side={
+          <>
             <Card>
               <CardBody className="gap-2">
                 <Heading level={2} size={6}>{w.contact}</Heading>
@@ -47,13 +48,15 @@ export default async function RegionalCenterPage({ params }: { params: Promise<{
                 )}
               </CardBody>
             </Card>
-          </div>
-          <div className="flex min-w-0 flex-col gap-4 md:gap-5 lg:order-1">
+          </>
+        }
+        main={
+          <>
             <MineHere clients={center.clients} today={center.today} words={words} />
             <OthersHere clients={center.clients} words={words} />
-          </div>
-        </div>
-      </main>
-    </>
+          </>
+        }
+      />
+    </RecordPage>
   );
 }

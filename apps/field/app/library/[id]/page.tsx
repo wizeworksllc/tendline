@@ -8,6 +8,7 @@ import { ContentBody } from "@tendline/ui/content-body";
 import { AlertTriangle, ChevronRight, CircleAlert, CircleCheck, Languages, Newspaper } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
+import { PageCrumbs, RecordHeader, RecordPage } from "@/components/record-parts";
 import { api } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 import { SavedCopy } from "../saved-copy";
@@ -39,17 +40,17 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
  * CONTENT-03 to CONTENT-06: one announcement or library article. The reader's
  * language, or the other one when the author wrote it; English with a note when
  * Spanish is missing. A confirmation, when the office asks for one, is the screen's one action.
+ * D-131: a record's frame over one reading column. The phone keeps this page to
+ * read with no signal (CONTENT-05), so it draws on the server alone.
  */
 export default async function ArticlePage({ params, searchParams }: Props) {
   const [{ id }, query, w] = await Promise.all([params, searchParams, getWords()]);
   const { t, terms, f } = w;
   const item = await getItem(id, asLang(query.lang) ?? w.lang);
-  const back = <BackLink href="/library" label={t.library.backToNews} />;
-
   if (!item) {
     return (
       <>
-        <AppBar start={back} title={t.library.title} />
+        <AppBar start={<BackLink href="/library" label={t.library.backToNews} className="lg:hidden" />} crumb={<PageCrumbs items={[{ label: t.library.title, href: "/library" }, { label: t.library.notFound }]} />} title={t.library.title} />
         <main className={`${PAGE} pb-28 lg:pb-12`}>
           <Card>
             <CardBody>
@@ -75,19 +76,21 @@ export default async function ArticlePage({ params, searchParams }: Props) {
 
   return (
     <>
-      <AppBar start={back} title={<span lang={item.lang}>{item.title}</span>} />
-      <main className={`${PAGE} flex flex-col gap-4 md:gap-5 ${owed ? "pb-6 lg:pb-12" : "pb-28 lg:pb-12"}`}>
+      <RecordPage titleId="item-title" crumbs={[{ label: t.library.title, href: "/library" }, { label: item.title }]} room={owed ? "pb-6 lg:pb-12" : "pb-28 lg:pb-12"}>
         <SavedCopy />
-        <div className="flex max-w-prose flex-col gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-            <span className="text-sm text-secondary">{line}</span>
-            {item.hasSpanish && (
-              <Link href={`/library/${item.id}?lang=${other}`} lang={other} replace className="link link-hover inline-flex min-h-11 items-center text-sm font-semibold text-primary">
+        <RecordHeader
+          titleId="item-title"
+          title={<span lang={item.lang}>{item.title}</span>}
+          facts={line}
+          actions={
+            item.hasSpanish && (
+              <Link href={`/library/${item.id}?lang=${other}`} lang={other} replace className="btn">
                 {t.library.readIn[other]}
               </Link>
-            )}
-          </div>
-
+            )
+          }
+        />
+        <div className="flex max-w-prose flex-col gap-4">
           {item.fallback && (
             <Alert color="info" variant="soft">
               <Languages aria-hidden />
@@ -143,7 +146,7 @@ export default async function ArticlePage({ params, searchParams }: Props) {
             </section>
           )}
         </div>
-      </main>
+      </RecordPage>
       {owed && <ConfirmFooter id={item.id} again={again} />}
     </>
   );

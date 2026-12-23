@@ -20,5 +20,5 @@ export default async function PartnerNotesPage({ params, searchParams }: { param
     getWords(),
   ]);
   if (!notes) notFound();
-  return <NotesList notes={notes} base={`/community-partners/${id}`} about={place.name} text={words.t.teamNotes.hereText} who words={words} />;
+  return <NotesList notes={notes} base={`/community-partners/${id}`} list={{ label: words.t.places.partnersTitle, href: "/community-partners" }} about={place.name} text={words.t.teamNotes.hereText} who words={words} />;
 }

@@ -5,6 +5,7 @@ import { ChevronRight, NotebookPen, Plus } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { Pager } from "@/components/pager";
+import { PageCrumbs, type Crumb } from "@/components/record-parts";
 import { StateLabel, statusTone, type Tone } from "@/components/state-label";
 import { clientName } from "@/lib/format";
 import type { getWords } from "@/lib/lang";
@@ -67,12 +68,14 @@ export function NotesCard({ notes, base, who = false, words: { t, f, terms } }: 
 }
 
 /** VISIT-20: every submitted note, with a visit or none, 25 a page. On a phone each row is a card; from 36rem of list it is a table, as on Service logs. */
-export function NotesList({ notes, base, about, text, who = false, newNote, words: { t, f, terms } }: { notes: TeamNotes; base: string; about: string; text: string; who?: boolean; newNote?: string; words: Words }) {
+export function NotesList({ notes, base, list, about, text, who = false, newNote, words: { t, f, terms } }: { notes: TeamNotes; base: string; list: Crumb; about: string; text: string; who?: boolean; newNote?: string; words: Words }) {
   const w = t.teamNotes;
+  // D-131: from 1024 px the breadcrumb: the list, the record, its notes.
+  const crumbs = [list, { label: about, href: base }, { label: w.title }];
   return (
     <>
-      <AppBar start={<BackLink href={base} label={w.back} />} title={w.title} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
+      <AppBar start={<BackLink href={base} label={w.back} className="lg:hidden" />} crumb={<PageCrumbs items={crumbs} />} title={w.title} />
+      <main className={`${PAGE} flex flex-col gap-6 pb-28 lg:pb-12`}>
         <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex flex-col gap-0.5">
             <span className="text-xl font-semibold">{about}</span>

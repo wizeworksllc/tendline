@@ -3,6 +3,7 @@ import { Card, CardBody, Chat, ChatBubble, ChatFooter, ChatHeader, EmptyState } 
 import { MessagesSquare } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
+import { PageCrumbs } from "@/components/record-parts";
 import { getWords } from "@/lib/lang";
 import { readerToday } from "@/lib/zone";
 import { getConversation } from "../data";
@@ -15,6 +16,7 @@ export async function generateMetadata() {
 /**
  * MSG-01 to MSG-03: one conversation, oldest message at the top, the box to write in above the dock.
  * Opening it reads it (audited, MSG-02) and clears its unread count. A notice about a message opens here.
+ * D-131: a conversation is a chat, not a record: the name stays in the bar, with the breadcrumb from 1024 px.
  */
 export default async function ConversationPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ before?: string }> }) {
   const [{ id }, { before }] = await Promise.all([params, searchParams]);
@@ -23,7 +25,7 @@ export default async function ConversationPage({ params, searchParams }: { param
   if (!c) {
     return (
       <>
-        <AppBar start={<BackLink href="/conversations" label={w.back} />} title={w.title} />
+        <AppBar start={<BackLink href="/conversations" label={w.back} className="lg:hidden" />} crumb={<PageCrumbs items={[{ label: w.title, href: "/conversations" }, { label: w.pickTitle }]} />} title={w.title} />
         <main className={`${PAGE} flex flex-col gap-4 md:max-w-3xl`}>
           <Card>
             <CardBody>
@@ -38,7 +40,7 @@ export default async function ConversationPage({ params, searchParams }: { param
   const current = c.people.filter((p) => p.current);
   return (
     <>
-      <AppBar start={<BackLink href="/conversations" label={w.back} />} title={<span className="truncate">{title}</span>} />
+      <AppBar start={<BackLink href="/conversations" label={w.back} className="lg:hidden" />} crumb={<PageCrumbs items={[{ label: w.title, href: "/conversations" }, { label: title }]} />} title={<span className="truncate">{title}</span>} />
       <main className={`${PAGE} flex flex-1 flex-col gap-4 md:max-w-3xl md:gap-5`}>
         {c.kind === "group" && (
           <div className="flex flex-wrap items-center justify-between gap-2">

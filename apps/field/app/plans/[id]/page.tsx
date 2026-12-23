@@ -5,10 +5,10 @@ import type { MyClient, PlanDetail, PlanRow, PlanSectionTemplate, PlanSectionVal
 import type { FieldWords, Lang, Terms } from "@tendline/i18n";
 import { CallForHelp, type HelpPerson } from "@tendline/ui/call-for-help";
 import { myClient } from "@/app/individuals/data";
-import { AppBar, PAGE } from "@/components/app-bar";
-import { BackLink } from "@/components/back-link";
+import { RecordColumns, RecordHeader, RecordPage } from "@/components/record-parts";
 import { StepNumber } from "@/components/step-number";
 import { api, getBranding } from "@/lib/api";
+import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 
 // The tab title stays generic: a plan names its client, and browser history keeps titles.
@@ -42,7 +42,8 @@ function summary(s: PlanSectionTemplate, v: PlanSectionValue, t: FieldWords["pla
  * consultant reads it only for their own clients (the API's client scope).
  * A phone reads the list of sections, then every section. From 1024 px the
  * sections are on the left; the calls and the list sit on the right, as tall as
- * they are, with no scroll of their own (page review P05).
+ * they are, with no scroll of their own (page review P05). D-131: a record's
+ * frame; on a phone the calls and the list come first.
  */
 export default async function PlanPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ from?: string }> }) {
   const { id } = await params;
@@ -59,48 +60,51 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
   // Back to where the person came from: a visit or the client. Only paths in this app.
   const back = from?.startsWith("/") && !from.startsWith("//") ? from : `/individuals/${plan.client.id}`;
 
+  const name = clientName(plan.client);
+  const backLabel = back.startsWith("/visits/") ? t.visit.title : name;
   return (
-    <>
-      <AppBar start={<BackLink href={back} label={t.plan.back} />} title={plan.title} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
-        <div className="flex flex-col gap-0.5">
-          <span className="text-xl font-semibold">
-            {plan.client.firstName} {plan.client.lastName}
-          </span>
-          <span className="text-sm text-secondary">
-            {[plan.finalOn ? t.plan.finalSince(f.longDay(plan.finalOn)) : null, t.plan.version(plan.version)].filter(Boolean).join(" · ")}
-          </span>
-        </div>
+    <RecordPage
+      titleId="plan-title"
+      crumbs={[{ label: t.clients.title, href: "/individuals" }, { label: name, href: `/individuals/${plan.client.id}/plans` }, { label: plan.title }]}
+      back={{ href: back, label: backLabel }}
+    >
+      <RecordHeader
+        titleId="plan-title"
+        title={plan.title}
+        facts={[name, plan.finalOn ? t.plan.finalSince(f.longDay(plan.finalOn)) : null, t.plan.version(plan.version)].filter(Boolean).join(" · ")}
+      />
 
-        {plan.status !== "final" && (
-          <Alert color="warning" variant="soft" className="max-sm:flex-col max-sm:items-start">
-            <AlertContent>
-              <AlertTitle>{t.plan.notFinal}</AlertTitle>
-              <AlertDescription>{t.plan.notFinalText}</AlertDescription>
-            </AlertContent>
-            {plan.latestId && (
-              <AlertActions>
-                <Link href={`/plans/${plan.latestId}`} className="btn">
-                  {t.plan.openLatest}
-                </Link>
-              </AlertActions>
-            )}
-          </Alert>
-        )}
+      {plan.status !== "final" && (
+        <Alert color="warning" variant="soft" className="max-sm:flex-col max-sm:items-start">
+          <AlertContent>
+            <AlertTitle>{t.plan.notFinal}</AlertTitle>
+            <AlertDescription>{t.plan.notFinalText}</AlertDescription>
+          </AlertContent>
+          {plan.latestId && (
+            <AlertActions>
+              <Link href={`/plans/${plan.latestId}`} className="btn">
+                {t.plan.openLatest}
+              </Link>
+            </AlertActions>
+          )}
+        </Alert>
+      )}
 
-        <div className="flex flex-col gap-4 md:gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
-          <div className="flex flex-col gap-4 md:gap-5 lg:order-2">
+      <RecordColumns
+        sideFirst
+        side={
+          <>
             {crisis && <CallForHelp crisisLine={branding?.crisisLineNumber ?? null} people={helpPeople(people, t.plan, terms)} t={t.plan} />}
             <nav aria-labelledby="in-plan">
-              <Card>
+              <Card className="@container">
                 <CardBody className="gap-1 pb-1">
                   <Heading id="in-plan" level={2} size={6}>
                     {t.plan.inThisPlan}
                   </Heading>
-                  {/* On a tablet the list is short enough to read in two columns. */}
-                  <ul className="grid md:grid-cols-2 md:gap-x-6 lg:grid-cols-1">
+                  {/* Across the page (a tablet) the list is short enough to read in two columns; beside the plan, one. */}
+                  <ul className="grid @lg:grid-cols-2 @lg:gap-x-6">
                     {shown.map((s) => (
-                      <li key={s.key} className="border-t border-base-300 py-3 first:border-t-0 md:[&:nth-child(2)]:border-t-0 lg:[&:nth-child(2)]:border-t">
+                      <li key={s.key} className="border-t border-base-300 py-3 first:border-t-0 @lg:[&:nth-child(2)]:border-t-0">
                         <a href={`#${s.key}`} className="flex min-h-11 flex-col justify-center gap-0.5 text-base-content no-underline">
                           <span className="font-semibold">{titleOf(s, lang)}</span>
                           <span className="line-clamp-2 text-sm text-secondary">{summary(s, plan.content[s.key]!, t.plan)}</span>
@@ -111,9 +115,10 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
                 </CardBody>
               </Card>
             </nav>
-          </div>
-
-          <div className="flex min-w-0 flex-col gap-4 md:gap-5 lg:order-1">
+          </>
+        }
+        main={
+          <>
             {shown.map((s) => (
               <Card key={s.key} id={s.key} className="scroll-mt-20 md:scroll-mt-24">
                 <CardBody className="gap-2 md:gap-3">
@@ -127,10 +132,10 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
                 </CardBody>
               </Card>
             ))}
-          </div>
-        </div>
-      </main>
-    </>
+          </>
+        }
+      />
+    </RecordPage>
   );
 }
 

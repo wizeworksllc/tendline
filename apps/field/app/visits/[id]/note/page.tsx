@@ -4,6 +4,7 @@ import { Button, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import type { IndividualNotePage } from "@tendline/contracts";
 import { ClipboardList } from "@tendline/ui/icons";
 import { PAGE } from "@/components/app-bar";
+import { RecordColumns } from "@/components/record-parts";
 import { StateLabel } from "@/components/state-label";
 import { LastVisitCard } from "@/components/visit/side-cards";
 import { VisitBar } from "@/components/visit/visit-bar";
@@ -44,37 +45,40 @@ export default async function VisitNotePage({ params }: { params: Promise<{ id: 
   return (
     <>
       <VisitBar mine={mine} state={state} crisisLine={branding!.crisisLineNumber} words={words} />
-      <main className={`${PAGE} grid content-start gap-4 pb-12 md:grid-cols-[minmax(0,1fr)_18rem] md:items-start md:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]`}>
-        <div className="flex min-w-0 flex-col gap-4 md:gap-5">
-          <NoteForm key={id} initial={page} today={today} ai={ai} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-4 md:gap-5">
-          <Card>
-            <CardBody className="gap-3">
-              <Heading level={2} size={5}>
-                {w.aboutTitle}
-              </Heading>
-              <dl className="flex flex-col gap-2">
-                <div>
-                  <dt className="text-sm text-secondary">{w.service}</dt>
-                  <dd className="font-semibold">{page.template.name}</dd>
-                </div>
-                <div>
-                  <dt className="text-sm text-secondary">{w.when}</dt>
-                  <dd className="font-semibold">{f.label(f.longDay(v.scheduledStart.day))}</dd>
-                </div>
-              </dl>
-              <p className="text-sm text-secondary">{w.aboutText}</p>
-              <div>
-                <Button render={<Link href={`/visits/${id}/service-log`} />}>
-                  <ClipboardList aria-hidden />
-                  {w.openLog}
-                </Button>
-              </div>
-            </CardBody>
-          </Card>
-          <LastVisitCard note={mine.lastNote} clientId={v.client.id} from={`/visits/${id}/note`} words={words} />
-        </div>
+      {/* D-131: the record's columns. The note comes first, so Submit note ends it before anything else on a phone. */}
+      <main className={`${PAGE} pb-12`}>
+        <RecordColumns
+          main={<NoteForm key={id} initial={page} today={today} ai={ai} />}
+          side={
+            <>
+              <Card>
+                <CardBody className="gap-3">
+                  <Heading level={2} size={5}>
+                    {w.aboutTitle}
+                  </Heading>
+                  <dl className="flex flex-col gap-2">
+                    <div>
+                      <dt className="text-sm text-secondary">{w.service}</dt>
+                      <dd className="font-semibold">{page.template.name}</dd>
+                    </div>
+                    <div>
+                      <dt className="text-sm text-secondary">{w.when}</dt>
+                      <dd className="font-semibold">{f.label(f.longDay(v.scheduledStart.day))}</dd>
+                    </div>
+                  </dl>
+                  <p className="text-sm text-secondary">{w.aboutText}</p>
+                  <div>
+                    <Button render={<Link href={`/visits/${id}/service-log`} />}>
+                      <ClipboardList aria-hidden />
+                      {w.openLog}
+                    </Button>
+                  </div>
+                </CardBody>
+              </Card>
+              <LastVisitCard note={mine.lastNote} clientId={v.client.id} from={`/visits/${id}/note`} words={words} />
+            </>
+          }
+        />
       </main>
     </>
   );

@@ -3,6 +3,7 @@ import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody } fro
 import { VISIT_OPEN_STATUSES, type MyDay, type MyVisit, type IndividualNotePage } from "@tendline/contracts";
 import { CircleAlert, Clock, MapPin } from "@tendline/ui/icons";
 import { PAGE } from "@/components/app-bar";
+import { RecordColumns } from "@/components/record-parts";
 import { StateLabel, statusTone } from "@/components/state-label";
 import { Fact, type Words } from "@/components/today/top-card";
 import { Checks, FACTS, UnitsFact } from "@/components/visit/facts";
@@ -52,33 +53,40 @@ export default async function ServiceLogPage({ params }: { params: Promise<{ id:
   return (
     <>
       <VisitBar mine={mine} state={state} crisisLine={branding!.crisisLineNumber} words={words} />
-      <main className={`${PAGE} grid content-start gap-4 pb-36 md:grid-cols-[minmax(0,1fr)_18rem] md:items-start md:gap-5 lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-12`}>
-        <div className="flex min-w-0 flex-col gap-4 md:gap-5">
-          <TimeDone mine={mine} today={today} words={words} />
-          {back && (
-            <Alert color="warning" variant="soft">
-              <CircleAlert aria-hidden />
-              <AlertContent>
-                <AlertTitle>
-                  {back.by ? t.submit.sentBackBy(back.by.name) : t.submit.sentBackOffice}
-                  {`, ${f.shortDay(back.at.day)}`}
-                </AlertTitle>
-                <AlertDescription>
-                  {back.comment && <span className="mb-1 block whitespace-pre-line font-semibold">“{back.comment}”</span>}
-                  {t.submit.sentBackText}
-                </AlertDescription>
-              </AlertContent>
-            </Alert>
-          )}
-          {place && <LocationCard key={`location-${id}`} visitId={id} location={place.location} facilities={place.facilities} />}
-          <NoteCard page={page} today={today} words={words} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-4 md:gap-5">
-          {v.checkIn && <RecordedCard visitId={id} client={clientName(v.client)} goals={mine.goals} behaviors={mine.behaviors} last={mine.lastTime} open={open} />}
-          {/* Miles and expenses close with the first submit; a visit sent back opens only what was recorded. */}
-          {v.checkIn && <CostsCard visit={v} flagPercent={mine.limits.mileageFlagPercent} open={v.status === "in_progress"} />}
-          <UpNextCard stop={next} words={words} />
-        </div>
+      {/* D-131: the record's columns. Submit visit is the footer's, fixed at the foot of a phone's screen. */}
+      <main className={`${PAGE} pb-36 lg:pb-12`}>
+        <RecordColumns
+          main={
+            <>
+              <TimeDone mine={mine} today={today} words={words} />
+              {back && (
+                <Alert color="warning" variant="soft">
+                  <CircleAlert aria-hidden />
+                  <AlertContent>
+                    <AlertTitle>
+                      {back.by ? t.submit.sentBackBy(back.by.name) : t.submit.sentBackOffice}
+                      {`, ${f.shortDay(back.at.day)}`}
+                    </AlertTitle>
+                    <AlertDescription>
+                      {back.comment && <span className="mb-1 block whitespace-pre-line font-semibold">“{back.comment}”</span>}
+                      {t.submit.sentBackText}
+                    </AlertDescription>
+                  </AlertContent>
+                </Alert>
+              )}
+              {place && <LocationCard key={`location-${id}`} visitId={id} location={place.location} facilities={place.facilities} />}
+              <NoteCard page={page} today={today} words={words} />
+            </>
+          }
+          side={
+            <>
+              {v.checkIn && <RecordedCard visitId={id} client={clientName(v.client)} goals={mine.goals} behaviors={mine.behaviors} last={mine.lastTime} open={open} />}
+              {/* Miles and expenses close with the first submit; a visit sent back opens only what was recorded. */}
+              {v.checkIn && <CostsCard visit={v} flagPercent={mine.limits.mileageFlagPercent} open={v.status === "in_progress"} />}
+              <UpNextCard stop={next} words={words} />
+            </>
+          }
+        />
       </main>
       <SubmitVisit visit={v} />
     </>
