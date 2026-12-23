@@ -8,6 +8,8 @@ import { worksheetFits, type CenterPage, type RegionalCenter, type UnitRounding,
 import { AlertTriangle, ChevronRight, Contact, Plus } from "@tendline/ui/icons";
 import { MoreMenu } from "@tendline/ui/more-menu";
 import { ConfirmButton } from "@/components/confirm-button";
+import { PageForm } from "@/components/form-page";
+import { FieldPair, FormSection } from "@/components/record-parts";
 import { ChoiceField, FormDialog, TextAreaField, TextField, ViewDialog } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
 import { useOpenLink } from "@/lib/use-open-link";
@@ -63,11 +65,26 @@ export function AddCenterDialog() {
   );
 }
 
-/** The header's rare actions: its name and counties, and whether it is used at all. */
+/** D-131: the header's Edit: the center's name and counties, three fields, in a dialog. */
+export function CenterEdit({ center: c }: { center: CenterPage }) {
+  const { t } = useWords();
+  const w = t.office.centers;
+  return (
+    <FormDialog trigger={<Button>{t.common.edit}</Button>} title={w.editDetails} description={c.name} action={saveDetails.bind(null, c.id)} submitLabel={w.form.saveDetails}>
+      {(v) => (
+        <>
+          <NameFields v={v} c={c} />
+          <TextField label={w.form.counties} name="counties" defaultValue={v?.counties ?? c.counties.join(", ")} hint={w.form.countiesHint} />
+        </>
+      )}
+    </FormDialog>
+  );
+}
+
+/** The header's More: whether the center is used at all, a rare change. Stopping asks first, in red. */
 export function CenterMenu({ center: c }: { center: CenterPage }) {
   const { t } = useWords();
   const w = t.office.centers;
-  const [editing, setEditing] = useState(false);
   const [stopping, setStopping] = useState(false);
   const [, start] = useTransition();
   const router = useRouter();
@@ -76,20 +93,11 @@ export function CenterMenu({ center: c }: { center: CenterPage }) {
       <MoreMenu
         label={t.common.more}
         items={[
-          { label: w.editDetails, onSelect: () => setEditing(true) },
           c.active
             ? { label: w.stop.item, onSelect: () => setStopping(true), danger: true }
             : { label: w.stop.again, onSelect: () => start(async () => { await setCenterActive(c.id, true); router.refresh(); }) },
         ]}
       />
-      <FormDialog open={editing} onOpenChange={setEditing} title={w.editDetails} action={saveDetails.bind(null, c.id)} submitLabel={w.form.saveDetails}>
-        {(v) => (
-          <>
-            <NameFields v={v} c={c} />
-            <TextField label={w.form.counties} name="counties" defaultValue={v?.counties ?? c.counties.join(", ")} hint={w.form.countiesHint} />
-          </>
-        )}
-      </FormDialog>
       <ConfirmButton
         open={stopping}
         onOpenChange={setStopping}
@@ -110,31 +118,33 @@ export function CenterMenu({ center: c }: { center: CenterPage }) {
 /** A card's Edit. The dialog puts its own click on the button, so this hands back the button itself, not a component around it. */
 const editButton = (edit: string, of: string) => <Button size="sm" className="max-sm:min-h-11" aria-label={`${edit}: ${of}`}>{edit}</Button>;
 
-/** PLAT-07, D-102: the vendor services contact and where special incident reports go. "?open=contacts" opens it. */
-export function ContactsDialog({ center: c }: { center: RegionalCenter }) {
+/**
+ * PLAT-07, D-102 (D-131): the vendor services contact and where special
+ * incident reports go: five fields, so a form page. To do's "Add contact" opens it.
+ */
+export function ContactsForm({ center: c, back }: { center: RegionalCenter; back: string }) {
   const { t } = useWords();
   const w = t.office.centers.form;
-  const [open, setOpen] = useOpenLink(OPEN.contacts);
   return (
-    <FormDialog open={open} onOpenChange={setOpen} trigger={editButton(t.common.edit, w.contacts)} title={w.contacts} description={w.contactsText(shortOf(c))} action={saveContacts.bind(null, c.id)} submitLabel={w.saveContacts}>
+    <PageForm action={saveContacts.bind(null, c.id)} submitLabel={w.saveContacts} cancelHref={back} done={back}>
       {(v) => (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <TextField label={w.vendorName} name="vendorContactName" defaultValue={v?.vendorContactName ?? c.vendorContactName} maxLength={120} />
-            <TextField label={w.phone} name="vendorContactPhone" type="tel" defaultValue={v?.vendorContactPhone ?? c.vendorContactPhone} maxLength={40} />
-          </div>
-          <Fieldset className="flex flex-col gap-4 border-t border-base-200 pt-4">
-            <FieldsetLegend className="float-left">{w.incidents}</FieldsetLegend>
-            <p className="-mt-3 text-sm text-secondary">{w.incidentsText}</p>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <FormSection id="center-vendor" title={w.vendorName}>
+            <FieldPair>
+              <TextField label={w.name} name="vendorContactName" defaultValue={v?.vendorContactName ?? c.vendorContactName} maxLength={120} />
+              <TextField label={w.phone} name="vendorContactPhone" type="tel" defaultValue={v?.vendorContactPhone ?? c.vendorContactPhone} maxLength={40} />
+            </FieldPair>
+          </FormSection>
+          <FormSection id="center-incidents" title={w.incidents} lede={w.incidentsText}>
+            <FieldPair>
               <TextField label={w.phone} name="sirPhone" type="tel" defaultValue={v?.sirPhone ?? c.sirPhone} maxLength={40} />
               <TextField label={w.faxLabel} name="sirFax" type="tel" defaultValue={v?.sirFax ?? c.sirFax} maxLength={40} />
-            </div>
+            </FieldPair>
             <TextField label={w.formUrl} name="sirFormUrl" defaultValue={v?.sirFormUrl ?? c.sirFormUrl} hint={w.formUrlHint} maxLength={500} />
-          </Fieldset>
+          </FormSection>
         </>
       )}
-    </FormDialog>
+    </PageForm>
   );
 }
 
@@ -144,7 +154,7 @@ export function InvoicingDialog({ center: c }: { center: RegionalCenter }) {
   const w = t.office.centers;
   const was = { invoiceMethod: c.invoiceMethod, worksheetGrouping: c.worksheetGrouping, unitRounding: c.unitRounding };
   return (
-    <FormDialog trigger={editButton(t.common.edit, w.invoicing)} title={w.form.invoicing} description={w.form.invoicingText} action={saveInvoicing.bind(null, c.id, was)} submitLabel={w.form.saveInvoicing}>
+    <FormDialog trigger={editButton(t.common.edit, w.invoicing)} title={t.office.records.center.invoicingTitle} description={`${shortOf(c)}. ${w.form.invoicingText}`} action={saveInvoicing.bind(null, c.id, was)} submitLabel={t.office.records.center.saveInvoicing}>
       {(v) => (
         <>
           <ChoiceField label={w.form.method} name="invoiceMethod" options={terms.invoiceMethod} defaultValue={v?.invoiceMethod ?? c.invoiceMethod} />

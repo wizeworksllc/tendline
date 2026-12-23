@@ -18,6 +18,8 @@ import { Mail, Pencil, Plus, Send, Trash2 } from "@tendline/ui/icons";
 import { ConfirmButton } from "@/components/confirm-button";
 import { MoreMenu } from "@tendline/ui/more-menu";
 import { ChoiceField, FormDialog, picked, TextAreaField, DateTextField, TextField } from "@/components/form-dialog";
+import { PageForm } from "@/components/form-page";
+import { FieldPair, FormSection } from "@/components/record-parts";
 import { dollars } from "@/lib/format";
 import { invoiceName, NOT_LISTED, rateText } from "@/lib/private-pay";
 import { useWords } from "@/components/lang";
@@ -86,37 +88,35 @@ function AddressFields({ v, customer }: { v: Sent; customer?: CustomerDetail }) 
   );
 }
 
-/** BILL-07: change a customer's details. "?open=edit" opens it (Finish setup's "Add email"). */
-export function CustomerDialog({ customer }: { customer: CustomerDetail }) {
-  const w = useWords().t.office.ppDialog;
-  const [open, setOpen] = useOpenLink("edit");
+/**
+ * BILL-07 (D-131): a customer's details on a form page of their own: nine
+ * fields. Finish setup's "Add email" opens it.
+ */
+export function CustomerForm({ customer, back }: { customer: CustomerDetail; back: string }) {
+  const { t } = useWords();
+  const w = t.office.ppDialog;
+  const r = t.office.records.customer;
   return (
-    <FormDialog
-      open={open}
-      onOpenChange={setOpen}
-      trigger={
-        <Button size="sm" className="max-sm:min-h-11" aria-label={w.editDetails}>
-          {w.edit}
-        </Button>
-      }
-      title={w.editTitle(customer.name)}
-      action={updateCustomer.bind(null, customer.id)}
-      submitLabel={w.saveDetails}
-      size="lg"
-    >
+    <PageForm action={updateCustomer.bind(null, customer.id)} submitLabel={w.saveDetails} cancelHref={back} done={back}>
       {(v) => (
         <>
-          <TextField label={w.name} name="name" defaultValue={v?.name ?? customer.name} maxLength={200} required />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <TextField label={w.contact} name="contactName" defaultValue={v?.contactName ?? customer.contactName} maxLength={200} hint={w.contactHint} />
-            <TextField label={w.email} name="email" type="email" defaultValue={v?.email ?? customer.email} maxLength={254} hint={w.emailHint} />
-            <TextField label={w.phone} name="phone" type="tel" defaultValue={v?.phone ?? customer.phone} maxLength={20} />
-            <TextField label={w.days} name="termsDays" inputMode="numeric" defaultValue={v?.termsDays ?? String(customer.termsDays)} required hint={w.daysHint} />
-          </div>
-          <AddressFields v={v} customer={customer} />
+          <FormSection id="customer-billing" title={r.whoToBill}>
+            <TextField label={w.name} name="name" defaultValue={v?.name ?? customer.name} maxLength={200} required />
+            <FieldPair>
+              <TextField label={w.contact} name="contactName" defaultValue={v?.contactName ?? customer.contactName} maxLength={200} hint={w.contactHint} />
+              <TextField label={w.email} name="email" type="email" defaultValue={v?.email ?? customer.email} maxLength={254} hint={w.emailHint} />
+            </FieldPair>
+            <FieldPair>
+              <TextField label={w.phone} name="phone" type="tel" defaultValue={v?.phone ?? customer.phone} maxLength={20} />
+              <TextField label={w.days} name="termsDays" inputMode="numeric" defaultValue={v?.termsDays ?? String(customer.termsDays)} required hint={w.daysHint} />
+            </FieldPair>
+          </FormSection>
+          <FormSection id="customer-address" title={r.address} lede={r.addressLede}>
+            <AddressFields v={v} customer={customer} />
+          </FormSection>
         </>
       )}
-    </FormDialog>
+    </PageForm>
   );
 }
 
@@ -194,7 +194,8 @@ export function CustomerMore({ customer }: { customer: CustomerDetail }) {
   const [open, setOpen] = useState(false);
   return (
     <>
-      <MoreMenu label={t.common.more} items={[{ label: customer.active ? w.makeInactive : w.makeActive, onSelect: () => setOpen(true) }]} />
+      {/* D-131: stopping billing is the destructive one, in red. */}
+      <MoreMenu label={t.common.more} items={[customer.active ? { label: t.office.records.customer.makeInactive, onSelect: () => setOpen(true), danger: true } : { label: w.makeActive, onSelect: () => setOpen(true) }]} />
       <ActiveDialog customer={customer} open={open} onOpenChange={setOpen} />
     </>
   );

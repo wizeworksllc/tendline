@@ -70,7 +70,7 @@ test("PLAT-01 STAFF-01 CLIENT-05 a staff member who leaves is deactivated: their
 
   // The Owner deactivates them. The dialog says their client becomes unassigned.
   await open(page, staffUrl);
-  await page.getByRole("button", { name: "Change status" }).click();
+  await page.getByRole("button", { name: "More" }).click();
   await page.getByRole("menuitem", { name: "Deactivate…" }).click();
   await expect(dialog).toContainText("1 individual");
   await save(page, "Deactivate");

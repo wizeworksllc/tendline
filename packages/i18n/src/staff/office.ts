@@ -1816,6 +1816,48 @@ const en = {
     invoice: "The invoice could not be made into a PDF. Go back and try again.",
     receipt: "This receipt is not available.",
   },
+  /** D-131: the record pages' own words (staff member, community partner, Regional Center, customer) and their form pages. */
+  records: {
+    /** "Show fewer", under a side card or section opened in full. */
+    fewer: "Show fewer",
+    staff: {
+      started: (day: string) => `Started ${day}`,
+      editTitle: "Edit staff member",
+      editLede: (name: string) => `${name}'s contact details and role. Credentials, hours and files are changed on their page.`,
+      save: "Save staff member",
+      keep: "Keep active",
+      allClients: (n: number) => `All ${n} individuals`,
+    },
+    partner: {
+      editTitle: "Edit community partner",
+      editLede: (name: string) => `Where ${name} is, who pays for its sessions and whether it is in use. Its hours and photo are changed on its page.`,
+      place: "The place",
+      sessions: "Sessions and check-ins",
+      save: "Save partner",
+      allIndividuals: (n: number) => `All ${n} individuals`,
+      allSessions: (n: number) => `All ${n} sessions`,
+      allNotes: (n: number) => `All ${n} notes`,
+      saveSession: "Save session",
+    },
+    customer: {
+      editTitle: "Edit customer",
+      editLede: (name: string) => `Who gets ${name}'s invoices and when they are due. Rates are changed on its page.`,
+      whoToBill: "Who to bill",
+      address: "Address",
+      addressLede: "It goes on each invoice.",
+      allInvoices: (n: number) => `All ${n} invoices`,
+      makeInactive: "Make inactive…",
+    },
+    center: {
+      allEnding: (n: number) => `All ${n} ending`,
+      contactsTitle: "Change who to call",
+      codes: "Codes",
+      inUse: "In use",
+      serviceLede: (service: string, center: string) => `${service} at ${center}. A visit bills at the rate in effect on its day.`,
+      invoicingTitle: "Change how you invoice",
+      saveInvoicing: "Save invoicing",
+    },
+  },
 };
 
 type Words = typeof en;
@@ -3548,6 +3590,46 @@ const es: Words = {
     payroll: "No se pudo crear el archivo. Primero exporte el período de pago y luego descárguelo.",
     invoice: "No se pudo crear el PDF de la factura. Vuelva atrás e inténtelo de nuevo.",
     receipt: "Este recibo no está disponible.",
+  },
+  records: {
+    fewer: "Mostrar menos",
+    staff: {
+      started: (day) => `Empezó el ${day}`,
+      editTitle: "Editar miembro del personal",
+      editLede: (name) => `Los datos de contacto y el rol de ${name}. Las credenciales, el horario y los archivos se cambian en su página.`,
+      save: "Guardar miembro del personal",
+      keep: "Mantener activo",
+      allClients: (n) => `Las ${n} personas`,
+    },
+    partner: {
+      editTitle: "Editar socio comunitario",
+      editLede: (name) => `Dónde está ${name}, quién paga sus sesiones y si está en uso. Su horario y su foto se cambian en su página.`,
+      place: "El lugar",
+      sessions: "Sesiones y llegadas",
+      save: "Guardar socio",
+      allIndividuals: (n) => `Las ${n} personas`,
+      allSessions: (n) => `Las ${n} sesiones`,
+      allNotes: (n) => `Las ${n} notas`,
+      saveSession: "Guardar sesión",
+    },
+    customer: {
+      editTitle: "Editar cliente",
+      editLede: (name) => `Quién recibe las facturas de ${name} y cuándo vencen. Las tarifas se cambian en su página.`,
+      whoToBill: "A quién facturar",
+      address: "Dirección",
+      addressLede: "Aparece en cada factura.",
+      allInvoices: (n) => `Las ${n} facturas`,
+      makeInactive: "Desactivar…",
+    },
+    center: {
+      allEnding: (n) => `Las ${n} que terminan`,
+      contactsTitle: "Cambiar a quién llamar",
+      codes: "Códigos",
+      inUse: "En uso",
+      serviceLede: (service, center) => `${service} en ${center}. Una visita se factura con la tarifa vigente en su día.`,
+      invoicingTitle: "Cambiar cómo factura",
+      saveInvoicing: "Guardar facturación",
+    },
   },
 };
 

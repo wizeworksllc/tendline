@@ -2,6 +2,7 @@ import { Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-
 import type { PlaceKind, PlaceStaffList } from "@tendline/contracts";
 import { UserPlus } from "@tendline/ui/icons";
 import { api } from "@/lib/api";
+import { RecordSection } from "@/components/record-parts";
 import { getWords } from "@/lib/lang";
 import { AssignDialog, EndAssignmentButton } from "./dialogs";
 
@@ -19,20 +20,14 @@ interface Place {
   active: boolean;
 }
 
-/** VISIT-18 (D-110): the same people as a card for a page's side column. */
+/** VISIT-18 (D-110, D-131): the same people as a side column section of a record: its heading with Assign, then a card. */
 export async function PlacePeopleCard({ kind, id, name, path, active }: Place) {
   const [{ items, choices }, { t, f }] = await Promise.all([peopleAt(kind, id), getWords()]);
   const w = t.shared.placePeople;
   return (
-    <Card>
+    <RecordSection id="place-people" title={w.title} action={active && choices.length > 0 && <AssignDialog small place={{ kind, id, name, path }} choices={choices} />}>
       <CardBody className="gap-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <Heading level={2} size={5}>{w.title}</Heading>
-            <p className="text-sm text-secondary">{w.shortText}</p>
-          </div>
-          {active && choices.length > 0 && <AssignDialog small place={{ kind, id, name, path }} choices={choices} />}
-        </div>
+        <p className="text-sm text-secondary">{w.shortText}</p>
         {items.length ? (
           <ul className="flex flex-col">
             {items.map((x) => (
@@ -49,7 +44,7 @@ export async function PlacePeopleCard({ kind, id, name, path, active }: Place) {
           <p className="text-secondary">{w.none}</p>
         )}
       </CardBody>
-    </Card>
+    </RecordSection>
   );
 }
 

@@ -1,0 +1,23 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "place": "communityPartners"
+    }
+  },
+  "requirements": [
+    "STAFF-01",
+    "STAFF-02",
+    "VISIT-17",
+    "PLAT-07",
+    "BILL-07"
+  ],
+  "en": {
+    "title": "Staff, partner, center and customer pages share one layout",
+    "text": "Each has the same header with Edit and More, and shows three rows a section with All beside the heading. Longer forms, such as a staff member's details, open on a page of their own."
+  },
+  "es": {
+    "title": "Personal, socios, centros y clientes comparten un diseño",
+    "text": "Cada uno tiene el mismo encabezado con Editar y Más, y muestra tres filas por sección, con un enlace a todas junto al título. Los formularios largos se abren en una página propia."
+  }
+}

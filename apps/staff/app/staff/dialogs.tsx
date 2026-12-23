@@ -1,10 +1,12 @@
 "use client";
 
 import { useActionState, useId, useState, useTransition } from "react";
-import { Alert, Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Label, NativeSelect } from "@wizeworks/silicaui-react";
+import { Alert, Button, Label, NativeSelect } from "@wizeworks/silicaui-react";
 import type { CredentialType, StaffDetail, StaffMember } from "@tendline/contracts";
-import { ChevronDown } from "@tendline/ui/icons";
 import { CheckboxesField, ChoiceField, FormDialog, MultiSelectField, DateTextField, TextField, picked } from "@/components/form-dialog";
+import { PageForm } from "@/components/form-page";
+import { PhotoMenu } from "@/components/photo-dialog";
+import { FieldPair, FormSection } from "@/components/record-parts";
 import { initialFormState } from "@/lib/form-state";
 import type { StaffWords } from "@tendline/i18n";
 import { useWords } from "@/components/lang";
@@ -61,58 +63,46 @@ export function AddStaffDialog({ people }: { people: StaffMember[] }) {
     );
 }
 
-export function ContactDialog({ person }: { person: StaffDetail }) {
+/**
+ * STAFF-01 (D-131): a staff member's contact details and role on one form page,
+ * the fields the Contact and Role and team cards show. Five fields or more, so
+ * a page, not a dialog.
+ */
+export function StaffForm({ person, people }: { person: StaffDetail; people: StaffMember[] }) {
     const { t: words, terms } = useWords();
     const t = words.visits.staff;
+    const m = words.visits.member;
+    const r = words.office.records.staff;
+    const back = `/staff/${person.id}`;
     return (
-        <FormDialog
-            trigger={<Button size="sm" className="max-sm:min-h-11 max-sm:px-4" aria-label={t.editContact}>{words.common.edit}</Button>}
-            title={t.contactTitle}
-            action={updateStaff.bind(null, person.id)}
-            submitLabel={words.common.save}
-        >
+        <PageForm action={updateStaff.bind(null, person.id)} submitLabel={r.save} cancelHref={back} done={back}>
             {(v) => (
                 <>
                     <input type="hidden" name="languages-shown" value="1" />
-                    <TextField label={t.fullName} name="name" defaultValue={v?.name ?? person.name} required maxLength={120} />
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <TextField label={t.email} name="email" type="email" defaultValue={v?.email ?? person.email} required maxLength={200} />
-                        <TextField label={t.phone} name="phone" type="tel" defaultValue={v?.phone ?? person.phone} maxLength={40} />
-                    </div>
-                    <MultiSelectField label={t.languages} name="languages" options={terms.language} defaultValue={v ? picked(v.languages) : person.languages} placeholder={t.typeLanguage} />
-                    <DateTextField mode="pick" label={t.startDate} name="startDate" defaultValue={v?.startDate ?? person.startDate} />
-                </>
-            )}
-        </FormDialog>
-    );
-}
-
-export function RoleDialog({ person, people }: { person: StaffDetail; people: StaffMember[] }) {
-    const { t: words, terms } = useWords();
-    const t = words.visits.staff;
-    return (
-        <FormDialog
-            trigger={<Button size="sm" className="max-sm:min-h-11 max-sm:px-4" aria-label={t.editRole}>{words.common.edit}</Button>}
-            title={t.roleTitle}
-            description={t.roleText}
-            action={updateStaff.bind(null, person.id)}
-            submitLabel={words.common.save}
-        >
-            {(v) => (
-                <>
                     <input type="hidden" name="roles-shown" value="1" />
-                    <TextField label={t.jobTitle} name="title" defaultValue={v?.title ?? person.title} required maxLength={80} />
-                    <CheckboxesField legend={t.roles} name="roles" options={terms.staffRole} checked={v ? picked(v.roles) : person.roles} />
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <ChoiceField label={t.supervisor} name="supervisorId" options={supervisorOptions(t, people, person.id)} defaultValue={v?.supervisorId ?? person.supervisor?.id ?? ""} />
-                        <TextField label={t.region} name="region" defaultValue={v?.region ?? person.region} maxLength={40} />
-                    </div>
-                    <TextField label={t.payrollId} name="payrollId" defaultValue={v?.payrollId ?? person.payrollId} mono maxLength={40} hint={t.payrollHint} />
-                    <TextField label={t.commute} name="commuteMiles" inputMode="decimal" maxLength={5} defaultValue={v?.commuteMiles ?? String(person.commuteMiles)} hint={t.commuteHint} />
-                    <ChoiceField label={words.language.titleForm} name="titleForm" options={words.language.titleForms} defaultValue={v?.titleForm ?? person.titleForm} hint={words.language.titleFormLede} />
+                    <FormSection id="staff-contact" title={m.contact}>
+                        <TextField label={t.fullName} name="name" defaultValue={v?.name ?? person.name} required maxLength={120} />
+                        <FieldPair>
+                            <TextField label={t.email} name="email" type="email" defaultValue={v?.email ?? person.email} required maxLength={200} />
+                            <TextField label={t.phone} name="phone" type="tel" defaultValue={v?.phone ?? person.phone} maxLength={40} />
+                        </FieldPair>
+                        <MultiSelectField label={t.languages} name="languages" options={terms.language} defaultValue={v ? picked(v.languages) : person.languages} placeholder={t.typeLanguage} />
+                        <DateTextField mode="pick" label={t.startDate} name="startDate" defaultValue={v?.startDate ?? person.startDate} />
+                    </FormSection>
+                    <FormSection id="staff-role" title={m.roleAndTeam} lede={t.roleText}>
+                        <TextField label={t.jobTitle} name="title" defaultValue={v?.title ?? person.title} required maxLength={80} />
+                        <CheckboxesField legend={t.roles} name="roles" options={terms.staffRole} checked={v ? picked(v.roles) : person.roles} />
+                        <FieldPair>
+                            <ChoiceField label={t.supervisor} name="supervisorId" options={supervisorOptions(t, people, person.id)} defaultValue={v?.supervisorId ?? person.supervisor?.id ?? ""} />
+                            <TextField label={t.region} name="region" defaultValue={v?.region ?? person.region} maxLength={40} />
+                        </FieldPair>
+                        <TextField label={t.payrollId} name="payrollId" defaultValue={v?.payrollId ?? person.payrollId} mono maxLength={40} hint={t.payrollHint} />
+                        <TextField label={t.commute} name="commuteMiles" inputMode="decimal" maxLength={5} defaultValue={v?.commuteMiles ?? String(person.commuteMiles)} hint={t.commuteHint} />
+                        <ChoiceField label={words.language.titleForm} name="titleForm" options={words.language.titleForms} defaultValue={v?.titleForm ?? person.titleForm} hint={words.language.titleFormLede} />
+                    </FormSection>
                 </>
             )}
-        </FormDialog>
+        </PageForm>
     );
 }
 
@@ -174,14 +164,17 @@ export function CredentialDialog({
 }
 
 /**
- * Deactivate or reactivate (flow 10). Deactivating asks first: their clients
- * and the people who report to them become unassigned.
+ * D-131: the header's More menu: the photo (PLAT-12), then the status changes,
+ * which are rare (flow 10). Deactivating asks first, last and in red: their
+ * clients and the people who report to them become unassigned.
  */
-export function StaffStatusMenu({ person }: { person: StaffDetail }) {
-    const t = useWords().t.visits.staff;
+export function StaffMore({ person }: { person: StaffDetail }) {
+    const words = useWords().t;
+    const t = words.visits.staff;
+    const keep = words.office.records.staff.keep;
     const set = updateStaff.bind(null, person.id);
     const leave = deactivateStaff.bind(null, person.id);
-    const [state, formAction, pending] = useActionState(guardAction(set), initialFormState);
+    const [state, formAction] = useActionState(guardAction(set), initialFormState);
     const [, startTransition] = useTransition();
     const [confirming, setConfirming] = useState(false);
     const reactivate = () => {
@@ -206,22 +199,13 @@ export function StaffStatusMenu({ person }: { person: StaffDetail }) {
     ].filter(Boolean);
     return (
         <>
-            <DropdownMenu>
-                <DropdownMenuTrigger>
-                    <Button loading={pending}>
-                        {t.changeStatus}
-                        <ChevronDown aria-hidden />
-                    </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                    {person.leavesOn && <DropdownMenuItem onClick={stay}>{t.takeBack}</DropdownMenuItem>}
-                    {person.active ? (
-                        <DropdownMenuItem onClick={() => setConfirming(true)}>{t.deactivateMenu}</DropdownMenuItem>
-                    ) : (
-                        <DropdownMenuItem onClick={reactivate}>{t.reactivate}</DropdownMenuItem>
-                    )}
-                </DropdownMenuContent>
-            </DropdownMenu>
+            <PhotoMenu
+                whose={{ owner: "staff", id: person.id, name: person.name, photoId: person.photoId }}
+                items={[
+                    ...(person.leavesOn ? [{ label: t.takeBack, onSelect: stay }] : []),
+                    person.active ? { label: t.deactivateMenu, onSelect: () => setConfirming(true), danger: true } : { label: t.reactivate, onSelect: reactivate },
+                ]}
+            />
             {state.error && <Alert role="alert" color="error" variant="soft" className="basis-full">{state.error}</Alert>}
             <FormDialog
                 open={confirming}
@@ -230,6 +214,7 @@ export function StaffStatusMenu({ person }: { person: StaffDetail }) {
                 description={[loose.length ? t.unassigned(loose) : t.noLoose, booked.length ? t.stayBooked(booked, person.upcoming.onCallShifts > 0) : ""].filter(Boolean).join(" ")}
                 action={leave}
                 submitLabel={t.deactivate}
+                closeLabel={keep}
                 size="sm"
             >
                 {(v) => <DateTextField mode="pick" label={t.lastDay} name="leavesOn" defaultValue={v?.leavesOn ?? person.leavesOn ?? ""} hint={t.lastDayHint} />}
@@ -252,7 +237,7 @@ export function HourTargetDialog({ person, current }: { person: StaffDetail; cur
     return (
         <FormDialog
             trigger={<Button size="sm" className="max-sm:min-h-11 max-sm:px-4" aria-label={current === null ? t.setTargetLabel : t.changeTargetLabel}>{current === null ? t.setTarget : t.changeTarget}</Button>}
-            title={t.targetTitle}
+            title={current === null ? t.setTargetLabel : t.changeTargetLabel}
             description={t.targetText(person.name)}
             action={setHourTarget.bind(null, person.id)}
             submitLabel={t.saveTarget}

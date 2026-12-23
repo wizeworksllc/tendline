@@ -72,7 +72,7 @@ describe("VISIT-10 what to fix at a partner (D-111)", () => {
       ["Missed", "Harpreet Mann's training on Dec 16 has no check-in.", "Fix session", "/community-partners/Missed?open=fix-f1"],
       ["Missed", "Harpreet Mann's training on Dec 16 has no check-out.", "Fix session", "/community-partners/Missed?open=fix-f2"],
       ["Nobody Pays", "2 sessions are done, but nobody is set to pay for them.", "Add payer", "/community-partners/Nobody Pays?open=payer"],
-      ["Bad Address", "The map can't find its address, so a check-in there can't be verified.", "Fix address", "/community-partners/Bad Address?open=edit"],
+      ["Bad Address", "The map can't find its address, so a check-in there can't be verified.", "Fix address", "/community-partners/Bad Address/edit"],
     ]);
   });
 
