@@ -25,6 +25,7 @@ import { training } from "./training.ts";
 import { visit } from "./visit.ts";
 import { work } from "./work.ts";
 import { people } from "../staff/people.ts";
+import { indexToolbar } from "../index-toolbar.ts";
 
 const pick = (lang: Lang) => ({
   ...frame[lang],
@@ -54,6 +55,8 @@ const pick = (lang: Lang) => ({
   ...work[lang],
   /** STAFF-05 to STAFF-07: own documents and steps, and the directory: the same words as the staff app. */
   people: people[lang],
+  /** D-131: the index page toolbar's filters, the same on every list and app. */
+  index: indexToolbar[lang],
 });
 
 export type FieldWords = ReturnType<typeof pick>;
