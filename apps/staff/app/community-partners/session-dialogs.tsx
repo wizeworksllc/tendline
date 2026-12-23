@@ -6,11 +6,18 @@ import { PRIVATE_PAY_SERVICES, SESSION_OUTCOMES, type AvailabilityWindow, type F
 import { FacilityOpen } from "@tendline/ui/facility-open";
 import { Plus } from "@tendline/ui/icons";
 import { useWords } from "@/components/lang";
+
+type Words = ReturnType<typeof useWords>;
 import { ChoiceField, FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
 import { StaffChoice, WhenFields } from "@/app/visits/dialogs";
 import { useOpenLink } from "@/lib/use-open-link";
 import { cancelSession, fixSession, moveSession, scheduleSession } from "./actions";
 import { fixForm } from "./partners";
+
+/** D-131: the line under a session dialog's title naming the session: who, what, the day and the time. */
+function sessionLine({ office }: Words["t"], terms: Words["terms"], f: Words["f"], s: FacilitySession) {
+  return office.partners.fixing.about(s.staff.name, terms.service[s.service], f.shortDay(s.scheduledStart.day), f.clockRange(s.scheduledStart.time, s.scheduledEnd.time));
+}
 
 /** D-127: the hours the facility is open, and the agency's clock when it is not the reader's. */
 export interface OpenHours {
@@ -61,14 +68,15 @@ export function ScheduleSessionDialog({ facility, staff, today, open }: { facili
 }
 
 export function MoveSessionDialog({ session, staff, today, open }: { session: FacilitySession; staff: VisitOptions["staff"]; today: string; open: OpenHours }) {
-  const { t } = useWords();
+  const { t, terms, f } = useWords();
   const w = t.settings.facilities;
   return (
     <FormDialog
       trigger={<Button size="sm" className="max-sm:min-h-11">{w.change}</Button>}
       title={w.changeTitle}
+      description={sessionLine(t, terms, f, session)}
       action={moveSession.bind(null, session.id, session.facility.id)}
-      submitLabel={t.common.save}
+      submitLabel={t.office.records.partner.saveSession}
       size="lg"
     >
       {(v) => <SessionFields v={v} s={session} staff={staff} today={today} open={open} />}
@@ -77,13 +85,13 @@ export function MoveSessionDialog({ session, staff, today, open }: { session: Fa
 }
 
 export function CancelSessionDialog({ session }: { session: FacilitySession }) {
-  const { t } = useWords();
+  const { t, terms, f } = useWords();
   const w = t.settings.facilities;
   return (
     <FormDialog
       trigger={<Button size="sm" className="max-sm:min-h-11">{t.common.cancel}</Button>}
       title={w.cancelTitle}
-      description={w.cancelText}
+      description={`${sessionLine(t, terms, f, session)} ${w.cancelText}`}
       action={cancelSession.bind(null, session.id, session.facility.id)}
       submitLabel={w.cancelSession}
       submitColor="error"
@@ -147,7 +155,7 @@ export function FixSessionDialog({ session: s, today, onRow }: { session: Facili
       onOpenChange={onRow ? setOwn : setLinked}
       {...(onRow ? { trigger: <Button size="sm" className="max-sm:min-h-11">{w.fix}</Button> } : {})}
       title={w.fixing.title}
-      description={w.fixing.about(s.staff.name, terms.service[s.service], f.shortDay(s.scheduledStart.day), f.clockRange(s.scheduledStart.time, s.scheduledEnd.time))}
+      description={sessionLine(t, terms, f, s)}
       action={fixSession.bind(null, s.id, s.facility.id)}
       submitLabel={w.fixing.save}
       size="lg"

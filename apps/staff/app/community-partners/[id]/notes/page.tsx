@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Breadcrumb, Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
+import { PageHeader } from "@tendline/ui/page-header";
 import { TEAM_NOTES_PAGE } from "@tendline/contracts";
 import { NotebookPen } from "@tendline/ui/icons";
 import { NotesTable } from "@/components/notes-table";
 import { Pager } from "@/components/pager";
+import { PageCrumbs } from "@/components/record-parts";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { getPartner, getPlaceNotes } from "../../data";
@@ -27,22 +28,9 @@ export default async function PlaceNotesPage({ params, searchParams }: { params:
   if (!one || !notes) notFound();
   const w = t.clients.notes;
   return (
-    <article aria-labelledby="notes-title" className="flex flex-col gap-6">
-      <Breadcrumb>
-        <li>
-          <Link href="/community-partners">{t.settings.facilities.list}</Link>
-        </li>
-        <li>
-          <Link href={partnerPage(id)}>{one.facility.name}</Link>
-        </li>
-        <li>
-          <span aria-current="page">{w.placeTitle}</span>
-        </li>
-      </Breadcrumb>
-      <header className="flex flex-col gap-1.5">
-        <h1 id="notes-title">{w.placePageTitle}</h1>
-        <p className="max-w-prose text-secondary">{w.placeLede}</p>
-      </header>
+    <div className="flex flex-col gap-6">
+      <PageCrumbs items={[{ label: t.settings.facilities.list, href: "/community-partners" }, { label: one.facility.name, href: partnerPage(id) }, { label: w.placeTitle }]} />
+      <PageHeader title={w.placePageTitle} description={w.placeLede} />
       <div className="flex min-w-0 flex-col gap-3 @container">
         <Card>
           {notes.items.length ? (
@@ -55,6 +43,6 @@ export default async function PlaceNotesPage({ params, searchParams }: { params:
         </Card>
         <Pager page={notes.page} pageSize={TEAM_NOTES_PAGE} total={notes.total} />
       </div>
-    </article>
+    </div>
   );
 }

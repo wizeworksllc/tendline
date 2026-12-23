@@ -1,16 +1,18 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Alert, Button, Fieldset, FieldsetLegend, List, ListRow, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Alert, Button, List, ListRow, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
 import type { ClientService, ServiceGap, VendorService } from "@tendline/contracts";
 import { AlertTriangle } from "@tendline/ui/icons";
 import { ConfirmButton } from "@/components/confirm-button";
-import { ChoiceField, DateTextField, FormDialog, TextField, ViewDialog } from "@/components/form-dialog";
+import { ChoiceField, DateTextField, TextField, ViewDialog } from "@/components/form-dialog";
+import { PageForm } from "@/components/form-page";
+import { FieldPair, FormSection } from "@/components/record-parts";
 import { useWords } from "@/components/lang";
 import { StateLabel } from "@/components/state-label";
-import { useOpenLink } from "@/lib/use-open-link";
 import { addVendorService, removeRate, saveService, setServiceActive } from "./actions";
-import { OPEN } from "./centers";
 
 type Sent = Record<string, string> | null;
 
@@ -48,24 +50,18 @@ export function NewServiceFields({ v, at = "", optional }: { v: Sent; at?: strin
   );
 }
 
-/** PLAT-07: one more service this center pays for. "?open=new-service" opens it (To do's "Add service"). */
-export function AddServiceDialog({ centerId, center }: { centerId: string; center: string }) {
+/** PLAT-07 (D-131): one more service this center pays for, eight fields on a page of their own. To do's "Add service" opens it. */
+export function NewServiceForm({ centerId, back }: { centerId: string; back: string }) {
   const { t } = useWords();
   const w = t.office.centers.form;
-  const [open, setOpen] = useOpenLink(OPEN.newService);
   return (
-    <FormDialog
-      open={open}
-      onOpenChange={setOpen}
-      trigger={<Button size="sm" className="max-sm:min-h-11">{w.addService}</Button>}
-      title={w.addService}
-      description={w.addServiceText(center)}
-      action={addVendorService.bind(null, centerId)}
-      submitLabel={w.addService}
-      size="lg"
-    >
-      {(v) => <NewServiceFields v={v} />}
-    </FormDialog>
+    <PageForm action={addVendorService.bind(null, centerId)} submitLabel={w.addService} cancelHref={back} done={back}>
+      {(v) => (
+        <FormSection id="service-new" title={t.office.centers.service}>
+          <NewServiceFields v={v} />
+        </FormSection>
+      )}
+    </PageForm>
   );
 }
 
@@ -152,37 +148,24 @@ function CodeFields({ v, s }: { v: Sent; s: VendorService }) {
   );
 }
 
-interface EditProps {
-  service: VendorService;
-  center: string;
-  /** Set when finished visits wait for a rate, or it has none. */
-  gap: ServiceGap | undefined;
-}
-
-/** PLAT-07 (D-114): a service's codes and rates on one form, and the way to end it. */
-function ServiceDialog({ service: s, center, gap, open, setOpen, trigger }: EditProps & { open: boolean; setOpen: (open: boolean) => void; trigger?: React.ReactElement }) {
+/** PLAT-07 (D-114, D-131): a service's codes and rates on one form page, and the way to end it. */
+export function ServiceForm({ service: s, gap, back }: { service: VendorService; gap: ServiceGap | undefined; back: string }) {
   const { t, f } = useWords();
   const w = t.office.centers.form;
+  const router = useRouter();
   // The month the first waiting visit is in: a rate from its first day covers every one of them.
   const suggested = gap?.since ? `${gap.since.slice(0, 7)}-01` : "";
   return (
-    <FormDialog
-      {...(trigger ? { trigger } : {})}
-      open={open}
-      onOpenChange={setOpen}
-      title={w.editService}
-      description={center}
-      action={saveService.bind(null, s.id, suggested)}
-      submitLabel={w.saveService}
-      size="lg"
-      aside={<EndOrUse service={s} done={() => setOpen(false)} />}
-    >
+    <PageForm action={saveService.bind(null, s.id, suggested)} submitLabel={w.saveService} cancelHref={back} done={back}>
       {(v) => (
         <>
-          <NameFields v={v} s={s} />
-          <CodeFields v={v} s={s} />
-          <Fieldset className="flex flex-col gap-3 border-t border-base-200 pt-4">
-            <FieldsetLegend className="float-left">{t.office.centers.rates}</FieldsetLegend>
+          <FormSection id="service-name" title={t.office.centers.service}>
+            <NameFields v={v} s={s} />
+          </FormSection>
+          <FormSection id="service-codes" title={t.office.records.center.codes}>
+            <CodeFields v={v} s={s} />
+          </FormSection>
+          <FormSection id="service-rates" title={t.office.centers.rates}>
             {gap && (
               <Alert color="warning" variant="soft">
                 <AlertTriangle aria-hidden />
@@ -190,15 +173,20 @@ function ServiceDialog({ service: s, center, gap, open, setOpen, trigger }: Edit
               </Alert>
             )}
             {s.rates.length > 0 && <Rates service={s} canEdit />}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <FieldPair>
               <TextField label={w.newRate} name="rate" defaultValue={v?.rate} inputMode="decimal" {...(gap ? {} : { hint: w.rateHint })} />
               <DateTextField mode="pick" label={w.startsOn} name="effectiveFrom" defaultValue={v?.effectiveFrom ?? suggested} {...(gap?.since ? { hint: w.startsHint } : {})} />
+            </FieldPair>
+          </FormSection>
+          <FormSection id="service-use" title={t.office.records.center.inUse}>
+            {s.active && s.openFor > 0 && <p className="text-sm text-secondary">{w.openFor(s.openFor)}</p>}
+            <div className="flex">
+              <EndOrUse service={s} done={() => router.push(back)} />
             </div>
-          </Fieldset>
-          {s.active && s.openFor > 0 && <p className="text-sm text-secondary">{w.openFor(s.openFor)}</p>}
+          </FormSection>
         </>
       )}
-    </FormDialog>
+    </PageForm>
   );
 }
 
@@ -231,22 +219,12 @@ function EndOrUse({ service: s, done }: { service: VendorService; done: () => vo
   );
 }
 
-/** The row's own Edit. */
-export function EditServiceButton(p: EditProps) {
+/** D-131: the row's own Edit opens the service's form page. */
+export function EditServiceButton({ service, href }: { service: VendorService; href: string }) {
   const { t } = useWords();
-  const [open, setOpen] = useState(false);
   return (
-    <ServiceDialog
-      {...p}
-      open={open}
-      setOpen={setOpen}
-      trigger={<Button size="sm" className="max-sm:min-h-11" aria-label={t.office.centers.editService(p.service.name)}>{t.common.edit}</Button>}
-    />
+    <Link href={href} className="btn btn-sm max-sm:min-h-11" aria-label={t.office.centers.editService(service.name)}>
+      {t.common.edit}
+    </Link>
   );
-}
-
-/** "?open=service-ID", from To do's "Add rate" and "Set form". The page opens it; there is no button of its own. */
-export function EditServiceLink(p: EditProps) {
-  const [open, setOpen] = useOpenLink(OPEN.service(p.service.id));
-  return <ServiceDialog {...p} open={open} setOpen={setOpen} />;
 }

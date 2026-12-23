@@ -6,6 +6,8 @@ import { Button, Fieldset, FieldsetLegend, RadioGroup, RadioOption } from "@wize
 import { PARTNER_PAYERS, type Facility, type PartnerPayer } from "@tendline/contracts";
 import { Plus } from "@tendline/ui/icons";
 import { ChoiceField, FormDialog, TextField } from "@/components/form-dialog";
+import { PageForm } from "@/components/form-page";
+import { FieldPair, FormSection } from "@/components/record-parts";
 import { useWords } from "@/components/lang";
 import { BASE } from "@/lib/private-pay";
 import { useOpenLink } from "@/lib/use-open-link";
@@ -124,54 +126,51 @@ export function PayerDialog({ facility, customers }: { facility: Facility; custo
   );
 }
 
-/** "?open=edit" opens it (To do's "Fix address"). */
-export function EditFacilityDialog({ facility: f, customers, radius }: { facility: Facility; customers: Customers; radius: number }) {
+/**
+ * VISIT-10 (D-131): a place's details on a form page of their own: nine fields.
+ * To do's "Fix address" opens it.
+ */
+export function FacilityForm({ facility: f, customers, radius }: { facility: Facility; customers: Customers; radius: number }) {
   const { t } = useWords();
   const s = t.settings;
   const w = s.facilities;
-  const [open, setOpen] = useOpenLink("edit");
+  const r = t.office.records.partner;
+  const back = `/community-partners/${f.id}`;
   // A payer made inactive since still shows as the one chosen, so saving never drops it.
   const payers = f.customer && !customers.some((c) => c.id === f.customer!.id) ? [f.customer, ...customers] : customers;
   return (
-    <FormDialog
-      open={open}
-      onOpenChange={setOpen}
-      trigger={
-        <Button size="sm" className="max-sm:min-h-11" aria-label={s.editNamed(f.name)}>
-          {t.common.edit}
-        </Button>
-      }
-      title={s.editNamed(f.name)}
-      description={w.about}
-      action={updateFacility.bind(null, f.id)}
-      submitLabel={t.common.save}
-      size="lg"
-    >
+    <PageForm action={updateFacility.bind(null, f.id)} submitLabel={r.save} cancelHref={back} done={back}>
       {(v) => (
         <>
-          <PlaceFields v={v} f={f} />
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            {payers.length > 0 && (
-              <ChoiceField
-                label={t.office.partners.paysSessions}
-                name="customerId"
-                options={{ "": t.office.partners.nobodyPays, ...Object.fromEntries(payers.map((c) => [c.id, c.name])) }}
-                defaultValue={v?.customerId ?? f.customer?.id ?? ""}
-                hint={w.billedForHint}
+          <FormSection id="partner-place" title={r.place} lede={w.about}>
+            <PlaceFields v={v} f={f} />
+          </FormSection>
+          <FormSection id="partner-sessions" title={r.sessions}>
+            <FieldPair>
+              {payers.length > 0 && (
+                <ChoiceField
+                  label={t.office.partners.paysSessions}
+                  name="customerId"
+                  options={{ "": t.office.partners.nobodyPays, ...Object.fromEntries(payers.map((c) => [c.id, c.name])) }}
+                  defaultValue={v?.customerId ?? f.customer?.id ?? ""}
+                  hint={w.billedForHint}
+                />
+              )}
+              <TextField
+                label={w.distance}
+                name="radiusMeters"
+                defaultValue={v?.radiusMeters ?? (f.radiusMeters != null ? String(f.radiusMeters) : "")}
+                inputMode="numeric"
+                maxLength={5}
+                hint={w.distanceHint(radius)}
               />
-            )}
-            <TextField
-              label={w.distance}
-              name="radiusMeters"
-              defaultValue={v?.radiusMeters ?? (f.radiusMeters != null ? String(f.radiusMeters) : "")}
-              inputMode="numeric"
-              maxLength={5}
-              hint={w.distanceHint(radius)}
-            />
-          </div>
-          <ChoiceField label={s.status} name="active" options={{ true: w.activeOption, false: w.inactiveOption }} defaultValue={v?.active ?? String(f.active)} />
+            </FieldPair>
+          </FormSection>
+          <FormSection id="partner-status" title={s.status}>
+            <ChoiceField label={s.status} name="active" options={{ true: w.activeOption, false: w.inactiveOption }} defaultValue={v?.active ?? String(f.active)} />
+          </FormSection>
         </>
       )}
-    </FormDialog>
+    </PageForm>
   );
 }

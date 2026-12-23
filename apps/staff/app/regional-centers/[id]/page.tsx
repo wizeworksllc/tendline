@@ -1,27 +1,29 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Breadcrumb, Card, CardBody, EmptyState, Heading, MetadataItem, MetadataList, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
-import type { CenterPage, VendorService } from "@tendline/contracts";
+import { Badge, Card, CardBody, EmptyState, MetadataItem, MetadataList, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
+import type { CenterPage } from "@tendline/contracts";
 import { ExternalLink, Phone, ShieldAlert, UserRound } from "@tendline/ui/icons";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import { ActList } from "@/components/act-list";
+import { PersonAvatar } from "@/components/person-avatar";
 import { PlacePeopleCard } from "@/components/place-people/place-people";
+import { PageCrumbs, RecordColumns, RecordHeader, RecordSection } from "@/components/record-parts";
 import { StateLabel } from "@/components/state-label";
 import { centerState, monthShort } from "@/lib/billing";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
-import { centerPage, centerTodo, monthCents, monthText, shortOf, whereLine } from "../centers";
+import { centerForm, centerPage, centerTodo, monthCents, monthText, shortOf, whereLine } from "../centers";
 import { getCenterPage } from "../data";
-import { CenterMenu, CheckLayoutLink, ContactsDialog, CoordinatorsRow, InvoicingDialog, LayoutDialog } from "../dialogs";
-import { AddServiceDialog, EditServiceButton, EditServiceLink, RatesDialog } from "../service-dialogs";
+import { CenterEdit, CenterMenu, CheckLayoutLink, CoordinatorsRow, InvoicingDialog, LayoutDialog } from "../dialogs";
+import { EditServiceButton, RatesDialog } from "../service-dialogs";
 
 interface Props {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ all?: string }>;
 }
 
-/** Rows shown before "See all" (D-62). */
+/** Rows a section shows before "All N" (D-131). */
 const SHOWN = 3;
 const tel = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 
@@ -30,9 +32,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * PLAT-07, BILL-01 (D-114): one Regional Center: what to do, its numbers, whose
- * authorizations end soon, its services and invoices, beside who to call, how
- * it is invoiced and who is assigned. On a phone, who to call comes first.
+ * PLAT-07, BILL-01 (D-114, D-131): one Regional Center: what to do, its
+ * numbers, whose authorizations end soon, its services and invoices, beside
+ * who to call, how it is invoiced and who is assigned.
  */
 export default async function RegionalCenterPage({ params, searchParams }: Props) {
   const [{ id }, { all }, can] = await Promise.all([params, searchParams, rights()]);
@@ -40,62 +42,47 @@ export default async function RegionalCenterPage({ params, searchParams }: Props
   if (!c) notFound();
   const { lang, t } = await getWords();
   const w = t.office.centers;
-  const gapOf = (s: VendorService) => c.gaps.find((g) => g.needs === "rate" && g.service.id === s.id);
   const last = c.months[1]!.month;
   return (
-    <article aria-labelledby="center-title" className="flex flex-col gap-6">
-      <Breadcrumb>
-        <li>
-          <Link href="/regional-centers">{w.title}</Link>
-        </li>
-        <li>
-          <span aria-current="page">{c.name}</span>
-        </li>
-      </Breadcrumb>
+    <div className="flex flex-col gap-6">
+      <PageCrumbs items={[{ label: w.title, href: "/regional-centers" }, { label: c.name }]} />
 
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 id="center-title">{c.name}</h1>
-            {!c.active && <Badge color="neutral" variant="soft">{w.inactive}</Badge>}
-          </div>
-          <p className="text-secondary">{whereLine(c, lang)}</p>
-        </div>
-        <div className="flex gap-2.5 max-sm:w-full max-sm:*:first:flex-1">
-          <Link href={`/billing/${c.id}`} className="btn">{w.openWorksheet}</Link>
-          {can.settings && <CenterMenu center={c} />}
-        </div>
-      </header>
+      <RecordHeader
+        titleId="center-title"
+        title={c.name}
+        photo={<PersonAvatar name={c.name} photoId={null} shape="rounded" size="lg" label={false} />}
+        badge={!c.active && <Badge color="neutral" variant="soft">{w.inactive}</Badge>}
+        facts={whereLine(c, lang)}
+        actions={
+          <>
+            {can.settings && <CenterEdit center={c} />}
+            <Link href={`/billing/${c.id}`} className="btn btn-primary">{w.openWorksheet}</Link>
+            {can.settings && <CenterMenu center={c} />}
+          </>
+        }
+      />
 
       <ActList title={t.office.billing.home.todo.title} lines={centerTodo(c, can, lang)} />
-      {can.settings && (
-        <>
-          <LayoutDialog center={c} month={monthShort(last, lang)} sheet={`/billing/${c.id}?month=${last}`} />
-          {c.services.filter((s) => c.gaps.some((g) => g.service.id === s.id)).map((s) => <EditServiceLink key={s.id} service={s} center={c.name} gap={gapOf(s)} />)}
-        </>
-      )}
+      {can.settings && <LayoutDialog center={c} month={monthShort(last, lang)} sheet={`/billing/${c.id}?month=${last}`} />}
 
-      {/* Below xl the two columns open up into one, so the cards can be put in the order a phone needs. */}
-      <div className="flex flex-col gap-6 xl:grid xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-start">
-        <div className="max-md:order-2 xl:col-span-2">
-          <Numbers c={c} />
-        </div>
-        <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-6">
-          <Ending c={c} className="max-md:order-3" />
-          <Services c={c} canEdit={can.settings} all={all === "services"} className="max-md:order-3" />
-          <Invoices c={c} className="max-md:order-3" />
-        </div>
-        <div className="flex min-w-0 flex-col gap-6 max-md:contents md:max-xl:grid md:max-xl:grid-cols-2 md:max-xl:items-start">
-          <WhoToCall c={c} canEdit={can.settings} />
-          <HowYouInvoice c={c} canEdit={can.settings} />
-          {can.placeAssignments && (
-            <div className="max-md:order-5">
-              <PlacePeopleCard kind="center" id={c.id} name={shortOf(c)} path={centerPage(c.id)} active={c.active} />
-            </div>
-          )}
-        </div>
-      </div>
-    </article>
+      <RecordColumns
+        main={
+          <>
+            <Numbers c={c} />
+            <Ending c={c} />
+            <Services c={c} canEdit={can.settings} all={all === "services"} />
+            <Invoices c={c} />
+          </>
+        }
+        side={
+          <>
+            <WhoToCall c={c} canEdit={can.settings} />
+            <HowYouInvoice c={c} canEdit={can.settings} />
+            {can.placeAssignments && <PlacePeopleCard kind="center" id={c.id} name={shortOf(c)} path={centerPage(c.id)} active={c.active} />}
+          </>
+        }
+      />
+    </div>
   );
 }
 
@@ -123,17 +110,20 @@ async function Numbers({ c }: { c: CenterPage }) {
 }
 
 /** AUTH-04: whose authorizations end within 30 days with nothing after them, soonest first. */
-async function Ending({ c, className }: { c: CenterPage; className: string }) {
+async function Ending({ c }: { c: CenterPage }) {
   const { t, f } = await getWords();
   const w = t.office.centers;
   const people = `/individuals?rc=${c.id}`;
   return (
-    <Card className={`card-table @container ${className}`}>
-      <CardBody className="gap-0.5 pb-3">
-        <Heading level={2} size={5}>{w.endingTitle}</Heading>
-        <p className="text-sm text-secondary">{c.ending.length ? w.endingText : w.noEnding}</p>
-      </CardBody>
-      {c.ending.length > 0 && (
+    <RecordSection
+      id="center-ending"
+      title={w.endingTitle}
+      card={false}
+      all={c.ending.length > SHOWN ? { href: `${people}&attention=ending`, label: t.office.records.center.allEnding(c.ending.length) } : null}
+    >
+    <p className="-mt-2 text-sm text-secondary">{c.ending.length ? w.endingText : w.noEnding}</p>
+    {c.ending.length > 0 && (
+    <Card className="card-table @container">
         <Table size="sm" stack="xl">
           <caption className="sr-only">{w.endingTitle}</caption>
           <thead>
@@ -171,34 +161,30 @@ async function Ending({ c, className }: { c: CenterPage; className: string }) {
             })}
           </tbody>
         </Table>
-      )}
-      {c.activeClients > 0 && (
-        <CardBody className="flex-row flex-wrap gap-x-5 gap-y-1 py-3">
-          {c.ending.length > SHOWN && <Link href={`${people}&attention=ending`} className="link link-primary w-fit font-semibold">{w.seeEnding(c.ending.length)}</Link>}
-          <Link href={people} className="link link-primary w-fit font-semibold">{w.seeIndividuals(c.activeClients)}</Link>
-        </CardBody>
-      )}
     </Card>
+    )}
+    {c.activeClients > 0 && (
+      <Link href={people} className="link link-primary w-fit text-sm font-semibold">{w.seeIndividuals(c.activeClients)}</Link>
+    )}
+    </RecordSection>
   );
 }
 
 /** PLAT-07: what the center pays for, with its codes and rate. Ended services stay behind a link. */
-async function Services({ c, canEdit, all, className }: { c: CenterPage; canEdit: boolean; all: boolean; className: string }) {
+async function Services({ c, canEdit, all }: { c: CenterPage; canEdit: boolean; all: boolean }) {
   const { t, terms, f } = await getWords();
   const w = t.office.centers;
   const ended = c.services.filter((s) => !s.active);
   const shown = all ? c.services : c.services.filter((s) => s.active);
   return (
-    <Card className={`card-table @container ${className}`}>
-      <CardBody className="gap-3 pb-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <Heading level={2} size={5}>{w.services}</Heading>
-            <p className="text-sm text-secondary">{w.servicesText}</p>
-          </div>
-          {canEdit && c.active && <AddServiceDialog centerId={c.id} center={shortOf(c)} />}
-        </div>
-      </CardBody>
+    <RecordSection
+      id="center-services"
+      title={w.services}
+      card={false}
+      action={canEdit && c.active && <Link href={centerForm.newService(c.id)} className="btn btn-sm max-sm:min-h-11">{t.office.centers.form.addService}</Link>}
+    >
+    <p className="-mt-2 text-sm text-secondary">{w.servicesText}</p>
+    <Card className="card-table @container">
       {shown.length > 0 ? (
         <Table size="sm" stack="xl">
           <caption className="sr-only">{w.services}</caption>
@@ -213,7 +199,6 @@ async function Services({ c, canEdit, all, className }: { c: CenterPage; canEdit
           </thead>
           <tbody>
             {shown.map((s) => {
-              const gap = c.gaps.find((g) => g.needs === "rate" && g.service.id === s.id);
               const rate = (
                 <span className="flex flex-col items-start gap-0.5">
                   {s.currentRate ? (
@@ -245,7 +230,7 @@ async function Services({ c, canEdit, all, className }: { c: CenterPage; canEdit
                     </span>
                   </td>
                   <td className="hidden @xl:table-cell">{rate}</td>
-                  <td className="w-px text-end">{canEdit ? <EditServiceButton service={s} center={c.name} gap={gap} /> : s.rates.length > 0 && <RatesDialog service={s} />}</td>
+                  <td className="w-px text-end">{canEdit ? <EditServiceButton service={s} href={centerForm.service(c.id, s.id)} /> : s.rates.length > 0 && <RatesDialog service={s} />}</td>
                 </tr>
               );
             })}
@@ -258,25 +243,24 @@ async function Services({ c, canEdit, all, className }: { c: CenterPage; canEdit
       )}
       {ended.length > 0 && (
         <CardBody className="py-3">
-          <Link href={all ? centerPage(c.id) : `${centerPage(c.id)}?all=services`} scroll={false} className="link link-primary w-fit font-semibold">
+          <Link href={all ? `${centerPage(c.id)}#center-services` : `${centerPage(c.id)}?all=services#center-services`} className="link link-primary w-fit font-semibold">
             {all ? w.hideEnded : w.seeEnded(ended.length)}
           </Link>
         </CardBody>
       )}
     </Card>
+    </RecordSection>
   );
 }
 
 /** BILL-05, BILL-06: this month so far and the two before it. A row opens the month's worksheet. */
-async function Invoices({ c, className }: { c: CenterPage; className: string }) {
+async function Invoices({ c }: { c: CenterPage }) {
   const { lang, t, f } = await getWords();
   const w = t.office.centers;
   return (
-    <Card className={`card-table @container ${className}`}>
-      <CardBody className="gap-0.5 pb-3">
-        <Heading level={2} size={5}>{w.invoices}</Heading>
-        <p className="text-sm text-secondary">{w.invoicesText}</p>
-      </CardBody>
+    <RecordSection id="center-invoices" title={w.invoices} card={false} all={{ href: "/billing", label: w.seeBilling }}>
+    <p className="-mt-2 text-sm text-secondary">{w.invoicesText}</p>
+    <Card className="card-table @container">
       <Table size="sm" stack="xl">
         <caption className="sr-only">{w.invoices}</caption>
         <thead>
@@ -310,10 +294,8 @@ async function Invoices({ c, className }: { c: CenterPage; className: string }) 
           })}
         </tbody>
       </Table>
-      <CardBody className="py-3">
-        <Link href="/billing" className="link link-primary w-fit font-semibold">{w.seeBilling}</Link>
-      </CardBody>
     </Card>
+    </RecordSection>
   );
 }
 
@@ -325,7 +307,7 @@ function CallButton({ who, phone }: { who: string; phone: string }) {
   );
 }
 
-const ROW = "flex items-center gap-3 border-t border-base-200 py-3 last:pb-0";
+const ROW = "flex items-center gap-3 border-t border-base-200 py-3 first:border-t-0 first:pt-0 last:pb-0";
 
 /** The vendor contact, where special incident reports go (D-102) and the Service Coordinators. */
 async function WhoToCall({ c, canEdit }: { c: CenterPage; canEdit: boolean }) {
@@ -333,12 +315,18 @@ async function WhoToCall({ c, canEdit }: { c: CenterPage; canEdit: boolean }) {
   const w = t.office.centers;
   const vendor = c.vendorContactName ?? w.vendorServices;
   return (
-    <Card className="max-md:order-1">
+    <RecordSection
+      id="center-call"
+      title={w.call}
+      action={
+        canEdit && (
+          <Link href={centerForm.contacts(c.id)} className="btn btn-sm max-sm:min-h-11" aria-label={t.office.records.center.contactsTitle}>
+            {t.common.edit}
+          </Link>
+        )
+      }
+    >
       <CardBody className="gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <Heading level={2} size={5}>{w.call}</Heading>
-          {canEdit && <ContactsDialog center={c} />}
-        </div>
         <ul className="flex flex-col">
           <li className={ROW}>
             <UserRound aria-hidden className="flex-none" />
@@ -375,7 +363,7 @@ async function WhoToCall({ c, canEdit }: { c: CenterPage; canEdit: boolean }) {
           )}
         </ul>
       </CardBody>
-    </Card>
+    </RecordSection>
   );
 }
 
@@ -384,12 +372,8 @@ async function HowYouInvoice({ c, canEdit }: { c: CenterPage; canEdit: boolean }
   const { t, terms, f } = await getWords();
   const w = t.office.centers;
   return (
-    <Card className="max-md:order-4 md:max-xl:row-span-2">
-      <CardBody className="gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <Heading level={2} size={5}>{w.invoicing}</Heading>
-          {canEdit && <InvoicingDialog center={c} />}
-        </div>
+    <RecordSection id="center-invoicing" title={w.invoicing} action={canEdit && <InvoicingDialog center={c} />}>
+      <CardBody>
         <MetadataList layout="stack">
           <MetadataItem label={w.sentThrough}>{w.eachMonth(terms.invoiceMethod[c.invoiceMethod])}</MetadataItem>
           <MetadataItem label={w.layout}>
@@ -405,6 +389,6 @@ async function HowYouInvoice({ c, canEdit }: { c: CenterPage; canEdit: boolean }
           </MetadataItem>
         </MetadataList>
       </CardBody>
-    </Card>
+    </RecordSection>
   );
 }

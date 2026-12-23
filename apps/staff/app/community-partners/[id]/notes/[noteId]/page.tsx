@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Breadcrumb } from "@wizeworks/silicaui-react";
 import type { TeamNote } from "@tendline/contracts";
 import { NoteRead } from "@/components/note-read";
+import { PageCrumbs } from "@/components/record-parts";
 import { api } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 import { getPartner } from "../../../data";
@@ -23,17 +22,7 @@ export default async function PlaceNotePage({ params }: { params: Promise<{ id: 
   const w = t.clients.notes;
   return (
     <article className="flex flex-col gap-6">
-      <Breadcrumb>
-        <li>
-          <Link href="/community-partners">{t.settings.facilities.list}</Link>
-        </li>
-        <li>
-          <Link href={partnerPage(id)}>{one.facility.name}</Link>
-        </li>
-        <li>
-          <span aria-current="page">{w.placeTitle}</span>
-        </li>
-      </Breadcrumb>
+      <PageCrumbs items={[{ label: t.settings.facilities.list, href: "/community-partners" }, { label: one.facility.name, href: partnerPage(id) }, { label: w.placeTitle, href: `${partnerPage(id)}/notes` }, { label: t.visits.note.title }]} />
       <NoteRead n={n} about back={{ href: `${partnerPage(id)}/notes`, label: w.placePageTitle }} />
     </article>
   );

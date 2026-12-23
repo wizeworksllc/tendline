@@ -74,12 +74,12 @@ describe("Regional Centers: what to do next (PLAT-07, D-114)", () => {
       work({ id: "f", shortName: "FFF", serviceCount: 0, active: false, last: null }),
     ];
     expect(listTodo({ lastMonth: "2026-11", items }, all, "en").map((l) => [l.label, l.act, l.href])).toEqual([
-      ["BBB", "Add rate", "/regional-centers/b?open=service-s1"],
+      ["BBB", "Add rate", "/regional-centers/b/services/s1"],
       ["Fixture Regional Center", "Check layout", "/regional-centers/c?open=layout"],
-      ["BBB", "Set form", "/regional-centers/b?open=service-s2"],
+      ["BBB", "Set form", "/regional-centers/b/services/s2"],
       ["AAA", "Check layout", "/regional-centers/a?open=layout"],
-      ["EEE", "Add service", "/regional-centers/e?open=new-service"],
-      ["DDD", "Add contact", "/regional-centers/d?open=contacts"],
+      ["EEE", "Add service", "/regional-centers/e/services/new"],
+      ["DDD", "Add contact", "/regional-centers/d/contacts"],
     ]);
   });
 

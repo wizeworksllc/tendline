@@ -79,7 +79,7 @@ function payerLine(p: PartnerPlace, may: MayDo, lang: Lang): ActLine[] {
 function mapLine(p: PartnerPlace, may: MayDo, lang: Lang): ActLine[] {
   const w = staffWords(lang).office.partners;
   if (!noMap(p)) return [];
-  return [{ key: `map-${p.id}`, label: w.noMap, text: w.todo.map, ...(may.settings ? { act: w.todo.fixAddress, href: `${partnerPage(p.id)}?open=edit` } : {}) }];
+  return [{ key: `map-${p.id}`, label: w.noMap, text: w.todo.map, ...(may.settings ? { act: w.todo.fixAddress, href: `${partnerPage(p.id)}/edit` } : {}) }];
 }
 
 const fixLines = (p: PartnerPlace, may: MayDo, lang: Lang) => (p.schedule?.toFix ?? []).map((s) => fixLine(p, s, may, lang));

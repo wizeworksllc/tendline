@@ -8,9 +8,14 @@ import type { Tone } from "@/components/state-label";
 import { centerState, monthShort } from "@/lib/billing";
 
 export const centerPage = (id: string) => `/regional-centers/${id}`;
-/** The words in the address that open a form on a center's page. */
-export const OPEN = { layout: "layout", contacts: "contacts", newService: "new-service", service: (id: string) => `service-${id}` } as const;
-const openHref = (id: string, form: string) => `${centerPage(id)}?open=${form}`;
+/** The word in the address that opens the layout check on a center's page. */
+export const OPEN = { layout: "layout" } as const;
+/** D-131: the forms of five fields or more are pages of their own under the center's page. */
+export const centerForm = {
+  contacts: (id: string) => `${centerPage(id)}/contacts`,
+  newService: (id: string) => `${centerPage(id)}/services/new`,
+  service: (id: string, serviceId: string) => `${centerPage(id)}/services/${serviceId}`,
+};
 
 export const shortOf = (c: Pick<RegionalCenter, "name" | "shortName">) => c.shortName ?? c.name;
 
@@ -37,7 +42,8 @@ interface Missing {
   key: string;
   text: string;
   act: string;
-  form: string;
+  /** Where its button goes: a form page, or the layout check on the center's page. */
+  href: string;
 }
 
 const noRateText = (g: ServiceGap, lang: Lang) => {
@@ -51,17 +57,17 @@ function missingAt(c: Setup, waiting: string | null, lang: Lang): Missing[] {
   if (!c.active) return [];
   const w = staffWords(lang).office.centers.todo;
   const out: Missing[] = c.gaps.map((g) => {
-    const form = OPEN.service(g.service.id);
+    const href = centerForm.service(c.id, g.service.id);
     const key = `${g.needs}-${g.service.id}`;
     return g.needs === "rate"
-      ? { need: "rate", rank: g.visits ? 0 : 3, key, text: noRateText(g, lang), act: w.addRate, form }
-      : { need: "kind", rank: 2, key, text: w.noKind(g.service.name), act: w.setKind, form };
+      ? { need: "rate", rank: g.visits ? 0 : 3, key, text: noRateText(g, lang), act: w.addRate, href }
+      : { need: "kind", rank: 2, key, text: w.noKind(g.service.name), act: w.setKind, href };
   });
   if (c.layoutCheckedOn === null) {
-    out.push({ need: "layout", rank: waiting ? 1 : 4, key: "layout", text: waiting ? w.layoutBefore(monthShort(waiting, lang)) : w.layout, act: w.checkLayout, form: OPEN.layout });
+    out.push({ need: "layout", rank: waiting ? 1 : 4, key: "layout", text: waiting ? w.layoutBefore(monthShort(waiting, lang)) : w.layout, act: w.checkLayout, href: `${centerPage(c.id)}?open=${OPEN.layout}` });
   }
-  if (!c.serviceCount) out.push({ need: "service", rank: 5, key: "service", text: w.noService, act: w.addService, form: OPEN.newService });
-  if (!c.sirPhone && !c.sirFax && !c.sirFormUrl) out.push({ need: "contact", rank: 6, key: "contact", text: w.contact, act: w.addContact, form: OPEN.contacts });
+  if (!c.serviceCount) out.push({ need: "service", rank: 5, key: "service", text: w.noService, act: w.addService, href: centerForm.newService(c.id) });
+  if (!c.sirPhone && !c.sirFax && !c.sirFormUrl) out.push({ need: "contact", rank: 6, key: "contact", text: w.contact, act: w.addContact, href: centerForm.contacts(c.id) });
   return out.sort((a, b) => a.rank - b.rank);
 }
 
@@ -76,7 +82,7 @@ export function listTodo({ items, lastMonth }: CenterWorkList, may: { settings: 
       key: `${c.id}-${m.key}`,
       label: shortOf(c),
       text: m.text,
-      ...(may.settings ? { act: m.act, href: openHref(c.id, m.form) } : {}),
+      ...(may.settings ? { act: m.act, href: m.href } : {}),
     }));
 }
 
@@ -91,7 +97,7 @@ export function centerTodo(c: CenterPage, may: { settings: boolean }, lang: Lang
     // Its button says "Check layout" already.
     label: m.need === "layout" ? w.layout : w.badge[m.need],
     text: m.text,
-    ...(may.settings ? { act: m.act, href: openHref(c.id, m.form) } : {}),
+    ...(may.settings ? { act: m.act, href: m.href } : {}),
   }));
   const ask = c.ending.filter((e) => !e.asked);
   if (ask.length) {

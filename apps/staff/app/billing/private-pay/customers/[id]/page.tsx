@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Breadcrumb, Card, CardBody, EmptyState, Heading, MetadataItem, MetadataList, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
+import { Badge, Card, CardBody, EmptyState, MetadataItem, MetadataList, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
 import { PRIVATE_PAY_SERVICES, type CustomerDetail } from "@tendline/contracts";
 import { Receipt } from "@tendline/ui/icons";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import { ActList } from "@/components/act-list";
+import { PersonAvatar } from "@/components/person-avatar";
+import { PageCrumbs, RecordColumns, RecordHeader, RecordSection } from "@/components/record-parts";
 import { PlacePeopleCard } from "@/components/place-people/place-people";
 import { StateLabel } from "@/components/state-label";
 import { getWords } from "@/lib/lang";
@@ -14,18 +16,21 @@ import { rights } from "@/lib/rights";
 import { billSessions } from "../../actions";
 import { customerPage, customerTodo } from "../../customers";
 import { getCustomer } from "../../data";
-import { CustomerDialog, CustomerMore, NewInvoiceDialog, PaymentDialog, RateDialog, RemoveRateButton } from "../../dialogs";
+import { CustomerMore, NewInvoiceDialog, PaymentDialog, RateDialog, RemoveRateButton } from "../../dialogs";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getWords()).t.office.customers.oneTitle };
 }
 
+/** Invoices the section shows before "All N" (D-131). */
+const SHOWN = 3;
+
 /**
- * BILL-07 (D-110): one customer: what to do next, the money, then their
+ * BILL-07 (D-110, D-131): one customer: what to do next, the money, then their
  * invoices and rates, beside who to bill and the places they pay for.
  */
-export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
-  const [{ id }, can] = await Promise.all([params, rights()]);
+export default async function CustomerPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ all?: string }> }) {
+  const [{ id }, { all }, can] = await Promise.all([params, searchParams, rights()]);
   const { lang, t, f } = await getWords();
   const w = t.office.customers;
   const cu = await getCustomer(id);
@@ -35,54 +40,60 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
 
   return (
     <article aria-labelledby="customer-title" className="flex flex-col gap-6">
-      <Breadcrumb>
-        <li><Link href="/billing">{t.office.billing.title}</Link></li>
-        <li><Link href={BASE}>{t.office.privatePay.title}</Link></li>
-        <li><Link href={`${BASE}/customers`}>{w.title}</Link></li>
-        <li><span aria-current="page">{cu.name}</span></li>
-      </Breadcrumb>
+      <PageCrumbs
+        items={[
+          { label: t.office.billing.title, href: "/billing" },
+          { label: t.office.privatePay.title, href: BASE },
+          { label: w.title, href: `${BASE}/customers` },
+          { label: cu.name },
+        ]}
+      />
 
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1.5">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <h1 id="customer-title">{cu.name}</h1>
-            {!cu.active && <Badge color="neutral" variant="soft">{w.inactive}</Badge>}
-          </div>
-          <p className="text-secondary">
-            {cu.overdueCents ? (
-              <>
-                {w.owes(f.money(cu.openCents))}
-                <span className="font-semibold text-error">{w.overdueAmount(f.money(cu.overdueCents))}</span>
-              </>
-            ) : cu.dueOn ? (
-              w.owesBy(f.money(cu.openCents), f.date(cu.dueOn))
-            ) : (
-              w.owesNothing
-            )}
-          </p>
-        </div>
-        {can.billing && (
-          <div className="flex gap-2.5 max-sm:w-full max-sm:*:first:flex-1">
-            {cu.active && cu.rates.length > 0 && <NewInvoiceDialog customers={[cu]} customerId={cu.id} />}
-            <CustomerMore customer={cu} />
-          </div>
-        )}
-      </header>
+      <RecordHeader
+        titleId="customer-title"
+        title={cu.name}
+        photo={<PersonAvatar name={cu.name} photoId={null} shape="rounded" size="lg" label={false} />}
+        badge={!cu.active && <Badge color="neutral" variant="soft">{w.inactive}</Badge>}
+        facts={
+          cu.overdueCents ? (
+            <>
+              {w.owes(f.money(cu.openCents))}
+              <span className="font-semibold text-error">{w.overdueAmount(f.money(cu.overdueCents))}</span>
+            </>
+          ) : cu.dueOn ? (
+            w.owesBy(f.money(cu.openCents), f.date(cu.dueOn))
+          ) : (
+            w.owesNothing
+          )
+        }
+        actions={
+          can.billing && (
+            <>
+              <Link href={`${customerPage(cu.id)}/edit`} className="btn">{t.common.edit}</Link>
+              {cu.active && cu.rates.length > 0 && <NewInvoiceDialog customers={[cu]} customerId={cu.id} />}
+              <CustomerMore customer={cu} />
+            </>
+          )
+        }
+      />
 
       <ActList title={t.office.billing.home.todo.title} lines={customerTodo(cu, bill, lang)} />
-      <Numbers cu={cu} />
-
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <Invoices cu={cu} canBill={can.billing} />
-          <Rates cu={cu} canBill={can.billing} />
-        </div>
-        <div className="flex min-w-0 flex-col gap-6">
-          <Details cu={cu} canBill={can.billing} />
-          <PaysFor cu={cu} />
-          {can.placeAssignments && <PlacePeopleCard kind="customer" id={cu.id} name={cu.name} path={customerPage(cu.id)} active={cu.active} />}
-        </div>
-      </div>
+      <RecordColumns
+        main={
+          <>
+            <Numbers cu={cu} />
+            <Invoices cu={cu} canBill={can.billing} all={all === "invoices"} />
+            <Rates cu={cu} canBill={can.billing} />
+          </>
+        }
+        side={
+          <>
+            <Details cu={cu} canBill={can.billing} />
+            <PaysFor cu={cu} />
+            {can.placeAssignments && <PlacePeopleCard kind="customer" id={cu.id} name={cu.name} path={customerPage(cu.id)} active={cu.active} />}
+          </>
+        }
+      />
     </article>
   );
 }
@@ -120,15 +131,20 @@ async function Numbers({ cu }: { cu: CustomerDetail }) {
   );
 }
 
-async function Invoices({ cu, canBill }: { cu: CustomerDetail; canBill: boolean }) {
+async function Invoices({ cu, canBill, all }: { cu: CustomerDetail; canBill: boolean; all: boolean }) {
   const { lang, t, f } = await getWords();
   const w = t.office.customers;
   const pay = t.office.privatePay;
+  const r = t.office.records;
+  const page = customerPage(cu.id);
   return (
+    <RecordSection
+      id="customer-invoices"
+      title={w.invoices(cu.invoices.length)}
+      card={false}
+      all={cu.invoices.length > SHOWN ? (all ? { href: `${page}#customer-invoices`, label: r.fewer } : { href: `${page}?all=invoices#customer-invoices`, label: r.customer.allInvoices(cu.invoices.length) }) : null}
+    >
     <Card className="card-table @container">
-      <CardBody className="gap-3 pb-0">
-        <Heading level={2} size={5}>{w.invoices(cu.invoices.length)}</Heading>
-      </CardBody>
       {cu.invoices.length ? (
         <Table size="sm" stack="xl">
           <caption className="sr-only">{w.invoicesCaption(cu.name)}</caption>
@@ -143,7 +159,7 @@ async function Invoices({ cu, canBill }: { cu: CustomerDetail; canBill: boolean 
             </tr>
           </thead>
           <tbody>
-            {cu.invoices.map((i) => {
+            {(all ? cu.invoices : cu.invoices.slice(0, SHOWN)).map((i) => {
               const s = invoiceState(i, lang);
               const issued = i.issuedOn ? f.dateShort(i.issuedOn) : pay.notIssued;
               return (
@@ -182,6 +198,7 @@ async function Invoices({ cu, canBill }: { cu: CustomerDetail; canBill: boolean 
         </CardBody>
       )}
     </Card>
+    </RecordSection>
   );
 }
 
@@ -191,15 +208,9 @@ async function Rates({ cu, canBill }: { cu: CustomerDetail; canBill: boolean }) 
   const w = t.office.customers;
   const services = PRIVATE_PAY_SERVICES.filter((s) => cu.allRates.some((r) => r.service === s));
   return (
-    <Card>
+    <RecordSection id="customer-rates" title={w.rates} action={canBill && <RateDialog customerId={cu.id} today={cu.today} hasRates={cu.hasRates} />}>
       <CardBody className="gap-3">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <Heading level={2} size={5}>{w.rates}</Heading>
-            {services.length > 0 && <p className="text-sm text-secondary">{w.ratesText}</p>}
-          </div>
-          {canBill && <RateDialog customerId={cu.id} today={cu.today} hasRates={cu.hasRates} />}
-        </div>
+        {services.length > 0 && <p className="text-sm text-secondary">{w.ratesText}</p>}
         {services.length ? (
           <ul className="flex flex-col">
             {services.map((s) => {
@@ -236,7 +247,7 @@ async function Rates({ cu, canBill }: { cu: CustomerDetail; canBill: boolean }) 
           <p className="text-secondary">{w.noRatesText}</p>
         )}
       </CardBody>
-    </Card>
+    </RecordSection>
   );
 }
 
@@ -246,12 +257,18 @@ async function Details({ cu, canBill }: { cu: CustomerDetail; canBill: boolean }
   const cityLine = [cu.city, [cu.state, cu.zip].filter(Boolean).join(" ")].filter(Boolean).join(", ");
   const none = <span className="text-secondary">{w.notGiven}</span>;
   return (
-    <Card>
-      <CardBody className="gap-3">
-        <div className="flex items-center justify-between gap-3">
-          <Heading level={2} size={5}>{w.details}</Heading>
-          {canBill && <CustomerDialog customer={cu} />}
-        </div>
+    <RecordSection
+      id="customer-details"
+      title={w.details}
+      action={
+        canBill && (
+          <Link href={`${customerPage(cu.id)}/edit`} className="btn btn-sm max-sm:min-h-11" aria-label={t.office.ppDialog.editDetails}>
+            {t.office.ppDialog.edit}
+          </Link>
+        )
+      }
+    >
+      <CardBody>
         <MetadataList layout="stack">
           <MetadataItem label={w.contact}>{cu.contactName ?? none}</MetadataItem>
           <MetadataItem label={w.invoiceEmail}>
@@ -273,7 +290,7 @@ async function Details({ cu, canBill }: { cu: CustomerDetail; canBill: boolean }
           <MetadataItem label={w.daysToPay}>{cu.termsDays === 0 ? w.dueOnReceipt : w.daysFrom(cu.termsDays)}</MetadataItem>
         </MetadataList>
       </CardBody>
-    </Card>
+    </RecordSection>
   );
 }
 
@@ -282,13 +299,12 @@ async function PaysFor({ cu }: { cu: CustomerDetail }) {
   const { t, terms } = await getWords();
   const w = t.office.customers;
   return (
-    <Card>
+    <RecordSection id="customer-places" title={w.paysFor}>
       <CardBody className="gap-3">
-        <Heading level={2} size={5}>{w.paysFor}</Heading>
         {cu.places.length ? (
           <ul className="flex flex-col">
             {cu.places.map((p) => (
-              <li key={p.id} className="row-link-host flex flex-col gap-0.5 border-t border-base-200 py-3 last:pb-0">
+              <li key={p.id} className="row-link-host flex flex-col gap-0.5 border-t border-base-200 py-3 first:border-t-0 first:pt-0 last:pb-0">
                 <Link href={`/community-partners/${p.id}`} className="link link-hover self-start font-semibold row-link">{p.name}</Link>
                 <span className="text-sm text-secondary">{terms.facilityType[p.type]} · {w.individuals(p.clients)}</span>
               </li>
@@ -298,6 +314,6 @@ async function PaysFor({ cu }: { cu: CustomerDetail }) {
           <p className="text-secondary">{w.paysForNone}</p>
         )}
       </CardBody>
-    </Card>
+    </RecordSection>
   );
 }

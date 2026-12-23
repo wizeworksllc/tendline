@@ -3,11 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   Badge,
-  Breadcrumb,
   Card,
   CardBody,
   EmptyState,
-  Heading,
   MetadataItem,
   MetadataList,
   Stat,
@@ -27,6 +25,7 @@ import { customerPage } from "@/app/billing/private-pay/customers";
 import { getVerification } from "@/app/settings/visit-verification/data";
 import { visitOptions } from "@/app/visits/data";
 import { ActList } from "@/components/act-list";
+import { PageCrumbs, RecordColumns, RecordHeader, RecordSection } from "@/components/record-parts";
 import { PersonAvatar } from "@/components/person-avatar";
 import { PhotoMenu } from "@/components/photo-dialog";
 import { NotesTable } from "@/components/notes-table";
@@ -38,7 +37,7 @@ import { flagReason } from "@/lib/visits";
 import { getFacilityHours, getPartner, getPlaceNotes, getSessions } from "../data";
 import { saveFacilityHours } from "../actions";
 import { WeekHoursDialog } from "@/components/week-hours";
-import { EditFacilityDialog, PayerDialog } from "../dialogs";
+import { PayerDialog } from "../dialogs";
 import { noPayer, partnerPage, partnerTodo, sessionState, splitSessions } from "../partners";
 import { CancelSessionDialog, FixSessionDialog, MoveSessionDialog, ScheduleSessionDialog, type OpenHours } from "../session-dialogs";
 
@@ -47,8 +46,7 @@ interface Props {
   searchParams: Promise<{ all?: string }>;
 }
 
-/** Rows shown before "See all" (D-62): of the individuals, and of each group of sessions. "?all=" names the one list open in full. */
-const PEOPLE_SHOWN = 5;
+/** Rows a section shows before "All N" (D-131): of the individuals, the notes, and each group of sessions. */
 const SHOWN = 3;
 const tel = (phone: string) => `tel:${phone.replace(/[^\d+]/g, "")}`;
 
@@ -82,70 +80,77 @@ export default async function PartnerPage({ params, searchParams }: Props) {
 
   return (
     <article aria-labelledby="partner-title" className="flex flex-col gap-6">
-      <Breadcrumb>
-        <li>
-          <Link href="/community-partners">{t.settings.facilities.list}</Link>
-        </li>
-        <li>
-          <span aria-current="page">{f.name}</span>
-        </li>
-      </Breadcrumb>
+      <PageCrumbs items={[{ label: t.settings.facilities.list, href: "/community-partners" }, { label: f.name }]} />
 
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex min-w-0 items-center gap-3">
-          {f.photoId && <PersonAvatar name={f.name} photoId={f.photoId} shape="rounded" label={false} className="max-sm:hidden" />}
-          <div className="flex min-w-0 flex-col gap-1.5">
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <h1 id="partner-title">{f.name}</h1>
-              {!f.active && <Badge color="neutral" variant="soft">{t.settings.facilities.inactive}</Badge>}
-            </div>
-            <p className="text-secondary">{w.kindIn(terms.facilityType[f.type], f.city)}</p>
-          </div>
-        </div>
-        {can.settings && (
-          <div className="flex gap-2.5 max-sm:w-full max-sm:*:first:flex-1">
-            {f.active && list && options && <ScheduleSessionDialog facility={f} staff={options.staff} today={list.today} open={open} />}
-            {/* PLAT-12: a photo of the place, for those who change settings. */}
-            <PhotoMenu whose={{ owner: "facilities", id: f.id, name: f.name, photoId: f.photoId }} />
-          </div>
-        )}
-      </header>
+      <RecordHeader
+        titleId="partner-title"
+        title={f.name}
+        photo={<PersonAvatar name={f.name} photoId={f.photoId} shape="rounded" size="lg" label={false} />}
+        badge={!f.active && <Badge color="neutral" variant="soft">{t.settings.facilities.inactive}</Badge>}
+        facts={w.kindIn(terms.facilityType[f.type], f.city)}
+        actions={
+          can.settings && (
+            <>
+              <Link href={`${partnerPage(f.id)}/edit`} className="btn">{t.common.edit}</Link>
+              {f.active && list && options && <ScheduleSessionDialog facility={f} staff={options.staff} today={list.today} open={open} />}
+              {/* PLAT-12: a photo of the place, for those who change settings. */}
+              <PhotoMenu whose={{ owner: "facilities", id: f.id, name: f.name, photoId: f.photoId }} />
+            </>
+          )
+        }
+      />
 
       <ActList title={t.office.billing.home.todo.title} lines={partnerTodo(one, can, lang)} />
       {can.settings && noPayer(f) && <PayerDialog facility={f} customers={payers} />}
       {can.settings && list?.items.filter((s) => s.overdue).map((s) => <FixSessionDialog key={s.id} session={s} today={list.today} />)}
-      <Numbers one={one} list={list} />
 
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className="flex min-w-0 flex-col gap-6">
-          <Individuals one={one} visits={can.see.visits} all={all === "individuals"} />
-          {list && options && <Sessions id={f.id} list={list} staff={options.staff} all={all === "sessions"} canEdit={can.settings} open={open} />}
-          {can.see.notes && <PlaceNotes id={f.id} />}
-        </div>
-        <div className="flex min-w-0 flex-col gap-6">
-          <WhoToCall one={one} />
-          <Card>
-            <CardBody className="gap-3">
-              <div className="flex items-center justify-between gap-3">
-                <Heading level={2} size={5}>{w.details}</Heading>
-                {can.settings && <EditFacilityDialog facility={f} customers={payers} radius={rules.checkInRadiusMeters} />}
-              </div>
-              <Details f={f} radius={f.radiusMeters ?? rules.checkInRadiusMeters} />
-            </CardBody>
-          </Card>
-          {/* D-127: the hours it is open. Booking when it is closed asks first. */}
-          <Card>
-            <CardBody className="gap-3">
-              <div className="flex items-center justify-between gap-3">
-                <Heading level={2} size={5}>{hw.title}</Heading>
-                {can.settings && <WeekHoursDialog who="facility" windows={week.windows} zone={week.zone} action={saveFacilityHours.bind(null, f.id)} />}
-              </div>
-              <OpenHours windows={week.windows} />
-            </CardBody>
-          </Card>
-          {can.placeAssignments && <PlacePeopleCard kind="facility" id={f.id} name={f.name} path={partnerPage(f.id)} active={f.active} />}
-        </div>
-      </div>
+      <RecordColumns
+        main={
+          <>
+            <Numbers one={one} list={list} />
+            <Individuals one={one} visits={can.see.visits} all={all === "individuals"} />
+            {list && options && <Sessions id={f.id} list={list} staff={options.staff} all={all === "sessions"} canEdit={can.settings} open={open} />}
+            {can.see.notes && <PlaceNotes id={f.id} />}
+          </>
+        }
+        side={
+          <>
+            <WhoToCall one={one} />
+            <RecordSection
+              id="partner-details"
+              title={w.details}
+              card={false}
+              action={
+                can.settings && (
+                  <Link href={`${partnerPage(f.id)}/edit`} className="btn btn-sm max-sm:min-h-11" aria-label={t.settings.editNamed(f.name)}>
+                    {t.common.edit}
+                  </Link>
+                )
+              }
+            >
+              <Card>
+                <CardBody>
+                  <Details f={f} radius={f.radiusMeters ?? rules.checkInRadiusMeters} />
+                </CardBody>
+              </Card>
+            </RecordSection>
+            {/* D-127: the hours it is open. Booking when it is closed asks first. */}
+            <RecordSection
+              id="partner-hours"
+              title={hw.title}
+              card={false}
+              action={can.settings && <WeekHoursDialog who="facility" windows={week.windows} zone={week.zone} action={saveFacilityHours.bind(null, f.id)} />}
+            >
+              <Card>
+                <CardBody>
+                  <OpenHours windows={week.windows} />
+                </CardBody>
+              </Card>
+            </RecordSection>
+            {can.placeAssignments && <PlacePeopleCard kind="facility" id={f.id} name={f.name} path={partnerPage(f.id)} active={f.active} />}
+          </>
+        }
+      />
     </article>
   );
 }
@@ -179,12 +184,17 @@ async function Numbers({ one, list }: { one: PartnerDetail; list: FacilitySessio
 async function Individuals({ one: { facility, individuals }, visits, all }: { one: PartnerDetail; visits: boolean; all: boolean }) {
   const { t, f } = await getWords();
   const w = t.office.partners;
+  const r = t.office.records.partner;
+  const fewer = t.office.records.fewer;
   const quiet = <span className="text-secondary">{w.none}</span>;
   return (
+    <RecordSection
+      id="partner-individuals"
+      title={w.individuals}
+      card={false}
+      all={individuals.length > SHOWN ? allLink(facility.id, "individuals", all, r.allIndividuals(individuals.length), fewer) : null}
+    >
     <Card className="card-table @container">
-      <CardBody className="gap-3 pb-3">
-        <Heading level={2} size={5}>{w.individualsN(individuals.length)}</Heading>
-      </CardBody>
       {individuals.length ? (
         <Table size="sm" stack="xl">
           <caption className="sr-only">{w.individuals}</caption>
@@ -197,7 +207,7 @@ async function Individuals({ one: { facility, individuals }, visits, all }: { on
             </tr>
           </thead>
           <tbody>
-            {(all ? individuals : individuals.slice(0, PEOPLE_SHOWN)).map((x) => {
+            {(all ? individuals : individuals.slice(0, SHOWN)).map((x) => {
               const [first, ...others] = x.consultants;
               const who = first && (others.length ? w.andMore(first, others.length) : first);
               const next = x.nextVisit && `${f.dateShort(x.nextVisit.day)}, ${f.clock(x.nextVisit.time)}`;
@@ -225,8 +235,8 @@ async function Individuals({ one: { facility, individuals }, visits, all }: { on
           <EmptyState size="sm" icon={<Users aria-hidden />} title={w.noIndividuals} description={w.noIndividualsText} />
         </CardBody>
       )}
-      {individuals.length > PEOPLE_SHOWN && <SeeAll id={facility.id} list="individuals" all={all} count={individuals.length} />}
     </Card>
+    </RecordSection>
   );
 }
 
@@ -236,11 +246,14 @@ async function PlaceNotes({ id }: { id: string }) {
   if (!notes) return null;
   const w = t.clients.notes;
   return (
+    <RecordSection
+      id="partner-notes"
+      title={w.placeTitle}
+      card={false}
+      all={notes.total > SHOWN ? { href: `${partnerPage(id)}/notes`, label: t.office.records.partner.allNotes(notes.total) } : null}
+    >
+    <p className="-mt-2 text-sm text-secondary">{w.placeLede}</p>
     <Card className="card-table @container">
-      <CardBody className="gap-1 pb-3">
-        <Heading level={2} size={5}>{w.placeTitle}</Heading>
-        <p className="text-sm text-secondary">{w.placeLede}</p>
-      </CardBody>
       {notes.items.length ? (
         <NotesTable rows={notes.items.slice(0, SHOWN)} today={notes.today} individual href={(n) => `${partnerPage(id)}/notes/${n.noteId}`} />
       ) : (
@@ -248,26 +261,14 @@ async function PlaceNotes({ id }: { id: string }) {
           <EmptyState size="sm" icon={<NotebookPen aria-hidden />} title={w.placeNone} description={w.noneText} />
         </CardBody>
       )}
-      {notes.total > SHOWN && (
-        <CardBody className="py-3">
-          <Link href={`${partnerPage(id)}/notes`} className="link link-primary w-fit font-semibold">
-            {t.office.partners.seeAll(notes.total)}
-          </Link>
-        </CardBody>
-      )}
     </Card>
+    </RecordSection>
   );
 }
 
-async function SeeAll({ id, list, all, count }: { id: string; list: "individuals" | "sessions"; all: boolean; count: number }) {
-  const w = (await getWords()).t.office.partners;
-  return (
-    <CardBody className="py-3">
-      <Link href={all ? partnerPage(id) : `${partnerPage(id)}?all=${list}`} scroll={false} className="link link-primary w-fit font-semibold">
-        {all ? w.seeFewer : w.seeAll(count)}
-      </Link>
-    </CardBody>
-  );
+/** The section's "All N" at the right of its heading, or "Show fewer" once open: "?all=" names the one list open in full. */
+function allLink(id: string, list: "individuals" | "sessions", all: boolean, label: string, fewer: string) {
+  return all ? { href: `${partnerPage(id)}#partner-${list}`, label: fewer } : { href: `${partnerPage(id)}?all=${list}#partner-${list}`, label };
 }
 
 type SessionStaff = { id: string; name: string; title: string }[];
@@ -292,11 +293,14 @@ async function Sessions({ id, list: { items, today }, staff, all, canEdit, open 
   ].filter((g) => g.rows.length);
   const more = groups.some((g) => g.rows.length > SHOWN);
   return (
+    <RecordSection
+      id="partner-sessions"
+      title={w.sessions}
+      card={false}
+      all={more ? allLink(id, "sessions", all, t.office.records.partner.allSessions(items.length), t.office.records.fewer) : null}
+    >
+    <p className="-mt-2 text-sm text-secondary">{w.sessionsText}</p>
     <Card className="card-table @container">
-      <CardBody className="gap-0.5 pb-3">
-        <Heading level={2} size={5}>{w.sessions}</Heading>
-        <p className="text-sm text-secondary">{w.sessionsText}</p>
-      </CardBody>
       {groups.length ? (
         <Table size="sm" stack="xl">
           <caption className="sr-only">{w.sessions}</caption>
@@ -329,8 +333,8 @@ async function Sessions({ id, list: { items, today }, staff, all, canEdit, open 
           <EmptyState size="sm" icon={<CalendarDays aria-hidden />} title={w.noSessions} description={w.noSessionsText} />
         </CardBody>
       )}
-      {more && <SeeAll id={id} list="sessions" all={all} count={items.length} />}
     </Card>
+    </RecordSection>
   );
 }
 
@@ -399,13 +403,12 @@ async function WhoToCall({ one: { managers, onShift } }: { one: PartnerDetail })
     ...onShift.map((p) => ({ ...p, role: w.onShift(f.clock(p.until.time)), now: true })),
   ];
   return (
-    <Card>
+    <RecordSection id="partner-call" title={w.call}>
       <CardBody className="gap-3">
-        <Heading level={2} size={5}>{w.call}</Heading>
         {people.length ? (
           <ul className="flex flex-col">
             {people.map((p) => (
-              <li key={`${p.role}-${p.name}`} className="flex items-center gap-3 border-t border-base-200 py-3 last:pb-0">
+              <li key={`${p.role}-${p.name}`} className="flex items-center gap-3 border-t border-base-200 py-3 first:border-t-0 first:pt-0 last:pb-0">
                 {p.now ? <Clock aria-hidden className="flex-none" /> : <UserRound aria-hidden className="flex-none" />}
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="font-semibold">{p.name}</span>
@@ -425,7 +428,7 @@ async function WhoToCall({ one: { managers, onShift } }: { one: PartnerDetail })
           <p className="text-secondary">{w.nobody}</p>
         )}
       </CardBody>
-    </Card>
+    </RecordSection>
   );
 }
 

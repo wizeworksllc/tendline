@@ -7,8 +7,8 @@ import { BASE } from "@/lib/private-pay";
 import { lateLine } from "./home";
 
 export const customerPage = (id: string) => `${BASE}/customers/${id}`;
-/** The customer's page with the form that adds what is missing already open. */
-const formAt = (id: string, form: "rate" | "edit") => `${customerPage(id)}?open=${form}`;
+/** The customer's page with the rate dialog already open, or the page that edits its details (D-131). */
+const formAt = (id: string, form: "rate" | "edit") => (form === "edit" ? `${customerPage(id)}/edit` : `${customerPage(id)}?open=${form}`);
 
 type Setup = Pick<CustomerSummary, "id" | "name" | "active" | "hasRates" | "email">;
 

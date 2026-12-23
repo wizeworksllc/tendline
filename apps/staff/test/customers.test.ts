@@ -24,7 +24,7 @@ describe("Customers (BILL-07, D-110)", () => {
     const lines = setupLines([summary("Lindsay", { email: null }), summary("Valley", { hasRates: false, email: null }), summary("Alder"), summary("Closed", { active: false, hasRates: false })], "en");
     expect(lines.map((l) => [l.label, l.act, l.href])).toEqual([
       ["Valley", "Add rates", "/billing/private-pay/customers/Valley?open=rate"],
-      ["Lindsay", "Add email", "/billing/private-pay/customers/Lindsay?open=edit"],
+      ["Lindsay", "Add email", "/billing/private-pay/customers/Lindsay/edit"],
     ]);
   });
 
@@ -43,7 +43,7 @@ describe("Customers (BILL-07, D-110)", () => {
       ["Invoice 1005", "Alder Court Home owes $420.00. It is 31 days late.", "Open invoice", "/billing/private-pay/i1"],
       ["Not billed", "1 training session, Dec 16: $350.00.", "Add to draft", "runs"],
       ["Draft invoice", "December consulting, $421.25, is not issued yet.", "Finish draft", "/billing/private-pay/d1"],
-      ["Invoice email", "It has no invoice email, so you can't email its invoices.", "Add email", "/billing/private-pay/customers/alder?open=edit"],
+      ["Invoice email", "It has no invoice email, so you can't email its invoices.", "Add email", "/billing/private-pay/customers/alder/edit"],
     ]);
   });
 
