@@ -7,6 +7,7 @@ import type { Localized } from "@tendline/contracts";
 export type Lang = "en" | "es";
 
 export { possessive } from "./possessive.ts";
+export { indexToolbar, type IndexToolbarWords } from "./index-toolbar.ts";
 export { fileDropWords, type FileDropWords } from "./file-drop.ts";
 export { courseBuilderWords, type CourseBuilderWords } from "./course-builder.ts";
 export { domainSetupWords, type DomainSetupWords } from "./domain-setup.ts";

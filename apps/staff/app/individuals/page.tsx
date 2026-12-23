@@ -103,6 +103,8 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
         </StatStrip>
       )}
 
+      {/* D-131: the toolbar sits 12 px above its list. */}
+      <div className="flex flex-col gap-3">
       <ClientToolbar
         statuses={CLIENT_STATUSES.map((s) => ({ value: s, label: terms.clientStatus[s], count: counts[s] }))}
         shows={open && allInStatus > 0 ? [{ value: "", label: w.all, count: allInStatus }, ...shows.map((x) => ({ value: x.key, label: x.words.pill, count: x.count }))] : []}
@@ -150,6 +152,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
         </Card>
       )}
       </ClientResults>
+      </div>
     </div>
     </ClientSearchProvider>
   );
