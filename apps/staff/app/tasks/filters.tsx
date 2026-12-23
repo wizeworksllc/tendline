@@ -7,7 +7,7 @@ import { useWords } from "@/components/lang";
 type Choice = { value: TaskTab; label: string; count?: number };
 
 /**
- * TASK-04, D-131, D-137: the row above the task list. One Show menu (To do, Done, Given by me, and Everyone's
+ * TASK-04, D-131, D-137: the row above the task list. One Show menu (To do, Done, Given by me, All my tasks, and Everyone's
  * tasks for Owner and Operations), then, on Everyone's tasks, one person or one individual in the Filters panel.
  * Every choice lives in the address, so the list can be kept as a link; the find box beside it never does.
  */

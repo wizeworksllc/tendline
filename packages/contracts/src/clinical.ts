@@ -140,7 +140,7 @@ export const GOAL_MEASURE_MAX = 300;
 export const GOAL_MAX_COUNT = 999;
 export const GOAL_MAX_SECONDS = 86_400;
 /** GOAL-04: the periods a goal's chart covers, in months; 0 is every visit. */
-export const GOAL_PERIODS = [3, 6, 12, 0] as const;
+export const GOAL_PERIODS = [0, 3, 6, 12] as const;
 export type GoalPeriod = (typeof GOAL_PERIODS)[number];
 
 export interface Goal {

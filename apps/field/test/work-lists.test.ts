@@ -51,7 +51,7 @@ describe("consultant work lists on the index page standard (D-131)", () => {
     expect(page).toContain('key: "tab"');
     expect(page).toContain('start: "unread"');
     expect(page).toMatch(/<IndexFilters[\s\S]*readAllNotices[\s\S]*<\/IndexFilters>/);
-    expect([...MY_NOTICE_FILTERS]).toEqual(["unread", "all"]);
+    expect([...MY_NOTICE_FILTERS]).toEqual(["all", "unread"]);
   });
 
   it("VISIT-24 D-131 shows Individual notes by a Which notes filter, kept as ?status=", () => {

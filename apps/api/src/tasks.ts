@@ -5,7 +5,7 @@
 // client (CLIENT-01), and the notice to the assignee names no client and
 // quotes nothing (PLAT-04).
 import { Hono, type Context } from "hono";
-import { and, asc, desc, eq, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { auditEvents, clients, crisisCalls, incidentKinds, incidents, notifications, staff, stillWorking, tasks, withTenant, type Db, type Tx } from "@tendline/db";
 import {
@@ -24,6 +24,7 @@ import {
   type TaskList,
   type TaskOptions,
   type TaskState,
+  type TaskView,
   nextTaskDue,
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
@@ -54,6 +55,7 @@ const FILTER: Record<TaskFilter, SQL> = {
   overdue: sql`${tasks.doneAt} is null and ${tasks.dueOn} < app.viewer_today()`,
   due_soon: sql`${tasks.doneAt} is null and ${tasks.dueOn} >= app.viewer_today() and ${tasks.dueOn} <= app.viewer_today() + ${TASK_DUE_SOON_DAYS}::int`,
   done: sql`${tasks.doneAt} is not null`,
+  all: sql`true`,
 };
 
 type Reader = { me: string | null; all: boolean; names: boolean };
@@ -256,19 +258,25 @@ export function taskRoutes(db: Db) {
     }
   }
 
-  // TASK-04. ?view=mine|made|all (made: tasks the reader gave someone else)  ?state=not_done|overdue|due_soon|done  ?assignee=  ?client=  ?page=
+  // TASK-04. ?view=mine|made|both|all (made: tasks the reader gave someone else; both: mine and made)  ?state=not_done|overdue|due_soon|done|all  ?assignee=  ?client=  ?page=
   r.get("/tasks", async (c) => {
     const reader = readerOf(c);
     const view = TASK_VIEWS.find((v) => v === c.req.query("view")) ?? "mine";
     if (view === "all" && !reader.all) return fail(c, 403, "FORBIDDEN", "Only an Owner or Operations sees every task");
-    if (view !== "all" && !reader.me) return c.json({ items: [], counts: { not_done: 0, overdue: 0, due_soon: 0, done: 0 }, page: 1, pages: 1, today: "" } satisfies TaskList);
+    if (view !== "all" && !reader.me) return c.json({ items: [], counts: { not_done: 0, overdue: 0, due_soon: 0, done: 0, all: 0 }, page: 1, pages: 1, today: "" } satisfies TaskList);
     const state = TASK_FILTERS.find((v) => v === c.req.query("state")) ?? "not_done";
     const assignee = c.req.query("assignee");
     const client = c.req.query("client");
     const page = Math.max(1, Number.parseInt(c.req.query("page") ?? "1", 10) || 1);
     const body = await inTenant(c, async (tx): Promise<TaskList> => {
+      const views: Record<TaskView, () => SQL | undefined> = {
+        mine: () => eq(tasks.assigneeId, reader.me!),
+        made: () => and(eq(tasks.createdBy, reader.me!), ne(tasks.assigneeId, reader.me!)),
+        both: () => or(eq(tasks.assigneeId, reader.me!), eq(tasks.createdBy, reader.me!)),
+        all: () => (assignee && UUID.test(assignee) ? eq(tasks.assigneeId, assignee) : undefined),
+      };
       const scope = and(
-        view === "mine" ? eq(tasks.assigneeId, reader.me!) : view === "made" ? and(eq(tasks.createdBy, reader.me!), ne(tasks.assigneeId, reader.me!)) : assignee && UUID.test(assignee) ? eq(tasks.assigneeId, assignee) : undefined,
+        views[view](),
         client && UUID.test(client) ? eq(tasks.clientId, client) : undefined,
       );
       const [n] = await tx
@@ -279,7 +287,8 @@ export function taskRoutes(db: Db) {
       const pages = Math.max(1, Math.ceil(counts[state] / TASK_PAGE_SIZE));
       const rows = await tasksQuery(tx, reader)
         .where(and(scope, FILTER[state]))
-        .orderBy(...(state === "done" ? [desc(tasks.doneAt)] : [asc(tasks.dueOn), asc(tasks.createdAt)]))
+        // Open ones first, soonest due first; then done ones, newest first. The ID keeps pages from repeating a task.
+        .orderBy(sql`${tasks.doneAt} desc nulls first`, asc(tasks.dueOn), asc(tasks.createdAt), asc(tasks.id))
         .limit(TASK_PAGE_SIZE)
         .offset((Math.min(page, pages) - 1) * TASK_PAGE_SIZE);
       const [today] = await tx.execute<{ today: string }>(sql`select ${viewerToday} as today`);

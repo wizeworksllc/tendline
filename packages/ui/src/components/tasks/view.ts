@@ -106,15 +106,16 @@ export function dueText(task: Grouped, today: string, f: FieldFormat, w: TaskWor
 
 /**
  * TASK-04: the list as rows under their headings. `repeats`: the words for each repeat. `clientName`: how this
- * app names the individual (the consultant app says "Ana R."); the office's whole name when left out.
+ * app names the individual (the consultant app says "Ana R."); the office's whole name when left out. `mixed`: the
+ * list holds open and done tasks together (D-139), so the headings of the done ones say so.
  */
 export function taskRows(
   tasks: Task[],
-  { me, today, f, w, repeats, clientName = (task) => taskClientName(task, w) }: { me: string; today: string; f: FieldFormat; w: TaskWords; repeats: Record<TaskRepeat, string>; clientName?: (task: Task) => string | null },
+  { me, today, f, w, repeats, mixed = false, clientName = (task) => taskClientName(task, w) }: { me: string; today: string; f: FieldFormat; w: TaskWords; repeats: Record<TaskRepeat, string>; mixed?: boolean; clientName?: (task: Task) => string | null },
 ): TaskRowGroup[] {
   return groupTasks(tasks, today).map(({ group, tasks: some }) => ({
     group,
-    heading: w.group[group],
+    heading: mixed && (group === "thisWeek" || group === "earlier") ? w.doneGroup[group] : w.group[group],
     rows: some.map((task) => {
       const title = taskTitle(task, w);
       const who =

@@ -1,0 +1,32 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations",
+        "bcba",
+        "billing"
+      ],
+      "place": "tasks"
+    },
+    "field": {
+      "roles": [
+        "consultant",
+        "bcba"
+      ],
+      "place": "tasks"
+    }
+  },
+  "requirements": [
+    "TASK-04"
+  ],
+  "en": {
+    "title": "See all your tasks at once",
+    "text": "The Tasks page has a new choice, All my tasks. It shows open and done tasks, yours and the ones you gave. In every filter, All is now the first choice."
+  },
+  "es": {
+    "title": "Vea todas sus tareas juntas",
+    "text": "La página Tareas tiene una opción nueva, Todas mis tareas. Muestra las abiertas y las hechas, suyas y dadas. En cada filtro, la opción para ver todo va primero."
+  }
+}

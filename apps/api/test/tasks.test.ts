@@ -126,7 +126,7 @@ describe("tasks (TASK-01 to TASK-04)", () => {
       ["Read the new crisis plan", "open"],
       ["Later", "open"],
     ]);
-    expect(list.counts).toEqual({ not_done: 4, overdue: 1, due_soon: 1, done: 0 });
+    expect(list.counts).toEqual({ not_done: 4, overdue: 1, due_soon: 1, done: 0, all: 4 });
     expect((await get<TaskList>("/tasks?state=overdue", ben)).items.map((x) => x.title)).toEqual(["Late one"]);
     expect(await get("/tasks/mine/counts", ben)).toEqual({ overdue: 1, dueToday: 1, open: 4, given: 0 });
     expect((await get<NavCounts>("/me/nav-counts", ben)).tasks).toBe(2);
@@ -160,6 +160,22 @@ describe("tasks (TASK-01 to TASK-04)", () => {
     expect(nextDue("2027-12-15", "monthly")).toBe("2028-01-15");
     expect(nextDue("2027-02-28", "daily")).toBe("2027-03-01");
     expect(nextDue("2027-02-28", "none")).toBeNull();
+  });
+
+  it("TASK-04 D-139 shows open and done tasks together: the reader's own with those they gave, and everyone's to the Owner", async () => {
+    const theirs = await get<TaskList>("/tasks?view=both&state=all", ana);
+    const mine = await get<TaskList>("/tasks?view=mine&state=all", ana);
+    const made = await get<TaskList>("/tasks?view=made&state=all", ana);
+    expect(new Set(theirs.items.map((x) => x.id))).toEqual(new Set([...mine.items, ...made.items].map((x) => x.id)));
+    const everyone = await get<TaskList>("/tasks?view=all&state=all", owner);
+    expect(everyone.counts.all).toBe(everyone.counts.not_done + everyone.counts.done);
+    expect(everyone.items).toHaveLength(everyone.counts.all);
+    // Open ones first, then done ones.
+    const done = everyone.items.map((x) => !!x.done);
+    expect(done).toEqual([...done].sort((a, b) => Number(a) - Number(b)));
+    expect(done).toContain(true);
+    expect(done).toContain(false);
+    expect((await send("/tasks?view=all&state=all", "GET", undefined, ana)).status).toBe(403);
   });
 
   it("TASK-01 lets the maker, the assignee and the office change a task, a new assignee is told, and done stays done", async () => {
