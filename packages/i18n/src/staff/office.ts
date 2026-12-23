@@ -30,6 +30,8 @@ const en = {
     emptyText: "Add a Regional Center with its services and rates, and its worksheets appear here.",
     emptyAction: "Open Regional Centers",
     heldTitle: (n: number) => `Held visits (${n})`,
+    /** D-132: the Billing home's panel, its count in a badge. */
+    heldPanel: "Held visits",
     heldLede: "These stay off the worksheet until they are fixed.",
     heldLedeEarlier: (month: string) => `These stay off the worksheet until they are fixed. ${month} ones stay here until ${month} is entered.`,
     showFewer: "Show fewer",
@@ -204,6 +206,8 @@ const en = {
       fewer: "Show fewer",
       fileSettings: "Payroll file settings",
       noneExported: "No period is exported yet. Once you export one, it is listed here with its file.",
+      /** D-132: the panel of periods not exported yet. */
+      open: "Open pay periods",
     },
     /** PAY-01: a new period. */
     new: {
@@ -1838,6 +1842,7 @@ const es: Words = {
     emptyText: "Agregue un Centro Regional con sus servicios y tarifas, y sus hojas aparecerán aquí.",
     emptyAction: "Ir a Centros Regionales",
     heldTitle: (n) => `Visitas retenidas (${n})`,
+    heldPanel: "Visitas retenidas",
     heldLede: "No pasan a la hoja hasta que se corrijan.",
     heldLedeEarlier: (month) => `No pasan a la hoja hasta que se corrijan. Las de ${month} siguen aquí hasta registrar ${month}.`,
     showFewer: "Mostrar menos",
@@ -2005,6 +2010,7 @@ const es: Words = {
       fewer: "Mostrar menos",
       fileSettings: "Configuración del archivo de nómina",
       noneExported: "Aún no se exporta ningún período. Cuando exporte uno, aparece aquí con su archivo.",
+      open: "Períodos de pago abiertos",
     },
     new: {
       button: "Nuevo período de pago",

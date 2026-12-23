@@ -1,7 +1,7 @@
 import { Skeleton } from "@wizeworks/silicaui-react";
 import { getWords } from "@/lib/lang";
 
-/** Shaped like the private-pay page: breadcrumb, header, the three totals, tabs, then the invoices. */
+/** Shaped like the Private pay home (D-132): breadcrumb, header, To do, the numbers, tabs, then the invoices. */
 export default async function Loading() {
   const { t } = await getWords();
   return (
@@ -11,6 +11,7 @@ export default async function Loading() {
         <Skeleton className="h-8 w-40" />
         <Skeleton className="h-4 w-full max-w-lg" />
       </div>
+      <Skeleton className="h-32 w-full rounded-box" />
       <Skeleton className="h-28 w-full rounded-box" />
       <Skeleton className="h-10 w-full max-w-xs rounded-field" />
       <Skeleton className="h-64 w-full rounded-box" />

@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Breadcrumb, Card, CardBody, EmptyState, Heading, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
+import { Breadcrumb, Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import { PRIVATE_INVOICE_VIEWS } from "@tendline/contracts";
-import { Building2, Receipt } from "@tendline/ui/icons";
+import { Building2, Receipt, Users } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
-import { ActList } from "@/components/act-list";
+import { HomeNumber, HomePanel, HomePanels, HomeTodo, PANEL_ROWS, todoAll, todoFrom } from "@/components/home-parts";
 import { StateLabel } from "@/components/state-label";
 import { StatusTabs } from "@/components/status-tabs";
 import { monthShort } from "@/lib/billing";
@@ -26,6 +26,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * BILL-07, VISIT-10 (D-109): the Private pay home. To do on top, the numbers,
  * finished sessions nobody billed, then every invoice by state, the most
  * overdue first.
+ * D-132: the home page standard. The invoices keep their tabs and table here:
+ * no other page lists them.
  */
 export default async function PrivatePayPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [raw, can] = await Promise.all([searchParams, rights()]);
@@ -41,6 +43,9 @@ export default async function PrivatePayPage({ searchParams }: { searchParams: P
   const unbilled = unbilledTotal(p);
   const total = p.counts.open + p.counts.paid + p.counts.void;
   const href = (v: string) => (v === "open" ? BASE : `${BASE}?view=${v}`);
+  const here = { view: raw.view, unbilled: raw.unbilled };
+  const allUnbilled = raw.unbilled === "all";
+  const unbilledHref = `${BASE}?${new URLSearchParams(Object.entries({ view: raw.view, unbilled: "all" }).filter((e): e is [string, string] => !!e[1]))}#not-billed`;
 
   const actions = (
     <>
@@ -60,43 +65,41 @@ export default async function PrivatePayPage({ searchParams }: { searchParams: P
       </Breadcrumb>
       <PageHeader title={w.title} description={w.text} actions={actions} />
 
-      <ActList title={t.office.billing.home.todo.title} lines={todo} />
+      <HomeTodo
+        items={todoFrom(todo, (x) => (x.key.startsWith("overdue-") ? "error" : x.key === "unbilled" ? "warning" : "waiting"))}
+        total={todo.length}
+        allHref={todoAll(BASE, here)}
+        expanded={raw.todo === "all"}
+        words={t.shared.home}
+      />
 
       {(total > 0 || unbilled.sessions > 0) && (
+        // D-132: each number opens the list it counts.
         <StatStrip label={w.money}>
-          <Stat>
-            <StatTitle>{w.notBilled}</StatTitle>
-            <StatValue className="tabular-nums">{dollars(unbilled.cents)}</StatValue>
-            <StatDesc>{w.sessions(unbilled.sessions)}</StatDesc>
-          </Stat>
-          <Stat>
-            <StatTitle>{w.waiting}</StatTitle>
-            <StatValue className="tabular-nums">{dollars(p.openCents)}</StatValue>
-            <StatDesc>{t.office.billing.home.invoices(owed.length)}</StatDesc>
-          </Stat>
-          <Stat>
-            <StatTitle>{w.overdue}</StatTitle>
-            <StatValue className={`tabular-nums ${p.overdueCents ? "text-error" : ""}`}>{dollars(p.overdueCents)}</StatValue>
-            <StatDesc>{late.length ? t.office.billing.home.invoices(late.length) : w.nothingPastDue}</StatDesc>
-          </Stat>
-          <Stat>
-            <StatTitle>{w.paidIn(monthShort(p.today.slice(0, 7), lang))}</StatTitle>
-            <StatValue className="tabular-nums">{dollars(p.paidThisMonth.cents)}</StatValue>
-            <StatDesc>{w.payments(p.paidThisMonth.payments)}</StatDesc>
-          </Stat>
+          <HomeNumber href={p.unbilled.length ? "#not-billed" : BASE} title={w.notBilled} value={dollars(unbilled.cents)} desc={w.sessions(unbilled.sessions)} />
+          <HomeNumber href={BASE} title={w.waiting} value={dollars(p.openCents)} desc={t.office.billing.home.invoices(owed.length)} />
+          <HomeNumber
+            href={BASE}
+            title={w.overdue}
+            value={<span className={p.overdueCents ? "text-error" : undefined}>{dollars(p.overdueCents)}</span>}
+            desc={late.length ? t.office.billing.home.invoices(late.length) : w.nothingPastDue}
+          />
+          <HomeNumber href={href("paid")} title={w.paidIn(monthShort(p.today.slice(0, 7), lang))} value={dollars(p.paidThisMonth.cents)} desc={w.payments(p.paidThisMonth.payments)} />
         </StatStrip>
       )}
 
-      {unbilled.sessions > 0 && (
-        <Card id="not-billed" className="scroll-mt-6">
-          <CardBody className="gap-2">
-            <div className="flex flex-col gap-1">
-              <Heading level={2} size={5}>{w.unbilled.title(unbilled.sessions)}</Heading>
-              <p className="text-sm text-secondary">{w.unbilled.lede}</p>
-            </div>
-            <UnbilledList rows={p.unbilled} canBill={can.billing} />
-          </CardBody>
-        </Card>
+      {p.unbilled.length > 0 && (
+        <HomePanels>
+          <HomePanel
+            id="not-billed"
+            title={w.notBilled}
+            icon={<Users />}
+            count={p.unbilled.length}
+            all={!allUnbilled && p.unbilled.length > PANEL_ROWS ? { href: unbilledHref, label: t.shared.home.seeAll(p.unbilled.length) } : null}
+          >
+            <UnbilledList rows={allUnbilled ? p.unbilled : p.unbilled.slice(0, PANEL_ROWS)} canBill={can.billing} />
+          </HomePanel>
+        </HomePanels>
       )}
 
       {total > 0 ? (

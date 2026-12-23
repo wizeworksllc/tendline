@@ -1,16 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Breadcrumb, Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
-import type { PayrollOverview } from "@tendline/contracts";
-import type { Lang, StaffFormat, StaffWords } from "@tendline/i18n";
-import { CalendarRange, ChevronRight, Download, Wallet } from "@tendline/ui/icons";
+import { CalendarRange, Download, Wallet } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
+import { StatStrip } from "@tendline/ui/stat-strip";
+import { HomeNumber, HomePanel, HomePanels, HomeRow, HomeRows, HomeTodo, TODO_ICON, TodoLink, todoAll, type TodoItem } from "@/components/home-parts";
 import { StateLabel } from "@/components/state-label";
 import { dollars } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { hasEnded, hoursText, milesText, periodLabel, periodState } from "@/lib/payroll";
 import { rights } from "@/lib/rights";
-import { checkItems, PayChecklist, PeriodStats } from "./checklist";
+import { checkItems } from "./checklist";
 import { getPayroll } from "./data";
 import { ExportButton, NewPeriodDialog } from "./dialogs";
 
@@ -21,42 +21,12 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Exported periods shown before "Earlier periods" (D-108: a home page caps its panels). */
 const EXPORTED_SHOWN = 3;
 
-type ToExport = NonNullable<PayrollOverview["toExport"]>;
-
-/** D-108: the period to export, on top: its numbers, then Before you export. */
-function PeriodToExport({ p, today, canExport, t, f, lang }: { p: ToExport; today: string; canExport: boolean; t: StaffWords; f: StaffFormat; lang: Lang }) {
-  const w = t.office.payroll;
-  const pw = t.office.period;
-  const label = periodLabel(p, lang);
-  const items = checkItems(p, t);
-  return (
-    <section aria-labelledby="to-export" className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-3">
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <Heading level={2} size={4} id="to-export">{label}</Heading>
-            <StateLabel {...periodState(p, today, lang, items.filter((x) => !x.done).length)} />
-          </div>
-          <p className="text-sm text-secondary">{w.home.ended(f.date(p.endsOn))}</p>
-        </div>
-        <div className="flex flex-wrap gap-2.5 max-sm:w-full max-sm:*:flex-1">
-          <Link href={`/billing/payroll/${p.id}`} className="btn">{w.home.openPeriod}</Link>
-          {canExport && p.staff > 0 && p.unratedMiles === 0 && (
-            <ExportButton id={p.id} label={label} people={pw.people(p.staff)} visits={`${pw.visits(p.visits)}${p.sessions ? `, ${pw.sessions(p.sessions)}` : ""}`} hours={pw.hours(hoursText(p.hours))} waiting={p.waiting} />
-          )}
-        </div>
-      </div>
-      <PeriodStats p={p} label={label} t={t} />
-      <Card>
-        <CardBody>
-          <PayChecklist items={items} t={t} id="to-export-checks" level={3} />
-        </CardBody>
-      </Card>
-    </section>
-  );
-}
-
-/** PAY-01, PAY-02 (D-108): the period to export on top, the other open ones, then every exported one with its file. */
+/**
+ * PAY-01, PAY-02 (D-108): the period to export on top, the other open ones, then every exported one with its file.
+ * D-132, the home page standard: the period's buttons are the header's, what is left before it exports is To do, its
+ * four main numbers open it, and the open periods are a panel. The exported periods keep their table here: no other
+ * page lists them.
+ */
 export default async function PayrollPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [p, can, raw] = await Promise.all([getPayroll(), rights(), searchParams]);
   const { lang, t, f } = await getWords();
@@ -86,9 +56,35 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
     );
   }
 
+  const x = p.toExport;
+  const label = x ? periodLabel(x, lang) : "";
+  const checks = x ? checkItems(x, t) : [];
+  const left = checks.filter((c) => !c.done);
+  const periodHref = x ? `/billing/payroll/${x.id}` : "";
+  // To do: each check still to clear, then the export itself once nothing is left.
+  const todo: TodoItem[] = left.map((c) => ({
+    id: c.key,
+    what: c.title,
+    why: c.text,
+    tone: "warning",
+    icon: TODO_ICON.warning,
+    action: c.link ? <TodoLink href={c.link.href}>{c.link.label}</TodoLink> : null,
+  }));
+  if (x && !left.length) {
+    todo.push({
+      id: "export",
+      what: label,
+      why: t.office.billing.home.todo.payrollText(label, x.staff, hoursText(x.hours)),
+      tone: "waiting",
+      icon: TODO_ICON.waiting,
+      action: <TodoLink href={periodHref}>{t.office.billing.home.todo.export}</TodoLink>,
+    });
+  }
+
   // Open periods other than the one to export: one that has ended waits its turn; the one holding today fills up.
-  const open = p.periods.filter((x) => x.status === "open" && x.id !== p.toExport?.id).reverse();
-  const exported = p.periods.filter((x) => x.status === "exported");
+  const open = p.periods.filter((o) => o.status === "open" && o.id !== x?.id).reverse();
+  const periods = x ? [x, ...open] : open;
+  const exported = p.periods.filter((e) => e.status === "exported");
   const all = raw.all === "1";
   const shown = all ? exported : exported.slice(0, EXPORTED_SHOWN);
 
@@ -98,35 +94,52 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
         <li><Link href="/billing">{t.office.billing.title}</Link></li>
         <li><span aria-current="page">{w.title}</span></li>
       </Breadcrumb>
-      <PageHeader title={w.title} description={h.lede} />
+      <PageHeader
+        title={w.title}
+        description={h.lede}
+        actions={
+          x ? (
+            <>
+              <Link href={periodHref} className="btn">{h.openPeriod}</Link>
+              {can.payroll && x.staff > 0 && x.unratedMiles === 0 && (
+                <ExportButton id={x.id} label={label} people={pw.people(x.staff)} visits={`${pw.visits(x.visits)}${x.sessions ? `, ${pw.sessions(x.sessions)}` : ""}`} hours={pw.hours(hoursText(x.hours))} waiting={x.waiting} />
+              )}
+            </>
+          ) : undefined
+        }
+      />
 
-      {p.toExport && <PeriodToExport p={p.toExport} today={p.today} canExport={can.payroll} t={t} f={f} lang={lang} />}
+      <HomeTodo items={todo} total={todo.length} allHref={todoAll("/billing/payroll", { all: raw.all })} expanded={raw.todo === "all"} words={t.shared.home} />
 
-      {open.length > 0 && (
-        <Card>
-          <ul className="flex flex-col">
-            {open.map((x, i) => {
-              const ended = hasEnded(x, p.today);
-              return (
-                <li key={x.id} className={i ? "border-t border-base-200" : undefined}>
-                  <Link href={`/billing/payroll/${x.id}`} className="flex items-center gap-3 px-5 py-3.5 hover:bg-base-200/50 max-sm:px-4">
-                    <CalendarRange aria-hidden className="size-5 shrink-0 text-primary" />
-                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="font-semibold">{periodLabel(x, lang)}</span>
-                        <StateLabel {...periodState(x, p.today, lang)} />
-                      </span>
-                      <span className="text-sm text-secondary">
-                        {ended ? h.ended(f.date(x.endsOn)) : h.soFar(pw.people(x.staff), pw.visits(x.visits), pw.hours(hoursText(x.hours)))}
-                      </span>
-                    </span>
-                    <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
-                  </Link>
-                </li>
-              );
-            })}
-          </ul>
-        </Card>
+      {x && (
+        // The period to export in four numbers; its page has all six and the people behind them.
+        <StatStrip label={label}>
+          <HomeNumber href={periodHref} title={w.staff} value={x.staff} />
+          <HomeNumber href={periodHref} title={w.visits} value={x.visits} />
+          <HomeNumber href={periodHref} title={w.hours} value={hoursText(x.hours)} />
+          <HomeNumber href={periodHref} title={w.mileage} value={dollars(x.mileageCents)} />
+        </StatStrip>
+      )}
+
+      {periods.length > 0 && (
+        <HomePanels>
+          <HomePanel title={h.open} icon={<CalendarRange />} count={periods.length}>
+            <HomeRows>
+              {periods.map((o) => {
+                const ended = hasEnded(o, p.today);
+                return (
+                  <HomeRow
+                    key={o.id}
+                    href={`/billing/payroll/${o.id}`}
+                    title={periodLabel(o, lang)}
+                    line={ended ? h.ended(f.date(o.endsOn)) : h.soFar(pw.people(o.staff), pw.visits(o.visits), pw.hours(hoursText(o.hours)))}
+                    end={<StateLabel {...periodState(o, p.today, lang, o.id === x?.id ? left.length : 0)} />}
+                  />
+                );
+              })}
+            </HomeRows>
+          </HomePanel>
+        </HomePanels>
       )}
 
       <Card className="card-table @container">
@@ -151,23 +164,23 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
               </tr>
             </thead>
             <tbody>
-              {shown.map((x) => {
-                const label = periodLabel(x, lang);
+              {shown.map((e) => {
+                const name = periodLabel(e, lang);
                 return (
-                  <tr key={x.id} className="row-link-host">
+                  <tr key={e.id} className="row-link-host">
                     <th scope="row" className="font-normal">
-                      <Link href={`/billing/payroll/${x.id}`} className="link link-hover font-semibold @lg:whitespace-nowrap row-link">{label}</Link>
+                      <Link href={`/billing/payroll/${e.id}`} className="link link-hover font-semibold @lg:whitespace-nowrap row-link">{name}</Link>
                     </th>
-                    <td data-label={w.staff} className="hidden text-end tabular-nums @4xl:table-cell">{x.staff}</td>
-                    <td data-label={w.visits} className="text-end tabular-nums">{x.visits}</td>
-                    <td data-label={w.hours} className="text-end tabular-nums">{hoursText(x.hours)}</td>
-                    <td data-label={w.miles} className="hidden text-end tabular-nums @4xl:table-cell">{milesText(x.miles)}</td>
-                    <td data-label={w.mileage} className="text-end tabular-nums">{dollars(x.mileageCents)}</td>
+                    <td data-label={w.staff} className="hidden text-end tabular-nums @4xl:table-cell">{e.staff}</td>
+                    <td data-label={w.visits} className="text-end tabular-nums">{e.visits}</td>
+                    <td data-label={w.hours} className="text-end tabular-nums">{hoursText(e.hours)}</td>
+                    <td data-label={w.miles} className="hidden text-end tabular-nums @4xl:table-cell">{milesText(e.miles)}</td>
+                    <td data-label={w.mileage} className="text-end tabular-nums">{dollars(e.mileageCents)}</td>
                     <td>
-                      <StateLabel text={t.shared.payroll.exported} tone="ok" note={h.exportedBy(f.dateShort(x.exportedOn!), x.exportedBy?.name ?? null)} />
+                      <StateLabel text={t.shared.payroll.exported} tone="ok" note={h.exportedBy(f.dateShort(e.exportedOn!), e.exportedBy?.name ?? null)} />
                     </td>
                     <td className="text-end">
-                      <a href={`/billing/payroll/${x.id}/file`} download className="btn btn-square btn-sm row-link-over" aria-label={h.download(label)} title={pw.download}>
+                      <a href={`/billing/payroll/${e.id}/file`} download className="btn btn-square btn-sm row-link-over" aria-label={h.download(name)} title={pw.download}>
                         <Download aria-hidden />
                       </a>
                     </td>

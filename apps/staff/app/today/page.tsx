@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, Collapse, CollapseContent, CollapseTitle, EmptyState, Heading, List, ListColGrow, ListRow, Stat, StatDesc, StatTitle, StatValue, Stats } from "@wizeworks/silicaui-react";
+import { Suspense } from "react";
+import { CardBody, Heading } from "@wizeworks/silicaui-react";
 import { roleCan } from "@tendline/contracts";
-import { AlertTriangle, CalendarDays, ChevronRight, CircleCheck, CircleX, PenLine, PhoneCall, Smartphone } from "@tendline/ui/icons";
+import { PenLine, PhoneCall, Smartphone } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
+import { StatStrip } from "@tendline/ui/stat-strip";
+import { HomeNumber, HomePanelLoading, HomePanels, HomeTodo, PANEL_ROWS, TODO_ICON, TodoLink, todoAll, type TodoItem } from "@/components/home-parts";
 import { listName } from "@/lib/clients";
 import { shiftDay } from "@/lib/visits";
-import { clockLinks } from "@/lib/referrals";
-import { panelRows, sortTasks, stripTiles, taskGroup, todaySummary, TODAY_CLASS, type TaskTone } from "@/lib/today";
+import { sortTasks, stripTiles, todaySummary, type TaskTone } from "@/lib/today";
 import { soon } from "@/lib/crisis";
 import { getWords } from "@/lib/lang";
 import { listApprovals } from "@/app/approvals/data";
@@ -16,7 +17,7 @@ import { listCalls, onCallWeek } from "@/app/crisis/data";
 import { getBilling } from "@/app/billing/data";
 import { listReferrals } from "@/app/referrals/data";
 import { getReport, myReportsDue, overdueNotes } from "@/app/reports/data";
-import { AuthEnding, FromOffice, MyReportsDuePanel, NotesOverdue, PanelHead, ReferralsOnClock, SHORT_LIST, TeamHours, TeamSupervision, WaitingReview } from "./panels";
+import { AuthEnding, FromOffice, MyReportsDuePanel, NotesOverdue, ReferralsOnClock, TeamHours, TeamSupervision, TodayVisits, WaitingReview } from "./panels";
 import { listClients } from "@/app/individuals/data";
 import { listPlans, planTemplates, plansToReview, plansToSign } from "@/app/plans/data";
 import { listStaffPage } from "@/app/staff/data";
@@ -44,11 +45,17 @@ export async function generateMetadata(): Promise<Metadata> {
 /** Plans waiting for a signature shown one by one; past this, one line counts the rest. */
 const SIGN_SHOWN = 3;
 
-/** "Needs you" lines shown before "Show N more" (D-62). */
-const TASKS_SHOWN = 5;
-
 /** Today's visits the card shows: a late one first, then one under way, then the next to start (D-62). */
 const visitRank = (v: { late: boolean; status: string }) => (v.late ? 0 : v.status === "in_progress" ? 1 : v.status === "scheduled" ? 2 : 3);
+
+/** A "Needs you" tone as a To do tone: a signature and a line to read wait on the reader, not on a deadline. */
+const TONE: Record<TaskTone, TodoItem["tone"]> = { error: "error", warning: "warning", info: "waiting", sign: "waiting" };
+
+/** A panel's own data, started before the page waits on To do's. Marked handled here; the panel that awaits it still gets the error. */
+function started<T>(p: Promise<T>): Promise<T> {
+  p.catch(() => undefined);
+  return p;
+}
 
 /** One thing someone has to act on, and where to act on it. */
 interface Task {
@@ -74,11 +81,13 @@ interface Task {
  * referrals on the clock, visits waiting for review and authorizations ending
  * have their own panels, each with its count, its first three and "See all".
  *
- * D-63, layout A: a strip of the day's facts under the title (visits to start,
- * under way and done, who is on call), "Needs you" beside "Today's visits", then
- * the panels in even rows. A gap in the on-call roster is a line in "Needs you".
+ * D-132, the home page standard: To do first (the "Needs you" lines, five, then
+ * "See all N"), the day's numbers (to start, under way, done, who is on call),
+ * then the panels two across, Today's visits first. A gap in the on-call roster
+ * is a To do line. A panel whose data is its own loads on its own Suspense.
  */
-export default async function TodayPage() {
+export default async function TodayPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
+  const raw = await searchParams;
   const user = await currentUser();
   const { lang, t: words, f } = await getWords();
   const t = words.visits.today;
@@ -118,28 +127,31 @@ export default async function TodayPage() {
     // QA-02, QA-03: incidents to review (the office, a supervisor), and late corrective actions (the office).
     incidents: roleCan(roles, "incidents", "approve") && !!user?.id,
   };
-  const [day, review, clients, staff, options, onCall, referrals, billing, team, notes, calls, news, toSign, toReview, noPlan, myPlans, myTasks, reportsDue, questions, incidents, supervision] = await Promise.all([
+  // The panels' own data starts first and is awaited inside each panel's Suspense.
+  const panelData = {
+    news: started(getTodayContent()),
+    team: started(may.team ? getReport("hours", { team: "me" }) : Promise.resolve(null)),
+    supervision: started(may.supervision ? getReport("supervision", { team: "me" }) : Promise.resolve(null)),
+    notes: started(may.notes ? overdueNotes(!roles.includes("owner")) : Promise.resolve(null)),
+    reportsDue: started(may.reportsDue ? myReportsDue() : Promise.resolve(null)),
+    referrals: started(may.referrals ? listReferrals("open") : Promise.resolve(null)),
+  };
+  const [day, review, clients, staff, options, onCall, billing, calls, toSign, toReview, noPlan, myPlans, myTasks, questions, incidents] = await Promise.all([
     may.schedule ? listVisits({}) : null,
     may.review ? listApprovals({ view: "review" }) : null,
     may.authorizations ? listClients({ status: "active", attention: "ending", sort: "ending" }) : null,
     may.credentials ? listStaffPage({ status: "active" }) : null,
     may.book ? visitOptions() : null,
     may.onCall ? onCallWeek() : null,
-    may.referrals ? listReferrals("open") : null,
     may.monthEnd ? getBilling() : null,
-    may.team ? getReport("hours", { team: "me" }) : null,
-    may.notes ? overdueNotes(!roles.includes("owner")) : null,
     may.myCalls ? listCalls({ view: "all", bcba: user!.id!, recent: true }) : null,
-    getTodayContent(),
     may.toSign ? plansToSign() : null,
     may.toReview ? plansToReview() : null,
     may.noPlan ? listClients({ status: "active", attention: "intake", bcba: "me" }) : null,
     may.noPlan ? listPlans({ view: "action", bcba: "me" }) : null,
     may.tasks ? myTaskCounts() : null,
-    may.reportsDue ? myReportsDue() : null,
     may.questions ? listQuestions("open") : null,
     may.incidents ? incidentCounts() : null,
-    may.supervision ? getReport("supervision", { team: "me" }) : null,
   ]);
   const [general, centers, privatePay, noteTemplates, templates] = await Promise.all([
     may.setup ? getGeneral() : null,
@@ -269,9 +281,6 @@ export default async function TodayPage() {
       action: t.seeStaff,
     });
   }
-  // DASH-02: new referrals on the 24-hour clock (REF-04). Their panel lists them; the late ones get their own link.
-  const onClock = (referrals?.items ?? []).filter((r) => r.status === "new" && r.minutesLeft !== null).sort((a, b) => a.minutesLeft! - b.minutesLeft!);
-  const pastDue = onClock.filter((r) => r.minutesLeft! < 0).length;
   // DASH-02: month-end readiness. Last month's worksheets that are not yet in the eBilling portal.
   const lastMonth = billing?.previous;
   const notEntered = lastMonth?.centers.filter((c) => c.lines > 0 && (c.state === "draft" || c.state === "ready")) ?? [];
@@ -394,14 +403,37 @@ export default async function TodayPage() {
     });
   }
 
-  // D-63: a fixed order, "Urgent today" first, then "This week".
+  // D-63: a fixed order: what is urgent today, then the rest of the week.
   const ordered = sortTasks(tasks);
+  const todo: TodoItem[] = ordered.map((x) => ({
+    id: x.key,
+    what: x.title,
+    why: x.detail || undefined,
+    tone: TONE[x.tone],
+    icon: x.tone === "sign" ? <PenLine /> : x.key === "crisis-calls" ? <PhoneCall /> : TODO_ICON[TONE[x.tone]],
+    action: <TodoLink href={x.href}>{x.action}</TodoLink>,
+  }));
+  // VISIT-11: a consultant's invitation opens this app; their visits are checked in on the consultant app.
+  if (roles.includes("consultant") && user?.visitApp) {
+    todo.unshift({
+      id: "visit-app",
+      what: t.visitApp.title,
+      why: `${t.visitApp.text} ${user.visitApp.replace(/^https?:\/\//, "").replace(/\/$/, "")}`,
+      tone: "waiting",
+      icon: <Smartphone />,
+      action: (
+        <a href={user.visitApp} className="btn btn-sm whitespace-nowrap max-sm:min-h-11">
+          {t.visitApp.open}
+        </a>
+      ),
+    });
+  }
 
-  const ending = clients?.items.slice(0, SHORT_LIST) ?? [];
+  const ending = clients?.items.slice(0, PANEL_ROWS) ?? [];
   const today = day?.today ?? onCall?.today.day ?? null;
   const branding = await getBranding();
   const nextVisits = day
-    ? [...day.items].sort((a, b) => visitRank(a) - visitRank(b)).slice(0, SHORT_LIST).sort((a, b) => a.scheduledStart.time.localeCompare(b.scheduledStart.time))
+    ? [...day.items].sort((a, b) => visitRank(a) - visitRank(b)).slice(0, PANEL_ROWS).sort((a, b) => a.scheduledStart.time.localeCompare(b.scheduledStart.time))
     : [];
 
   // D-63: the strip. Facts about the day only; the day's total heads "Today's visits".
@@ -421,103 +453,14 @@ export default async function TodayPage() {
     ? t.tomorrow(tomorrow.counts.all, tomorrow.items.length ? f.clock([...tomorrow.items].sort((a, b) => a.scheduledStart.time.localeCompare(b.scheduledStart.time))[0]!.scheduledStart.time) : "")
     : null;
 
-  // D-63: the panels in the order the work runs: news to confirm, the team, notes, referrals, review, renewals.
-  // A panel with nothing in it does not show.
-  const panels: { key: string; title: string; count: number; href: string; node: React.ReactNode }[] = [];
-  const shownNews = news.cards.length + news.more;
-  if (news.cards.length) panels.push({ key: "office", title: t.office, count: shownNews, href: "/library", node: <FromOffice content={news} /> });
-  if (team?.rows.length) panels.push({ key: "team", title: t.team, count: team.rows.length, href: "/reports/hours", node: <TeamHours report={team} /> });
-  if (supervision?.rows.some((x) => x.state !== "no_hours")) {
-    panels.push({ key: "supervision", title: words.clinical.supervision.team, count: supervision.rows.filter((x) => x.state !== "no_hours").length, href: "/reports/supervision", node: <TeamSupervision report={supervision} /> });
-  }
-  if (notes?.items.length) panels.push({ key: "notes", title: t.notesOverdue, count: notes.items.length, href: "/visits/notes", node: <NotesOverdue items={notes.items} /> });
-  if (reportsDue?.items.length) {
-    const all = `/reports/deadlines?writer=${encodeURIComponent(user!.id!)}`;
-    panels.push({ key: "reports-due", title: words.clinical.today.reportsDue, count: reportsDue.total, href: all, node: <MyReportsDuePanel mine={reportsDue} href={all} today={today0} /> });
-  }
-  if (referrals && onClock.length) {
-    panels.push({
-      key: "referrals",
-      title: pastDue === onClock.length ? t.referralsLate : t.referrals,
-      count: onClock.length,
-      href: clockLinks(onClock.length, pastDue).all!,
-      node: <ReferralsOnClock items={onClock} late={pastDue} />,
-    });
-  }
-  if (review?.counts.review) panels.push({ key: "review", title: t.waitingLongest, count: review.counts.review, href: "/approvals", node: <WaitingReview items={review.items} count={review.counts.review} /> });
-  if (clients?.attention.ending && ending.length) {
-    panels.push({
-      key: "ending",
-      title: t.authEnding,
-      count: clients.attention.ending,
-      href: "/individuals?attention=ending&sort=ending",
-      node: <AuthEnding items={ending} count={clients.attention.ending} today={today0} />,
-    });
-  }
-  let start = 0;
-  const rows = panelRows(panels.length).map((size) => {
-    const row = panels.slice(start, start + size);
-    start += size;
-    return row;
-  });
-
-  const visitsCard = !day ? null : day.items.length ? (
-    // "Print schedule" prints only this: every visit of the day, under the agency's logo (WEB-08) and a line naming the agency and the day.
-    // On screen the card shows three (D-62): late, under way, then next.
-    <div data-print className="h-full print:w-full">
-      <div className="h-full print:hidden">
-        <VisitsTable
-          fullNames
-          className="h-full"
-          visits={nextVisits}
-          header={
-            <CardBody className={TODAY_CLASS.cardHead}>
-              <PanelHead title={t.visits} count={day.items.length} all={{ href: "/visits", label: t.seeAll(day.items.length) }} />
-            </CardBody>
-          }
-          footer={tomorrowLine ? <p className="mt-auto px-6 py-4 text-sm text-secondary">{tomorrowLine}</p> : undefined}
-        />
-      </div>
-      <div className="hidden print:block">
-        <VisitsTable
-          fullNames
-          visits={day.items}
-          header={
-            <CardBody className="pb-2">
-              {branding && (
-                <span className="w-full pb-2">
-                  <AgencyLockup branding={branding} size="sm" />
-                </span>
-              )}
-              <Heading level={2} size={5}>
-                {t.printedSchedule(f.longDay(day.today), branding?.displayName ?? "")}
-              </Heading>
-            </CardBody>
-          }
-        />
-      </div>
-    </div>
-  ) : (
-    <Card className="h-full">
-      <CardBody className="gap-1">
-        <Heading level={2} size={5}>
-          {t.visits}
-        </Heading>
-        <EmptyState icon={<CalendarDays aria-hidden />} title={t.noVisitsTitle} description={t.noVisitsText} />
-        {tomorrowLine && <p className="mt-auto text-sm text-secondary">{tomorrowLine}</p>}
-      </CardBody>
-    </Card>
-  );
-
-  const shown = ordered.slice(0, TASKS_SHOWN);
-  const folded = ordered.slice(TASKS_SHOWN);
-  const headed = new Set(shown.map(taskGroup));
+  const loading = <HomePanelLoading label={t.loading} />;
+  const reportsAll = user?.id ? `/reports/deadlines?writer=${encodeURIComponent(user.id)}` : "/reports/deadlines";
 
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
-        title={today ? f.label(f.longDay(today)) : t.title}
-        description={todaySummary(ordered, lang)}
+        title={t.title}
+        description={today ? `${f.label(f.longDay(today))} · ${todaySummary(ordered, lang)}` : todaySummary(ordered, lang)}
         actions={
           (day?.items.length || (options && today)) ? (
             <>
@@ -528,150 +471,72 @@ export default async function TodayPage() {
         }
       />
 
-      {/* VISIT-11: a consultant's invitation opens this app; their visits are checked in on the consultant app. */}
-      {roles.includes("consultant") && user?.visitApp && (
-        <Alert color="info" variant="soft">
-          <Smartphone aria-hidden />
-          <AlertContent>
-            <AlertTitle>{t.visitApp.title}</AlertTitle>
-            <AlertDescription>
-              {t.visitApp.text}{" "}
-              <a href={user.visitApp} className="link link-primary font-semibold">{user.visitApp.replace(/^https?:\/\//, "").replace(/\/$/, "")}</a>
-            </AlertDescription>
-          </AlertContent>
-        </Alert>
+      <HomeTodo items={todo} total={todo.length} allHref={todoAll("/today")} expanded={raw.todo === "all"} words={words.shared.home} />
+
+      {tiles.length > 0 && (
+        <StatStrip label={t.strip.label}>
+          {tiles.map((x) => (
+            <HomeNumber key={x.key} href={x.href} title={x.label} value={x.value} desc={x.note} wrap={x.key === "on_call"} />
+          ))}
+        </StatStrip>
       )}
 
-      {/*
-        D-63, layout A. Under 32 rem (a phone): the strip 2 by 2, then each panel is one tappable row.
-        From 32 rem: the strip in one row, the panels two across. From 56 rem (1280 px with the sidebar open):
-        "Needs you" beside "Today's visits". From 64 rem (1440 px): the panels four across, in even rows.
-      */}
-      <div className="@container flex flex-col gap-6">
-        {tiles.length > 0 && (
-          <section aria-label={t.strip.label}>
-            <Stats className="grid w-full grid-cols-2 bg-base-100 @lg:grid-flow-col @lg:grid-cols-none @lg:auto-cols-fr [&_.stat]:@max-lg:px-4">
-              {tiles.map((x) => (
-                <Stat key={x.key} className={TODAY_CLASS.tile}>
-                  <StatTitle>
-                    <Link href={x.href} className={TODAY_CLASS.tileLink}>
-                      {x.label}
-                    </Link>
-                  </StatTitle>
-                  <ChevronRight aria-hidden className={TODAY_CLASS.tileMark} />
-                  <StatValue className={x.key === "on_call" ? TODAY_CLASS.tileValueWraps : "tabular-nums"}>{x.value}</StatValue>
-                  {x.note && <StatDesc>{x.note}</StatDesc>}
-                </Stat>
-              ))}
-            </Stats>
-          </section>
+      {/* D-132: the panels in the order the work runs: the day's visits, news to confirm, the team, notes, reports, referrals, review, renewals. A panel with nothing in it does not show. */}
+      <HomePanels>
+        {day && <TodayVisits visits={nextVisits} total={day.items.length} tomorrow={tomorrowLine} />}
+        <Suspense fallback={loading}>
+          <FromOffice data={panelData.news} />
+        </Suspense>
+        {may.team && (
+          <Suspense fallback={loading}>
+            <TeamHours data={panelData.team} />
+          </Suspense>
         )}
-
-        <div className="grid grid-cols-1 items-stretch gap-6 @[56rem]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-          <Card className="h-full">
-            <CardBody className="gap-1">
-              <Heading level={2} size={5}>
-                {ordered.length ? t.counted(t.needsYou, ordered.length) : t.needsYou}
-              </Heading>
-              {ordered.length ? (
-                <>
-                  <TaskList tasks={shown} />
-                  {folded.length > 0 && (
-                    <Collapse ghost>
-                      <CollapseTitle className="min-h-11 px-0 font-semibold text-primary">{t.showMore(folded.length)}</CollapseTitle>
-                      <CollapseContent className="px-0">
-                        <TaskList tasks={folded} headed={headed} />
-                      </CollapseContent>
-                    </Collapse>
-                  )}
-                </>
-              ) : (
-                <EmptyState icon={<CircleCheck aria-hidden />} title={t.nothingNow} description={t.nothingNowText} />
-              )}
-            </CardBody>
-          </Card>
-          {visitsCard}
-        </div>
-
-        {rows.map((row) => (
-          <div
-            key={row.map((p) => p.key).join("-")}
-            className={`hidden gap-6 @lg:grid @lg:grid-cols-2 ${row.length === 4 ? "@[64rem]:grid-cols-4" : row.length === 3 ? "@[64rem]:grid-cols-3" : ""}`}
-          >
-            {row.map((p, i) => (
-              <div key={p.key} className={row.length % 2 === 1 && i === row.length - 1 ? (row.length === 3 ? "@lg:col-span-2 @[64rem]:col-span-1" : "@lg:col-span-2") : undefined}>
-                {p.node}
-              </div>
-            ))}
-          </div>
-        ))}
-
-        {/* A phone: each panel is one row that opens its full list. */}
-        {panels.length > 0 && (
-          <Card className="@lg:hidden">
-            <CardBody className="py-1">
-              <List>
-                {panels.map((p) => (
-                  <ListRow key={p.key} className="relative items-center gap-3 px-0 py-3">
-                    <ListColGrow>
-                      <Link href={p.href} aria-label={t.counted(p.title, p.count)} className="font-semibold row-link">
-                        {p.title}
-                      </Link>
-                    </ListColGrow>
-                    <span aria-hidden className="font-semibold tabular-nums">{p.count}</span>
-                    <ChevronRight aria-hidden className="size-5 text-primary" />
-                  </ListRow>
-                ))}
-              </List>
-            </CardBody>
-          </Card>
+        {may.supervision && (
+          <Suspense fallback={loading}>
+            <TeamSupervision data={panelData.supervision} />
+          </Suspense>
         )}
-      </div>
-    </div>
-  );
-}
+        {may.notes && (
+          <Suspense fallback={loading}>
+            <NotesOverdue data={panelData.notes} />
+          </Suspense>
+        )}
+        {may.reportsDue && (
+          <Suspense fallback={loading}>
+            <MyReportsDuePanel data={panelData.reportsDue} href={reportsAll} today={today0} />
+          </Suspense>
+        )}
+        {may.referrals && (
+          <Suspense fallback={loading}>
+            <ReferralsOnClock data={panelData.referrals} />
+          </Suspense>
+        )}
+        {review?.counts.review ? <WaitingReview items={review.items} count={review.counts.review} /> : null}
+        {clients?.attention.ending && ending.length ? <AuthEnding items={ending} count={clients.attention.ending} today={today0} /> : null}
+      </HomePanels>
 
-/**
- * The "Needs you" lines, under "Urgent today" and "This week" (D-63). The link
- * sits right of the words at every width and the whole row taps; on a phone it
- * is a chevron, so a line stays two lines. `headed`: the groups whose heading
- * already shows above the fold, so the folded part does not repeat it.
- */
-async function TaskList({ tasks, headed }: { tasks: Task[]; headed?: Set<"urgent" | "week"> }) {
-  const t = (await getWords()).t.visits.today;
-  const groups = (["urgent", "week"] as const).map((g) => ({ g, items: tasks.filter((x) => taskGroup(x) === g) })).filter((x) => x.items.length);
-  return (
-    <div className="flex flex-col gap-1">
-      {groups.map(({ g, items }) => (
-        <div key={g}>
-          {!headed?.has(g) && (
-            <Heading level={3} size={6} className={`pt-3 text-sm font-semibold ${g === "urgent" ? "text-error" : "text-warning"}`}>
-              {g === "urgent" ? t.urgent : t.thisWeek}
-            </Heading>
-          )}
-          <List>
-            {items.map((x) => {
-              const Icon = x.tone === "error" ? CircleX : x.tone === "warning" ? AlertTriangle : x.tone === "sign" ? PenLine : PhoneCall;
-              return (
-                <ListRow key={x.key} className="relative items-start gap-3 px-0 py-3">
-                  <Icon aria-hidden className={`mt-0.5 size-5 shrink-0 ${x.tone === "error" ? "text-error" : x.tone === "warning" ? "text-warning" : "text-primary"}`} />
-                  <ListColGrow className="flex min-w-0 flex-col gap-0.5">
-                    <span className="font-semibold">{x.title}</span>
-                    <span className="text-secondary">{x.detail}</span>
-                  </ListColGrow>
-                  <Link
-                    href={x.href}
-                    className="link link-primary inline-flex min-h-11 shrink-0 items-center gap-1 self-center font-semibold row-link sm:min-h-0"
-                  >
-                    <span className="sr-only sm:not-sr-only">{x.action}</span>
-                    <ChevronRight aria-hidden className="size-5 sm:hidden" />
-                  </Link>
-                </ListRow>
-              );
-            })}
-          </List>
+      {/* "Print schedule" prints only this: every visit of the day, under the agency's logo (WEB-08) and a line naming the agency and the day. */}
+      {day && day.items.length > 0 && (
+        <div data-print className="hidden w-full print:block">
+          <VisitsTable
+            fullNames
+            visits={day.items}
+            header={
+              <CardBody className="pb-2">
+                {branding && (
+                  <span className="w-full pb-2">
+                    <AgencyLockup branding={branding} size="sm" />
+                  </span>
+                )}
+                <Heading level={2} size={5}>
+                  {t.printedSchedule(f.longDay(day.today), branding?.displayName ?? "")}
+                </Heading>
+              </CardBody>
+            }
+          />
         </div>
-      ))}
+      )}
     </div>
   );
 }

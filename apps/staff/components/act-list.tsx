@@ -34,8 +34,8 @@ function RunAct({ act, label, run }: { act: string; label: string; run: () => Pr
 }
 
 /**
- * DASH-01 (D-106), BILL-05 (D-107): the things to act on at the top of a home
- * page, each with its one step: Needs a look on Reports, To do on Billing.
+ * BILL-05 (D-107): the things to act on at the top of a list or record page,
+ * each with its one step. A home uses To do (HomeTodo, D-132) instead.
  * Nothing to act on, no box.
  */
 export function ActList({ title, lines }: { title: string; lines: ActLine[] }) {
