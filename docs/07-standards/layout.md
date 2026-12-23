@@ -151,6 +151,8 @@ Status: **Locked** (D-132). Brandon signed off the [settings standard](https://c
 
 Sections sit `gap-7` apart; a section's heading sits `gap-3` above its card.
 
+**The parts** (office app) are in `apps/staff/components/settings/`: `SettingsPage` (the frame), `section.tsx` (`SettingsSection`, the heading with its one small button; `SwitchCard`, the card of switches; `Used`, a value with where it is used; `RowButton`, the name in a list row that opens the item's dialog, stretched over the row; `RowChevron`) and `RuleSwitch`. A settings page uses these and writes no heading row of its own. Builders that are their own editors (note and plan templates, the website, domains) keep their editor inside these parts.
+
 ## Row actions
 
 - An action in a table or list row (Edit, Remove, Invite, Change roles, Mark done, Finish draft, Record payment) is `<Button size="sm">`: the plain default button, small, in every app. One that opens a page is a `Link` with `btn btn-sm`. Never bare link text, never `variant="outline"` or `ghost`, never a primary colour. A dangerous one (Remove) opens a `ConsequenceDialog`; the row button itself stays plain. The same goes for a card's own small action (Add, Edit).

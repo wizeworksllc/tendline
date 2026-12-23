@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Card, Heading, Table } from "@wizeworks/silicaui-react";
+import { Card, Table } from "@wizeworks/silicaui-react";
 import {
   CLIENT_SERVICES,
   CLIENT_STATUSES,
@@ -16,6 +16,7 @@ import {
   type ImportKind,
 } from "@tendline/contracts";
 import { Download } from "@tendline/ui/icons";
+import { SettingsSection } from "@/components/settings/section";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
@@ -59,18 +60,18 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
       <StatusTabs phone="select" label={w.kinds} tabs={IMPORT_KINDS.map((k) => ({ label: terms.importKind[k], href: href(k), current: k === kind }))} />
       <p className="max-w-prose text-secondary">{kind === "staff" ? w.staffNote : kind === "customers" ? w.customerNote : w.order}</p>
 
-      <section aria-labelledby="columns-title" className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-col gap-0.5">
-            <Heading level={2} size={5} id="columns-title">{w.columns}</Heading>
-            {/* A customer's row has no list and no date. */}
-            {kind !== "customers" && <p className="max-w-prose text-sm text-secondary">{w.listNote}</p>}
-          </div>
-          <a href={`/settings/import/template?kind=${kind}`} className="btn" download>
+      {/* A customer's row has no list and no date. */}
+      <SettingsSection
+        id="columns-title"
+        title={w.columns}
+        lede={kind !== "customers" ? w.listNote : undefined}
+        actions={
+          <a href={`/settings/import/template?kind=${kind}`} className="btn btn-sm max-sm:min-h-11" download>
             <Download aria-hidden className="size-4" />
             {w.template}
           </a>
-        </div>
+        }
+      >
         <Card>
           <Table size="sm" stack="xl">
             <thead>
@@ -94,7 +95,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
             </tbody>
           </Table>
         </Card>
-      </section>
+      </SettingsSection>
 
       <ImportPanel key={kind} kind={kind} />
     </SettingsPage>

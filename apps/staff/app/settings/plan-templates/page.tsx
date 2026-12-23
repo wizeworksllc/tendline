@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, EmptyState, List, ListRow, Table } from "@wizeworks/silicaui-react";
 import { PLAN_TYPES, type PlanSectionTemplate } from "@tendline/contracts";
 import { FileText } from "@tendline/ui/icons";
+import { SettingsSection } from "@/components/settings/section";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { getWords } from "@/lib/lang";
 import { getPlanTemplates } from "./data";
@@ -27,12 +28,12 @@ export default async function PlanTemplatesPage({ searchParams }: { searchParams
     <SettingsPage
       title={words.shared.settingsNav.pages["plan-templates"].label}
       description={w.lede}
-      actions={missing.length ? <NewTemplateDialog types={missing} /> : undefined}
     >
       {templates.length === 0 || !open ? (
         <Card>
           <CardBody>
-            <EmptyState icon={<FileText aria-hidden />} title={w.none} description={w.noneText} />
+            <EmptyState icon={<FileText aria-hidden />} title={w.none}
+              actions={missing.length ? <NewTemplateDialog types={missing} /> : undefined} description={w.noneText} />
           </CardBody>
         </Card>
       ) : (
@@ -46,8 +47,7 @@ export default async function PlanTemplatesPage({ searchParams }: { searchParams
               </AlertContent>
             </Alert>
           )}
-          <section aria-labelledby="templates" className="flex flex-col gap-3">
-            <Heading level={2} size={5} id="templates" className="sr-only">{w.templates}</Heading>
+          <SettingsSection id="templates" title={w.templates} actions={missing.length ? <NewTemplateDialog types={missing} /> : undefined}>
             <Card>
               <Table size="sm" stack="xl">
                 <thead>
@@ -82,17 +82,19 @@ export default async function PlanTemplatesPage({ searchParams }: { searchParams
                 </tbody>
               </Table>
             </Card>
-          </section>
+          </SettingsSection>
 
-          <section aria-labelledby="template-sections" className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex min-w-0 flex-col gap-0.5">
-                <Heading level={2} size={5} id="template-sections">{open.name}</Heading>
-                <span className="text-secondary">{w.savedLine(terms.planType[open.type], format.date(open.savedOn), open.savedBy?.name ?? null)}</span>
-                <span className="text-secondary">{w.inUse(open.plans)}</span>
-              </div>
-              <EditTemplateDialog key={`${open.type}:${open.savedOn}:${open.sections.map((s) => s.key).join(",")}`} template={open} />
-            </div>
+          <SettingsSection
+            id="template-sections"
+            title={open.name}
+            lede={
+              <>
+                {w.savedLine(terms.planType[open.type], format.date(open.savedOn), open.savedBy?.name ?? null)}
+                <span className="block">{w.inUse(open.plans)}</span>
+              </>
+            }
+            actions={<EditTemplateDialog key={`${open.type}:${open.savedOn}:${open.sections.map((s) => s.key).join(",")}`} template={open} />}
+          >
             <Card>
               <CardBody className="py-2">
                 <List>
@@ -125,7 +127,7 @@ export default async function PlanTemplatesPage({ searchParams }: { searchParams
                 </List>
               </CardBody>
             </Card>
-          </section>
+          </SettingsSection>
         </>
       )}
     </SettingsPage>

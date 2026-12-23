@@ -13,7 +13,7 @@ export function EditCalendarSyncDialog({ settings, choices }: { settings: Calend
   const w = calendarSyncWords(lang).agency;
   const options = Object.fromEntries(choices.map((p) => [p, settings.available.includes(p) ? terms.calendarProvider[p] : `${terms.calendarProvider[p]} (${w.notOnServer})`]));
   return (
-    <FormDialog trigger={<Button>{w.edit}</Button>} title={w.editTitle} description={w.editText} action={updateCalendarSync} submitLabel={t.common.save} size="sm">
+    <FormDialog trigger={<Button size="sm" className="max-sm:min-h-11" aria-label={w.editTitle}>{t.common.edit}</Button>} title={w.editTitle} description={w.editText} action={updateCalendarSync} submitLabel={t.common.save} size="sm">
       {(v) => (
         <div className="flex flex-col gap-4">
           <div className="flex flex-col gap-1">

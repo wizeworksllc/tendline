@@ -43,7 +43,7 @@ export function EditTemplateDialog({ template }: { template: PlanTemplateSetting
   const w = t.settings.planTemplates;
   return (
     <FormDialog
-      trigger={<Button>{w.editTemplate}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11">{w.editTemplate}</Button>}
       title={t.settings.editNamed(template.name)}
       description={w.editText}
       action={savePlanTemplate.bind(null, template.type)}
@@ -66,7 +66,7 @@ export function NewTemplateDialog({ types }: { types: PlanType[] }) {
   const w = t.settings.planTemplates;
   const options = Object.fromEntries(types.map((x) => [x, terms.planType[x]]));
   return (
-    <FormDialog trigger={<Button>{w.newTemplate}</Button>} title={w.newTitle} description={w.newText} action={createPlanTemplate} submitLabel={w.addTemplate} size="lg">
+    <FormDialog trigger={<Button size="sm" className="max-sm:min-h-11">{w.newTemplate}</Button>} title={w.newTitle} description={w.newText} action={createPlanTemplate} submitLabel={w.addTemplate} size="lg">
       {(v) => (
         <>
           <ChoiceField label={w.planKind} name="type" options={options} defaultValue={v?.type ?? types[0]!} />

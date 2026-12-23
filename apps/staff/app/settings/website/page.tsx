@@ -1,8 +1,8 @@
-import { Heading } from "@wizeworks/silicaui-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BRAND_IMAGE_SLOTS, SITE_PHOTO_SLOTS, type LocalText, type SiteImageSlot } from "@tendline/contracts";
 import { Definitions, Muted } from "@/components/definitions";
+import { SettingsSection } from "@/components/settings/section";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { getBranding } from "@/lib/api";
 import { getWords } from "@/lib/lang";
@@ -81,37 +81,25 @@ export default async function WebsitePage() {
         </>
       }
     >
-      <section aria-labelledby="brand-images" className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <Heading level={2} size={5} id="brand-images">{w.brandImages}</Heading>
-          <p className="text-secondary">{w.brandImagesText}</p>
-        </div>
+      <SettingsSection id="brand-images" title={w.brandImages} lede={w.brandImagesText}>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {BRAND_IMAGE_SLOTS.map((slot) => (
             <ImageSlot key={slot} slot={slot} image={imageIn(slot)} agencyName={agencyName} />
           ))}
         </div>
-      </section>
+      </SettingsSection>
 
-      <section aria-labelledby="site-photos" className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <Heading level={2} size={5} id="site-photos">{w.photos}</Heading>
-          <p className="text-secondary">{w.photosText}</p>
-        </div>
+      <SettingsSection id="site-photos" title={w.photos} lede={w.photosText}>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {SITE_PHOTO_SLOTS.map((slot) => (
             <ImageSlot key={slot} slot={slot} image={imageIn(slot)} agencyName={agencyName} />
           ))}
         </div>
-      </section>
+      </SettingsSection>
 
-      <section aria-labelledby="home-sections" className="flex flex-col gap-3">
-        <div className="flex flex-col gap-1">
-          <Heading level={2} size={5} id="home-sections">{w.sections}</Heading>
-          <p className="text-secondary">{w.sectionsText}</p>
-        </div>
+      <SettingsSection id="home-sections" title={w.sections} lede={w.sectionsText}>
         <HomeSections blocks={website.blocks} agencyName={agencyName} />
-      </section>
+      </SettingsSection>
 
       <section aria-labelledby="website-services" className="flex flex-col gap-3">
         <WebsiteServices services={website.services} />
@@ -125,14 +113,7 @@ export default async function WebsitePage() {
         <WebsiteTestimonials testimonials={website.testimonials} />
       </section>
 
-      <section aria-labelledby="website-team" className="flex flex-col gap-3">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div className="flex flex-col gap-1">
-            <Heading level={2} size={5} id="website-team">{w.team}</Heading>
-            <p className="text-secondary">{w.teamText}</p>
-          </div>
-          <AddTeamMemberDialog candidates={candidates} />
-        </div>
+      <SettingsSection id="website-team" title={w.team} lede={w.teamText} actions={<AddTeamMemberDialog candidates={candidates} />}>
         {website.team.length > 0 ? (
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
             {website.team.map((m) => (
@@ -144,7 +125,7 @@ export default async function WebsitePage() {
             <span className="text-secondary">{w.noTeam}</span>
           </p>
         )}
-      </section>
+      </SettingsSection>
 
       <section aria-labelledby="service-zips" className="flex flex-col gap-3">
         <ServiceZips zips={website.serviceZips} />
@@ -155,11 +136,7 @@ export default async function WebsitePage() {
       </section>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
-        <section aria-labelledby="footer-details" className="flex flex-col gap-3">
-          <div className="flex min-h-10 items-center justify-between gap-3">
-            <Heading level={2} size={5} id="footer-details">{w.footer}</Heading>
-            <EditWebsiteDialog website={website} />
-          </div>
+        <SettingsSection id="footer-details" title={w.footer} actions={<EditWebsiteDialog website={website} />}>
           <Definitions
             rows={[
               [w.publicEmail, website.publicEmail ?? notSet],
@@ -169,12 +146,9 @@ export default async function WebsitePage() {
             ]}
           />
           <p className="text-secondary">{w.leftOff}</p>
-        </section>
+        </SettingsSection>
 
-        <section aria-labelledby="footer-elsewhere" className="flex flex-col gap-3">
-          <div className="flex min-h-10 items-center">
-            <Heading level={2} size={5} id="footer-elsewhere">{w.elsewhere}</Heading>
-          </div>
+        <SettingsSection id="footer-elsewhere" title={w.elsewhere}>
           <Definitions
             rows={[
               [
@@ -190,7 +164,7 @@ export default async function WebsitePage() {
             ]}
           />
           <p className="text-secondary">{w.alwaysOn}</p>
-        </section>
+        </SettingsSection>
       </div>
     </SettingsPage>
   );

@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
-import { Card, CardBody, Heading, Table } from "@wizeworks/silicaui-react";
+import { Card, Table } from "@wizeworks/silicaui-react";
 import type { VerificationPage } from "@tendline/contracts";
 import { LOCALES, type Lang, type StaffFormat, type StaffWords } from "@tendline/i18n";
+import { Definitions } from "@/components/definitions";
 import { RuleSwitch } from "@/components/settings/rule-switch";
+import { SettingsSection, SwitchCard, Used } from "@/components/settings/section";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { getWords } from "@/lib/lang";
 import { setAutoApprove } from "./actions";
 import { getVerification } from "./data";
-import { EditChecksDialog, EditFirstVisitsDialog, EditNoteDeadlineDialog } from "./dialogs";
+import { EditChecksDialog, EditReviewsDialog } from "./dialogs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getWords();
@@ -48,11 +50,7 @@ export default async function VisitVerificationPage() {
 
   return (
     <SettingsPage title={t.shared.settingsNav.pages["visit-verification"].label} description={w.lede}>
-      <section aria-labelledby="checks" className="flex flex-col gap-3">
-        <div className="flex min-h-10 items-center justify-between gap-3">
-          <Heading level={2} size={5} id="checks">{w.checks}</Heading>
-          <EditChecksDialog rules={rules} />
-        </div>
+      <SettingsSection id="checks" title={w.checks} actions={<EditChecksDialog rules={rules} />}>
         <Card>
           <Table size="sm" wrapperClassName="@container">
             <thead>
@@ -75,38 +73,22 @@ export default async function VisitVerificationPage() {
           </Table>
         </Card>
         <p className="text-secondary">{w.fieldChecks}</p>
-      </section>
+      </SettingsSection>
 
-      <section aria-labelledby="approval" className="flex flex-col gap-3">
-        <Heading level={2} size={5} id="approval">{w.approval}</Heading>
-        <Card>
-          <CardBody className="divide-y divide-base-300 py-1">
-            <div className="py-4">
-              <RuleSwitch label={w.auto} description={autoText(page, w, lang, f)} on={rules.autoApprove} action={setAutoApprove} />
-            </div>
-            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-4">
-              <span className="flex min-w-0 flex-1 basis-64 flex-col gap-0.5">
-                <span className="font-semibold">{w.firstVisits}</span>
-                <span className="text-secondary">{w.firstVisitsText}</span>
-              </span>
-              <span className="flex items-center gap-3">
-                <span className="font-semibold">{rules.reviewFirstVisits ? w.firstN(rules.reviewFirstVisits) : w.off}</span>
-                <EditFirstVisitsDialog rules={rules} />
-              </span>
-            </div>
-            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2 py-4">
-              <span className="flex min-w-0 flex-1 basis-64 flex-col gap-0.5">
-                <span className="font-semibold">{w.overdue}</span>
-                <span className="text-secondary">{w.overdueText}</span>
-              </span>
-              <span className="flex items-center gap-3">
-                <span className="font-semibold">{w.hours(rules.submitOverdueHours)}</span>
-                <EditNoteDeadlineDialog rules={rules} />
-              </span>
-            </div>
-          </CardBody>
-        </Card>
-      </section>
+      <SettingsSection id="approval" title={w.approval}>
+        <SwitchCard>
+          <RuleSwitch label={w.auto} description={autoText(page, w, lang, f)} on={rules.autoApprove} action={setAutoApprove} />
+        </SwitchCard>
+      </SettingsSection>
+
+      <SettingsSection id="reviews" title={w.reviews} actions={<EditReviewsDialog rules={rules} />}>
+        <Definitions
+          rows={[
+            [w.firstVisits, <Used key="f" value={rules.reviewFirstVisits ? w.firstN(rules.reviewFirstVisits) : w.off} where={w.firstVisitsWhere} />],
+            [w.overdue, <Used key="o" value={w.hours(rules.submitOverdueHours)} where={w.overdueWhere} />],
+          ]}
+        />
+      </SettingsSection>
     </SettingsPage>
   );
 }

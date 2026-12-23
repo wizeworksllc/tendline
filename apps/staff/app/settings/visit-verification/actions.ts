@@ -29,18 +29,17 @@ export async function updateChecks(prev: FormState, form: FormData): Promise<For
   return send(prev, form, body);
 }
 
-/** APPR-01: how many of a client's first visits a supervisor checks. */
-export async function updateFirstVisits(prev: FormState, form: FormData): Promise<FormState> {
-  const body = numbers(form, ["reviewFirstVisits"]);
-  if (!body) return refused(prev, form, (await words()).firstVisitsError);
-  return send(prev, form, body);
-}
-
-/** DASH-03: how many hours after check-out a visit not submitted is overdue (D-42, D-128). */
-export async function updateNoteDeadline(prev: FormState, form: FormData): Promise<FormState> {
-  const body = numbers(form, ["submitOverdueHours"]);
-  if (!body) return refused(prev, form, (await words()).hoursError);
-  return send(prev, form, body);
+/**
+ * APPR-01: how many of an individual's first visits a supervisor checks, and
+ * DASH-03: how many hours after check-out a visit not submitted is overdue (D-42, D-128).
+ */
+export async function updateReviews(prev: FormState, form: FormData): Promise<FormState> {
+  const w = await words();
+  const first = numbers(form, ["reviewFirstVisits"]);
+  if (!first) return refused(prev, form, w.firstVisitsError);
+  const hours = numbers(form, ["submitOverdueHours"]);
+  if (!hours) return refused(prev, form, w.hoursError);
+  return send(prev, form, { ...first, ...hours });
 }
 
 /** APPR-01: whether a visit that passes every check is approved on its own. */

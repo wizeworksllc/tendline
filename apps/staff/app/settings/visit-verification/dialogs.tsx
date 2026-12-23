@@ -4,7 +4,7 @@ import { Button } from "@wizeworks/silicaui-react";
 import { RULE_RANGES, type AgencyRules, type NumberRule } from "@tendline/contracts";
 import { FormDialog, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
-import { updateChecks, updateFirstVisits, updateNoteDeadline } from "./actions";
+import { updateChecks, updateReviews } from "./actions";
 
 function NumberField({ rules, name, label, values, hint }: { rules: AgencyRules; name: NumberRule; label: string; values: Record<string, string> | null; hint?: string }) {
   const { t, f } = useWords();
@@ -29,7 +29,7 @@ export function EditChecksDialog({ rules }: { rules: AgencyRules }) {
   const w = t.settings.verification;
   return (
     <FormDialog
-      trigger={<Button>{t.common.edit}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11">{t.common.edit}</Button>}
       title={w.editChecks}
       description={w.editChecksText}
       action={updateChecks}
@@ -47,31 +47,25 @@ export function EditChecksDialog({ rules }: { rules: AgencyRules }) {
   );
 }
 
-/** APPR-01: how many of a client's first visits a supervisor checks. */
-export function EditFirstVisitsDialog({ rules }: { rules: AgencyRules }) {
-  const { t } = useWords();
-  const w = t.settings.verification;
-  return (
-    <FormDialog trigger={<Button>{t.common.edit}</Button>} title={w.firstVisits} action={updateFirstVisits} submitLabel={t.common.save} size="sm">
-      {(v) => <NumberField rules={rules} values={v} name="reviewFirstVisits" label={w.visitsToReview} hint={w.zeroOff} />}
-    </FormDialog>
-  );
-}
-
-/** DASH-03: how many hours after check-out a visit not submitted is overdue (D-42, D-128). */
-export function EditNoteDeadlineDialog({ rules }: { rules: AgencyRules }) {
+/** APPR-01, DASH-03: how many of an individual's first visits a supervisor checks, and when a service log not submitted is overdue (D-42, D-128). */
+export function EditReviewsDialog({ rules }: { rules: AgencyRules }) {
   const { t } = useWords();
   const w = t.settings.verification;
   return (
     <FormDialog
-      trigger={<Button>{t.common.edit}</Button>}
-      title={w.overdue}
+      trigger={<Button size="sm" className="max-sm:min-h-11" aria-label={w.editReviews}>{t.common.edit}</Button>}
+      title={w.editReviews}
       description={w.overdueDialogText}
-      action={updateNoteDeadline}
+      action={updateReviews}
       submitLabel={t.common.save}
       size="sm"
     >
-      {(v) => <NumberField rules={rules} values={v} name="submitOverdueHours" label={w.hoursAfter} hint={w.hoursHint} />}
+      {(v) => (
+        <>
+          <NumberField rules={rules} values={v} name="reviewFirstVisits" label={w.visitsToReview} hint={w.zeroOff} />
+          <NumberField rules={rules} values={v} name="submitOverdueHours" label={w.hoursAfter} hint={w.hoursHint} />
+        </>
+      )}
     </FormDialog>
   );
 }

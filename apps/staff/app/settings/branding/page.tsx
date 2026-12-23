@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Card, CardBody, Heading, Table } from "@wizeworks/silicaui-react";
+import { Card, CardBody, Table } from "@wizeworks/silicaui-react";
 import { SIGN_IN_LOGO_HEIGHT, SIGN_IN_PHOTO_SLOT, type Branding, type SiteImage } from "@tendline/contracts";
 import Link from "next/link";
 import { navStrings, TERM_KEYS, type StaffWords } from "@tendline/i18n";
 import { contrastRatio, TENDLINE_COLORS, TEXT_CONTRAST_MIN } from "@tendline/ui";
 import { Definitions, Muted } from "@/components/definitions";
+import { SettingsSection } from "@/components/settings/section";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { StateLabel } from "@/components/state-label";
 import { getBranding } from "@/lib/api";
@@ -75,11 +76,7 @@ export default async function BrandingPage() {
       {/* Two columns once the page itself is wide enough, whatever the window: the settings menu takes room beside it on a laptop. */}
       <div className="@container">
         <div className="grid grid-cols-1 gap-6 @2xl:grid-cols-2">
-          <section aria-labelledby="brand-name" className="flex flex-col gap-3">
-            <div className="flex min-h-10 items-center justify-between gap-3">
-              <Heading level={2} size={5} id="brand-name">{w.nameContact}</Heading>
-              <EditContactDialog branding={branding} />
-            </div>
+          <SettingsSection id="brand-name" title={w.nameContact} actions={<EditContactDialog branding={branding} />}>
             <Definitions
               rows={[
                 [
@@ -96,10 +93,9 @@ export default async function BrandingPage() {
                 [w.termsPage, branding.termsUrl ? <a key="t" href={branding.termsUrl} className="link link-primary">{branding.termsUrl}</a> : notSet],
               ]}
             />
-          </section>
+          </SettingsSection>
 
-          <section aria-labelledby="brand-logo" className="flex flex-col gap-3">
-            <Heading level={2} size={5} id="brand-logo">{w.logo}</Heading>
+          <SettingsSection id="brand-logo" title={w.logo}>
             <Card>
               <CardBody className="gap-4 @md:flex-row @md:items-center">
                 {/* What the sign-in pages show above the form (WEB-08, D-60), drawn by the same part at the same height. */}
@@ -112,14 +108,9 @@ export default async function BrandingPage() {
                 </p>
               </CardBody>
             </Card>
-          </section>
+          </SettingsSection>
 
-          <section aria-labelledby="brand-sign-in" className="flex flex-col gap-3 @2xl:col-span-2">
-            <div className="flex min-h-10 items-center justify-between gap-3">
-              <Heading level={2} size={5} id="brand-sign-in">{w.signIn}</Heading>
-              <EditSignInDialog branding={branding} />
-            </div>
-            <p className="text-secondary">{w.signInUsed}</p>
+          <SettingsSection id="brand-sign-in" title={w.signIn} lede={w.signInUsed} actions={<EditSignInDialog branding={branding} />} className="@2xl:col-span-2">
             <div className="grid grid-cols-1 gap-4 @2xl:grid-cols-2">
               <Definitions
                 rows={[
@@ -139,13 +130,9 @@ export default async function BrandingPage() {
               />
               <ImageSlot slot={SIGN_IN_PHOTO_SLOT} image={signInPhoto} agencyName={branding.displayName} />
             </div>
-          </section>
+          </SettingsSection>
 
-          <section aria-labelledby="brand-colors" className="flex flex-col gap-3">
-            <div className="flex min-h-10 items-center justify-between gap-3">
-              <Heading level={2} size={5} id="brand-colors">{w.colors}</Heading>
-              <EditColorsDialog primary={primary.value} accent={accent.value} ownAccent={accent.own} />
-            </div>
+          <SettingsSection id="brand-colors" title={w.colors} actions={<EditColorsDialog primary={primary.value} accent={accent.value} ownAccent={accent.own} />}>
             <Card>
               <CardBody className="gap-4">
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -156,13 +143,9 @@ export default async function BrandingPage() {
                 <p className="text-secondary">{w.neutrals}</p>
               </CardBody>
             </Card>
-          </section>
+          </SettingsSection>
 
-          <section aria-labelledby="brand-words" className="flex flex-col gap-3">
-            <div className="flex min-h-10 items-center justify-between gap-3">
-              <Heading level={2} size={5} id="brand-words">{w.words}</Heading>
-              <EditWordsDialog terminology={branding.terminology} />
-            </div>
+          <SettingsSection id="brand-words" title={w.words} actions={<EditWordsDialog terminology={branding.terminology} />}>
             {changed.length ? (
               <Card>
                 <Table size="sm">
@@ -191,10 +174,9 @@ export default async function BrandingPage() {
                 </CardBody>
               </Card>
             )}
-          </section>
+          </SettingsSection>
         </div>
       </div>
-
     </SettingsPage>
   );
 }

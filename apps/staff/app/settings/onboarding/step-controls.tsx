@@ -8,6 +8,7 @@ import { ArrowDown, ArrowUp } from "@tendline/ui/icons";
 import { ChoiceField, FormDialog, TextField } from "@/components/form-dialog";
 import { ConfirmButton } from "@/components/confirm-button";
 import { useWords } from "@/components/lang";
+import { RowButton } from "@/components/settings/section";
 import { archiveStep, moveStep, saveStep } from "@/app/staff/people-actions";
 
 /** A new step at the end of the list, or a change to one. */
@@ -17,7 +18,7 @@ export function StepDialog({ list, step }: { list: ChecklistKind; step?: Checkli
   const who = Object.fromEntries(CHECKLIST_WHO.map((k) => [k, terms.checklistWho[k]]));
   return (
     <FormDialog
-      trigger={step ? <Button size="sm" className="max-sm:min-h-11">{t.common.edit}</Button> : <Button>{w.add}</Button>}
+      trigger={step ? <RowButton>{step.title}</RowButton> : <Button size="sm" className="max-sm:min-h-11">{w.add}</Button>}
       title={step ? w.editTitle : w.addTitle(terms.checklist[list])}
       action={saveStep.bind(null, list, step?.id ?? null)}
       submitLabel={step ? w.save : w.add}
@@ -42,10 +43,10 @@ export function MoveButtons({ step, first, last }: { step: ChecklistStep; first:
   return (
     <span className="inline-flex flex-col items-end gap-1">
       <span className="inline-flex gap-1">
-        <Button size="sm" variant="ghost" shape="square" className="max-sm:size-11" aria-label={w.moveUp(step.title)} disabled={first || pending} onClick={() => move(-1)}>
+        <Button size="sm" variant="ghost" shape="square" className="row-link-over max-sm:size-11" aria-label={w.moveUp(step.title)} disabled={first || pending} onClick={() => move(-1)}>
           <ArrowUp aria-hidden className="size-4" />
         </Button>
-        <Button size="sm" variant="ghost" shape="square" className="max-sm:size-11" aria-label={w.moveDown(step.title)} disabled={last || pending} onClick={() => move(1)}>
+        <Button size="sm" variant="ghost" shape="square" className="row-link-over max-sm:size-11" aria-label={w.moveDown(step.title)} disabled={last || pending} onClick={() => move(1)}>
           <ArrowDown aria-hidden className="size-4" />
         </Button>
       </span>
@@ -59,7 +60,7 @@ export function RemoveStepButton({ step }: { step: ChecklistStep }) {
   const w = t.people.steps;
   return (
     <ConfirmButton
-      trigger={(open) => <Button size="sm" className="max-sm:min-h-11" onClick={open}>{t.common.remove}</Button>}
+      trigger={(open) => <Button size="sm" className="row-link-over max-sm:min-h-11" onClick={open}>{t.common.remove}</Button>}
       title={w.removeTitle(step.title)}
       lines={[{ tone: "main", result: w.removeResult, detail: w.removeDetail }]}
       confirmLabel={w.removeConfirm}

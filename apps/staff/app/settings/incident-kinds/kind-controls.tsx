@@ -5,14 +5,15 @@ import { Button } from "@wizeworks/silicaui-react";
 import { INCIDENT_MAX, type IncidentKind } from "@tendline/contracts";
 import { FormDialog, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
+import { RowButton } from "@/components/settings/section";
 import { saveKind, toggleKind } from "./actions";
 
-/** QA-01: add a kind, or rename one the agency added. */
-export function KindDialog({ kind }: { kind?: IncidentKind }) {
+/** QA-01: add a kind, or rename one the agency added: its row opens it, by the name it shows (`label`). */
+export function KindDialog({ kind, label }: { kind?: IncidentKind; label?: string }) {
   const w = useWords().t.quality.kinds;
   return (
     <FormDialog
-      trigger={<Button size={kind ? "sm" : undefined}>{kind ? w.rename : w.add}</Button>}
+      trigger={kind ? <RowButton>{label}</RowButton> : <Button size="sm" className="max-sm:min-h-11">{w.add}</Button>}
       title={kind ? w.renameTitle : w.addTitle}
       description={w.addText}
       action={saveKind.bind(null, kind?.id ?? null)}
@@ -34,7 +35,7 @@ export function KindToggle({ kind }: { kind: IncidentKind }) {
   const w = useWords().t.quality.kinds;
   const [pending, start] = useTransition();
   return (
-    <Button size="sm" disabled={pending} onClick={() => start(() => toggleKind(kind.id, !kind.active))}>
+    <Button size="sm" className="row-link-over max-sm:min-h-11" disabled={pending} onClick={() => start(() => toggleKind(kind.id, !kind.active))}>
       {kind.active ? w.hide : w.show}
     </Button>
   );

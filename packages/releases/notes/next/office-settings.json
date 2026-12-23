@@ -1,0 +1,23 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "roles": ["owner", "operations", "billing"],
+      "place": "settings"
+    }
+  },
+  "requirements": [
+    "PLAT-07",
+    "STAFF-06",
+    "APPR-01",
+    "EXP-01"
+  ],
+  "en": {
+    "title": "Every settings page has one layout",
+    "text": "Each part of a page has its Edit or Add button beside its heading. Click anywhere on a list row to open it. A switch saves at once and says so."
+  },
+  "es": {
+    "title": "Todas las páginas de Configuración tienen un diseño",
+    "text": "Cada parte de una página tiene su botón Editar o Agregar junto a su título. Haga clic en cualquier parte de una fila para abrirla. Un interruptor guarda al instante y lo dice."
+  }
+}

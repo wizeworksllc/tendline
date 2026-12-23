@@ -12,7 +12,7 @@ export function EditWebsiteDialog({ website }: { website: WebsiteSettings }) {
   const s = t.settings;
   const w = s.website;
   return (
-    <FormDialog trigger={<Button>{t.common.edit}</Button>} title={w.editFooter} action={updateWebsite} submitLabel={w.saveFooter} size="lg">
+    <FormDialog trigger={<Button size="sm" className="max-sm:min-h-11">{t.common.edit}</Button>} title={w.editFooter} action={updateWebsite} submitLabel={w.saveFooter} size="lg">
       {(v) => (
         <>
           <TextField

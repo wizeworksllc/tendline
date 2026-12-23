@@ -59,7 +59,7 @@ export function ImageSlot({ slot, image, agencyName }: { slot: SiteImageSlot; im
       <CardBody className="gap-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex flex-col gap-1">
-            <Heading level={3} size={5}>{name}</Heading>
+            <Heading level={3} size={6}>{name}</Heading>
             <p className="text-sm text-secondary">{use.where}</p>
           </div>
           <div className="flex gap-2">

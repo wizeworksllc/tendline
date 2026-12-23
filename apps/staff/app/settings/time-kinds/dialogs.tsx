@@ -5,6 +5,7 @@ import type { TimeKind } from "@tendline/contracts";
 import { hoursWords, timeKindName } from "@tendline/i18n";
 import { ChoiceField, FormDialog, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
+import { RowButton } from "@/components/settings/section";
 import { addTimeKind, updateTimeKind } from "./actions";
 
 function KindFields({ v, kind }: { v: Record<string, string> | null; kind?: TimeKind }) {
@@ -29,7 +30,7 @@ export function AddTimeKindDialog() {
   const { lang } = useWords();
   const w = hoursWords(lang).kinds;
   return (
-    <FormDialog trigger={<Button>{w.add}</Button>} title={w.addTitle} action={addTimeKind} submitLabel={w.add}>
+    <FormDialog trigger={<Button size="sm" className="max-sm:min-h-11">{w.add}</Button>} title={w.addTitle} action={addTimeKind} submitLabel={w.add}>
       {(v) => <KindFields v={v} />}
     </FormDialog>
   );
@@ -41,7 +42,7 @@ export function EditTimeKindDialog({ kind }: { kind: TimeKind }) {
   const name = timeKindName(kind, lang);
   return (
     <FormDialog
-      trigger={<Button size="sm" className="max-sm:min-h-11" aria-label={w.editTitle(name)}>{w.edit}</Button>}
+      trigger={<RowButton>{name}</RowButton>}
       title={w.editTitle(name)}
       action={updateTimeKind.bind(null, kind.id)}
       submitLabel={t.common.save}

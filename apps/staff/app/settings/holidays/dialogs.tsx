@@ -4,6 +4,7 @@ import { Button, Card, Table } from "@wizeworks/silicaui-react";
 import { HOLIDAY_POLICIES, type Holiday, type HolidayPolicy, type HolidaysPage } from "@tendline/contracts";
 import { ChoiceField, FormDialog, DateTextField, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
+import { RowButton } from "@/components/settings/section";
 import { addHoliday, copyHolidays, removeHoliday, updateHoliday } from "./actions";
 
 function HolidayFields({ v, day, name, policy, year }: { v: Record<string, string> | null; day?: string; name?: string; policy?: HolidayPolicy; year: number }) {
@@ -33,7 +34,7 @@ export function AddHolidayDialog({ year }: { year: number }) {
   const w = t.settings.holidays;
   return (
     <FormDialog
-      trigger={<Button>{w.add}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11">{w.add}</Button>}
       title={w.addTitle}
       description={w.addText}
       action={addHoliday}
@@ -49,7 +50,7 @@ export function EditHolidayDialog({ holiday, year }: { holiday: Holiday; year: n
   const s = t.settings;
   return (
     <FormDialog
-      trigger={<Button size="sm" className="max-sm:min-h-11" aria-label={s.editNamed(holiday.name)}>{t.common.edit}</Button>}
+      trigger={<RowButton>{holiday.name}</RowButton>}
       title={s.editNamed(holiday.name)}
       action={updateHoliday.bind(null, holiday.id)}
       submitLabel={t.common.save}
@@ -64,7 +65,7 @@ export function RemoveHolidayDialog({ holiday }: { holiday: Holiday }) {
   const s = t.settings;
   return (
     <FormDialog
-      trigger={<Button size="sm" className="max-sm:min-h-11" aria-label={s.removeField(holiday.name)}>{t.common.remove}</Button>}
+      trigger={<Button size="sm" className="row-link-over max-sm:min-h-11" aria-label={s.removeField(holiday.name)}>{t.common.remove}</Button>}
       title={s.removeNamed(holiday.name)}
       description={s.holidays.removeText(f.date(holiday.day))}
       action={removeHoliday.bind(null, holiday.id)}
@@ -86,7 +87,7 @@ export function CopyHolidaysDialog({ page }: { page: HolidaysPage }) {
   const from = page.year - 1;
   return (
     <FormDialog
-      trigger={<Button>{w.copy}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11">{w.copy}</Button>}
       title={w.copyTitle(from, page.year)}
       description={kept ? w.copyKept(kept) : w.copyText}
       action={copyHolidays.bind(null, page.year)}

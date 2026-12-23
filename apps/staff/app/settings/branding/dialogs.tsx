@@ -13,7 +13,7 @@ export function EditContactDialog({ branding }: { branding: Branding }) {
   const { t } = useWords();
   const w = t.settings.branding;
   return (
-    <FormDialog trigger={<Button>{w.edit}</Button>} title={w.editContact} action={updateContact} submitLabel={w.save}>
+    <FormDialog trigger={<Button size="sm" className="max-sm:min-h-11">{w.edit}</Button>} title={w.editContact} action={updateContact} submitLabel={w.save}>
       {(v) => (
         <>
           <TextField label={w.shortName} name="shortName" defaultValue={v?.shortName ?? branding.shortName} maxLength={30} hint={w.shortNameHint} />
@@ -57,7 +57,7 @@ export function EditSignInDialog({ branding }: { branding: Branding }) {
   const w = t.settings.branding;
   const { logoHeight, line } = branding.signIn;
   return (
-    <FormDialog trigger={<Button>{w.edit}</Button>} title={w.editSignIn} action={updateSignIn} submitLabel={w.save} size="lg">
+    <FormDialog trigger={<Button size="sm" className="max-sm:min-h-11">{w.edit}</Button>} title={w.editSignIn} action={updateSignIn} submitLabel={w.save} size="lg">
       {(v) => (
         <>
           <LogoHeightField branding={branding} initial={v?.logoHeight ?? (logoHeight ? String(logoHeight) : "")} />
@@ -95,7 +95,7 @@ export function EditColorsDialog({ primary, accent, ownAccent }: { primary: stri
   const w = t.settings.branding;
   const [useDefault, setUseDefault] = useState(!ownAccent);
   return (
-    <FormDialog trigger={<Button>{w.edit}</Button>} title={w.editColors} action={updateColors} submitLabel={w.save}>
+    <FormDialog trigger={<Button size="sm" className="max-sm:min-h-11">{w.edit}</Button>} title={w.editColors} action={updateColors} submitLabel={w.save}>
       {(v) => (
         <>
           <ColorField label={w.primary} name="primary" initial={v?.primary ?? primary} hint={w.primaryHint} />
@@ -113,7 +113,7 @@ export function EditWordsDialog({ terminology }: { terminology: Branding["termin
   const { t, lang } = useWords();
   const w = t.settings.branding;
   return (
-    <FormDialog trigger={<Button>{w.edit}</Button>} title={w.editWords} description={w.wordsHint} action={updateWords} submitLabel={w.save} size="lg">
+    <FormDialog trigger={<Button size="sm" className="max-sm:min-h-11">{w.edit}</Button>} title={w.editWords} description={w.wordsHint} action={updateWords} submitLabel={w.save} size="lg">
       {(v) => (
         <div className="flex flex-col gap-4">
           {TERM_KEYS.map((k) => (

@@ -14,7 +14,7 @@ export function EditRetentionDialog({ rules }: { rules: RetentionRules }) {
   const range = (key: keyof RetentionRules) => s.range(String(RETENTION_RANGES[key][0]), String(RETENTION_RANGES[key][1]));
   return (
     <FormDialog
-      trigger={<Button>{t.common.edit}</Button>}
+      trigger={<Button size="sm" className="max-sm:min-h-11">{t.common.edit}</Button>}
       title={w.editTitle}
       description={w.editText}
       action={updateRetention}

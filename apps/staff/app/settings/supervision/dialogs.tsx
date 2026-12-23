@@ -11,7 +11,7 @@ export function EditSupervisionTargetDialog({ target }: { target: SupervisionSet
   const { t } = useWords();
   const w = t.clinical.supervisionTarget;
   return (
-    <FormDialog trigger={<Button>{w.edit}</Button>} title={w.editTitle} description={w.editText} action={updateSupervisionTarget} submitLabel={t.common.save} size="sm">
+    <FormDialog trigger={<Button size="sm" className="max-sm:min-h-11" aria-label={w.editTitle}>{t.common.edit}</Button>} title={w.editTitle} description={w.editText} action={updateSupervisionTarget} submitLabel={t.common.save} size="sm">
       {(v) => (
         <div className="flex flex-col gap-4">
           <TextField label={w.shareField} name="percent" inputMode="decimal" defaultValue={v?.percent ?? String(target.percent)} hint={w.shareHint} required />

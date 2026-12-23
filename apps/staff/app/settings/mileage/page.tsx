@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
-import { Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import type { MileagePage, MileageRate } from "@tendline/contracts";
 import { Car } from "@tendline/ui/icons";
+import { Definitions } from "@/components/definitions";
 import { RuleSwitch } from "@/components/settings/rule-switch";
+import { SettingsSection, SwitchCard, Used } from "@/components/settings/section";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { StateLabel } from "@/components/state-label";
 import { perMileDollars } from "@/lib/format";
@@ -24,11 +26,7 @@ export default async function MileageSettingsPage() {
 
   return (
     <SettingsPage title={t.shared.settingsNav.pages.mileage.label} description={w.lede}>
-      <section aria-labelledby="mileage-rates" className="flex flex-col gap-3">
-        <div className="flex min-h-10 items-center justify-between gap-3">
-          <Heading level={2} size={5} id="mileage-rates">{w.rate}</Heading>
-          {page.rates.length > 0 && <AddRateDialog first={false} />}
-        </div>
+      <SettingsSection id="mileage-rates" title={w.rate} actions={page.rates.length > 0 ? <AddRateDialog first={false} /> : undefined}>
         {page.rates.length ? (
           <>
             <Rates page={page} />
@@ -41,29 +39,26 @@ export default async function MileageSettingsPage() {
             </CardBody>
           </Card>
         )}
-      </section>
+      </SettingsSection>
 
-      <section aria-labelledby="mileage-rules" className="flex flex-col gap-3">
-        <div className="flex min-h-10 items-center justify-between gap-3">
-          <Heading level={2} size={5} id="mileage-rules">{t.settings.rules}</Heading>
-          <EditRulesDialog rules={rules} />
-        </div>
-        <Card>
-          <CardBody className="divide-y divide-base-300 py-1">
-            <Rule label={w.firstTrip} description={terms.mileageStartNote[rules.mileageStart]} value={terms.mileageStart[rules.mileageStart]} />
-            <div className="py-4">
-              <RuleSwitch label={w.commute} description={w.commuteText} on={rules.mileageDeductCommute} action={setDeductCommute} />
-            </div>
-            <div className="py-4">
-              <RuleSwitch label={w.facility} description={w.facilityText} on={rules.mileageFacilitySessions} action={setFacilitySessionMileage} />
-            </div>
-            <Rule label={w.flag} description={w.flagText} value={`${rules.mileageFlagPercent}%`} />
-          </CardBody>
-        </Card>
-      </section>
+      <SettingsSection id="mileage-rules" title={t.settings.rules} actions={<EditRulesDialog rules={rules} />}>
+        <Definitions
+          rows={[
+            [w.firstTrip, <Used key="s" value={terms.mileageStart[rules.mileageStart]} where={terms.mileageStartNote[rules.mileageStart]} />],
+            [w.flag, <Used key="f" value={`${rules.mileageFlagPercent}%`} where={w.flagWhere} />],
+          ]}
+        />
+        <p className="max-w-prose text-secondary">{w.flagText}</p>
+      </SettingsSection>
 
-      <section aria-labelledby="mileage-how" className="flex flex-col gap-3">
-        <Heading level={2} size={5} id="mileage-how" className="flex min-h-10 items-center">{w.how}</Heading>
+      <SettingsSection id="mileage-paid" title={w.paid}>
+        <SwitchCard>
+          <RuleSwitch label={w.commute} description={w.commuteText} on={rules.mileageDeductCommute} action={setDeductCommute} />
+          <RuleSwitch label={w.facility} description={w.facilityText} on={rules.mileageFacilitySessions} action={setFacilitySessionMileage} />
+        </SwitchCard>
+      </SettingsSection>
+
+      <SettingsSection id="mileage-how" title={w.how}>
         <Card>
           <CardBody>
             <ol className="flex list-decimal flex-col gap-2 pl-5">
@@ -74,20 +69,8 @@ export default async function MileageSettingsPage() {
             </ol>
           </CardBody>
         </Card>
-      </section>
+      </SettingsSection>
     </SettingsPage>
-  );
-}
-
-function Rule({ label, description, value }: { label: string; description: string; value: string }) {
-  return (
-    <div className="flex flex-col gap-1 py-4 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
-      <span className="flex flex-col gap-0.5">
-        <span className="font-semibold">{label}</span>
-        <span className="text-secondary">{description}</span>
-      </span>
-      <span className="shrink-0 font-semibold sm:text-end">{value}</span>
-    </div>
   );
 }
 
