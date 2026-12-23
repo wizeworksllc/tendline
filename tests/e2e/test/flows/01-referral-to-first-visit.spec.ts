@@ -88,13 +88,16 @@ test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referra
 
   // 5. The authorization arrives and is entered (AUTH-01).
   await open(page, `${clientUrl}/authorizations`);
-  await page.getByRole("button", { name: "Add authorization" }).click();
-  await choose(dialog.getByLabel("Service"), /^Crisis behavior consultation/);
-  await dialog.getByLabel("Authorization number").fill(`FT${mark}01`);
-  await dialog.getByLabel("Units authorized").fill("96");
-  await fillDate(dialog.getByLabel("Start date"), today);
-  await fillDate(dialog.getByLabel("End date"), dayFrom(today, 180));
-  await save(page, "Add authorization");
+  // D-131: five fields, so the authorization has its own page.
+  await page.getByRole("link", { name: "Add authorization" }).click();
+  await page.waitForURL(/\/authorizations\/new$/);
+  await choose(main.getByLabel("Service"), /^Crisis behavior consultation/);
+  await main.getByLabel("Authorization number").fill(`FT${mark}01`);
+  await main.getByLabel("Units authorized").fill("96");
+  await fillDate(main.getByLabel("Start date"), today);
+  await fillDate(main.getByLabel("End date"), dayFrom(today, 180));
+  await main.getByRole("button", { name: "Add authorization" }).click();
+  await page.waitForURL(/\/authorizations$/);
   await expect(page.getByRole("row").filter({ hasText: `FT${mark}01` })).toBeVisible();
 
   // 6. The BCBA and the consultant are assigned (CLIENT-05).

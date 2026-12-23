@@ -57,9 +57,10 @@ describe("client overview renewal words (AUTH-06)", () => {
 describe("client overview layout (CLIENT-01)", () => {
   const record = readFileSync(new URL("../app/individuals/client-record.tsx", import.meta.url), "utf8");
 
-  it("CLIENT-01 section headings are panel size, not page-title size", () => {
-    expect(record).not.toMatch(/<h2 id=/);
-    expect(record).toMatch(/<Heading level=\{2\} size=\{5\} id=\{id\}>/);
+  it("CLIENT-01 section headings are the shared record sections (D-131), not page-title size", () => {
+    expect(record).not.toMatch(/<h2\b/);
+    expect(record).toMatch(/<RecordSection\b/);
+    expect(record).toMatch(/<RecordColumns main=\{main\} side=\{side\} \/>/);
   });
 
   it("CLIENT-01 Overview shows the short authorizations form and caps recent visits at three", () => {
@@ -68,10 +69,11 @@ describe("client overview layout (CLIENT-01)", () => {
     expect(record).toMatch(/const SHOWN = 3;/);
   });
 
-  it("CLIENT-01 the profile sits in the wide column, so both columns end close together", () => {
-    const aside = record.indexOf("<aside");
-    expect(record.indexOf('id="profile"')).toBeLessThan(aside);
-    expect(record.indexOf('id="coordinator"')).toBeGreaterThan(aside);
+  it("CLIENT-01 D-131 the main column holds authorizations, visits and plans; the facts are cards beside them", () => {
+    const side = record.indexOf("const side = (");
+    for (const id of ["auths", "recent", "plans"]) expect(record.indexOf(`id="${id}"`)).toBeLessThan(side);
+    for (const id of ["details", "card", "team", "contacts", "coordinator"]) expect(record.indexOf(`id="${id}"`)).toBeGreaterThan(side);
+    expect(record).toMatch(/overview\.plans\.slice\(0, SHOWN\)/);
   });
 
   it("APPR-01 a visit that approved itself has one short status (D-62)", () => {

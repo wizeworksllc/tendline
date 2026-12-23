@@ -190,7 +190,7 @@ describe("layout standard (D-65)", () => {
     expect(read("packages/ui/package.json")).toContain('"./more-menu"');
     expect(read("apps/staff/app/visits/visit-record.tsx")).toContain("<VisitMoreMenu");
     expect(read("apps/staff/app/visits/visit-record.tsx")).not.toContain("<CancelVisitDialog");
-    expect(read("apps/staff/app/individuals/[id]/layout.tsx")).toContain("<ClientMoreMenu");
+    expect(read("apps/staff/app/individuals/[id]/(record)/layout.tsx")).toContain("<ClientRecordMenu");
   });
 });
 
