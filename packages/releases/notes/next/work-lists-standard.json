@@ -1,0 +1,24 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "place": "tasks"
+    }
+  },
+  "requirements": [
+    "REF-04",
+    "REF-05",
+    "CLIENT-02",
+    "QA-01",
+    "CRISIS-02",
+    "TASK-04"
+  ],
+  "en": {
+    "title": "Filters in one row on the work lists",
+    "text": "Referrals, Plans, Incidents, Crisis calls and Tasks pick their status from a list with counts, beside the other filters and Clear filters. Referrals can show as cards."
+  },
+  "es": {
+    "title": "Filtros en una fila en las listas de trabajo",
+    "text": "Referidos, Planes, Incidentes, Llamadas de crisis y Tareas eligen el estado en una lista con conteos, junto a los demás filtros y Borrar filtros. Los referidos pueden verse como tarjetas."
+  }
+}

@@ -4,12 +4,11 @@ import { Breadcrumb, Card, CardBody, EmptyState } from "@wizeworks/silicaui-reac
 import { clientScopeOf, CRISIS_CALL_QUERY, CRISIS_CALL_VIEWS, roleCan } from "@tendline/contracts";
 import { PhoneCall } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
+import { IndexFilters } from "@/components/index-filters";
 import { Pager } from "@/components/pager";
-import { StatusTabs } from "@/components/status-tabs";
 import { listStaff } from "@/app/individuals/data";
 import { currentUser } from "@/lib/session";
 import { getWords } from "@/lib/lang";
-import { BcbaFilter } from "../bcba-filter";
 import { CallsTable } from "../calls-table";
 import { listCalls, onCallWeek } from "../data";
 
@@ -19,7 +18,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const PAGE_SIZE = 50;
 
-/** CRISIS-02, CRISIS-04, CRISIS-05: every logged call, or the ones whose follow-up is still open. */
+/**
+ * CRISIS-02, CRISIS-04, CRISIS-05: every logged call, or the ones whose follow-up is still open.
+ * D-131, the index page standard: the header, then Status (it starts on Open follow-up) and, for someone who sees
+ * every client, one BCBA's clients, then the table and its pager. Table only: a call is found by when it came.
+ */
 export default async function CallsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
   const { t, terms } = await getWords();
@@ -35,12 +38,6 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
     pickBcba ? listStaff("bcba") : Promise.resolve([]),
     onCallWeek(),
   ]);
-  const href = (v: string) => {
-    const p = new URLSearchParams();
-    if (v !== "open") p.set("view", v);
-    if (f.bcba) p.set("bcba", f.bcba);
-    return `/crisis/calls${p.size ? `?${p}` : ""}`;
-  };
   return (
     <div className="flex flex-col gap-6">
       <Breadcrumb>
@@ -52,23 +49,29 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
         description={w.lede(list.counts.open, list.counts.all)}
         actions={canLog ? <Link href="/crisis/new" className="btn btn-primary"><PhoneCall aria-hidden />{t.office.crisis.logCall}</Link> : undefined}
       />
-      <StatusTabs
-        label={w.shown}
-        tabs={CRISIS_CALL_VIEWS.map((v) => ({ label: terms.crisisCallView[v], href: href(v), count: list.counts[v], current: v === view }))}
-      >
-        {pickBcba && <BcbaFilter bcbas={bcbas.map((b) => ({ id: b.id, name: b.name }))} />}
-      </StatusTabs>
-      <div className="flex min-w-0 flex-col gap-3 @container">
-        {list.items.length ? (
-          <CallsTable items={list.items} today={week.today.day} wide canMark={canLog} />
-        ) : (
-          <Card>
-            <CardBody>
-              <EmptyState icon={<PhoneCall aria-hidden />} title={w.none(terms.crisisCallView[view].toLowerCase())} description={terms.crisisCallViewEmpty[view]} />
-            </CardBody>
-          </Card>
-        )}
-        <Pager page={list.page} pageSize={PAGE_SIZE} total={list.counts[view]} />
+      {/* D-131: the toolbar sits gap-3 above its list. */}
+      <div className="flex flex-col gap-3">
+        <IndexFilters
+          path="/crisis/calls"
+          title={w.filtersTitle}
+          filters={[
+            { key: "view", label: w.shown, place: "row", start: "open", options: CRISIS_CALL_VIEWS.map((v) => ({ value: v, label: terms.crisisCallView[v], count: list.counts[v] })) },
+            // CRISIS-05: one BCBA's clients only, kept in the address so a BCBA can keep the link.
+            ...(pickBcba ? [{ key: "bcba", label: t.clients.field.bcba, place: "wide" as const, options: [{ value: "", label: w.allBcbas }, ...bcbas.map((b) => ({ value: b.id, label: b.name }))] }] : []),
+          ]}
+        />
+        <div className="flex min-w-0 flex-col gap-3 @container">
+          {list.items.length ? (
+            <CallsTable items={list.items} today={week.today.day} wide canMark={canLog} />
+          ) : (
+            <Card>
+              <CardBody>
+                <EmptyState icon={<PhoneCall aria-hidden />} title={w.none(terms.crisisCallView[view].toLowerCase())} description={terms.crisisCallViewEmpty[view]} />
+              </CardBody>
+            </Card>
+          )}
+          <Pager page={list.page} pageSize={PAGE_SIZE} total={list.counts[view]} />
+        </div>
       </div>
     </div>
   );

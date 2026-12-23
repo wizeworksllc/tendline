@@ -1503,6 +1503,7 @@ const en = {
       /** The name of the link a call's row opens: "Open the call about Ochoa, Lena, Today, 11:42 PM". */
       openCall: (client: string, when: string) => `Open the call about ${client}, ${when}`,
       shown: "Calls shown",
+      filtersTitle: "Filter calls",
       none: (view: string) => `No calls under ${view}`,
       allBcbas: "All BCBAs",
       received: "Received",
@@ -3235,6 +3236,7 @@ const es: Words = {
         `${open} ${open === 1 ? "seguimiento abierto" : "seguimientos abiertos"} · ${calls} ${calls === 1 ? "llamada" : "llamadas"}`,
       openCall: (client, when) => `Abrir la llamada de ${client}, ${when}`,
       shown: "Llamadas mostradas",
+      filtersTitle: "Filtrar llamadas",
       none: (view) => `No hay llamadas en ${view}`,
       allBcbas: "Todos los BCBA",
       received: "Recibida",

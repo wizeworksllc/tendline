@@ -31,7 +31,7 @@ export function listTodo(todo: ReferralTodo, may: { intake: boolean }, lang: Lan
   const contact = (id: string) => (may.intake ? { act: page.contact.action, href: `${referralPage(id)}?open=${OPEN.contact}` } : open(id));
   return [
     ...todo.late.map((r) => ({ key: r.id, label: w.late, text: w.lateText(fullName(r), r.coordinator, f.shortDay(r.receivedAt.day)), ...contact(r.id) })),
-    ...(todo.noAuthorization ? [{ key: "accepted", label: w.accepted, text: w.noAuthorization(todo.noAuthorization), act: w.seeThem, href: "/referrals?view=accepted" }] : []),
+    ...(todo.noAuthorization ? [{ key: "accepted", label: w.accepted, text: w.noAuthorization(todo.noAuthorization), act: w.seeThem, href: "/referrals?status=accepted" }] : []),
     ...todo.due.map((r) => ({
       key: r.id,
       label: r.next.step === "look_again" ? w.waitlist : w.due,

@@ -1,7 +1,7 @@
 import { Skeleton } from "@wizeworks/silicaui-react";
 import { getWords } from "@/lib/lang";
 
-/** Shaped like the tasks page: header, tabs, then the list beside the open task. */
+/** Shaped like the tasks page: header, the row of filters, then the list beside the open task. */
 export default async function Loading() {
   const { t } = await getWords();
   return (

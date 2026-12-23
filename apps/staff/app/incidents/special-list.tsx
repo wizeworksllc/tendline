@@ -9,7 +9,7 @@ import type { getWords } from "@/lib/lang";
 type Words = Awaited<ReturnType<typeof getWords>>;
 
 /**
- * QA-05, QA-06 (D-102): the Special reports tab. Due: the soonest deadline
+ * QA-05, QA-06 (D-102): the Special reports list (a Status choice). Due: the soonest deadline
  * first, late ones in red. Sent: the last 30 days, kept for updates. D-64:
  * the incident's day is the row's one link.
  */
