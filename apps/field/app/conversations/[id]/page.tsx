@@ -26,7 +26,7 @@ export default async function ConversationPage({ params, searchParams }: { param
     return (
       <>
         <AppBar start={<BackLink href="/conversations" label={w.back} className="lg:hidden" />} crumb={<PageCrumbs items={[{ label: w.title, href: "/conversations" }, { label: w.pickTitle }]} />} title={w.title} />
-        <main className={`${PAGE} flex flex-col gap-4 md:max-w-3xl`}>
+        <main className={`${PAGE} flex flex-col gap-6 md:max-w-3xl`}>
           <Card>
             <CardBody>
               <EmptyState icon={<MessagesSquare aria-hidden />} title={w.pickTitle} description={w.noneText} />
@@ -41,7 +41,7 @@ export default async function ConversationPage({ params, searchParams }: { param
   return (
     <>
       <AppBar start={<BackLink href="/conversations" label={w.back} className="lg:hidden" />} crumb={<PageCrumbs items={[{ label: w.title, href: "/conversations" }, { label: title }]} />} title={<span className="truncate">{title}</span>} />
-      <main className={`${PAGE} flex flex-1 flex-col gap-4 md:max-w-3xl md:gap-5`}>
+      <main className={`${PAGE} flex flex-1 flex-col gap-6 md:max-w-3xl`}>
         {c.kind === "group" && (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm text-secondary">{current.length > 1 ? current.map((p) => p.name).join(", ") : w.justYou}</p>

@@ -19,7 +19,7 @@ export default async function MyQuestionsPage() {
   return (
     <>
       <AppBar start={<BackLink href="/library" label={w.backToLibrary} />} title={w.title} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:max-w-3xl md:gap-5 lg:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-6 pb-28 md:max-w-3xl lg:pb-12`}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="max-w-prose text-sm text-secondary md:text-base">{w.lede}</p>
           <Link href="/library/questions/new" className="btn btn-primary max-sm:w-full">{w.ask}</Link>

@@ -59,7 +59,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
   return (
     <>
       <AppBar title={t.notices.title} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:gap-5 lg:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-6 pb-28 lg:pb-12`}>
         <IndexFilters
           path="/notifications"
           title={t.notices.title}
