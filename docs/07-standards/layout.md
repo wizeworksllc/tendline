@@ -118,6 +118,39 @@ Rules:
 - **Spacing.** The page's `gap-6` between the parts; the toolbar sits `gap-3` above its list.
 - **The parts** are in `@tendline/ui`: `index-filters` (`IndexFilters`, the toolbar: each filter as `row`, `wide` or `panel`, the Filters panel, Clear filters, Export on a phone) and `index-parts` (`IndexNumber`, one number of the strip, and `IndexViews`, the Table/Cards switch). Their words are `indexToolbar` in `@tendline/i18n`. Each app wraps them once with its router and link (office: `apps/staff/components/index-filters.tsx` and `index-parts.tsx`). A list page uses these and writes none of its own.
 
+## Home pages
+
+Status: **Locked** (D-132). Brandon signed off the [home page standard](https://claude.ai/artifact/EXJdbcZHeXRrzqtpMp3s6x#page-std-home) on Dec 23, 2026. A home is the first page of an app or of an area: Today in each app, and the Billing, Payroll, Private pay and Reports homes. It has these parts, in this order:
+
+1. **Page header** (`PageHeader`): the page's name and one line that says what it holds now (the date and one count). At most three buttons, one of them primary. No greeting.
+2. **To do** (`HomeTodo`): first on the page. One row per job: what, why in one line, and the one button that does it. Five rows at most, then "See all N". With nothing to do it stays as one line, "Nothing to do. You are up to date.", so the reader knows it looked.
+3. **Number strip** (`StatStrip`): up to four numbers. Each is a link to its list with the filters already set. A number that needs no one is left out.
+4. **Panels** (`HomePanels`, `HomePanel`): two columns from 64rem of page width, one below. Each is a card with its icon and title, a count badge when it helps, three rows at most (`HomeRow`, the whole row opens its record, D-64) and "See all N" at the bottom right. An empty panel says what will show there and when (`PanelEmpty`), with one button only when the reader can start it.
+5. **A graph panel**: one chart and one sentence that says what it shows. Its footer opens the full report. Bars and lines only: no pie, no gauge.
+
+Rules:
+
+- **No filters, search or tables on a home.** Those live on the list the home links to.
+- **Loading**: each panel loads on its own (its own `Suspense`), with grey bars the size of what comes, so one slow panel never holds the page.
+- **Spacing**: `gap-6` between the parts and between panels; `gap-4` between panels on a phone. Rows: `py-2.5`, `px-5` from the card's edge.
+- **The parts** are `home-parts` in `@tendline/ui` (`HomeTodo`, `HomePanels`, `HomePanel`, `HomeRows`, `HomeRow`, `RowText`, `PanelEmpty`, `PANEL_ROWS`, `TODO_ROWS`). Their words are `homeParts` in `@tendline/i18n`. A home uses these and writes none of its own.
+
+## Settings pages
+
+Status: **Locked** (D-132). Brandon signed off the [settings standard](https://claude.ai/artifact/EXJdbcZHeXRrzqtpMp3s6x#page-std-settings) on Dec 23, 2026. It covers every page under Settings in every app, and each person's own settings (Profile, Language, Security).
+
+**The Settings home**: the title with a find box at its right; one "Needs a look" `Alert` with the setup steps left, each with one link; then the groups as cards, two columns from 64rem. Each row is a page with what it is set to now ("38 people · 6 roles"), and opens it.
+
+**A settings page** (`SettingsPage`):
+
+1. **Breadcrumb and header**: Settings / the page's name. The title and one line that says what the page decides and where it shows. Header buttons only when the whole page has one job.
+2. **The settings menu**: from 1024 px, 220 px wide at the left: All settings, a find box, then the pages under their groups, the open one marked. Below 1024 px it is one link back to All settings.
+3. **A section of values**: a heading with Edit at its right. The label at the left, the value at the right, and under the value where it is used ("On invoices"). Edit opens a dialog of one to four fields; five or more open a form page (D-131).
+4. **A section of switches** (`RuleSwitch`): one row per rule: what it does in bold, then what On and Off mean, then the switch. It saves at once and says so in a toast. Never a Save button for a switch.
+5. **A section with a list**: the list's name with its Add button at the right, then a table in a card. The whole row opens the item in a dialog.
+
+Sections sit `gap-7` apart; a section's heading sits `gap-3` above its card.
+
 ## Row actions
 
 - An action in a table or list row (Edit, Remove, Invite, Change roles, Mark done, Finish draft, Record payment) is `<Button size="sm">`: the plain default button, small, in every app. One that opens a page is a `Link` with `btn btn-sm`. Never bare link text, never `variant="outline"` or `ghost`, never a primary colour. A dangerous one (Remove) opens a `ConsequenceDialog`; the row button itself stays plain. The same goes for a card's own small action (Add, Edit).
