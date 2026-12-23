@@ -5,7 +5,6 @@ import { APPROVAL_LIST_QUERY, APPROVAL_VIEWS, AUTO_APPROVED_DAYS, roleCan } from
 import { ClipboardCheck } from "@tendline/ui/icons";
 import { ListAndPanel } from "@/components/list-and-panel";
 import { PageHeader } from "@tendline/ui/page-header";
-import { StatusTabs } from "@/components/status-tabs";
 import { getAiAvailable } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
@@ -20,7 +19,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.visits.approvals.title };
 }
 
-/** APPR-02, APPR-04: flagged visits to decide on, and automatic approvals to spot-check. */
+/**
+ * APPR-02, APPR-04: flagged visits to decide on, and automatic approvals to spot-check.
+ * D-131: the queue's status is a filter (a select with counts that starts on Needs review), not tabs; the
+ * review panel beside the list stays as it is.
+ */
 export default async function ApprovalsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
   const f: Filters = Object.fromEntries(APPROVAL_LIST_QUERY.map((k) => [k, raw[k] || undefined]));
@@ -64,18 +67,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
         />
 
         <div className={chosen ? "max-xl:hidden" : "contents"}>
-        <StatusTabs
-          label={t.status}
-          tabs={APPROVAL_VIEWS.map((v) => ({
-            label: terms.approvalView[v],
-            short: terms.approvalViewShort[v],
-            href: href({ view: v === "review" ? undefined : v }),
-            count: counts[v],
-            current: v === view,
-          }))}
-        >
-          <ApprovalFilters staff={options.staff} />
-        </StatusTabs>
+        <ApprovalFilters statuses={APPROVAL_VIEWS.map((v) => ({ value: v, label: terms.approvalView[v], count: counts[v] }))} staff={options.staff} />
         </div>
 
         {items.length && selected && detail ? (

@@ -1,18 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
-import { createContext, use, useId, useState } from "react";
-import { Card, EmptyState, Input, NativeSelect, Table } from "@wizeworks/silicaui-react";
+import { createContext, use, useState } from "react";
+import { Card, EmptyState, SearchInput, Table } from "@wizeworks/silicaui-react";
 import type { ApprovalItem, ApprovalView } from "@tendline/contracts";
-import { AlertTriangle, ArrowDown, Search } from "@tendline/ui/icons";
+import { AlertTriangle, ArrowDown } from "@tendline/ui/icons";
+import { IndexFilters } from "@/components/index-filters";
 import { StateLabel } from "@/components/state-label";
 import { clientInitials, fullName, listName } from "@/lib/clients";
 import { flagReason } from "@/lib/visits";
 import { useWords } from "@/components/lang";
 import { daysWaiting, waitingSince } from "./waiting";
 
-// The search box sits beside the tabs and the table sits below, so they share the words typed.
+// The search box sits in the filters row and the table sits below, so they share the words typed.
 // The words stay in the browser: a client's name never goes into the address or a log.
 const SearchContext = createContext<[string, (q: string) => void]>(["", () => {}]);
 
@@ -21,40 +21,26 @@ export function ApprovalSearch({ children }: { children: React.ReactNode }) {
   return <SearchContext value={state}>{children}</SearchContext>;
 }
 
-export function ApprovalFilters({ staff }: { staff: { id: string; name: string }[] }) {
+/**
+ * APPR-02, D-131: the row above the queue. Status first (it starts on Needs review, each with its count), then
+ * the consultant; on a phone the consultant is in the Filters sheet. A change of either closes the visit in the
+ * panel, since it may not be in the new list. The search box sits at the end; its words stay in the browser.
+ */
+export function ApprovalFilters({ statuses, staff }: { statuses: { value: string; label: string; count: number }[]; staff: { id: string; name: string }[] }) {
   const { t: words } = useWords();
   const t = words.visits.approvals;
   const [q, setQ] = use(SearchContext);
-  const router = useRouter();
-  const params = useSearchParams();
-  const searchId = useId();
-  const staffId = useId();
   return (
-    <>
-      <label htmlFor={searchId} className="sr-only">{t.search}</label>
-      <div className="relative min-w-0 flex-1 sm:w-72 sm:flex-none">
-        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
-        <Input id={searchId} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={t.search} className="w-full pl-9" />
-      </div>
-      <label htmlFor={staffId} className="sr-only">{t.consultant}</label>
-      <NativeSelect
-        id={staffId}
-        value={params.get("staff") ?? ""}
-        onChange={(e) => {
-          const next = new URLSearchParams(params);
-          next.delete("visit");
-          if (e.target.value) next.set("staff", e.target.value);
-          else next.delete("staff");
-          router.replace(next.size ? `/approvals?${next}` : "/approvals", { scroll: false });
-        }}
-        className="w-full sm:w-auto"
-      >
-        <option value="">{t.allConsultants}</option>
-        {staff.map((s) => (
-          <option key={s.id} value={s.id}>{s.name}</option>
-        ))}
-      </NativeSelect>
-    </>
+    <IndexFilters
+      path="/approvals"
+      title={t.filtersTitle}
+      filters={[
+        { key: "view", label: t.status, place: "row", start: "review", resets: ["visit"], options: statuses },
+        { key: "staff", label: t.consultant, place: "row", resets: ["visit"], options: [{ value: "", label: t.allConsultants }, ...staff.map((s) => ({ value: s.id, label: s.name }))] },
+      ]}
+    >
+      <SearchInput aria-label={t.search} placeholder={t.search} value={q} onValueChange={setQ} className="w-full sm:w-72" />
+    </IndexFilters>
   );
 }
 

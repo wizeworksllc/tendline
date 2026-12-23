@@ -4,12 +4,11 @@ import { Breadcrumb, Card, CardBody, EmptyState } from "@wizeworks/silicaui-reac
 import { Building2, Upload } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { ActList } from "@/components/act-list";
-import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
 import { BASE } from "@/lib/private-pay";
 import { rights } from "@/lib/rights";
 import { byMoney, setupLines } from "../customers";
-import { CustomerSearch, CustomerSearchBox, CustomersTable } from "../customers-table";
+import { CustomerFilters, CustomerSearch, CustomersTable } from "../customers-table";
 import { getCustomers } from "../data";
 import { AddCustomerDialog } from "../dialogs";
 
@@ -21,6 +20,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * BILL-07 (D-110): the facilities and agencies billed directly: what stops one
  * from being billed, then each with its rates today, the work nobody billed and
  * what it owes, the most overdue first.
+ * D-131: Active and Inactive are the Status filter of the one list (`?view=inactive`), not tabs. Customers
+ * are agencies and facilities, records rather than people, so the list is a table only.
  */
 export default async function CustomersPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
   const [{ view }, { customers, places }, can] = await Promise.all([searchParams, getCustomers(), rights()]);
@@ -29,7 +30,6 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const inactive = view === "inactive";
   const active = customers.filter((cu) => cu.active);
   const rows = customers.filter((cu) => cu.active !== inactive).sort(byMoney);
-  const page = `${BASE}/customers`;
   const actions = (
     <>
       {/* PLAT-13: many at once from a spreadsheet. Billing alone may not import. */}
@@ -53,15 +53,12 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       {can.billing && <ActList title={w.setup.title} lines={setupLines(customers, lang)} />}
       {customers.length ? (
         <CustomerSearch>
-          <StatusTabs
-            label={w.views}
-            tabs={[
-              { label: w.active, href: page, count: active.length, current: !inactive },
-              { label: w.inactiveTab, href: `${page}?view=inactive`, count: customers.length - active.length, current: inactive },
+          <CustomerFilters
+            statuses={[
+              { value: "active", label: w.active, count: active.length },
+              { value: "inactive", label: w.inactiveTab, count: customers.length - active.length },
             ]}
-          >
-            <CustomerSearchBox />
-          </StatusTabs>
+          />
           {rows.length ? (
             <CustomersTable rows={rows} />
           ) : (

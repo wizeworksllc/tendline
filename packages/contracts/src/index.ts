@@ -6437,6 +6437,8 @@ export type ContentLanguage = (typeof CONTENT_LANGUAGES)[number];
 /** CONTENT-02: who an item goes to. Staff roles, the portal's families and facility contacts, and the public website. */
 export const CONTENT_AUDIENCES = ["owner", "operations", "billing", "bcba", "consultant", "crisis", "family", "facility", "public"] as const;
 export type ContentAudience = (typeof CONTENT_AUDIENCES)[number];
+/** CONTENT-01 (D-131): the audiences the office filters the News and library list by, in the order of its Who sees it filter. */
+export const CONTENT_FILTER_AUDIENCES: readonly ContentAudience[] = ["consultant", "bcba", "crisis", "family", "facility", "public"];
 /** The audiences who read in the portal. */
 export const PORTAL_AUDIENCES: readonly ContentAudience[] = ["family", "facility"];
 /** The audiences who read in the staff and consultant apps: every staff role. */

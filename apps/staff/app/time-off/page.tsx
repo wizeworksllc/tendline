@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
 import { roleCan, TIME_OFF_REVIEW_VIEWS, type TimeOff, type TimeOffReviewView, type TimeOffStatus } from "@tendline/contracts";
 import { hoursWords, timeOffKindName } from "@tendline/i18n";
@@ -13,6 +14,7 @@ import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
 import { getMyTimeOff, getTimeOffCalendar, getTimeOffReview } from "./data";
 import { ApproveTimeOffButton, AskTimeOffDialog, DeclineTimeOffDialog, WithdrawTimeOffButton } from "./dialogs";
+import { TimeOffFilters } from "./filters";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { lang } = await getWords();
@@ -20,7 +22,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 const TONE: Record<TimeOffStatus, Tone> = { requested: "waiting", approved: "ok", declined: "error", withdrawn: "muted" };
-type View = "mine" | "calendar" | TimeOffReviewView;
+/** The page's parts: the reader's own, the requests they decide (filtered by status), and the month calendar. */
+type View = "mine" | "requests" | "calendar";
+const isReviewView = (v: string | undefined): v is TimeOffReviewView => (TIME_OFF_REVIEW_VIEWS as readonly string[]).includes(v ?? "");
 
 /** A month on from "2026-12": "2027-01". */
 const shiftMonth = (ym: string, n: number) => {
@@ -34,16 +38,21 @@ const shiftMonth = (ym: string, n: number) => {
  * who decide it (Owner, Operations, a BCBA for their team) the requests
  * waiting, approved and declined, and a month calendar of who is off. D-25:
  * full-width tables; changes open in dialogs.
+ * D-131: the tabs split the page into its parts (Mine, Requests, Calendar); Waiting, Approved and Declined
+ * filter the one list of requests, so they are its Status filter, which starts on Waiting.
  */
-export default async function TimeOffPage({ searchParams }: { searchParams: Promise<{ view?: string; month?: string }> }) {
+export default async function TimeOffPage({ searchParams }: { searchParams: Promise<{ view?: string; status?: string; month?: string }> }) {
   const raw = await searchParams;
   const [user, { lang, terms, f }] = await Promise.all([currentUser(), getWords()]);
   const w = hoursWords(lang).off;
   const decides = roleCan(user?.roles ?? [], "staff_time", "approve");
-  const view: View = decides && (raw.view === "calendar" || (TIME_OFF_REVIEW_VIEWS as readonly string[]).includes(raw.view ?? "")) ? (raw.view as View) : "mine";
+  // An address from before D-131 (?view=approved) opens the same requests under the Status filter.
+  if (decides && isReviewView(raw.view)) redirect(raw.view === "waiting" ? "/time-off?view=requests" : `/time-off?view=requests&status=${raw.view}`);
+  const view: View = decides && (raw.view === "calendar" || raw.view === "requests") ? raw.view : "mine";
+  const status: TimeOffReviewView = TIME_OFF_REVIEW_VIEWS.find((v) => v === raw.status) ?? "waiting";
   const [mine, review, calendar] = await Promise.all([
     getMyTimeOff(),
-    decides ? getTimeOffReview(view === "mine" || view === "calendar" ? "waiting" : view) : Promise.resolve(null),
+    decides ? getTimeOffReview(view === "requests" ? status : "waiting") : Promise.resolve(null),
     view === "calendar" ? getTimeOffCalendar(raw.month) : Promise.resolve(null),
   ]);
   const href = (v: View) => (v === "mine" ? "/time-off" : `/time-off?view=${v}`);
@@ -94,7 +103,8 @@ export default async function TimeOffPage({ searchParams }: { searchParams: Prom
           label={w.tabs}
           tabs={[
             { label: w.tabMine, href: href("mine"), current: view === "mine" },
-            ...TIME_OFF_REVIEW_VIEWS.map((v) => ({ label: terms.timeOffReviewView[v], href: href(v), count: review.counts[v], current: v === view })),
+            // The count is what waits for a decision, whichever status the list is on.
+            { label: w.tabRequests, href: href("requests"), count: review.counts.waiting, current: view === "requests" },
             { label: w.tabCalendar, href: href("calendar"), current: view === "calendar" },
           ]}
         />
@@ -185,56 +195,61 @@ export default async function TimeOffPage({ searchParams }: { searchParams: Prom
             </Card>
           )}
         </section>
-      ) : review && review.items.length ? (
-        <Card>
-          <Table size="sm" stack="xl">
-            <thead>
-              <tr>
-                <th scope="col">{w.person}</th>
-                <th scope="col">{w.days}</th>
-                <th scope="col">{w.kind}</th>
-                <th scope="col">{w.hours}</th>
-                <th scope="col">{w.status}</th>
-                <th scope="col" className="w-px"><span className="sr-only">{w.actions}</span></th>
-              </tr>
-            </thead>
-            <tbody>
-              {review.items.map((r) => (
-                <tr key={r.id}>
-                  <th scope="row" className="font-semibold">{r.staff.name}</th>
-                  <td data-label={w.days}>
-                    <span className="flex flex-col gap-1">
-                      <span>{when(r)}</span>
-                      {toMove(r)}
-                    </span>
-                  </td>
-                  <td data-label={w.kind}>{kindCell(r)}</td>
-                  <td data-label={w.hours} className="whitespace-nowrap tabular-nums">{hours(r)}</td>
-                  <td data-label={w.status}>{statusCell(r)}</td>
-                  <td className="w-px whitespace-nowrap text-end">
-                    {r.status === "requested" && (
-                      <span className="inline-flex flex-wrap justify-end gap-1">
-                        <ApproveTimeOffButton id={r.id} />
-                        <DeclineTimeOffDialog request={r} />
-                      </span>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </Table>
-        </Card>
-      ) : (
-        <Card>
-          <CardBody>
-            <EmptyState
-              icon={<CalendarDays aria-hidden />}
-              title={view === "waiting" ? w.nothingWaiting : w.emptyView(terms.timeOffReviewView[view as TimeOffReviewView])}
-              description={view === "waiting" ? w.nothingWaitingText : undefined}
-            />
-          </CardBody>
-        </Card>
-      )}
+      ) : review ? (
+        <section aria-label={w.tabRequests} className="flex flex-col gap-3">
+          <TimeOffFilters statuses={TIME_OFF_REVIEW_VIEWS.map((v) => ({ value: v, label: terms.timeOffReviewView[v], count: review.counts[v] }))} />
+          {review.items.length ? (
+            <Card>
+              <Table size="sm" stack="xl">
+                <thead>
+                  <tr>
+                    <th scope="col">{w.person}</th>
+                    <th scope="col">{w.days}</th>
+                    <th scope="col">{w.kind}</th>
+                    <th scope="col">{w.hours}</th>
+                    <th scope="col">{w.status}</th>
+                    <th scope="col" className="w-px"><span className="sr-only">{w.actions}</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {review.items.map((r) => (
+                    <tr key={r.id}>
+                      <th scope="row" className="font-semibold">{r.staff.name}</th>
+                      <td data-label={w.days}>
+                        <span className="flex flex-col gap-1">
+                          <span>{when(r)}</span>
+                          {toMove(r)}
+                        </span>
+                      </td>
+                      <td data-label={w.kind}>{kindCell(r)}</td>
+                      <td data-label={w.hours} className="whitespace-nowrap tabular-nums">{hours(r)}</td>
+                      <td data-label={w.status}>{statusCell(r)}</td>
+                      <td className="w-px whitespace-nowrap text-end">
+                        {r.status === "requested" && (
+                          <span className="inline-flex flex-wrap justify-end gap-1">
+                            <ApproveTimeOffButton id={r.id} />
+                            <DeclineTimeOffDialog request={r} />
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </Card>
+          ) : (
+            <Card>
+              <CardBody>
+                <EmptyState
+                  icon={<CalendarDays aria-hidden />}
+                  title={status === "waiting" ? w.nothingWaiting : w.emptyView(terms.timeOffReviewView[status])}
+                  description={status === "waiting" ? w.nothingWaitingText : undefined}
+                />
+              </CardBody>
+            </Card>
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }

@@ -90,6 +90,8 @@ const en = {
     ledeOffice: (waiting: number) => (waiting ? `${waiting} waiting for an answer. Each answer goes to the person who asked.` : "Every question has an answer."),
     ledeReader: "Ask how something works at the agency. The office answers here and sends you a notice.",
     shown: "Questions shown",
+    /** D-131: the Filters panel's title. */
+    filtersTitle: "Filter questions",
     ask: "Ask the office",
     askTitle: "Ask the office",
     askText: "Owner and Operations read it. Don't name an individual: ask about the rule, not the person.",
@@ -217,6 +219,7 @@ const es: Words = {
     ledeOffice: (waiting) => (waiting ? `${waiting} esperan respuesta. Cada respuesta va a quien preguntó.` : "Todas las preguntas tienen respuesta."),
     ledeReader: "Pregunte cómo funciona algo en la agencia. La oficina responde aquí y le envía un aviso.",
     shown: "Preguntas que se muestran",
+    filtersTitle: "Filtrar preguntas",
     ask: "Preguntar a la oficina",
     askTitle: "Preguntar a la oficina",
     askText: "La leen Dueño y Operaciones. No nombre a ninguna persona: pregunte por la regla.",

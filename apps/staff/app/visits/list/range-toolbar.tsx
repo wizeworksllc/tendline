@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useId } from "react";
-import { Join, NativeSelect } from "@wizeworks/silicaui-react";
+import { Join } from "@wizeworks/silicaui-react";
 import { DateField } from "@tendline/ui/date-field";
 import { useWords } from "@/components/lang";
 
@@ -16,17 +16,17 @@ const lastMonth = (isoDay: string) => {
 };
 
 /**
- * The period shown and whose visits. All of it lives in the address, so a
- * period can be shared, and the export takes the same one.
+ * The period shown. It lives in the address, so a period can be shared, and the
+ * export takes the same one. Whose visits and which status are the list's filters
+ * (D-131), in the row under it.
  */
-export function RangeToolbar({ from, to, today, staff }: { from: string; to: string; today: string; staff: { id: string; name: string }[] }) {
+export function RangeToolbar({ from, to, today }: { from: string; to: string; today: string }) {
   const { t: words, lang } = useWords();
   const t = words.visits.list;
   const router = useRouter();
   const params = useSearchParams();
   const fromId = useId();
   const toId = useId();
-  const staffId = useId();
 
   const href = (changes: Record<string, string | undefined>) => {
     const next = new URLSearchParams(params);
@@ -58,18 +58,6 @@ export function RangeToolbar({ from, to, today, staff }: { from: string; to: str
           {t.lastMonth}
         </Link>
       </Join>
-      <label htmlFor={staffId} className="sr-only">{words.visits.visits.consultant}</label>
-      <NativeSelect
-        id={staffId}
-        value={params.get("staff") ?? ""}
-        onChange={(e) => router.replace(href({ staff: e.target.value }), { scroll: false })}
-        className="basis-full sm:basis-auto sm:w-auto"
-      >
-        <option value="">{words.common.everyone}</option>
-        {staff.map((s) => (
-          <option key={s.id} value={s.id}>{s.name}</option>
-        ))}
-      </NativeSelect>
     </>
   );
 }

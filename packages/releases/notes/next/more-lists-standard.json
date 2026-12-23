@@ -1,0 +1,25 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "place": "visits"
+    }
+  },
+  "requirements": [
+    "CONTENT-01",
+    "CONTENT-10",
+    "PLAT-03",
+    "PTO-02",
+    "VISIT-01",
+    "BILL-07",
+    "APPR-02"
+  ],
+  "en": {
+    "title": "Filters in place of tabs on more lists",
+    "text": "Approvals, the Visits list, News and library, Questions, Customers, Time off requests and the Audit log now have their filters in one row: Status first, with counts, then Clear filters."
+  },
+  "es": {
+    "title": "Filtros en lugar de pestañas en más listas",
+    "text": "Aprobaciones, la lista de Visitas, Noticias y biblioteca, Preguntas, Clientes, las solicitudes de Tiempo libre y el Registro de auditoría tienen sus filtros en una fila, con Estado primero."
+  }
+}

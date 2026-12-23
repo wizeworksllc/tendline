@@ -4,9 +4,10 @@ import { createContext, use, useState } from "react";
 import Link from "next/link";
 import { Card, EmptyState, SearchInput, Table } from "@wizeworks/silicaui-react";
 import type { CustomerSummary } from "@tendline/contracts";
+import { IndexFilters } from "@/components/index-filters";
 import { StateLabel } from "@/components/state-label";
 import { useWords } from "@/components/lang";
-import { rateText } from "@/lib/private-pay";
+import { BASE, rateText } from "@/lib/private-pay";
 import { customerPage, matchesCustomer } from "./customers";
 
 const SearchContext = createContext<[string, (q: string) => void]>(["", () => {}]);
@@ -17,10 +18,18 @@ export function CustomerSearch({ children }: { children: React.ReactNode }) {
   return <SearchContext value={state}>{children}</SearchContext>;
 }
 
-export function CustomerSearchBox() {
+/**
+ * BILL-07, D-131: the row above the list. Status (Active or Inactive, with counts) is its one filter and starts
+ * on Active; the search box sits at the end, and its words stay in the browser.
+ */
+export function CustomerFilters({ statuses }: { statuses: { value: string; label: string; count: number }[] }) {
   const w = useWords().t.office.customers;
   const [q, setQ] = use(SearchContext);
-  return <SearchInput aria-label={w.search} placeholder={w.search} value={q} onValueChange={setQ} className="w-full sm:w-72" />;
+  return (
+    <IndexFilters path={`${BASE}/customers`} title={w.filtersTitle} filters={[{ key: "view", label: w.views, place: "row", start: "active", options: statuses }]}>
+      <SearchInput aria-label={w.search} placeholder={w.search} value={q} onValueChange={setQ} className="w-full sm:w-72" />
+    </IndexFilters>
+  );
 }
 
 /** BILL-07 (D-110): the customers of one tab. The row opens the customer. */
