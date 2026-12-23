@@ -1,30 +1,58 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
+import { CENTER_LIST_STATUSES } from "@tendline/contracts";
 import { Landmark } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { ActList } from "@/components/act-list";
+import { RowResults, RowSearchProvider } from "@/components/row-search";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { listTodo } from "./centers";
-import { CentersTable } from "./centers-table";
+import { CentersTable, centerText } from "./centers-table";
 import { getCenters } from "./data";
 import { AddCenterDialog } from "./dialogs";
+import { CentersToolbar } from "./filters";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getWords()).t.office.centers.title };
 }
 
-/** PLAT-07 (D-114): every Regional Center: what each still needs, then who it sends, who works with it and last month's invoice. */
-export default async function RegionalCentersPage() {
-  const [list, { lang, t }, can] = await Promise.all([getCenters(), getWords(), rights()]);
+/**
+ * PLAT-07 (D-114): every Regional Center: what each still needs, then who it sends, who works with it and last month's invoice.
+ * D-131, the index page standard: the header, To do, then the toolbar (Status, which starts on In use, and the
+ * search by name or county) and the table.
+ */
+export default async function RegionalCentersPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
+  const [{ status: asked }, list, { lang, t }, can] = await Promise.all([searchParams, getCenters(), getWords(), rights()]);
   const w = t.office.centers;
+  const status = CENTER_LIST_STATUSES.find((s) => s === asked) ?? "active";
+  const of = (s: (typeof CENTER_LIST_STATUSES)[number]) => list.items.filter((c) => c.active === (s === "active"));
+  const shown = of(status);
+  const empty = (title: string, text: string) => (
+    <Card>
+      <CardBody>
+        <EmptyState icon={<Landmark aria-hidden />} title={title} description={text} />
+      </CardBody>
+    </Card>
+  );
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={w.title} description={w.lede} actions={can.settings && <AddCenterDialog />} />
       <ActList title={t.office.billing.home.todo.title} lines={listTodo(list, can, lang)} />
       {list.items.length ? (
-        <CentersTable list={list} />
+        <RowSearchProvider>
+          <div className="flex flex-col gap-3">
+            <CentersToolbar statuses={CENTER_LIST_STATUSES.map((s) => ({ value: s, label: s === "active" ? w.inUse : w.retired, count: of(s).length }))} />
+            {shown.length ? (
+              <RowResults texts={shown.map(centerText)} empty={empty(w.noMatch, w.noMatchText)}>
+                <CentersTable list={{ ...list, items: shown }} />
+              </RowResults>
+            ) : (
+              status === "active" ? empty(w.noneInUse, w.noneInUseText) : empty(w.noneRetired, w.noneRetiredText)
+            )}
+          </div>
+        </RowSearchProvider>
       ) : (
         <Card>
           <CardBody>

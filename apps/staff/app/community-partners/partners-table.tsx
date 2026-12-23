@@ -4,6 +4,7 @@ import { createContext, use, useState } from "react";
 import Link from "next/link";
 import { Card, EmptyState, SearchInput, Table } from "@wizeworks/silicaui-react";
 import type { PartnerPlace } from "@tendline/contracts";
+import { PersonAvatar } from "@/components/person-avatar";
 import { StateLabel } from "@/components/state-label";
 import { useWords } from "@/components/lang";
 import { customerPage } from "@/app/billing/private-pay/customers";
@@ -17,28 +18,35 @@ export function PartnerSearch({ children }: { children: React.ReactNode }) {
   return <SearchContext value={state}>{children}</SearchContext>;
 }
 
+export const usePartnerSearch = () => use(SearchContext);
+
 export function PartnerSearchBox() {
   const w = useWords().t.office.partners;
   const [q, setQ] = use(SearchContext);
-  return <SearchInput aria-label={w.search} placeholder={w.search} value={q} onValueChange={setQ} className="w-full sm:w-72" />;
+  return <SearchInput aria-label={w.search} placeholder={w.search} value={q} onValueChange={setQ} className="min-w-0 flex-1 sm:w-72 sm:flex-none" />;
+}
+
+/** The search's empty state, for the table and the cards. */
+export function NoPartnerMatch() {
+  const w = useWords().t.office.partners;
+  return (
+    <Card>
+      <EmptyState size="sm" title={w.noMatch} description={w.noMatchText} />
+    </Card>
+  );
 }
 
 /**
  * VISIT-17 (D-111): every partner of one kind. A place opens its own page. A
  * customer with no place is in a group at the end, and opens its billing page.
+ * PLAT-12, D-131: each row shows the place's photo, or its initials.
  */
 export function PartnersTable({ partners }: { partners: Partner[] }) {
   const { t } = useWords();
   const w = t.office.partners;
   const [q] = use(SearchContext);
   const shown = partners.filter((p) => matchesPartner(p, q));
-  if (!shown.length) {
-    return (
-      <Card>
-        <EmptyState size="sm" title={w.noMatch} description={w.noMatchText} />
-      </Card>
-    );
-  }
+  if (!shown.length) return <NoPartnerMatch />;
   const places = shown.flatMap((p) => p.place ?? []);
   const onlyPay = shown.flatMap((p) => p.customer ?? []);
   // Billing sees neither who is assigned nor the schedule: those columns are left out, not shown empty.
@@ -75,12 +83,15 @@ export function PartnersTable({ partners }: { partners: Partner[] }) {
             {onlyPay.map((c) => (
               <tr key={c.id} className="row-link-host">
                 <th scope="row" colSpan={columns} className="font-normal">
-                  <span className="flex flex-col gap-0.5">
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <Link href={customerPage(c.id)} className="link link-hover font-semibold row-link">{c.name}</Link>
-                      {!c.active && <StateLabel tone="muted" text={t.settings.facilities.inactive} />}
+                  <span className="flex min-w-0 items-center gap-3">
+                    <PersonAvatar name={c.name} photoId={null} size="sm" shape="rounded" label={false} className="flex-none" />
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                        <Link href={customerPage(c.id)} className="link link-hover font-semibold row-link">{c.name}</Link>
+                        {!c.active && <StateLabel tone="muted" text={t.settings.facilities.inactive} />}
+                      </span>
+                      <span className="text-sm text-secondary">{[t.settings.facilities.privatePay, c.city].filter(Boolean).join(" · ")}</span>
                     </span>
-                    <span className="text-sm text-secondary">{[t.settings.facilities.privatePay, c.city].filter(Boolean).join(" · ")}</span>
                   </span>
                 </th>
               </tr>
@@ -103,14 +114,17 @@ function PlaceRow({ place: p, assigned, schedule }: { place: PartnerPlace; assig
   return (
     <tr className="row-link-host">
       <th scope="row" className="font-normal">
-        <span className="flex flex-col gap-0.5">
-          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <Link href={partnerPage(p.id)} className="link link-hover font-semibold row-link">{p.name}</Link>
-            {badge && <StateLabel {...badge} />}
+        <span className="flex min-w-0 items-center gap-3">
+          <PersonAvatar name={p.name} photoId={p.photoId} size="sm" shape="rounded" label={false} className="flex-none" />
+          <span className="flex min-w-0 flex-col gap-0.5">
+            <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <Link href={partnerPage(p.id)} className="link link-hover font-semibold row-link">{p.name}</Link>
+              {badge && <StateLabel {...badge} />}
+            </span>
+            <span className="text-sm text-secondary">{terms.facilityType[p.type]} · {p.city}</span>
+            {/* With no room for the columns, how many live here and what is next go under the name. */}
+            <span className="@2xl:hidden">{[t.settings.facilities.clientsN(p.clients), next && `${terms.service[next.service]} ${when}`].filter(Boolean).join(" · ")}</span>
           </span>
-          <span className="text-sm text-secondary">{terms.facilityType[p.type]} · {p.city}</span>
-          {/* With no room for the columns, how many live here and what is next go under the name. */}
-          <span className="@2xl:hidden">{[t.settings.facilities.clientsN(p.clients), next && `${terms.service[next.service]} ${when}`].filter(Boolean).join(" · ")}</span>
         </span>
       </th>
       <td className="hidden text-end tabular-nums @2xl:table-cell">{p.clients || quiet}</td>

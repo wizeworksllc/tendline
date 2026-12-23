@@ -473,6 +473,7 @@ const en = {
     people: "People",
     roles: "Roles",
     searchPeople: "Search people",
+    filtersTitle: "Filter users",
     /** Under a person's roles: whose clients they see, short. */
     sees: (scope: string) => `Sees ${scope}`,
     noMatch: "No one by that name or email",
@@ -1455,6 +1456,7 @@ const es: Words = {
     people: "Personas",
     roles: "Roles",
     searchPeople: "Buscar personas",
+    filtersTitle: "Filtrar usuarios",
     sees: (scope) => `Ve ${scope}`,
     noMatch: "Nadie con ese nombre o correo",
     noMatchText: "Pruebe con parte de un nombre, o borre la búsqueda.",

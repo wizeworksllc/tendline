@@ -1,12 +1,19 @@
 import Link from "next/link";
 import { Card, Table } from "@wizeworks/silicaui-react";
 import type { CenterWork, CenterWorkList } from "@tendline/contracts";
+import { RowMatch } from "@/components/row-search";
 import { StateLabel } from "@/components/state-label";
 import { monthShort } from "@/lib/billing";
 import { getWords } from "@/lib/lang";
 import { briefWhere, centerBadge, centerPage, monthCents, monthText } from "./centers";
 
-/** The centers in use, then those kept only for their old invoices. A row opens its center. */
+/** What the list's search reads: the name, the short name and the counties. */
+export const centerText = (c: Pick<CenterWork, "name" | "shortName" | "counties">) => [c.name, c.shortName, ...c.counties].filter(Boolean).join(" ");
+
+/**
+ * The centers in use, then those kept only for their old invoices (the Status filter shows one or the other,
+ * D-131). A row opens its center; the search above hides the rows that do not hold its words.
+ */
 export async function CentersTable({ list: { items, lastMonth } }: { list: CenterWorkList }) {
   const { lang, t, f } = await getWords();
   const w = t.office.centers;
@@ -30,7 +37,11 @@ export async function CentersTable({ list: { items, lastMonth } }: { list: Cente
         </thead>
         {used.length > 0 && (
           <tbody>
-            {used.map((c) => <CenterRow key={c.id} c={c} lastMonth={lastMonth} assigned={assigned} />)}
+            {used.map((c) => (
+              <RowMatch key={c.id} text={centerText(c)}>
+                <CenterRow c={c} lastMonth={lastMonth} assigned={assigned} />
+              </RowMatch>
+            ))}
           </tbody>
         )}
         {retired.length > 0 && (
@@ -41,7 +52,8 @@ export async function CentersTable({ list: { items, lastMonth } }: { list: Cente
               </th>
             </tr>
             {retired.map((c) => (
-              <tr key={c.id} className="row-link-host">
+              <RowMatch key={c.id} text={centerText(c)}>
+              <tr className="row-link-host">
                 <th scope="row" colSpan={columns} className="font-normal">
                   <span className="flex flex-col gap-0.5">
                     <Link href={centerPage(c.id)} className="link link-hover self-start font-semibold row-link">{c.name}</Link>
@@ -49,6 +61,7 @@ export async function CentersTable({ list: { items, lastMonth } }: { list: Cente
                   </span>
                 </th>
               </tr>
+              </RowMatch>
             ))}
           </tbody>
         )}

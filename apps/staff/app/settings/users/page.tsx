@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card, CardBody, EmptyState, Heading, Input, List, ListRow, Table } from "@wizeworks/silicaui-react";
-import { ROLE_ACCESS, ROLE_CAPABILITIES, ROLE_CLIENT_SCOPE, STAFF_ROLES, clientScopeOf, type RoleAccess, type StaffList, type StaffRole } from "@tendline/contracts";
-import { Search, Users } from "@tendline/ui/icons";
+import { redirect } from "next/navigation";
+import { Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wizeworks/silicaui-react";
+import { ROLE_ACCESS, ROLE_CAPABILITIES, ROLE_CLIENT_SCOPE, STAFF_ROLES, USERS_SHOWS, clientScopeOf, type RoleAccess, type StaffList, type StaffRole } from "@tendline/contracts";
+import { Users } from "@tendline/ui/icons";
+import { IndexViews } from "@/components/index-parts";
+import { PersonAvatar } from "@/components/person-avatar";
 import { RangeSelect } from "@/components/range-select";
+import { RowMatch, RowResults, RowSearchProvider } from "@/components/row-search";
 import { SettingsPage } from "@/components/settings/settings-page";
-import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
 import { AddStaffDialog } from "@/app/staff/dialogs";
 import { getPeople, getPortalUsers } from "./data";
@@ -13,6 +16,8 @@ import { LastActive } from "@/components/last-active";
 import { PortalUsersTable } from "./portal-users";
 import { InviteDialog, RolesDialog } from "./dialogs";
 import { SignInState } from "@/components/sign-in-state";
+import { UsersToolbar } from "./filters";
+import { UserCards, userText } from "./user-cards";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getWords();
@@ -21,56 +26,51 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const BASE = "/settings/users";
 
-/** PLAT-01, PORTAL-01: who has a staff account, who can sign in to the portal, and what each role can do. */
-export default async function UsersPage({ searchParams }: { searchParams: Promise<{ view?: string; role?: string; q?: string }> }) {
+/**
+ * PLAT-01, PORTAL-01: who has a staff account, who can sign in to the portal, and what each role can do.
+ * D-131, the index page standard: Show is a filter in the toolbar (no tabs), with the search and the
+ * Table/Cards switch at its end. The search filters the people in the browser: no name goes in the address.
+ */
+export default async function UsersPage({ searchParams }: { searchParams: Promise<{ show?: string; view?: string; role?: string }> }) {
   const query = await searchParams;
-  const roles = query.view === "roles";
-  const portal = query.view === "portal";
+  // Before D-131 the address said ?view=roles or ?view=portal; an old link still opens the same list.
+  if (query.view === "roles" || query.view === "portal") redirect(`${BASE}?show=${query.view}`);
+  const show = USERS_SHOWS.find((s) => s === query.show) ?? "people";
+  const cards = show === "people" && query.view === "cards";
   const role = STAFF_ROLES.find((r) => r === query.role) ?? "owner";
   const [people, portalUsers, { t }] = await Promise.all([getPeople(), getPortalUsers(), getWords()]);
   const w = t.settings.users;
-  // Staff names are not about clients, so the search can live in the address.
-  const q = query.q?.trim().slice(0, 80) ?? "";
-  const typed = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const found = typed.length ? people.items.filter((p) => typed.every((x) => `${p.name} ${p.email}`.toLowerCase().includes(x))) : people.items;
+  const href = (view?: string) => {
+    const p = new URLSearchParams(Object.entries({ show: show === "people" ? undefined : show, view }).filter(([, v]) => v) as [string, string][]);
+    return `${BASE}${p.size ? `?${p}` : ""}`;
+  };
+  const names = { people: w.people, portal: w.portal.tab, roles: w.roles };
 
   return (
     <SettingsPage title={t.shared.settingsNav.pages.users.label} description={w.lede} actions={<AddStaffDialog people={people.items} />}>
-      <section aria-label={roles ? w.roles : portal ? w.portal.tab : w.people} className="flex flex-col gap-3">
-        <StatusTabs
-          label={w.show}
-          tabs={[
-            { label: w.people, href: BASE, count: people.counts.active, current: !roles && !portal },
-            { label: w.portal.tab, href: `${BASE}?view=portal`, count: portalUsers.items.length, current: portal },
-            { label: w.roles, href: `${BASE}?view=roles`, current: roles },
-          ]}
-        >
-          {!roles && !portal && (
-            <form role="search" action={BASE} className="relative w-full sm:w-72">
-              <label htmlFor="people-q" className="sr-only">{w.searchPeople}</label>
-              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
-              <Input id="people-q" name="q" type="search" defaultValue={q} placeholder={w.searchPeople} className="w-full pl-9" enterKeyHint="search" />
-            </form>
-          )}
-        </StatusTabs>
-        {portal && <p className="max-w-prose text-secondary">{w.portal.lede}</p>}
-        {roles ? <Roles role={role} /> : portal ? <PortalUsersTable people={portalUsers.items} /> : q && !found.length ? (
-          <Card>
-            <CardBody>
-              <EmptyState icon={<Users aria-hidden />} title={w.noMatch} description={w.noMatchText} />
-            </CardBody>
-          </Card>
-        ) : (
-          <PeopleTable people={{ ...people, items: found }} />
-        )}
-      </section>
-      {roles && <Rules />}
+      <RowSearchProvider>
+        <section aria-label={names[show]} className="flex flex-col gap-3">
+          <UsersToolbar
+            shows={USERS_SHOWS.map((s) => ({
+              value: s,
+              label: names[s],
+              count: s === "people" ? people.counts.active : s === "portal" ? portalUsers.items.length : undefined,
+            }))}
+            search={show !== "roles"}
+            view={show === "people" && people.items.length > 0 ? <IndexViews cards={cards} tableHref={href()} cardsHref={href("cards")} words={t.shared.index} /> : null}
+          />
+          {show === "portal" && <p className="max-w-prose text-secondary">{w.portal.lede}</p>}
+          {show === "roles" ? <Roles role={role} /> : show === "portal" ? <PortalUsersTable people={portalUsers.items} /> : <PeopleList people={people} cards={cards} />}
+        </section>
+      </RowSearchProvider>
+      {show === "roles" && <Rules />}
     </SettingsPage>
   );
 }
 
-async function PeopleTable({ people }: { people: StaffList }) {
-  const { t, terms } = await getWords();
+/** The staff accounts as a table or as cards, the search's empty state, and the link to inactive staff. */
+async function PeopleList({ people, cards }: { people: StaffList; cards: boolean }) {
+  const { t } = await getWords();
   const w = t.settings.users;
   const inactive = people.counts.inactive;
   if (!people.items.length) {
@@ -84,29 +84,62 @@ async function PeopleTable({ people }: { people: StaffList }) {
   }
   return (
     <>
-      <Card>
-        {/*
-          Compact like Approvals: every row is two short lines at most, and no header wraps. The whole row opens
-          the staff record (D-64); Invite and Change roles sit on top of it. The sign-in badge carries its
-          two-step note as a tooltip (the record shows it in full), and the last activity goes under it.
-        */}
-        <Table size="sm" stack="2xl">
-          <thead>
-            <tr>
-              <th scope="col">{w.person}</th>
-              <th scope="col">{w.roles}</th>
-              <th scope="col">{w.signIn}</th>
-              <th scope="col">
-                <span className="sr-only">{t.settings.actions}</span>
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {people.items.map((p) => (
-              <tr key={p.id} className="row-link-host">
-                <th scope="row" className="max-w-64 font-normal">
-                  <Link href={`/staff/${p.id}`} className="row-link block truncate font-semibold">{p.name}</Link>
-                  <div className="truncate text-sm text-secondary" title={p.email}>{p.email}</div>
+      <RowResults
+        texts={people.items.map(userText)}
+        empty={
+          <Card>
+            <CardBody>
+              <EmptyState icon={<Users aria-hidden />} title={w.noMatch} description={w.noMatchText} />
+            </CardBody>
+          </Card>
+        }
+      >
+        {cards ? <UserCards people={people.items} /> : <PeopleTable people={people} />}
+      </RowResults>
+      {inactive > 0 && (
+        <p className="text-secondary">
+          {w.inactive(inactive)}{" "}
+          <Link href="/staff?status=inactive" className="link link-primary">{w.seeInactive}</Link>
+        </p>
+      )}
+    </>
+  );
+}
+
+async function PeopleTable({ people }: { people: StaffList }) {
+  const { t, terms } = await getWords();
+  const w = t.settings.users;
+  return (
+    <Card>
+      {/*
+        Compact like Approvals: every row is two short lines at most, and no header wraps. The whole row opens
+        the staff record (D-64); Invite and Change roles sit on top of it. The sign-in badge carries its
+        two-step note as a tooltip (the record shows it in full), and the last activity goes under it.
+        PLAT-12, D-131: the person's photo or initials beside their name.
+      */}
+      <Table size="sm" stack="2xl">
+        <thead>
+          <tr>
+            <th scope="col">{w.person}</th>
+            <th scope="col">{w.roles}</th>
+            <th scope="col">{w.signIn}</th>
+            <th scope="col">
+              <span className="sr-only">{t.settings.actions}</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {people.items.map((p) => (
+            <RowMatch key={p.id} text={userText(p)}>
+              <tr className="row-link-host">
+                <th scope="row" className="max-w-72 font-normal">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <PersonAvatar name={p.name} photoId={p.photoId} size="sm" label={false} className="flex-none" />
+                    <div className="min-w-0">
+                      <Link href={`/staff/${p.id}`} className="row-link block truncate font-semibold">{p.name}</Link>
+                      <div className="truncate text-sm text-secondary" title={p.email}>{p.email}</div>
+                    </div>
+                  </div>
                 </th>
                 <td className="max-w-60">
                   {/* One line each; a long list is whole in the tooltip and on the staff record. */}
@@ -124,17 +157,11 @@ async function PeopleTable({ people }: { people: StaffList }) {
                   </div>
                 </td>
               </tr>
-            ))}
-          </tbody>
-        </Table>
-      </Card>
-      {inactive > 0 && (
-        <p className="text-secondary">
-          {w.inactive(inactive)}{" "}
-          <Link href="/staff?status=inactive" className="link link-primary">{w.seeInactive}</Link>
-        </p>
-      )}
-    </>
+            </RowMatch>
+          ))}
+        </tbody>
+      </Table>
+    </Card>
   );
 }
 

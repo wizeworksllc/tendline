@@ -1,52 +1,39 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useId, useState } from "react";
-import { NativeSelect, SearchInput } from "@wizeworks/silicaui-react";
+import { SearchInput } from "@wizeworks/silicaui-react";
 import { STAFF_ROLES } from "@tendline/contracts";
+import { IndexFilters } from "@/components/index-filters";
 import { useWords } from "@/components/lang";
+import { useStaffSearch } from "./staff-search";
 
-/** Search by name or email, and filter by role. Both live in the address; any change goes back to page 1. */
-export function StaffFiltersBar() {
+type Choice = { value: string; label: string; count: number };
+
+/**
+ * STAFF-01, D-131: the row above the staff list, on the shared index toolbar. Status first (it starts on
+ * Active), Show beside it on a wide screen (a credential lapsed or expiring), and Role in the Filters panel;
+ * all three live in the address. Then the search box by name or email, whose words never reach the address,
+ * and the Table/Cards switch.
+ *
+ * shows: the Show choices with their counts, empty on Inactive, where credentials are not tracked.
+ */
+export function StaffToolbar({ statuses, shows, exportHref, view }: { statuses: Choice[]; shows: Choice[]; exportHref: string | null; view: React.ReactNode }) {
   const { t: words, terms } = useWords();
   const t = words.visits.staff;
-  const router = useRouter();
-  const params = useSearchParams();
-  const [q, setQ] = useState(params.get("q") ?? "");
-  const roleId = useId();
-
-  const go = (changes: Record<string, string>) => {
-    const next = new URLSearchParams(params);
-    next.delete("page");
-    for (const [k, v] of Object.entries(changes)) {
-      if (v) next.set(k, v);
-      else next.delete(k);
-    }
-    router.replace(next.size ? `/staff?${next}` : "/staff", { scroll: false });
-  };
-
-  useEffect(() => {
-    if (q.trim() === (params.get("q") ?? "")) return;
-    const t = setTimeout(() => go({ q: q.trim() }), 300);
-    return () => clearTimeout(t);
-  });
-
+  const [q, setQ] = useStaffSearch();
   return (
-    <div className="flex w-full flex-wrap gap-2.5 sm:w-auto">
-      <SearchInput
-        aria-label={t.search}
-        placeholder={t.search}
-        value={q}
-        onValueChange={setQ}
-        className="min-w-0 flex-1 basis-full sm:w-72 sm:basis-auto"
-      />
-      <label htmlFor={roleId} className="sr-only">{t.role}</label>
-      <NativeSelect id={roleId} value={params.get("role") ?? ""} onChange={(e) => go({ role: e.target.value })} className="min-w-0 flex-1 sm:w-auto sm:flex-none">
-        <option value="">{t.allRoles}</option>
-        {STAFF_ROLES.map((r) => (
-          <option key={r} value={r}>{terms.staffRole[r]}</option>
-        ))}
-      </NativeSelect>
-    </div>
+    <IndexFilters
+      path="/staff"
+      title={t.filtersTitle}
+      exportHref={exportHref}
+      filters={[
+        // Show's counts are the status's, so a new status starts it again.
+        { key: "status", label: t.status, place: "row", start: "active", resets: ["attention"], options: statuses },
+        ...(shows.length ? [{ key: "attention", label: t.show, place: "wide" as const, options: shows }] : []),
+        { key: "role", label: t.role, place: "panel", options: [{ value: "", label: t.allRoles }, ...STAFF_ROLES.map((r) => ({ value: r, label: terms.staffRole[r] }))] },
+      ]}
+    >
+      <SearchInput aria-label={t.search} placeholder={t.search} value={q} onValueChange={setQ} className="min-w-0 flex-1 sm:w-72 sm:flex-none" />
+      {view}
+    </IndexFilters>
   );
 }

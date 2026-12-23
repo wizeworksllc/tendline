@@ -1,0 +1,25 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "roles": ["owner", "operations", "billing"],
+      "place": "communityPartners"
+    }
+  },
+  "requirements": [
+    "STAFF-01",
+    "STAFF-07",
+    "PLAT-01",
+    "PLAT-07",
+    "VISIT-17",
+    "PLAT-12"
+  ],
+  "en": {
+    "title": "Staff, Directory, Users, partners and centers get the new list look",
+    "text": "Filters sit in one row, with Clear filters. Staff, Directory, Users and Community partners switch between Table and Cards, and each row shows a photo or initials."
+  },
+  "es": {
+    "title": "Nueva vista para Personal, Directorio, Usuarios, socios y centros",
+    "text": "Los filtros están en una fila, con Borrar filtros. Personal, Directorio, Usuarios y Socios de la comunidad cambian entre Tabla y Tarjetas; cada fila muestra una foto o iniciales."
+  }
+}

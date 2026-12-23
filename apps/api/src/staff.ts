@@ -286,7 +286,9 @@ export function staffRoutes(db: Db, releases: Releases, auth?: Auth) {
     };
     // STAFF-01: the clients each person works on now: as their BCBA, or on their team (CLIENT-01).
     const loads = await clientLoads(tx, ids);
-    const photos = await photosOf(tx, "staffId", ids);
+    // PLAT-12, D-131: each person's photo, and their supervisor's for the list's supervisor column.
+    const supervisorIds = rows.flatMap((x) => (x.person.supervisorId && x.supervisorName ? [x.person.supervisorId] : []));
+    const photos = await photosOf(tx, "staffId", [...new Set([...ids, ...supervisorIds])]);
     return rows.map(({ person, supervisorName }) => ({
       id: person.id,
       name: person.name,
@@ -305,6 +307,7 @@ export function staffRoutes(db: Db, releases: Releases, auth?: Auth) {
       languages: person.languages,
       phone: person.phone,
       photoId: photos.get(person.id) ?? null,
+      supervisorPhotoId: person.supervisorId && supervisorName ? (photos.get(person.supervisorId) ?? null) : null,
     }));
   }
 

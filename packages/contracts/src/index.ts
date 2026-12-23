@@ -221,6 +221,10 @@ export type StaffRole = (typeof STAFF_ROLES)[number];
 
 /** The query keys GET /api/v1/staff reads, also the staff page's URL. */
 export const STAFF_LIST_QUERY = ["status", "q", "role", "attention", "page"] as const;
+/** STAFF-01, D-131: the staff list's Status filter, and its Show filter (a credential lapsed or missing, or one that ends within 30 days). */
+export const STAFF_LIST_STATUSES = ["active", "inactive"] as const;
+export const STAFF_ATTENTION = ["lapsed", "expiring"] as const;
+export type StaffAttention = (typeof STAFF_ATTENTION)[number];
 /** STAFF-01: the filters the staff export keeps; every match, never a page. */
 export const STAFF_EXPORT_QUERY = ["status", "q", "role", "attention"] as const;
 export type StaffListQuery = Partial<Record<(typeof STAFF_LIST_QUERY)[number], string>>;
@@ -292,7 +296,13 @@ export interface StaffSummary extends StaffMember {
   lastActive: string | null;
   /** PLAT-12: their photo, opened at /photos/:id; null shows their initials. */
   photoId: string | null;
+  /** PLAT-12, D-131: their supervisor's photo, beside the supervisor's name in the list; null with no supervisor or no photo. */
+  supervisorPhotoId: string | null;
 }
+
+/** PLAT-01, PORTAL-01, D-131: what Settings › Users shows: staff accounts, portal users, or what each role can do. */
+export const USERS_SHOWS = ["people", "portal", "roles"] as const;
+export type UsersShow = (typeof USERS_SHOWS)[number];
 
 /** PORTAL-01: one person who signs in to the family portal. One person may be a contact for several clients. */
 export interface PortalUser {
