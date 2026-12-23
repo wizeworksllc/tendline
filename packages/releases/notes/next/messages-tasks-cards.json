@@ -1,0 +1,16 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": { "place": "conversations" },
+    "field": { "place": "conversations" }
+  },
+  "requirements": ["MSG-01", "TASK-01"],
+  "en": {
+    "title": "Team messages and Tasks in two cards",
+    "text": "On a computer, the list and the open conversation or task now sit in two cards side by side. A group's People opens inside the conversation's card."
+  },
+  "es": {
+    "title": "Mensajes del equipo y Tareas en dos tarjetas",
+    "text": "En una computadora, la lista y la conversación o tarea abierta están en dos tarjetas lado a lado. Personas de un grupo se abre dentro de la tarjeta de la conversación."
+  }
+}

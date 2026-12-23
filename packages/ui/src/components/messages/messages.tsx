@@ -36,15 +36,16 @@ export function ConversationAvatar({ names, group }: { names: string[]; group: b
 }
 
 /**
- * The page under its header. One box: the list, the open conversation, and a group's
- * people when asked for. `chosen` says which one shows below 1024 px.
+ * The page under its header. Two cards side by side from 1024 px, a page gap apart:
+ * the list, and the open conversation with a group's people inside its card (D-142).
+ * `chosen` says which one shows below 1024 px.
  */
 export function MessagesFrame({ chosen, list, children }: { chosen: boolean; list: React.ReactNode | null; children: React.ReactNode }) {
   return (
-    <Card className="relative min-h-0 flex-1 flex-row overflow-clip">
-      {list !== null && <div className={`flex w-full min-w-0 flex-col lg:w-[21rem] lg:shrink-0 lg:border-e lg:border-base-300 ${chosen ? "max-lg:hidden" : ""}`}>{list}</div>}
-      <div className={`flex min-w-0 flex-1 ${chosen || list === null ? "" : "max-lg:hidden"}`}>{children}</div>
-    </Card>
+    <div className="flex min-h-0 flex-1 gap-page">
+      {list !== null && <Card className={`min-h-0 w-full min-w-0 overflow-clip lg:w-[21rem] lg:shrink-0 ${chosen ? "max-lg:hidden" : ""}`}>{list}</Card>}
+      <Card className={`relative min-h-0 min-w-0 flex-1 flex-row overflow-clip ${chosen || list === null ? "" : "max-lg:hidden"}`}>{children}</Card>
+    </div>
   );
 }
 
