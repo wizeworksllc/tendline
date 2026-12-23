@@ -1,7 +1,7 @@
 import { MESSAGE_TAKE_BACK_MINUTES, STAFF_MESSAGE_MAX, type Conversation } from "@tendline/contracts";
 import type { FieldFormat } from "@tendline/i18n";
 import { Users } from "../../icons.ts";
-import { Composer, LeaveGroupButton, ScrollToEnd, TakeBackButton } from "./messages-client.tsx";
+import { Composer, LeaveGroupButton, ScrollToEnd, TakeBackButton, TakeOutButton } from "./messages-client.tsx";
 import { BackIcon, CloseIcon, MessageThread, PeoplePanel, ThreadHeader, ThreadPane } from "./messages.tsx";
 import { conversationName, threadItems, type ChatWords } from "./view.ts";
 
@@ -12,14 +12,17 @@ export interface ConversationActions {
   send: (id: string, body: string) => Promise<string | null>;
   takeBack: (id: string, messageId: string) => Promise<string | null>;
   leave: (id: string) => Promise<string | null>;
+  /** Take someone else out of a group. */
+  takeOut: (id: string, staffId: string) => Promise<string | null>;
 }
 
 /**
  * MSG-01 to MSG-03: the open conversation, the same in the office and consultant
- * apps. Its header (Back below 1024 px; a group's People), the messages by day, the
- * box to write in, and with ?people=1 a group's people. `titles` is each
- * colleague's role by id. `peopleActions` is the app's Add people and Rename;
- * `watch` its check for new messages.
+ * apps. Its header (Back below 1024 px; People), the messages by day, the box to
+ * write in, and with ?people=1 who is in it: in a group, Take out on each other
+ * person and Leave. `titles` is each colleague's role by id. `peopleActions` is
+ * the app's Add people (on a one-to-one it starts a new group, D-136) and a
+ * group's Rename; `watch` its check for new messages.
  */
 export function OpenConversation({ c, before, showPeople, titles, today, f, w, base, link: Link, actions, peopleActions, watch }: {
   c: Conversation;
@@ -64,24 +67,31 @@ export function OpenConversation({ c, before, showPeople, titles, today, f, w, b
         </Link>
       }
       actions={
-        group && (
-          <Link href={showPeople ? here : `${here}?people=1`} scroll={false} className={`btn btn-sm ${showPeople ? "btn-primary btn-soft" : ""}`}>
-            <Users aria-hidden />
-            <span className="max-sm:sr-only">{w.members}</span>
-          </Link>
-        )
+        <Link href={showPeople ? here : `${here}?people=1`} scroll={false} className={`btn btn-sm ${showPeople ? "btn-primary btn-soft" : ""}`}>
+          <Users aria-hidden />
+          <span className="max-sm:sr-only">{w.members}</span>
+        </Link>
       }
     />
   );
 
-  const aside =
-    group && showPeople ? (
+  const takeOut = (p: { id: string; name: string }) => (
+    <TakeOutButton
+      label={w.takeOutLabel(p.name)}
+      words={{ button: w.takeOut, title: w.takeOutTitle(p.name), result: w.takeOut, detail: w.takeOutText, confirm: w.takeOut, pending: w.takingOut, keep: w.takeBackKeep }}
+      run={actions.takeOut.bind(null, c.id, p.id)}
+    />
+  );
+  // A one-to-one lists its two people; anyone who left a group shows as Left.
+  const listed = group ? c.people : c.people.filter((p) => p.current || others.has(p.id));
+  const aside = showPeople ? (
       <PeoplePanel
         title={w.members}
-        people={c.people.map((p) => ({
+        people={listed.map((p) => ({
           id: p.id,
           name: p.current && !others.has(p.id) ? `${p.name} ${w.youMark}` : p.name,
           role: p.current ? (titles[p.id] ?? "") : w.left,
+          ...(c.can.removePeople && p.current && others.has(p.id) ? { action: takeOut(p) } : {}),
         }))}
         close={
           <Link href={here} scroll={false} aria-label={w.close} className="btn btn-ghost btn-square btn-sm">
@@ -89,8 +99,12 @@ export function OpenConversation({ c, before, showPeople, titles, today, f, w, b
           </Link>
         }
         actions={peopleActions}
-        leave={<LeaveGroupButton words={{ button: w.leave, title: w.leaveTitle, result: w.leave, detail: w.leaveText, confirm: w.leave, pending: w.leaving, keep: w.takeBackKeep }} run={actions.leave.bind(null, c.id)} />}
-        leaveText={w.leaveText}
+        {...(c.can.leave
+          ? {
+              leave: <LeaveGroupButton words={{ button: w.leave, title: w.leaveTitle, result: w.leave, detail: w.leaveText, confirm: w.leave, pending: w.leaving, keep: w.takeBackKeep }} run={actions.leave.bind(null, c.id)} />,
+              leaveText: w.leaveText,
+            }
+          : {})}
       />
     ) : undefined;
 

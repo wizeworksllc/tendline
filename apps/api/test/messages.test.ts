@@ -78,9 +78,9 @@ describe("team messages (MSG-01 to MSG-04)", () => {
 
     await write(id, ana, "Can we swap Thursday?");
     const c = await get<Conversation>(`/conversations/${id}`, ben);
-    expect(c).toMatchObject({ kind: "direct", name: null, others: [{ id: ana, name: "Ana Field" }], can: { rename: false, add: false, leave: false } });
+    expect(c).toMatchObject({ kind: "direct", name: null, others: [{ id: ana, name: "Ana Field" }], can: { rename: false, add: true, leave: false, removePeople: false } });
     expect(c.messages).toMatchObject([{ body: "Can we swap Thursday?", mine: false, sender: { id: ana }, can: { remove: false } }]);
-    expect(await message(await send(`/conversations/${id}`, "PATCH", { name: "Swaps" }, ana))).toContain("Start a group instead");
+    expect(await message(await send(`/conversations/${id}`, "PATCH", { name: "Swaps" }, ana))).toContain("Add people to start a group");
   });
 
   it("MSG-02 only the people in it read it, the notice names nobody and quotes nothing, and opening it is audited", async () => {
@@ -146,7 +146,7 @@ describe("team messages (MSG-01 to MSG-04)", () => {
     expect((await send(`/conversations/${id}`, "PATCH", { name: "North region team" }, ana)).status).toBe(204);
     expect((await send(`/conversations/${id}/people`, "POST", { staffIds: [ops] }, ben)).status).toBe(204);
     const joined = await get<Conversation>(`/conversations/${id}`, ops);
-    expect(joined).toMatchObject({ name: "North region team", can: { rename: true, add: true, leave: true } });
+    expect(joined).toMatchObject({ name: "North region team", can: { rename: true, add: true, leave: true, removePeople: true } });
     expect(joined.messages.map((m) => m.body)).toEqual(["First message"]);
 
     expect((await send(`/conversations/${id}/leave`, "POST", {}, ben)).status).toBe(204);
@@ -154,6 +154,43 @@ describe("team messages (MSG-01 to MSG-04)", () => {
     expect((await send(`/conversations/${id}/messages`, "POST", { body: "still here?" }, ben)).status).toBe(404);
     const after = await get<Conversation>(`/conversations/${id}`, cara);
     expect(after.people.find((p) => p.id === ben)).toMatchObject({ current: false });
+  });
+
+  it("MSG-01 adding people to a one-to-one starts a new named group; the one-to-one stays as it was (D-136)", async () => {
+    const pair = await start(ana, [cara]);
+    await write(pair, ana, "Just us");
+    const add = (body: object) => send(`/conversations/${pair}/people`, "POST", body, cara);
+    expect(await message(await add({ staffIds: [ben] }))).toBe("Enter the group name");
+    const res = await add({ staffIds: [ben], name: "Thursday swap" });
+    expect(res.status).toBe(201);
+    const { id } = (await res.json()) as { id: string };
+    expect(id).not.toBe(pair);
+
+    const group = await get<Conversation>(`/conversations/${id}`, ben);
+    expect(group).toMatchObject({ kind: "group", name: "Thursday swap", messages: [], can: { removePeople: true } });
+    expect(group.people.map((p) => p.id).sort()).toEqual([ana, ben, cara].sort());
+    const still = await get<Conversation>(`/conversations/${pair}`, ana);
+    expect(still).toMatchObject({ kind: "direct", name: null, others: [{ id: cara }] });
+    expect(still.messages.map((m) => m.body)).toEqual(["Just us"]);
+    expect(await status(`/conversations/${pair}`, ben)).toBe(404);
+  });
+
+  it("MSG-01 a group's member takes someone else out; they no longer read it and may be added back", async () => {
+    const id = await start(cara, [ana, ben], "Take out");
+    await write(id, ben, "Ben was here");
+    expect(await message(await send(`/conversations/${id}/people/${cara}`, "DELETE", undefined, cara))).toBe("To take yourself out, leave the group");
+    expect((await send(`/conversations/${id}/people/${ben}`, "DELETE", undefined, ana)).status).toBe(204);
+    expect((await send(`/conversations/${id}/people/${ben}`, "DELETE", undefined, ana)).status).toBe(404);
+    expect(await status(`/conversations/${id}`, ben)).toBe(404);
+    expect((await send(`/conversations/${id}/people/${ana}`, "DELETE", undefined, ben)).status).toBe(404);
+    const after = await get<Conversation>(`/conversations/${id}`, cara);
+    expect(after.people.find((p) => p.id === ben)).toMatchObject({ current: false });
+    expect(after.messages.map((m) => m.body)).toEqual(["Ben was here"]);
+
+    const pair = await start(ana, [ben]);
+    expect(await message(await send(`/conversations/${pair}/people/${ben}`, "DELETE", undefined, ana))).toContain("Add people to start a group");
+    expect((await send(`/conversations/${id}/people`, "POST", { staffIds: [ben] }, cara)).status).toBe(204);
+    expect(await status(`/conversations/${id}`, ben)).toBe(200);
   });
 
   it("MSG-04 a person made inactive leaves every conversation and is no longer someone to write to", async () => {

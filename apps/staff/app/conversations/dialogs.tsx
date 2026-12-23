@@ -32,12 +32,26 @@ export function RenameDialog({ id, name }: { id: string; name: string }) {
   );
 }
 
-/** MSG-01: more people in a group; they read it from the start. */
-export function AddDialog({ id, people }: { id: string; people: Record<string, string> }) {
+/**
+ * MSG-01: more people in a group; they read it from the start. `pair` is the other
+ * person in a one-to-one: there it starts a new named group instead (D-136).
+ */
+export function AddDialog({ id, people, pair }: { id: string; people: Record<string, string>; pair?: string }) {
   const w = useWords().t.chat;
   return (
-    <FormDialog trigger={<Button size="sm"><UserPlus aria-hidden />{w.add}</Button>} title={w.addTitle} description={w.addText} action={addPeople.bind(null, id)} submitLabel={w.add}>
-      {(v) => <MultiSelectField label={w.to} name="staffIds" options={people} defaultValue={picked(v?.staffIds)} placeholder={w.toPick} />}
+    <FormDialog
+      trigger={<Button size="sm"><UserPlus aria-hidden />{w.add}</Button>}
+      title={pair ? w.addToPairTitle : w.addTitle}
+      description={pair ? w.addToPairText(pair) : w.addText}
+      action={addPeople.bind(null, id)}
+      submitLabel={pair ? w.startGroup : w.add}
+    >
+      {(v) => (
+        <>
+          <MultiSelectField label={w.to} name="staffIds" options={people} defaultValue={picked(v?.staffIds)} placeholder={w.toPick} />
+          {pair && <TextField label={w.groupName} name="name" defaultValue={v?.name} maxLength={STAFF_MESSAGE_MAX.groupName} required />}
+        </>
+      )}
     </FormDialog>
   );
 }

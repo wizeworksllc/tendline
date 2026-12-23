@@ -49,3 +49,30 @@ export async function unreadIn(id: string): Promise<number> {
   if (!res?.ok) return 0;
   return ((await res.json()) as ConversationList).items.find((c) => c.id === id)?.unread ?? 0;
 }
+
+/**
+ * MSG-01: more people in a group, who read it from the start. On a one-to-one it starts a
+ * new named group of both people and the ones added (D-136): `open` is that group.
+ */
+export async function addPeople(id: string, staffIds: string[], name: string): Promise<{ error: string | null; open: string | null }> {
+  const res = await api(`/conversations/${encodeURIComponent(id)}/people`, { method: "POST", body: JSON.stringify({ staffIds, ...(name.trim() ? { name: name.trim() } : {}) }) });
+  if (!res.ok) return { error: (await why(res)) ?? `POST /conversations/:id/people failed with ${res.status}`, open: null };
+  revalidatePath("/conversations", "layout");
+  return { error: null, open: res.status === 201 ? ((await res.json()) as { id: string }).id : null };
+}
+
+/** MSG-01: a group's new name. Returns why it was refused. */
+export async function renameGroup(id: string, name: string): Promise<string | null> {
+  const res = await api(`/conversations/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify({ name: name.trim() }) });
+  if (!res.ok) return (await why(res)) ?? `PATCH /conversations/:id failed with ${res.status}`;
+  revalidatePath("/conversations", "layout");
+  return null;
+}
+
+/** MSG-01: take someone else out of a group. Returns why it was refused. */
+export async function takeOut(id: string, staffId: string): Promise<string | null> {
+  const res = await api(`/conversations/${encodeURIComponent(id)}/people/${encodeURIComponent(staffId)}`, { method: "DELETE" });
+  if (!res.ok) return (await why(res)) ?? `DELETE /conversations/:id/people/:staffId failed with ${res.status}`;
+  revalidatePath("/conversations", "layout");
+  return null;
+}
