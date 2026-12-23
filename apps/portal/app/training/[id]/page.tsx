@@ -6,8 +6,8 @@ import { localize } from "@tendline/i18n";
 import { AgencyMark } from "@tendline/ui/agency-mark";
 import { LessonList, lessonMeta, nextLesson } from "@tendline/ui/course-parts";
 import { CircleCheck, Download } from "@tendline/ui/icons";
-import { RecordColumns } from "@/components/record-parts";
-import { LanguageLink, PAGE, READING, TopBar } from "@/components/top-bar";
+import { RecordColumns, RecordHeader, RecordPage } from "@/components/record-parts";
+import { LanguageLink } from "@/components/top-bar";
 import { apiJson, getBranding } from "@/lib/api";
 import { longDay } from "@/lib/format";
 import { words } from "@/lib/lang";
@@ -53,22 +53,18 @@ export default async function CoursePage({ params, searchParams }: Props) {
   const title = localize(course.title, lang);
   const out = training.items.length > 1 || training.staff;
 
-  // D-131, a record: the bar holds the course (under the breadcrumb from 1024 px), then the lesson beside the list
-  // of lessons. One column under 64rem of page width, the list after the lesson.
+  // D-131, a record, the same frame as the consultant app's: the bar (the way back, or the agency's mark when this is
+  // the only course) or the breadcrumb, the course's header, then the lesson beside the list of lessons. One column
+  // under 64rem of page width, the list after the lesson. A reading page: from 1536 px it stops at 80rem.
   return (
-    <>
-      <TopBar
-        mark={<AgencyMark branding={branding} size="sm" />}
-        back={out ? { href: "/training", label: t.back } : undefined}
-        crumbs={out ? [{ label: t.training, href: "/training" }, { label: title }] : undefined}
-        title={title}
-        titleId="course-title"
-        language={<LanguageLink to={lang === "en" ? "es" : "en"} label={t.otherLanguage} back={back} />}
-        className={READING}
-      />
-      {/* A reading page: from 1536 px the lesson and its list stop at 80rem, so the video stays short enough to read the lesson under it. */}
-      <main className={`${PAGE} ${READING}`}>
-        <article aria-labelledby="course-title" className="flex flex-col gap-4 md:gap-5">
+    <RecordPage
+      titleId="course-title"
+      crumbs={out ? [{ label: t.training, href: "/training" }, { label: title }] : [{ label: title }]}
+      back={out ? { label: t.training, href: "/training" } : undefined}
+      mark={<AgencyMark branding={branding} size="sm" />}
+      language={<LanguageLink to={lang === "en" ? "es" : "en"} label={t.otherLanguage} back={back} />}
+    >
+          <RecordHeader titleId="course-title" title={title} facts={me.clients.length > 1 && course.client ? t.forClient(course.client.name) : undefined} />
           {course.completedOn ? (
             <Alert color="success" variant="soft" role="status">
               <CircleCheck aria-hidden />
@@ -93,8 +89,6 @@ export default async function CoursePage({ params, searchParams }: Props) {
               </Alert>
             )
           )}
-
-          {me.clients.length > 1 && course.client && <p className="text-sm text-secondary">{t.forClient(course.client.name)}</p>}
 
           <RecordColumns
             main={
@@ -121,8 +115,6 @@ export default async function CoursePage({ params, searchParams }: Props) {
               </div>
             }
           />
-        </article>
-      </main>
-    </>
+    </RecordPage>
   );
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { LanguageLink, READING, TopBar } from "@/components/top-bar";
+import { RecordHeader, RecordPage } from "@/components/record-parts";
+import { LanguageLink } from "@/components/top-bar";
 import { words } from "@/lib/lang";
-import { PAGE } from "@/lib/page";
 import { signedIn } from "@/lib/session";
 import { readerToday } from "@/lib/zone";
 import { placeHref, placeOf, placeQuery } from "../place";
@@ -28,23 +28,20 @@ export default async function ShiftPage({ params, searchParams }: { params: Prom
   const place = roster.facilities.length > 1 ? roster.facilities.find((f) => f.id === shift.facilityId)?.name : undefined;
   const here = `/shifts/${shift.id}?${placeQuery(from)}`;
   const back = placeHref(from, roster.today);
-  // D-131, a record: the bar holds who works it (under the breadcrumb from 1024 px), then one line of when and
-  // where, then its buttons: Change, and Remove behind More.
+  // D-131, a record, the same frame as the consultant app's: the bar or the breadcrumb, then the shift's header: who
+  // works it, one line of when and where, and its buttons: Change, and Remove behind More.
   return (
-    <>
-      <TopBar
-        back={{ href: back, label: t.back }}
-        crumbs={[{ label: t.shifts, href: back }, { label: shift.name }]}
-        title={shift.name}
+    <RecordPage
+      titleId="shift-title"
+      crumbs={[{ label: t.shifts, href: back }, { label: shift.name }]}
+      back={{ label: t.shifts, href: back }}
+      language={<LanguageLink to={lang === "en" ? "es" : "en"} label={t.otherLanguage} back={here} />}
+    >
+      <RecordHeader
         titleId="shift-title"
-        language={<LanguageLink to={lang === "en" ? "es" : "en"} label={t.otherLanguage} back={here} />}
-        className={READING}
-      />
-      <main className={`${PAGE} ${READING}`}>
-        <article aria-labelledby="shift-title" className="flex flex-col gap-4 md:gap-5">
-          <p className="text-secondary">
-            {[when.day, `${when.from} – ${when.to}`, place].filter(Boolean).join(" · ")}
-          </p>
+        title={shift.name}
+        facts={[when.day, `${when.from} – ${when.to}`, place].filter(Boolean).join(" · ")}
+        actions={
           <ShiftActions
             lang={lang}
             shift={shift}
@@ -55,8 +52,8 @@ export default async function ShiftPage({ params, searchParams }: { params: Prom
             view={from.view}
             today={roster.today}
           />
-        </article>
-      </main>
-    </>
+        }
+      />
+    </RecordPage>
   );
 }

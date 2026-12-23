@@ -8,8 +8,7 @@ import { CallForHelp } from "@tendline/ui/call-for-help";
 import { CircleCheck, Clock, Download, Send } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { ChangeItem } from "@/components/plan-changes";
-import { RecordColumns, RecordSection } from "@/components/record-parts";
-import { PAGE, READING, TopBar } from "@/components/top-bar";
+import { RecordColumns, RecordHeader, RecordPage, RecordSection } from "@/components/record-parts";
 import { apiJson, getBranding } from "@/lib/api";
 import { longDay } from "@/lib/format";
 import { words } from "@/lib/lang";
@@ -95,68 +94,63 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
   const back = plan.mySigner ? { href: "/", label: t.home } : { href: "/documents", label: t.documents };
 
   /*
-    D-131, a record: the bar holds the plan's name (from 1024 px under the breadcrumb, with Download PDF and
-    Review and sign beside it), then one line of facts, then the plan beside its side cards. One column under 64rem
-    of page width: what changed and the whole plan, then asking for a change, what is in it and who signs. A phone
-    signs from the bar above the dock.
+    D-131, a record, the same frame as the consultant app's: under 1024 px the bar with the way back, from 1024 px
+    the breadcrumb; then the plan's header (its name, one line of facts, Download PDF and, from 1024 px, Review and
+    sign), then the plan beside its side cards. One column under 64rem of page width: what changed and the whole
+    plan, then asking for a change, what is in it and who signs. A phone signs from the bar above the dock.
   */
   return (
     <>
-      <TopBar
-        back={{ href: back.href, label: t.back }}
-        crumbs={[back, { label: plan.title }]}
-        title={plan.title}
-        titleId="plan-title"
-        actions={
-          <>
-            <PdfLink id={plan.id} lang={lang} label={t.pdfLabel(plan.title, plan.version)} text={t.pdf} />
-            {signLink && (
-              <Link href={signLink} className="btn btn-primary">
-                {t.reviewAndSign}
-              </Link>
-            )}
-          </>
-        }
-        className={READING}
-      />
-      <main className={`${PAGE} ${READING} ${signLink ? "pb-40 lg:pb-12" : ""}`}>
-        <article aria-labelledby="plan-title" className="flex flex-col gap-4 md:gap-5">
-          {signed === "1" && !plan.mySigner && (
-            <Alert color="success" variant="soft" role="status">
-              <CircleCheck aria-hidden />
-              <AlertContent>
-                <AlertTitle>{t.signedThanks}</AlertTitle>
-                <AlertDescription>{t.signedThanksBody}</AlertDescription>
-              </AlertContent>
-            </Alert>
-          )}
+      <RecordPage titleId="plan-title" crumbs={[back, { label: plan.title }]} back={back} room={signLink ? "pb-40 lg:pb-12" : ""}>
+        <RecordHeader
+          titleId="plan-title"
+          title={plan.title}
+          facts={
+            <>
+              {/* Who it is for, then when it was sent or put in use and its version (D-105). */}
+              <span className="font-semibold text-base-content">{plan.client.name}</span>
+              {" · "}
+              {/* PORTAL-02: a signed report is shared to read, never "in use". */}
+              {[plan.status === "final" && plan.finalOn ? (PLAN_REPORT_KIND[plan.type] ? t.sharedOn : t.finalSince)(day(plan.finalOn)) : plan.sentOn ? t.sentBy(day(plan.sentOn), plan.bcba) : null, t.version(plan.version)]
+                .filter(Boolean)
+                .join(" · ")}
+            </>
+          }
+          actions={
+            <>
+              <PdfLink id={plan.id} lang={lang} label={t.pdfLabel(plan.title, plan.version)} text={t.pdf} />
+              {/* Under 1024 px Review and sign is the bar above the dock. */}
+              {signLink && (
+                <Link href={signLink} className="btn btn-primary max-lg:hidden">
+                  {t.reviewAndSign}
+                </Link>
+              )}
+            </>
+          }
+        />
 
-          {plan.myChange && (
-            <Alert color={asked === "1" ? "success" : "info"} variant="soft" role="status">
-              <Send aria-hidden />
-              <AlertContent>
-                <AlertTitle>{asked === "1" ? t.changeSent : t.youAsked(day(plan.myChange.askedOn))}</AlertTitle>
-                <AlertDescription className="flex flex-col gap-1">
-                  <span className="whitespace-pre-line italic">{plan.myChange.note}</span>
-                  <span>{asked === "1" ? t.changeSentBody : t.youAskedBody}</span>
-                </AlertDescription>
-              </AlertContent>
-            </Alert>
-          )}
+        {signed === "1" && !plan.mySigner && (
+          <Alert color="success" variant="soft" role="status">
+            <CircleCheck aria-hidden />
+            <AlertContent>
+              <AlertTitle>{t.signedThanks}</AlertTitle>
+              <AlertDescription>{t.signedThanksBody}</AlertDescription>
+            </AlertContent>
+          </Alert>
+        )}
 
-          {/* Who it is for, then when it was sent or put in use and its version: one line under the title (D-105). */}
-          <p className="text-secondary">
-            <span className="font-semibold text-base-content">{plan.client.name}</span>
-            {" · "}
-            {/* PORTAL-02: a signed report is shared to read, never "in use". */}
-            {[plan.status === "final" && plan.finalOn ? (PLAN_REPORT_KIND[plan.type] ? t.sharedOn : t.finalSince)(day(plan.finalOn)) : plan.sentOn ? t.sentBy(day(plan.sentOn), plan.bcba) : null, t.version(plan.version)]
-              .filter(Boolean)
-              .join(" · ")}
-          </p>
-          {/* From 1024 px Download PDF sits in the bar, beside the title. */}
-          <div className="lg:hidden">
-            <PdfLink id={plan.id} lang={lang} label={t.pdfLabel(plan.title, plan.version)} text={t.pdf} />
-          </div>
+        {plan.myChange && (
+          <Alert color={asked === "1" ? "success" : "info"} variant="soft" role="status">
+            <Send aria-hidden />
+            <AlertContent>
+              <AlertTitle>{asked === "1" ? t.changeSent : t.youAsked(day(plan.myChange.askedOn))}</AlertTitle>
+              <AlertDescription className="flex flex-col gap-1">
+                <span className="whitespace-pre-line italic">{plan.myChange.note}</span>
+                <span>{asked === "1" ? t.changeSentBody : t.youAskedBody}</span>
+              </AlertDescription>
+            </AlertContent>
+          </Alert>
+        )}
 
           <RecordColumns
             main={
@@ -258,8 +252,7 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
               </>
             }
           />
-        </article>
-      </main>
+      </RecordPage>
       {signLink && (
         <ActionFooter tablet>
           <Link href={signLink} className="btn btn-primary btn-lg w-full md:w-auto md:px-8">

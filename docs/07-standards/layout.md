@@ -22,7 +22,7 @@ A page never sets its own side padding. Bars and fixed footers use the same side
 ## Page header
 
 - Staff and console: `PageHeader` from `@tendline/ui/page-header` (one copy for both apps; never a local copy), or `SettingsPage` for a settings page, or the record's own header (client, staff member, visit, plan, sheet). One `h1` per page.
-- Field and portal: the title is in `AppBar` / `TopBar`.
+- Field and portal: the title is in `AppBar` / `TopBar`. A record page is the exception (D-131): under 1024 px its bar holds only the way back, named for the place it goes ("‹ Documents"), and what the app adds there (the portal's other language, the consultant app's sync state); the record's `RecordHeader` in the page is the one `h1`, and from 1024 px the breadcrumb sits above it. Each app has it as `RecordPage` in `components/record-parts.tsx`. A form page keeps the task as the bar's title.
 - The line under a title (the lede) is `max-w-prose text-secondary`. In field and portal it is `max-w-prose text-sm text-secondary md:text-base`.
 
 ### Header actions

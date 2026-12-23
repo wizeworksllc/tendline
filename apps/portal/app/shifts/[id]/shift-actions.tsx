@@ -22,7 +22,7 @@ const guarded = (call: Promise<ShiftResult>): Promise<ShiftResult> =>
 
 /**
  * PORTAL-04: Change opens the form in a dialog (D-105). Remove is rare and takes the shift away, so it waits behind
- * More, last (D-131); it asks first, then the roster offers Undo. On a phone the two share the width.
+ * More, last (D-131); it asks first, then the roster offers Undo. They sit in the shift's RecordHeader.
  */
 export function ShiftActions({
   lang,
@@ -68,7 +68,7 @@ export function ShiftActions({
   }
 
   return (
-    <div className="flex flex-wrap gap-2 max-sm:*:min-h-11 max-sm:[&>:first-child]:flex-1">
+    <>
       <ShiftDialog
         lang={lang}
         title={t.changeShiftTitle}
@@ -106,6 +106,6 @@ export function ShiftActions({
         pendingLabel={t.removingShift}
         loadingLabel=""
       />
-    </div>
+    </>
   );
 }

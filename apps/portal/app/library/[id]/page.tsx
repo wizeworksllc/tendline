@@ -7,8 +7,8 @@ import { ContentBody } from "@tendline/ui/content-body";
 import { LOCALES } from "@tendline/i18n";
 import { AlertTriangle, CircleCheck, Languages } from "@tendline/ui/icons";
 import { ContentPanel } from "@/components/content-panel";
-import { RecordColumns } from "@/components/record-parts";
-import { LanguageLink, PAGE, READING, TopBar } from "@/components/top-bar";
+import { RecordColumns, RecordHeader, RecordPage } from "@/components/record-parts";
+import { LanguageLink } from "@/components/top-bar";
 import { api, apiJson } from "@/lib/api";
 import { longDay } from "@/lib/format";
 import { words } from "@/lib/lang";
@@ -54,21 +54,17 @@ export default async function LibraryPage({ params, searchParams }: Params) {
     .filter(Boolean)
     .join(" · ");
 
-  // D-131, a record: the bar holds the title (under the breadcrumb from 1024 px), then one line of facts, then the
-  // item and its confirm beside More guides. One column under 64rem of page width, More guides after the item.
+  // D-131, a record, the same frame as the consultant app's: the bar or the breadcrumb (the place it was opened from,
+  // then the item), the item's header with one line of facts, then the item and its confirm beside More guides. One
+  // column under 64rem of page width, More guides after the item.
   return (
-    <>
-      <TopBar
-        back={{ href: from.href, label: t.backTo(t[from.key]) }}
-        crumbs={[{ label: t[from.key], href: from.href }, { label: page.title }]}
-        title={page.title}
-        titleId="item-title"
-        language={<LanguageLink to={other} label={t.otherLanguage} back={self} />}
-        className={READING}
-      />
-      <main className={`${PAGE} ${READING}`}>
-        <article aria-labelledby="item-title" className="flex flex-col gap-4 md:gap-5">
-          <p className="text-sm text-secondary">{line}</p>
+    <RecordPage
+      titleId="item-title"
+      crumbs={[{ label: t[from.key], href: from.href }, { label: page.title }]}
+      back={{ label: t[from.key], href: from.href }}
+      language={<LanguageLink to={other} label={t.otherLanguage} back={self} />}
+    >
+          <RecordHeader titleId="item-title" title={page.title} facts={line} />
           <RecordColumns
             main={
               <>
@@ -129,8 +125,6 @@ export default async function LibraryPage({ params, searchParams }: Params) {
               ) : undefined
             }
           />
-        </article>
-      </main>
-    </>
+    </RecordPage>
   );
 }
