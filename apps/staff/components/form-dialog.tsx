@@ -3,6 +3,9 @@
 import { createContext, use, useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   Alert,
+  AlertContent,
+  AlertDescription,
+  AlertTitle,
   Button,
   Checkbox,
   Dialog,
@@ -28,6 +31,7 @@ import {
   Textarea,
 } from "@wizeworks/silicaui-react";
 import { FieldMessage } from "@tendline/ui/field-message";
+import { X } from "@tendline/ui/icons";
 import { DateField } from "@tendline/ui/date-field";
 import { useKeepFields } from "@tendline/ui/keep-fields";
 import { initialFormState, type FormState } from "@/lib/form-state";
@@ -53,7 +57,18 @@ export function FieldErrorsProvider({ errors, onClear, children }: { errors: Rec
   return <FieldErrors value={{ errors, clear: onClear }}>{children}</FieldErrors>;
 }
 
-const WIDTH = { sm: "sm:max-w-md", md: "sm:max-w-lg", lg: "sm:max-w-2xl", xl: "sm:max-w-5xl" };
+/**
+ * D-131 (components.md, Overlays): a dialog is 460 px, and a sheet from the bottom under 520 px (tendline.css).
+ * sm and md are both that width. lg and xl are only for a dialog that shows a table or a grid beside its fields.
+ */
+const WIDTH = { sm: "max-w-[460px]", md: "max-w-[460px]", lg: "sm:max-w-2xl", xl: "sm:max-w-5xl" };
+
+/** What the form would send, to tell whether the person changed anything since it opened. */
+const sent = (form: HTMLFormElement) => [...new FormData(form)].map(([k, v]) => `${k}=${typeof v === "string" ? v : v.name}`).join("&");
+
+/** The first thing to type in or choose: the dialog opens on it, not on the X. */
+const firstField = (root: React.RefObject<HTMLElement | null>) => () =>
+  root.current?.querySelector<HTMLElement>("input:not([type=hidden]):not([disabled]), select, textarea, [role=combobox]") ?? true;
 
 interface Props {
   /** The button that opens the dialog. Leave out to open it from elsewhere with open and onOpenChange. */
@@ -64,7 +79,7 @@ interface Props {
   description?: React.ReactNode;
   action: Action;
   submitLabel: string;
-  /** The dialog is as wide as its fields need. */
+  /** 460 px when left out (D-131). lg or xl only when a table or a grid needs the room. */
   size?: keyof typeof WIDTH;
   /** Fields. `values` holds what was typed when a save was refused, to put back. */
   children: (values: Record<string, string> | null) => React.ReactNode;
@@ -78,45 +93,103 @@ interface Props {
   aside?: React.ReactNode;
 }
 
-/** A dialog with one form. It closes when the save works and keeps what was typed when it does not. */
+/**
+ * D-131 (components.md, Overlays): a dialog with one form of one to four fields. It closes when the save works
+ * and keeps what was typed when it does not. Focus starts on the first field. Escape, the X and Cancel close it;
+ * once anything was typed or chosen they ask "Discard changes?" inside the dialog first, never in a second one
+ * (the console's FormDialog does the same).
+ */
 export function FormDialog({ trigger, title, description, action, submitLabel, size = "md", children, before, closeLabel, submitColor = "primary", aside, ...control }: Props) {
   const { t } = useWords();
+  const w = t.shared.form;
   const [own, setOwn] = useState(false);
   const open = control.open ?? own;
   const setOpen = control.onOpenChange ?? setOwn;
+  const [asking, setAsking] = useState(false);
+  const body = useRef<HTMLDivElement>(null);
+  const form = useRef<HTMLFormElement>(null);
+  // What the form held when it opened.
+  const start = useRef<string | null>(null);
+  const keep = useRef<HTMLButtonElement>(null);
+  const close = () => {
+    setAsking(false);
+    setOpen(false);
+  };
+  const leave = () => {
+    const changed = form.current !== null && start.current !== null && sent(form.current) !== start.current;
+    if (!changed) return close();
+    setAsking(true);
+    requestAnimationFrame(() => keep.current?.focus());
+  };
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : leave())}>
       {trigger && <DialogTrigger>{trigger}</DialogTrigger>}
-      <DialogContent className={`w-full ${WIDTH[size]}`}>
-        <DialogHeader>
+      <DialogContent className={`w-full ${WIDTH[size]}`} initialFocus={firstField(body)}>
+        <DialogHeader className="flex items-start justify-between gap-3">
           <DialogTitle>{title}</DialogTitle>
+          <Button type="button" variant="ghost" color="neutral" shape="square" aria-label={t.common.close} onClick={leave} className="-me-2 -mt-1">
+            <X aria-hidden className="size-5" />
+          </Button>
         </DialogHeader>
         {description && <DialogDescription>{description}</DialogDescription>}
         {before}
-        {/* Mounted only while open, so each opening starts clean. */}
-        {open && (
-          <DialogForm action={action} submitLabel={submitLabel} closeLabel={closeLabel ?? t.common.cancel} submitColor={submitColor} aside={aside} onSaved={() => setOpen(false)}>
-            {children}
-          </DialogForm>
+        {asking && (
+          <Alert role="alert" color="warning" variant="soft" className="mt-4 flex-col items-start gap-3">
+            <AlertContent>
+              <AlertTitle>{w.discardAsk}</AlertTitle>
+              <AlertDescription>{w.discardText}</AlertDescription>
+            </AlertContent>
+            <span className="flex flex-wrap gap-2">
+              <Button ref={keep} type="button" size="sm" className="max-sm:min-h-11" onClick={() => setAsking(false)}>{w.keepEditing}</Button>
+              <Button type="button" size="sm" className="max-sm:min-h-11" onClick={close}>{w.discard}</Button>
+            </span>
+          </Alert>
         )}
+        {/* Mounted only while open, so each opening starts clean. */}
+        <div ref={body}>
+          {open && (
+            <DialogForm form={form} start={start} action={action} submitLabel={submitLabel} closeLabel={closeLabel ?? t.common.cancel} submitColor={submitColor} aside={aside} onCancel={leave} onSaved={close}>
+              {children}
+            </DialogForm>
+          )}
+        </div>
       </DialogContent>
     </Dialog>
   );
 }
 
 function DialogForm({
+  form,
+  start,
   action,
   submitLabel,
   closeLabel,
   submitColor,
   aside,
+  onCancel,
   onSaved,
   children,
-}: Pick<Props, "action" | "submitLabel" | "aside" | "children"> & { closeLabel: string; submitColor: "primary" | "error"; onSaved: () => void }) {
+}: Pick<Props, "action" | "submitLabel" | "aside" | "children"> & {
+  form: React.RefObject<HTMLFormElement | null>;
+  start: React.RefObject<string | null>;
+  closeLabel: string;
+  submitColor: "primary" | "error";
+  onCancel: () => void;
+  onSaved: () => void;
+}) {
   const { t } = useWords();
   const [state, formAction, pending] = useActionState(guardAction(action), initialFormState);
-  const form = useRef<HTMLFormElement>(null);
   useKeepFields(form);
+  // What it holds once its fields have drawn: closing asks only when this changed.
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      if (form.current) start.current = sent(form.current);
+    });
+    return () => {
+      cancelAnimationFrame(frame);
+      start.current = null;
+    };
+  }, [form, start]);
   // The answer whose warning is ticked. A new warning starts with no tick.
   const [understood, setUnderstood] = useState<FormState | null>(null);
   // The fields the person has changed since this answer: their errors are gone.
@@ -153,9 +226,7 @@ function DialogForm({
       )}
       <DialogFooter>
         {aside && <div className="sm:me-auto">{aside}</div>}
-        <DialogClose>
-          <Button type="button" variant="ghost" color="neutral">{closeLabel}</Button>
-        </DialogClose>
+        <Button type="button" onClick={onCancel}>{closeLabel}</Button>
         <Button type="submit" color={submitColor} loading={pending}>{submitLabel}</Button>
       </DialogFooter>
     </form>

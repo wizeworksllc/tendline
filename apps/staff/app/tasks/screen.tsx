@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Button, Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { TASK_FILTERS, TASK_QUERY, TASK_PAGE_SIZE, TASK_VIEWS, type TaskQuery } from "@tendline/contracts";
 import { ListTodo } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
@@ -8,7 +8,6 @@ import { Pager } from "@/components/pager";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
 import { getTask, listTasks, myTaskCounts, taskOptions } from "./data";
-import { TaskDialog } from "./dialogs";
 import { TaskFilters } from "./filters";
 import { TaskPanel } from "./task-panel";
 import { TasksTable } from "./tasks-table";
@@ -46,7 +45,9 @@ export async function TasksScreen({ raw, chosenId }: { raw: Record<string, strin
   const open = !!chosen;
   // On a wide screen the panel shows the first task until one is chosen; below xl only a chosen one shows.
   const shown = chosen ?? list.items[0] ?? null;
-  const add = <TaskDialog options={options} me={user?.id ?? null} back={query({})} trigger={<Button color="primary">{t.add}</Button>} />;
+  // D-131: six fields, so Add task is a page of its own. The list's filters go along, to come back to them.
+  const filters = query({});
+  const add = <Link href={`/tasks/new${filters ? `?${filters}` : ""}`} className="btn btn-primary">{t.add}</Link>;
 
   return (
     <div className="flex flex-col gap-6">
@@ -79,7 +80,7 @@ export async function TasksScreen({ raw, chosenId }: { raw: Record<string, strin
                 </Card>
               )
             }
-            panel={<TaskPanel key={shown.id} task={shown} options={options} me={user?.id ?? null} back={back} today={list.today} />}
+            panel={<TaskPanel key={shown.id} task={shown} options={options} back={back} today={list.today} />}
           />
         ) : (
           <Card>

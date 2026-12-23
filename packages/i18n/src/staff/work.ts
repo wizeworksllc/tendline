@@ -23,6 +23,9 @@ const en = {
     editText: "A new person gets a notice. The notice names no individual.",
     crisisEditText: "A crisis call follow-up keeps its individual. Change its due date, notes or who it is for.",
     save: "Save task",
+    /** D-131: the sections of the task's form page. */
+    whatSection: "The task",
+    whoSection: "Who and when",
     markDone: "Mark done",
     doneTitle: "Mark the task done",
     doneText: "Add a note if the next person needs to know how it went.",
@@ -155,6 +158,8 @@ const es: Words = {
     editText: "Si cambia quién la hace, esa persona recibe un aviso. El aviso no nombra a ninguna persona atendida.",
     crisisEditText: "Un seguimiento de llamada de crisis conserva a la persona atendida. Cambie la fecha, las notas o para quién es.",
     save: "Guardar tarea",
+    whatSection: "La tarea",
+    whoSection: "Quién y cuándo",
     markDone: "Marcar hecha",
     doneTitle: "Marcar la tarea como hecha",
     doneText: "Agregue una nota si la siguiente persona necesita saber cómo resultó.",

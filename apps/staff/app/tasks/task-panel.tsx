@@ -1,20 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { Button } from "@wizeworks/silicaui-react";
 import { nextTaskDue, type Task, type TaskOptions } from "@tendline/contracts";
 import { Definitions, Muted } from "@/components/definitions";
 import { SidePanel, SidePanelHeader } from "@/components/list-and-panel";
 import { StateLabel } from "@/components/state-label";
 import { useWords } from "@/components/lang";
-import { DoneDialog, RemoveTask, TaskDialog } from "./dialogs";
+import { CrisisTaskDialog, DoneDialog, RemoveTask } from "./dialogs";
 import { TASK_TONE, useTaskClient, useTaskTitle } from "./tasks-table";
 
 /**
  * TASK-01 to TASK-03: one task beside the list. What it is, who it is for and from,
  * the client, when it is due and how it repeats; Mark done stays in view.
  */
-export function TaskPanel({ task, options, me, back, today }: { task: Task; options: TaskOptions | null; me: string | null; back: string; today: string }) {
+export function TaskPanel({ task, options, back, today }: { task: Task; options: TaskOptions | null; back: string; today: string }) {
   const { t: words, terms, f } = useWords();
   const t = words.work.tasks;
   const title = useTaskTitle()(task);
@@ -30,7 +29,13 @@ export function TaskPanel({ task, options, me, back, today }: { task: Task; opti
         task.done || !(task.can.finish || editable || task.can.remove) ? undefined : (
           <>
             {task.can.finish && <DoneDialog task={task} next={next ? f.dateShort(next) : null} />}
-            {editable && <TaskDialog task={task} options={options} me={me} trigger={<Button>{t.edit}</Button>} />}
+            {editable &&
+              (task.fromCrisisCall ? (
+                <CrisisTaskDialog task={task} options={options} />
+              ) : (
+                // The list's filters only (`back` is /tasks?…), never a name.
+                <Link href={`/tasks/${task.id}/edit${back.includes("?") ? back.slice(back.indexOf("?")) : ""}`} className="btn">{t.edit}</Link>
+              ))}
             {task.can.remove && <RemoveTask id={task.id} back={back} />}
           </>
         )

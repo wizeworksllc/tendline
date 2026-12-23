@@ -1,0 +1,17 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {}
+  },
+  "requirements": [
+    "PLAT-08"
+  ],
+  "en": {
+    "title": "Closing a form you typed in asks first",
+    "text": "If you close a form after typing or choosing something, it asks Discard changes? in the same window. Keep editing takes you back. Most forms are also a little narrower."
+  },
+  "es": {
+    "title": "Cerrar un formulario en que escribió pregunta antes",
+    "text": "Si cierra un formulario después de escribir o elegir algo, pregunta ¿Descartar los cambios? en la misma ventana. Seguir editando le regresa. Casi todos son también algo más angostos."
+  }
+}

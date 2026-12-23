@@ -31,7 +31,11 @@ const GROUPS: Group[] = [
     screens: [
       { path: "/today" },
       { path: "/approvals", open: 'main a[href*="visit="]' },
-      { path: "/individuals", open: 'main a[href^="/individuals/"]:not([href^="/individuals/export"])' },
+      { path: "/individuals", open: 'main a[href^="/individuals/"]:not([href^="/individuals/export"]):not([href="/individuals/new"])' },
+      // D-131: the long forms that were dialogs are pages.
+      { path: "/individuals/new" },
+      { path: "/incidents/new" },
+      { path: "/tasks/new" },
       { path: "/regional-centers", open: 'main a[href^="/regional-centers/"]' },
       { path: "/community-partners", open: 'main a[href^="/community-partners/"]' },
       { path: "/referrals", open: 'main a[href^="/referrals/"]' },

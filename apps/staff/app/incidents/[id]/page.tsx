@@ -10,7 +10,7 @@ import { getWords } from "@/lib/lang";
 import { ACTION_TONE, clientLabel, kindName } from "@/lib/incidents";
 import { currentUser } from "@/lib/session";
 import { getIncident, incidentOptions } from "../data";
-import { ActionDialog, IncidentDialog, ReviewDialog } from "../dialogs";
+import { ActionDialog, ReviewDialog } from "../dialogs";
 import { SpecialCard } from "../special-card";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -48,7 +48,7 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
         actions={
           <>
             {incident.can.review && !incident.review && <ReviewDialog id={incident.id} />}
-            {incident.can.edit && <IncidentDialog incident={incident} options={options} now={options.now} trigger={<button type="button" className="btn">{t.change}</button>} />}
+            {incident.can.edit && <Link href={`/incidents/${incident.id}/edit`} className="btn">{t.change}</Link>}
           </>
         }
       />
