@@ -8,3 +8,11 @@ describe("tenant tile initials", () => {
     expect(initials("Harbor", "Harbor Behavioral")).toBe("HB");
   });
 });
+
+describe("initials on long input", () => {
+  it("NAV-13 a name with many open brackets takes no time", () => {
+    const start = performance.now();
+    expect(initials(null, `Ana ${"(".repeat(50_000)}Ruiz`)).toBe("AR");
+    expect(performance.now() - start).toBeLessThan(200);
+  });
+});
