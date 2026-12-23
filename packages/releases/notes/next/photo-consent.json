@@ -1,0 +1,20 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "roles": ["owner", "operations", "bcba"],
+      "place": "clients"
+    }
+  },
+  "requirements": [
+    "PLAT-12"
+  ],
+  "en": {
+    "title": "A photo of an individual needs consent",
+    "text": "Add photo now asks who agreed and the day. A photo is never required: without one, initials show. Photos added before this were taken off."
+  },
+  "es": {
+    "title": "La foto de una persona necesita consentimiento",
+    "text": "Agregar foto ahora pregunta quién dio su acuerdo y el día. Una foto nunca es obligatoria: sin foto, se muestran las iniciales. Se quitaron las fotos agregadas antes."
+  }
+}

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Alert,
@@ -12,11 +12,16 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
+  Field,
+  FieldLabel,
+  NativeSelect,
   Progress,
 } from "@wizeworks/silicaui-react";
+import { DateField } from "@tendline/ui/date-field";
 import { FileDrop } from "@tendline/ui/file-drop";
 import { MoreMenu, type MoreItem } from "@tendline/ui/more-menu";
-import { SITE_PHOTO_MAX_BYTES, type ApiError, type PhotoOwner } from "@tendline/contracts";
+import { PHOTO_CONSENT_FROM, SITE_PHOTO_MAX_BYTES, type ApiError, type PhotoConsent, type PhotoOwner } from "@tendline/contracts";
+import { staffFormat } from "@tendline/i18n";
 import { useWords } from "./lang";
 import { PersonAvatar } from "./person-avatar";
 
@@ -28,12 +33,15 @@ interface Whose {
   id: string;
   name: string;
   photoId: string | null;
+  /** D-131: a client's consent on file for the photo shown. */
+  consent?: PhotoConsent | null;
 }
 
 /**
  * PLAT-12: add, replace or remove one photo. The file goes up with real
  * progress and can be cancelled (components.md: FileUpload); the API checks
  * the file and who may change the photo, and says why when it refuses.
+ * D-131: a client's photo asks first who agreed to it and the day.
  */
 export function PhotoDialog({ whose, open, onOpenChange }: { whose: Whose; open: boolean; onOpenChange: (open: boolean) => void }) {
   const { lang, t } = useWords();
@@ -43,6 +51,11 @@ export function PhotoDialog({ whose, open, onOpenChange }: { whose: Whose; open:
   const [progress, setProgress] = useState<number | null>(null);
   const [removing, setRemoving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [from, setFrom] = useState("");
+  const [on, setOn] = useState("");
+  const fromId = useId();
+  const onId = useId();
+  const client = whose.owner === "clients";
   const xhr = useRef<XMLHttpRequest | null>(null);
   const file = files[0] ?? null;
   const address = `/photo-upload/${whose.owner}/${encodeURIComponent(whose.id)}`;
@@ -53,6 +66,8 @@ export function PhotoDialog({ whose, open, onOpenChange }: { whose: Whose; open:
       setFiles([]);
       setProgress(null);
       setError(null);
+      setFrom("");
+      setOn("");
     }
     onOpenChange(next);
   }
@@ -68,7 +83,12 @@ export function PhotoDialog({ whose, open, onOpenChange }: { whose: Whose; open:
   function send(e: React.FormEvent) {
     e.preventDefault();
     if (!file) return setError(w.chooseFile);
+    if (client && (!from || !on)) return setError(w.consentNeeded);
     const form = new FormData();
+    if (client) {
+      form.set("consentFrom", from);
+      form.set("consentOn", on);
+    }
     form.set("file", file);
     const req = new XMLHttpRequest();
     xhr.current = req;
@@ -119,7 +139,33 @@ export function PhotoDialog({ whose, open, onOpenChange }: { whose: Whose; open:
         </DialogHeader>
         <DialogDescription>{[w.text, note].filter(Boolean).join(" ")}</DialogDescription>
         <form onSubmit={send} className="mt-2 flex flex-col gap-4">
-          {whose.photoId && !uploading && <PersonAvatar name={whose.name} photoId={whose.photoId} size="xl" />}
+          {whose.photoId && !uploading && (
+            <div className="flex items-center gap-3">
+              <PersonAvatar name={whose.name} photoId={whose.photoId} size="xl" label={false} />
+              {whose.consent && <p className="text-sm text-secondary">{w.consentOnFile(w.consentFroms[whose.consent.from], staffFormat(lang).dateShort(whose.consent.on))}</p>}
+            </div>
+          )}
+          {client && !uploading && (
+            <fieldset className="flex flex-col gap-3">
+              <legend className="mb-1 font-semibold">{w.consent}</legend>
+              <p className="text-sm text-secondary">{w.consentText}</p>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field>
+                  <FieldLabel htmlFor={fromId} required>{w.consentFrom}</FieldLabel>
+                  <NativeSelect id={fromId} value={from} required onChange={(e) => setFrom(e.target.value)}>
+                    <option value="">{w.chooseWho}</option>
+                    {PHOTO_CONSENT_FROM.map((k) => (
+                      <option key={k} value={k}>{w.consentFroms[k]}</option>
+                    ))}
+                  </NativeSelect>
+                </Field>
+                <Field>
+                  <FieldLabel id={onId} required>{w.consentOn}</FieldLabel>
+                  <DateField mode="type" lang={lang} name="consentOn" value={on} onValueChange={setOn} required labelledBy={onId} />
+                </Field>
+              </div>
+            </fieldset>
+          )}
           {uploading ? (
             <Progress color="primary" value={progress} showValue label={w.uploading(file?.name ?? "")} />
           ) : (

@@ -17,10 +17,19 @@ import { bodyLimit } from "hono/body-limit";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { auditEvents, clients, facilities, profilePhotos, staff, withTenant, type Db, type Tx } from "@tendline/db";
 import { photoKey, type StorageAdapter } from "@tendline/adapter-storage";
-import { PROFILE_PHOTO_MIN_SIZE, PROFILE_PHOTO_SIZE, SITE_PHOTO_MAX_BYTES, SITE_PHOTO_MAX_PIXELS, type PhotoAnswer } from "@tendline/contracts";
+import {
+  PHOTO_CONSENT_FROM,
+  PROFILE_PHOTO_MIN_SIZE,
+  PROFILE_PHOTO_SIZE,
+  SITE_PHOTO_MAX_BYTES,
+  SITE_PHOTO_MAX_PIXELS,
+  type PhotoAnswer,
+  type PhotoConsent,
+  type PhotoConsentFrom,
+} from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { fail, UUID, zoneOf, type Env } from "./http.ts";
-import { Invalid } from "./parse.ts";
+import { Invalid, isoDate } from "./parse.ts";
 import { readImage } from "./site-images.ts";
 
 /** The column that says whose photo a row is. */
@@ -63,12 +72,30 @@ export async function photosOf(tx: Tx, whose: Whose, ids: string[]): Promise<Map
   return new Map(rows.filter((r) => r.owner).map((r) => [r.owner!, r.id]));
 }
 
-/** The photo file from a multipart form's "file". */
-async function uploaded(c: Context<Env>): Promise<Uint8Array> {
+/** D-131: a client's photo with the consent on file for it, for the client's record. */
+export async function clientPhoto(tx: Tx, clientId: string): Promise<{ photoId: string | null; photoConsent: PhotoConsent | null }> {
+  const [p] = await tx
+    .select({ id: profilePhotos.id, from: profilePhotos.consentFrom, on: profilePhotos.consentOn })
+    .from(profilePhotos)
+    .where(eq(profilePhotos.clientId, clientId));
+  return { photoId: p?.id ?? null, photoConsent: p?.from && p.on ? { from: p.from, on: p.on } : null };
+}
+
+/** The photo file from a multipart form's "file", and for a client the consent beside it. */
+async function uploaded(c: Context<Env>, whose: Whose): Promise<{ bytes: Uint8Array; consent: PhotoConsent | null }> {
   const form = await c.req.parseBody().catch(() => null);
   const file = form?.file;
   if (!(file instanceof File) || file.size === 0) throw new Invalid("Choose a photo to upload");
-  return squarePhoto(new Uint8Array(await file.arrayBuffer()));
+  // D-131: an individual's photo is kept only with consent on file. Checked before the file is read.
+  const consent = whose === "clientId" ? consentOf(form?.consentFrom, form?.consentOn) : null;
+  return { bytes: await squarePhoto(new Uint8Array(await file.arrayBuffer())), consent };
+}
+
+function consentOf(from: unknown, on: unknown): PhotoConsent {
+  if (typeof from !== "string" || !(PHOTO_CONSENT_FROM as readonly string[]).includes(from)) {
+    throw new Invalid("Say who agreed to this photo: the individual, a parent, a guardian or a conservator");
+  }
+  return { from: from as PhotoConsentFrom, on: isoDate(on, "The day they agreed") };
 }
 
 /** What the audit entry keeps to say whose photo it was. A client's is the entry's client. */
@@ -92,9 +119,14 @@ export function photoRoutes(db: Db, storage: StorageAdapter) {
 
   /** Keep the new photo and drop the old one's row. The old file stays in storage, unreachable. */
   async function put(c: Context<Env>, whose: Whose, ownerId: string): Promise<PhotoAnswer | null> {
-    const bytes = await uploaded(c);
+    const { bytes, consent } = await uploaded(c, whose);
     return inTenant(c, async (tx) => {
       if (!(await exists(tx, whose, ownerId))) return null;
+      if (consent) {
+        // The agency's day (D-26): consent is given on a day that has come.
+        const [day] = await tx.execute<{ today: string }>(sql`select current_date::text as today`);
+        if (consent.on > day!.today) throw new Invalid("The day they agreed can't be after today");
+      }
       const id = randomUUID();
       const blobKey = photoKey(c.var.tenantId, id);
       // The file first: a row never points at a file that is not there.
@@ -109,9 +141,13 @@ export function photoRoutes(db: Db, storage: StorageAdapter) {
         contentType: "image/webp",
         sizeBytes: bytes.byteLength,
         sha256: createHash("sha256").update(bytes).digest("hex"),
+        consentFrom: consent?.from ?? null,
+        consentOn: consent?.on ?? null,
         createdBy: c.var.userId,
       });
-      await tx.insert(auditEvents).values(audit(c, "update", "photo", id, whose === "clientId" ? ownerId : null, ownerDetail(whose, ownerId)));
+      await tx
+        .insert(auditEvents)
+        .values(audit(c, "update", "photo", id, whose === "clientId" ? ownerId : null, { ...ownerDetail(whose, ownerId), ...(consent ? { consentFrom: consent.from, consentOn: consent.on } : {}) }));
       return { photoId: id };
     });
   }

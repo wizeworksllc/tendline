@@ -686,6 +686,8 @@ export interface ClientDetail extends ClientSummary {
   crisisPlanId: string | null;
   /** PLAT-12: the client's photo, for staff who see the client; null shows initials. Never sent to the portal. */
   photoId: string | null;
+  /** D-131: the consent on file for that photo; null when there is no photo. */
+  photoConsent: PhotoConsent | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -4554,6 +4556,16 @@ export type PhotoOwner = (typeof PHOTO_OWNERS)[number];
 /** PUT and DELETE …/photo: the photo now, null when there is none. Opened at GET /photos/:id. */
 export interface PhotoAnswer {
   photoId: string | null;
+}
+/**
+ * PLAT-12, D-131: who agreed to a photo of an individual. A client's photo is kept only with consent on
+ * file: who gave it and the day (form fields consentFrom and consentOn beside the file). Never required.
+ */
+export const PHOTO_CONSENT_FROM = ["self", "parent", "guardian", "conservator"] as const;
+export type PhotoConsentFrom = (typeof PHOTO_CONSENT_FROM)[number];
+export interface PhotoConsent {
+  from: PhotoConsentFrom;
+  on: string;
 }
 export type BrandImageSlot = (typeof BRAND_IMAGE_SLOTS)[number];
 export type SitePhotoSlot = (typeof SITE_PHOTO_SLOTS)[number];
