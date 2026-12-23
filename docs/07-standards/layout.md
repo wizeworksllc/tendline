@@ -154,6 +154,28 @@ Sections sit `gap-7` apart; a section's heading sits `gap-3` above its card.
 
 **The parts** are `settings-parts` in `@tendline/ui`, one copy for the office and the consultant app: `SettingsSection`, the heading with its one small button; `SwitchCard`, the card of switches; `Used`, a value with where it is used; `RowButton`, the name in a list row that opens the item's dialog, stretched over the row; `RowChevron`. Each app has its own frame: the office's is `apps/staff/components/settings/` (`SettingsPage`, `RuleSwitch`); the consultant app's is `apps/field/components/settings-page.tsx` (the bar's way back under 1024 px; from 1024 px the breadcrumb over the title and the menu of the person's own pages, in two groups). A settings page uses these and writes no heading row of its own. Builders that are their own editors (note and plan templates, the website, domains) keep their editor inside these parts.
 
+## Record pages
+
+Status: **Locked** (D-131). From the [dialogs, drawers and pages standard](https://claude.ai/artifact/EXJdbcZHeXRrzqtpMp3s6x#page-std-overlays), board "Full page: a record". A record is one person, place or thing people come back to: an individual, a staff member, a partner, a visit, an incident, a plan, a referral, a task, an invoice, a course. Its root is `<article aria-labelledby="…">`, `flex flex-col gap-6`, with these parts in order:
+
+1. **Breadcrumb** (`PageCrumbs`): the list it belongs to, then the record. Never the app name.
+2. **Header** (`RecordHeader`): the photo or two initials for a person or place (64 px, hidden on a phone), the name with its state badge, one line of facts joined by " · ", and at most three buttons at the right: the main job primary, Edit plain, rare or destructive ones behind More (`MoreMenu`), last.
+3. **Tabs** when the record has parts that are pages of their own (each tab its own URL, with its count): `LinkTabs` as on the individual's record. A record with one part has no tabs.
+4. **Columns** (`RecordColumns`): the main column (two thirds) and the side column (one third) from 64rem of page width; one column below it, the side column after the main one.
+   - **Main column**: up to three numbers (`StatStrip`) when they help, then sections (`RecordSection`): a heading with "All N" at its right, and a card of three rows at most (the whole row opens its record).
+   - **Side column**: the record's facts as cards (Details, Team, Authorization), each with its heading and one small button (Edit, Change) that opens a dialog of one to four fields.
+5. A change of five fields or more opens a **form page**, never a long dialog.
+
+## Form pages
+
+Status: **Locked** (D-131), board "Full page: a form". A form of five fields or more, or one people come back to, is a page:
+
+- **Breadcrumb**, then a `PageHeader` with the task as its title ("Add individual") and one line that says what is needed now and what can wait. No header buttons.
+- **One column** (`FormColumn`), 680 px at most, never two columns of sections. Sections (`FormSection`): a heading, a line that says why when that helps, then the fields; a line between sections. Two short related fields may sit side by side (`FieldPair`); everything else stacks.
+- **Cancel, then the main job** at the bottom right (`FormActions`); the main job says what it does ("Add individual", "Send report"), never Submit or Save alone. On a phone each takes half the width.
+- Errors: each field says its own under it, and a summary at the top links to each one when the page is long.
+- The parts are `record-parts` in `@tendline/ui` (`PageCrumbs`, `RecordHeader`, `RecordColumns`, `RecordSection`, `FormColumn`, `FormSection`, `FieldPair`, `FormActions`). Each app wraps the ones that need a link once with its own `Link`.
+
 ## Row actions
 
 - An action in a table or list row (Edit, Remove, Invite, Change roles, Mark done, Finish draft, Record payment) is `<Button size="sm">`: the plain default button, small, in every app. One that opens a page is a `Link` with `btn btn-sm`. Never bare link text, never `variant="outline"` or `ghost`, never a primary colour. A dangerous one (Remove) opens a `ConsequenceDialog`; the row button itself stays plain. The same goes for a card's own small action (Add, Edit).
