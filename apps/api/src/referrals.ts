@@ -34,6 +34,7 @@ import {
   REFERRAL_CLOCK_HOURS,
   REFERRAL_FINAL,
   REFERRAL_PAGE_SIZE,
+  REFERRAL_STATUSES,
   REFERRAL_VIEWS,
   roleCan,
   STAFF_ROLES,
@@ -100,11 +101,12 @@ const PLAN_DAYS = 366;
 /** The people who answer referrals. */
 const OFFICE = STAFF_ROLES.filter((r) => roleCan([r], "referrals", "write"));
 
-const VIEW_STATUSES: Record<ReferralView, ReferralStatus[]> = {
+const VIEW_STATUSES: Record<ReferralView, readonly ReferralStatus[]> = {
   open: ["new", "contacted"],
   waitlisted: ["waitlisted"],
   accepted: ["accepted"],
   declined: ["declined"],
+  all: REFERRAL_STATUSES,
 };
 
 const nextStaff = alias(staff, "next_staff");
@@ -458,7 +460,7 @@ export function referralRoutes(db: Db, { storage, email, websiteOf, cardPlace, m
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   };
 
-  // ?view=open|waitlisted|accepted|declined  ?page=  ?due=late (open only: new referrals past their answer time, DASH-02)
+  // ?view=open|waitlisted|accepted|declined|all  ?page=  ?due=late (open only: new referrals past their answer time, DASH-02)
   // Open referrals come soonest-due first; the rest newest first.
   r.get("/referrals", async (c) => {
     const view = REFERRAL_VIEWS.find((v) => v === c.req.query("view")) ?? "open";
@@ -481,6 +483,7 @@ export function referralRoutes(db: Db, { storage, email, websiteOf, cardPlace, m
         waitlisted: [sql`${referrals.nextOn} asc nulls first`, asc(referrals.receivedAt)],
         accepted: [sql`${noAuthorization} desc`, sql`${decision("at")} desc`],
         declined: [sql`${decision("at")} desc`],
+        all: [desc(referrals.receivedAt)],
       }[view];
       const rows = await referralQuery(tx)
         .where(where)

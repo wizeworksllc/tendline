@@ -1,6 +1,6 @@
 "use server";
 
-import type { ApiError, Impact, ImpactLine, IndividualNotePage, NoteAnswers, ServiceLogLocationInput, VisitDetail } from "@tendline/contracts";
+import type { ApiError, Impact, ImpactLine, IndividualNotePage, NoteAnswers, ServiceLogDetails, ServiceLogLocationInput, VisitDetail } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
 export type NoteResult = { page: IndividualNotePage; error: null } | { page: null; error: string };
@@ -41,6 +41,14 @@ export async function saveLocation(visitId: string, input: ServiceLogLocationInp
   const res = await api(`/visits/${visitId}/service-log/location`, { method: "PUT", body: JSON.stringify(input) });
   if (res.status === 400) return { visit: null, error: ((await res.json()) as ApiError).error.message };
   if (!res.ok) throw new Error(`PUT /visits/:id/service-log/location failed with ${res.status}`);
+  return { visit: (await res.json()) as VisitDetail, error: null };
+}
+
+/** VISIT-27: the consultant's words on the visit's service log, both as they stand. */
+export async function saveDetails(visitId: string, input: ServiceLogDetails): Promise<SubmitResult> {
+  const res = await api(`/visits/${visitId}/service-log/details`, { method: "PUT", body: JSON.stringify(input) });
+  if (res.status === 400) return { visit: null, error: ((await res.json()) as ApiError).error.message };
+  if (!res.ok) throw new Error(`PUT /visits/:id/service-log/details failed with ${res.status}`);
   return { visit: (await res.json()) as VisitDetail, error: null };
 }
 

@@ -5,6 +5,11 @@ import { api } from "@/lib/api";
 export type VisitFilters = VisitListQuery;
 
 /** One day's visits. The API audits the read (PLAT-03). */
+/** D-139: All holds the cancelled visits too. For a page that counts or lists only the visits that stand. */
+export function withoutCancelled(list: VisitList): VisitList {
+  return { ...list, items: list.items.filter((v) => v.status !== "cancelled"), counts: { ...list.counts, all: list.counts.all - list.counts.cancelled } };
+}
+
 export async function listVisits(f: VisitFilters): Promise<VisitList> {
   const params = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]);
   const res = await api(`/visits?${params}`);

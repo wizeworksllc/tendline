@@ -1,10 +1,11 @@
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
-import { SERVICE_LOG_OWED_GROUPS, SERVICE_LOG_VIEWS, type MyServiceLogs, type ServiceLogView } from "@tendline/contracts";
+import { SERVICE_LOG_OWED_GROUPS, SERVICE_LOG_PAGE, SERVICE_LOG_VIEWS, type MyServiceLogs, type ServiceLogView } from "@tendline/contracts";
 import { ClipboardList } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { DoneBar } from "@/components/done-bar";
 import { IndexFilters } from "@/components/index-filters";
+import { Pager } from "@/components/pager";
 import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { nextOwed, serviceLogsHref } from "@/lib/service-logs";
@@ -15,29 +16,29 @@ import { LogPanel, openLog } from "./log-panel";
 /**
  * VISIT-19 (D-99, D-128): Service logs, the person's own visits by where each
  * one's service log stands. To do holds every visit still to submit, sent back
- * first; In review and Approved the submitted ones. From 1280 px the open visit
+ * first; In review and Approved the submitted ones; All every one, however old, a page at a time (D-139). From 1280 px the open visit
  * is beside the list: the one asked for (`open`), or the first. Under 1280 px
  * the list and the visit are two screens.
- * D-131, the index page standard: what is owed, then the filters (Status first, kept as `?view=`; Approved
- * adds the individual, beside it from 1280 px and in the Filters panel under that), the list. A list, not a
+ * D-131, the index page standard: what is owed, then the filters (Status first, kept as `?view=`; Approved and All
+ * add the individual, beside it from 1280 px and in the Filters panel under that), the list. A list, not a
  * table: the open visit sits beside it. Individuals show by first name and initial, never in the address.
  */
-export async function ServiceLogsScreen({ view, open: asked, client }: { view: ServiceLogView; open?: string; client?: string }) {
-  const q = new URLSearchParams({ view, ...(client ? { client } : {}) });
+export async function ServiceLogsScreen({ view, page, open: asked, client }: { view: ServiceLogView; page: number; open?: string; client?: string }) {
+  const q = new URLSearchParams({ view, page: String(page), ...(client ? { client } : {}) });
   const [list, words] = await Promise.all([read<MyServiceLogs>(`/me/service-logs?${q}`), getWords()]);
   const w = words.t.serviceLogs;
   const alone = asked !== undefined;
   const id = asked ?? list.items[0]?.visit.id ?? null;
   const opened = id ? await openLog(id) : null;
-  const back = serviceLogsHref(view, { client: list.client });
+  const back = serviceLogsHref(view, { client: list.client, page: list.page });
   // Under 1280 px a visit's own screen leaves the list out.
   const listOnly = alone ? "max-xl:hidden" : "";
   const c = list.counts;
   const owed = SERVICE_LOG_OWED_GROUPS.filter((g) => c[g] > 0).map((g) => w.owed[g](c[g])).join(", ");
   // Only what the person owes is counted: four tabs' worth of numbers did not fit a phone (D-99).
   const count: Partial<Record<ServiceLogView, number>> = { todo: c.sent_back + c.late + c.to_submit };
-  // Approved narrows to one individual once there are two to choose from.
-  const byClient = view === "approved" && (list.clients.length > 1 || list.client !== null);
+  // Approved and All narrow to one individual once there are two to choose from.
+  const byClient = (view === "approved" || view === "all") && (list.clients.length > 1 || list.client !== null);
   return (
     <>
       <AppBar
@@ -75,6 +76,7 @@ export async function ServiceLogsScreen({ view, open: asked, client }: { view: S
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(22rem,1fr)_minmax(0,1.6fr)]">
           <div className={`flex min-w-0 flex-col gap-4 ${listOnly}`}>
             <LogList list={list} shown={opened ? id : null} words={words} />
+            {view === "all" && <Pager page={list.page} pageSize={SERVICE_LOG_PAGE} total={list.total} drops={["open"]} />}
           </div>
           {opened ? (
             <section aria-label={w.one} className={`min-w-0 ${alone ? "" : "max-xl:hidden"}`}>

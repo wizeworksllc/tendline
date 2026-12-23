@@ -123,6 +123,18 @@ describe("NAV-15 the consultant app's own lists (D-91)", () => {
     expect(approved.items.map((x) => [x.visit.id, x.group])).toEqual([[visit.done, "approved"]]);
     expect(approved.clients).toEqual([{ id: clientId, firstName: "Ana", lastName: "Fixture" }]);
     expect((await mine<MyServiceLogs>(`/me/service-logs?view=approved&client=${clientId}`, cam)).client).toBe(clientId);
+    // D-139: All is every service log, however old, the newest visit first, and never a visit still to happen.
+    await addVisit("ancient", cam, -24 * 200, "billed", { in: true, out: true });
+    expect((await mine<MyServiceLogs>("/me/service-logs?view=approved", cam)).items.map((x) => x.visit.id)).not.toContain(visit.ancient);
+    const all = await mine<MyServiceLogs>("/me/service-logs?view=all&page=99", cam);
+    expect(all.items.map((x) => [x.visit.id, x.group])).toEqual([
+      [visit.unfinished, "to_submit"],
+      [visit.back, "sent_back"],
+      [visit.sent, "review"],
+      [visit.done, "approved"],
+      [visit.ancient, "approved"],
+    ]);
+    expect(all).toMatchObject({ view: "all", page: 1, total: 5, clients: [{ id: clientId }] });
     // An individual not on the list narrows nothing.
     expect((await mine<MyServiceLogs>(`/me/service-logs?view=approved&client=${noa}`, cam)).client).toBeNull();
     await run(sql`update app.staff set supervisor_id = null where id = ${cam}`);

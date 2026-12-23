@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
-import { roleCan, TIME_OFF_REVIEW_VIEWS, type TimeOff, type TimeOffReviewView, type TimeOffStatus } from "@tendline/contracts";
+import { ALL_VIEW_PAGE, roleCan, TIME_OFF_REVIEW_VIEWS, type TimeOff, type TimeOffReviewView, type TimeOffStatus } from "@tendline/contracts";
 import { hoursWords, timeOffKindName } from "@tendline/i18n";
 import { PageHeader } from "@tendline/ui/page-header";
+import { Pager } from "@/components/pager";
+import { pageOf } from "@/lib/page-of";
 import { CalendarDays, ChevronLeft, ChevronRight } from "@tendline/ui/icons";
 import { zoneName } from "@tendline/ui/week-lines";
 import { StateLabel, type Tone } from "@/components/state-label";
@@ -41,7 +43,7 @@ const shiftMonth = (ym: string, n: number) => {
  * D-131: the tabs split the page into its parts (Mine, Requests, Calendar); Waiting, Approved and Declined
  * filter the one list of requests, so they are its Status filter, which starts on Waiting.
  */
-export default async function TimeOffPage({ searchParams }: { searchParams: Promise<{ view?: string; status?: string; month?: string }> }) {
+export default async function TimeOffPage({ searchParams }: { searchParams: Promise<{ view?: string; status?: string; month?: string; page?: string }> }) {
   const raw = await searchParams;
   const [user, { lang, terms, f }] = await Promise.all([currentUser(), getWords()]);
   const w = hoursWords(lang).off;
@@ -52,7 +54,7 @@ export default async function TimeOffPage({ searchParams }: { searchParams: Prom
   const status: TimeOffReviewView = TIME_OFF_REVIEW_VIEWS.find((v) => v === raw.status) ?? "waiting";
   const [mine, review, calendar] = await Promise.all([
     getMyTimeOff(),
-    decides ? getTimeOffReview(view === "requests" ? status : "waiting") : Promise.resolve(null),
+    decides ? getTimeOffReview(view === "requests" ? status : "waiting", pageOf(raw.page)) : Promise.resolve(null),
     view === "calendar" ? getTimeOffCalendar(raw.month) : Promise.resolve(null),
   ]);
   const href = (v: View) => (v === "mine" ? "/time-off" : `/time-off?view=${v}`);
@@ -248,6 +250,7 @@ export default async function TimeOffPage({ searchParams }: { searchParams: Prom
               </CardBody>
             </Card>
           )}
+          {status === "all" && <Pager page={review.page} pageSize={ALL_VIEW_PAGE} total={review.counts.all} />}
         </section>
       ) : null}
     </div>

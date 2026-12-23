@@ -121,6 +121,7 @@ export function rowFacts(c: ClientListEntry, flagMissing: boolean, today: string
     next,
     state: next ? authState(next, today, lang) : null,
     intake: flagMissing && !c.planInUse && !c.crisisOnly,
-    where: [c.uci && `UCI ${c.uci}`, c.city].filter(Boolean).join(" · "),
+    // D-139: under All, a row says when the person is not active.
+    where: [c.status !== "active" && terms(lang).clientStatus[c.status], c.uci && `UCI ${c.uci}`, c.city].filter(Boolean).join(" · "),
   };
 }

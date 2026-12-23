@@ -7,6 +7,7 @@ import { asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { auditEvents, staff, websiteMessages, withTenant, type Db, type Tx } from "@tendline/db";
 import { MESSAGE_MAX, MESSAGE_TOPICS, MESSAGE_VIEWS, type PublicMessageInput, type WebsiteMessageList } from "@tendline/contracts";
 import { audit } from "./audit.ts";
+import { allPage } from "./all-page.ts";
 import { fail, UUID, zoneOf, type Env } from "./http.ts";
 import { Invalid } from "./parse.ts";
 
@@ -61,19 +62,22 @@ export function websiteMessageRoutes(db: Db) {
     const view = MESSAGE_VIEWS.find((v) => v === c.req.query("view")) ?? "open";
     const body = await inTenant(c, async (tx): Promise<WebsiteMessageList> => {
       const [n] = await tx
-        .select({ open: sql<number>`(count(*) filter (where ${websiteMessages.doneAt} is null))::int`, done: sql<number>`(count(*) filter (where ${websiteMessages.doneAt} is not null))::int` })
+        .select({ open: sql<number>`(count(*) filter (where ${websiteMessages.doneAt} is null))::int`, done: sql<number>`(count(*) filter (where ${websiteMessages.doneAt} is not null))::int`, all: sql<number>`count(*)::int` })
         .from(websiteMessages);
+      const { page, limit, offset } = allPage(c, view, n?.all ?? 0, LIST_MAX);
       const rows = await tx
         .select({ m: websiteMessages, doneBy: staff.name })
         .from(websiteMessages)
         .leftJoin(staff, eq(staff.id, websiteMessages.doneBy))
-        .where(view === "open" ? isNull(websiteMessages.doneAt) : isNotNull(websiteMessages.doneAt))
-        .orderBy(view === "open" ? asc(websiteMessages.receivedAt) : desc(websiteMessages.doneAt))
-        .limit(LIST_MAX);
+        .where(view === "all" ? undefined : view === "open" ? isNull(websiteMessages.doneAt) : isNotNull(websiteMessages.doneAt))
+        .orderBy(view === "open" ? asc(websiteMessages.receivedAt) : desc(view === "all" ? websiteMessages.receivedAt : websiteMessages.doneAt))
+        .limit(limit)
+        .offset(offset);
       // Reading the messages is kept in the log: once a view, with how many were shown.
       await tx.insert(auditEvents).values(audit(c, "view", "website_message", null, null, { view, count: rows.length }));
       return {
-        counts: { open: n?.open ?? 0, done: n?.done ?? 0 },
+        counts: { open: n?.open ?? 0, done: n?.done ?? 0, all: n?.all ?? 0 },
+        page,
         items: rows.map(({ m, doneBy }) => ({
           id: m.id,
           name: m.name,

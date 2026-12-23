@@ -97,6 +97,8 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [["POST"], p("/visits/:id/submit"), need("check_in", "write")],
   // VISIT-26: the service log's location is the consultant's to say.
   [["GET", "PUT"], p("/visits/:id/service-log/location"), need("check_in", "write")],
+  // VISIT-27: and so are its words.
+  [["PUT"], p("/visits/:id/service-log/details"), need("check_in", "write")],
   // GOAL-03: the goal data taken in a visit.
   [READ, p("/visits/:id/goals"), need("goals", "read")],
   [["POST"], p("/visits/:id/note/check"), need("individual_notes", "read")],
@@ -107,6 +109,7 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [WRITE, p("/notes/:id(/submit|/addenda)?"), need("individual_notes", "write")],
   [["POST"], p("/visits/:id/(approve|send-back|reopen|save-place)"), need("approve_visits", "approve")],
   [READ, p("/approvals"), need("approve_visits", "approve")],
+  [["POST"], p("/approvals/search"), need("approve_visits", "approve")],
   [READ, p("/visits/export"), need("dashboards", "read")],
   [READ, p("/visits(/.*)?"), need("schedule", "read")],
   [WRITE, p("/visits(/.*)?"), need("schedule", "write")],

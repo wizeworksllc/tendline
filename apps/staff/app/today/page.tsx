@@ -25,7 +25,7 @@ import { getGeneral } from "@/app/settings/general/data";
 import { listRegionalCenters } from "@/app/regional-centers/data";
 import { getPrivatePay } from "@/app/billing/private-pay/data";
 import { getNoteTemplates } from "@/app/settings/note-templates/data";
-import { listVisits } from "@/app/visits/data";
+import { listVisits, withoutCancelled } from "@/app/visits/data";
 import { myTaskCounts } from "@/app/tasks/data";
 import { listQuestions } from "@/app/library/questions/data";
 import { incidentCounts } from "@/app/incidents/data";
@@ -137,7 +137,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     referrals: started(may.referrals ? listReferrals("open") : Promise.resolve(null)),
   };
   const [day, review, clients, staff, onCall, billing, calls, toSign, toReview, noPlan, myPlans, myTasks, questions, incidents] = await Promise.all([
-    may.schedule ? listVisits({}) : null,
+    may.schedule ? listVisits({}).then(withoutCancelled) : null,
     may.review ? listApprovals({ view: "review" }) : null,
     may.authorizations ? listClients({ status: "active", attention: "ending", sort: "ending" }) : null,
     may.credentials ? listStaffPage({ status: "active" }) : null,
@@ -447,7 +447,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
   // When nothing is left to start today, one quiet line says what tomorrow holds.
   const dayDone = !!day && day.counts.upcoming === 0 && late === 0 && !day.items.some((v) => v.status === "in_progress");
-  const tomorrow = dayDone && today ? await listVisits({ day: shiftDay(today, 1) }).catch(() => null) : null;
+  const tomorrow = dayDone && today ? await listVisits({ day: shiftDay(today, 1) }).then(withoutCancelled).catch(() => null) : null;
   const tomorrowLine = tomorrow
     ? t.tomorrow(tomorrow.counts.all, tomorrow.items.length ? f.clock([...tomorrow.items].sort((a, b) => a.scheduledStart.time.localeCompare(b.scheduledStart.time))[0]!.scheduledStart.time) : "")
     : null;

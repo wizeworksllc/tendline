@@ -2,8 +2,8 @@
 // or reopening a visit. Each decision is a new row in app.approvals, so the
 // history stays. Units move onto the authorization only when a visit is approved.
 import { Hono, type Context } from "hono";
-import { and, desc, eq, gte, inArray, or, sql } from "drizzle-orm";
-import { approvals, auditEvents, authorizations, clientPlaces, notifications, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { and, desc, eq, gte, ilike, inArray, or, sql } from "drizzle-orm";
+import { approvals, auditEvents, authorizations, clientPlaces, clients, notifications, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import { metersBetween } from "@tendline/domain";
 import { agencyRules } from "./holidays.ts";
 import {
@@ -17,12 +17,12 @@ import {
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
-import { Invalid, parseApproval, parseClientPlace } from "./parse.ts";
-import { entryOut, rowsQuery, summaryOut, visitDetail, type Row } from "./visits.ts";
+import { Invalid, parseApproval, parseApprovalSearch, parseClientPlace } from "./parse.ts";
+import { entryOut, pageAsked, rowsQuery, serviceLogPage, summaryOut, visitDetail, type Row } from "./visits.ts";
 import { addDays, dayStart, local, viewerToday } from "./time.ts";
 
-/** Which tab of the approvals page a visit is under, if any. */
-function viewOf(r: Row, last: ApprovalEntry | null, since: number): ApprovalView | null {
+/** Which view of the approvals page a visit is under besides All, if any. */
+function viewOf(r: Row, last: ApprovalEntry | null, since: number): Exclude<ApprovalView, "all"> | null {
   if (r.v.status === "submitted") return "review";
   if (r.v.status === "sent_back") return "sent_back";
   if (r.v.status === "approved" && last?.decision === "auto_approved" && Date.parse(`${last.at.day}T00:00:00Z`) >= since) return "auto";
@@ -33,11 +33,30 @@ export function approvalRoutes(db: Db) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
 
-  // ?view=review|sent_back|auto  ?staff=<id>. Oldest first, so nothing waits at the bottom.
-  r.get("/approvals", async (c) => {
-    const view = APPROVAL_VIEWS.find((x) => x === c.req.query("view")) ?? "review";
-    const staffId = c.req.query("staff");
-    const body = await inTenant(c, async (tx): Promise<ApprovalList> => {
+  /** Each visit's latest decision. */
+  async function latestOf(tx: Tx, ids: string[]): Promise<Map<string, ApprovalEntry>> {
+    if (!ids.length) return new Map();
+    const decisions = await tx
+      .selectDistinctOn([approvals.visitId], { a: approvals, at: local(approvals.decidedAt), name: staff.name })
+      .from(approvals)
+      .leftJoin(staff, eq(staff.id, approvals.decidedBy))
+      .where(inArray(approvals.visitId, ids))
+      .orderBy(approvals.visitId, desc(approvals.decidedAt));
+    return new Map(decisions.map((d) => [d.a.visitId, entryOut(d)]));
+  }
+
+  // ?view=review|sent_back|auto|all  ?staff=<id>  ?page=. Oldest first, so nothing waits at the bottom.
+  // All is every service log, however old, the newest first, a page at a time (D-139). It holds the reader's own too.
+  r.get("/approvals", async (c) => c.json(await list(c, APPROVAL_VIEWS.find((x) => x === c.req.query("view")) ?? "review", c.req.query("staff"), pageAsked(c.req.query("page")), null)));
+
+  // Every service log by words typed: a name or a UCI. They go in the body, never a URL or an access log.
+  r.post("/approvals/search", async (c) => {
+    const { q, staff: staffId } = parseApprovalSearch(await c.req.json().catch(() => null));
+    return c.json(await list(c, "all", staffId, 1, q));
+  });
+
+  async function list(c: Context<Env>, view: ApprovalView, staffId: string | undefined, page: number, q: string | null): Promise<ApprovalList> {
+    return inTenant(c, async (tx): Promise<ApprovalList> => {
       // "Auto-approved lately" counts days on the reader's clock, like the dates they see.
       const [today] = await tx.execute<{ d: string }>(sql`select ${viewerToday} as d`);
       const firstDay = addDays(today!.d, -AUTO_APPROVED_DAYS);
@@ -46,23 +65,15 @@ export function approvalRoutes(db: Db) {
         .select({ id: approvals.visitId })
         .from(approvals)
         .where(and(eq(approvals.decision, "auto_approved"), gte(approvals.decidedAt, dayStart(firstDay))));
+      const byStaff = staffId && UUID.test(staffId) ? eq(visits.staffId, staffId) : undefined;
       const rows = await rowsQuery(
         tx,
         and(
           or(inArray(visits.status, ["submitted", "sent_back"]), and(eq(visits.status, "approved"), inArray(visits.id, recentAuto))),
-          staffId && UUID.test(staffId) ? eq(visits.staffId, staffId) : undefined,
+          byStaff,
         ),
       );
-      const latest = new Map<string, ApprovalEntry>();
-      if (rows.length) {
-        const decisions = await tx
-          .selectDistinctOn([approvals.visitId], { a: approvals, at: local(approvals.decidedAt), name: staff.name })
-          .from(approvals)
-          .leftJoin(staff, eq(staff.id, approvals.decidedBy))
-          .where(inArray(approvals.visitId, rows.map((x) => x.v.id)))
-          .orderBy(approvals.visitId, desc(approvals.decidedAt));
-        for (const d of decisions) latest.set(d.a.visitId, entryOut(d));
-      }
+      const latest = await latestOf(tx, rows.map((x) => x.v.id));
       // APPR-02: nobody approves their own visit, so it never waits for their review; someone else's list shows it.
       const placed = rows
         .map((x) => ({ x, last: latest.get(x.v.id) ?? null }))
@@ -71,15 +82,18 @@ export function approvalRoutes(db: Db) {
           return { ...p, own: v === "review" && p.x.v.staffId === c.var.userId, view: v === "review" && p.x.v.staffId === c.var.userId ? null : v };
         });
       const ownWaiting = placed.filter((p) => p.own).length;
-      const counts = { review: 0, sent_back: 0, auto: 0 } satisfies Record<ApprovalView, number>;
+      const like = q ? `%${q.replace(/[\\%_]/g, "\\$&")}%` : null;
+      const words = like ? or(ilike(sql`${clients.firstName} || ' ' || ${clients.lastName}`, like), ilike(clients.uci, like), ilike(staff.name, like)) : undefined;
+      const all = await serviceLogPage(tx, and(byStaff, words), page);
+      const counts = { review: 0, sent_back: 0, auto: 0, all: all.total } satisfies Record<ApprovalView, number>;
       for (const p of placed) if (p.view) counts[p.view] += 1;
-      const items: ApprovalItem[] = placed.filter((p) => p.view === view).map((p) => ({ ...summaryOut(p.x), last: p.last }));
+      const decided = view === "all" ? await latestOf(tx, all.rows.map((x) => x.v.id)) : latest;
+      const items: ApprovalItem[] = (view === "all" ? all.rows : placed.filter((p) => p.view === view).map((p) => p.x)).map((x) => ({ ...summaryOut(x), last: decided.get(x.v.id) ?? null }));
       if (view === "auto") items.reverse();
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: "approvals", view, count: items.length }));
-      return { items, counts, ownWaiting };
+      return { items, counts, page: view === "all" ? all.page : 1, total: view === "all" ? all.total : items.length, ownWaiting };
     });
-    return c.json(body);
-  });
+  }
 
   /** Record one decision and move the visit on. Throws Invalid when the visit is not in a state for it. */
   async function decide(c: Context<Env>, id: string, decision: "approved" | "sent_back" | "reopened", comment: string | null) {

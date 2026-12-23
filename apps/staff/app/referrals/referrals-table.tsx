@@ -137,7 +137,7 @@ export function ReferralsTable({ items, view, today, cards }: { items: ReferralS
         <thead>
           <tr>
             <th scope="col">{w.person}</th>
-            <th scope="col" className="hidden @xl:table-cell">{isOpen(shown[0]!) ? w.nextStep : w.decision}</th>
+            <th scope="col" className="hidden @xl:table-cell">{view === "all" ? t.office.billing.status : isOpen(shown[0]!) ? w.nextStep : w.decision}</th>
             <th scope="col" className="hidden @2xl:table-cell">{w.cameIn}</th>
             <th scope="col" className="hidden @3xl:table-cell">{w.coordinator}</th>
           </tr>

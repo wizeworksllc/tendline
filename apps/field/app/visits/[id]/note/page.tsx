@@ -1,14 +1,16 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Button, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
-import type { IndividualNotePage } from "@tendline/contracts";
+import { VISIT_OPEN_STATUSES, type IndividualNotePage } from "@tendline/contracts";
 import { ClipboardList } from "@tendline/ui/icons";
 import { PAGE } from "@/components/app-bar";
 import { RecordColumns } from "@/components/record-parts";
 import { StateLabel } from "@/components/state-label";
+import { RecordedCard } from "@/components/visit/recorded-card";
 import { LastVisitCard } from "@/components/visit/side-cards";
 import { VisitBar } from "@/components/visit/visit-bar";
 import { api, getAiAvailable, getBranding } from "@/lib/api";
+import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { myVisit } from "@/lib/visit";
 import { readerToday } from "@/lib/zone";
@@ -51,6 +53,17 @@ export default async function VisitNotePage({ params }: { params: Promise<{ id: 
           main={<NoteForm key={id} initial={page} today={today} ai={ai} />}
           side={
             <>
+              {/* D-140: the behaviors and goals recorded in the visit are clinical, so they are here and not on the service log. */}
+              {v.checkIn && (
+                <RecordedCard
+                  visitId={id}
+                  client={clientName(v.client)}
+                  goals={mine.goals}
+                  behaviors={mine.behaviors}
+                  last={mine.lastTime}
+                  open={!page.lock || (VISIT_OPEN_STATUSES as readonly string[]).includes(v.status)}
+                />
+              )}
               <Card>
                 <CardBody className="gap-3">
                   <Heading level={2} size={5}>

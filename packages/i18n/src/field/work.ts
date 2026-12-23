@@ -120,7 +120,7 @@ const en = {
     /** One service log's own screen on a phone. */
     one: "Service log",
     views: "Which service logs",
-    view: { todo: "To do", review: "In review", approved: "Approved" },
+    view: { todo: "To do", review: "In review", approved: "Approved", all: "All service logs" },
     /** The line under the title: what is left to do. */
     owed: { sent_back: (n: number) => `${n} sent back`, late: (n: number) => `${n} late`, to_submit: (n: number) => `${n} to submit` },
     allSubmitted: "Every visit is submitted",
@@ -133,11 +133,12 @@ const en = {
       lastWeek: "Last week",
       earlier: "Earlier",
     },
-    none: { todo: "Every visit is submitted", review: "No visits wait for review", approved: "No approved visits yet" },
+    none: { todo: "Every visit is submitted", review: "No visits wait for review", approved: "No approved visits yet", all: "No service logs yet" },
     noneText: {
       todo: "After a visit ends, its service log shows here until you submit it.",
       review: "A submitted visit waits here until it is reviewed.",
-      approved: "Visits approved in the last 90 days show here.",
+      approved: "Visits approved in the last 90 days show here. All service logs has the older ones.",
+      all: "Every visit you check out of shows here.",
     },
     /** Where the visit's own note stands, on a row. */
     noteState: { draft: "Note is a draft", submitted: "Note submitted" },
@@ -478,7 +479,7 @@ const es: typeof en = {
     title: "Registros de servicio",
     one: "Registro de servicio",
     views: "Qué registros",
-    view: { todo: "Por hacer", review: "En revisión", approved: "Aprobados" },
+    view: { todo: "Por hacer", review: "En revisión", approved: "Aprobados", all: "Todos los registros" },
     owed: { sent_back: (n) => `${n} ${n === 1 ? "devuelto" : "devueltos"}`, late: (n) => `${n} ${n === 1 ? "atrasado" : "atrasados"}`, to_submit: (n) => `${n} por enviar` },
     allSubmitted: "Todas las visitas están enviadas",
     group: {
@@ -490,11 +491,12 @@ const es: typeof en = {
       lastWeek: "La semana pasada",
       earlier: "Antes",
     },
-    none: { todo: "Todas las visitas están enviadas", review: "Ninguna visita espera revisión", approved: "Aún no hay visitas aprobadas" },
+    none: { todo: "Todas las visitas están enviadas", review: "Ninguna visita espera revisión", approved: "Aún no hay visitas aprobadas", all: "Aún no hay registros de servicio" },
     noneText: {
       todo: "Cuando termina una visita, su registro de servicio aparece aquí hasta que lo envíe.",
       review: "Una visita enviada espera aquí hasta que se revisa.",
-      approved: "Aquí aparecen las visitas aprobadas en los últimos 90 días.",
+      approved: "Aquí aparecen las visitas aprobadas en los últimos 90 días. Las anteriores están en Todos los registros.",
+      all: "Aquí aparece cada visita en la que registra la salida.",
     },
     noteState: { draft: "Nota en borrador", submitted: "Nota enviada" },
     submitBy: (when) => `Enviar antes de ${when}`,

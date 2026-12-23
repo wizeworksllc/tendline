@@ -96,11 +96,17 @@ async function checkOutAndSubmit(page: Page, visitId: string): Promise<void> {
   // D-128: Submit visit sends the service log on. The consultant is told what it does: a flagged visit goes to the office.
   // VISIT-26: the log says where the service took place before it is submitted.
   await page.getByRole("combobox", { name: "Location", exact: true }).selectOption({ label: "On-Site" });
+  // VISIT-27: words typed just before Submit visit are saved with it.
+  await page.getByRole("textbox", { name: "Services performed" }).fill("Practised asking for a break at snack time.");
+  await page.getByRole("textbox", { name: "Additional details" }).fill("The afternoon session starts later next week.");
   await page.getByRole("button", { name: "Submit visit" }).click();
   const confirm = page.getByRole("alertdialog", { name: /^Submit the visit with / });
   await expect(confirm.getByText("The visit goes to the office for review")).toBeVisible();
   await confirm.getByRole("button", { name: "Submit visit" }).click();
   await expect(confirm).toBeHidden();
+  await expect(page.getByRole("heading", { name: "Services performed" })).toBeVisible();
+  await expect(page.getByText("Practised asking for a break at snack time.")).toBeVisible();
+  await expect(page.getByText("The afternoon session starts later next week.")).toBeVisible();
 }
 
 /** The supervisor's review queue shows the visit with why it needs review. */

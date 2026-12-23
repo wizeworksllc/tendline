@@ -43,6 +43,16 @@ describe("the Service logs page", () => {
     expect(groupLogs([], FRIDAY)).toEqual([]);
   });
 
+  it("VISIT-19 D-139 puts All under the visits' own weeks, whatever each one's group, and keeps its page in the address", () => {
+    const rows = [row("1", "to_submit"), row("2", "approved", "2026-12-09", "2026-12-15"), row("3", "approved", "2026-05-04")];
+    expect(groupLogs(rows, FRIDAY, "all").map((g) => [g.heading, g.rows.map((r) => r.visit.id)])).toEqual([
+      ["thisWeek", ["1"]],
+      ["lastWeek", ["2"]],
+      ["earlier", ["3"]],
+    ]);
+    expect(serviceLogsHref("all", { page: 2, open: "a" })).toBe("/service-logs?view=all&page=2&open=a");
+  });
+
   it("VISIT-19 opens the next owed service log after one is submitted, and none when it was the last (D-99)", () => {
     const rows = [row("1", "sent_back"), row("2", "late"), row("3", "to_submit"), row("r", "review")];
     expect(nextOwed(rows, "1")).toBe("2");

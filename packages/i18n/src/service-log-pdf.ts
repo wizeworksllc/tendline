@@ -19,12 +19,10 @@ export interface ServiceLogPdfWords {
   flagged: (why: string) => string;
   units: string;
   consultant: string;
-  behaviors: string;
-  /** "3 times", with how long it lasted when timed. */
-  times: (n: number) => string;
-  lasted: (what: string) => string;
-  noneCounted: string;
-  goals: string;
+  /** VISIT-27: the consultant's own words. */
+  details: string;
+  servicesPerformed: string;
+  additionalDetails: string;
   submitted: string;
   /** "Ana Ruiz, Dec 3, 2026 at 4:10 PM". */
   submittedBy: (name: string, day: string, time: string) => string;
@@ -54,11 +52,9 @@ const words: Record<Lang, ServiceLogPdfWords> = {
     flagged: (why) => `Flagged: ${why}`,
     units: "Units",
     consultant: "Consultant",
-    behaviors: "Behaviors counted",
-    times: (n) => (n === 1 ? "1 time" : `${n} times`),
-    lasted: (what) => `, ${what} in all`,
-    noneCounted: "None counted",
-    goals: "Goal data",
+    details: "Service details",
+    servicesPerformed: "Services performed",
+    additionalDetails: "Additional details",
     submitted: "Submitted",
     submittedBy: (name, day, time) => `${name}, ${day} at ${time}`,
     approved: "Approved",
@@ -84,11 +80,9 @@ const words: Record<Lang, ServiceLogPdfWords> = {
     flagged: (why) => `Marcada: ${why}`,
     units: "Unidades",
     consultant: "Consultor",
-    behaviors: "Conductas contadas",
-    times: (n) => (n === 1 ? "1 vez" : `${n} veces`),
-    lasted: (what) => `, ${what} en total`,
-    noneCounted: "Ninguna contada",
-    goals: "Datos de metas",
+    details: "Detalles del servicio",
+    servicesPerformed: "Servicios realizados",
+    additionalDetails: "Detalles adicionales",
     submitted: "Enviado",
     submittedBy: (name, day, time) => `${name}, ${day} a las ${time}`,
     approved: "Aprobada",

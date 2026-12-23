@@ -83,9 +83,11 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
   const at = (staffId: string, day: string) => items.filter((v) => v.staff.id === staffId && v.scheduledStart.day === day);
 
   const lead = t.lead(week === thisWeek, weekLabel(week, lang));
-  const summary = counts.all
+  // The line counts the visits that stand; All also lists the cancelled ones (D-139).
+  const booked = counts.all - counts.cancelled;
+  const summary = booked
     ? [
-        t.count(lead, counts.all),
+        t.count(lead, booked),
         counts.done ? day.done(counts.done) : "",
         counts.attention ? day.attention(counts.attention) : "",
         counts.upcoming ? day.toCome(counts.upcoming) : "",

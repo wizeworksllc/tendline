@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { LANG_HEADER, type ApprovalInput, type ClientPlaceInput, type NoteCheck } from "@tendline/contracts";
+import { LANG_HEADER, type ApprovalInput, type ApprovalList, type ApprovalSearch, type ClientPlaceInput, type NoteCheck } from "@tendline/contracts";
 import { api } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 import type { FormState } from "@/lib/form-state";
@@ -14,6 +14,13 @@ const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim()
  * pace. A decision made on the visit record passes its own path, and stays there.
  */
 const after = (next: string) => (next.startsWith("/") ? next : next ? `${BASE}?${next}` : BASE);
+
+/** D-139: every service log by name or UCI. The words go in the request body, never a URL. */
+export async function findServiceLogs(f: ApprovalSearch): Promise<ApprovalList> {
+  const res = await api("/approvals/search", { method: "POST", body: JSON.stringify(f) });
+  if (!res.ok) throw new Error(`POST /approvals/search failed with ${res.status}`);
+  return (await res.json()) as ApprovalList;
+}
 
 /** APPR-02: approve a visit waiting for review. */
 export async function approveVisit(id: string, next: string, prev: FormState, form: FormData): Promise<FormState> {

@@ -46,8 +46,10 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
   const exportQuery = new URLSearchParams(Object.entries({ from: day, to: day, staff: f.staff, region: f.region }).filter(([, v]) => v) as [string, string][]);
   const person = options.staff.find((s) => s.id === f.staff)?.name ?? null;
   const when = day === today ? t.todayIs(format.longDay(day)) : format.longDay(day);
-  const summary = counts.all
-    ? [t.count(when, counts.all, person), counts.done ? t.done(counts.done) : "", counts.attention ? t.attention(counts.attention) : ""]
+  // The line counts the visits that stand; All also lists the cancelled ones (D-139).
+  const booked = counts.all - counts.cancelled;
+  const summary = booked
+    ? [t.count(when, booked, person), counts.done ? t.done(counts.done) : "", counts.attention ? t.attention(counts.attention) : ""]
         .filter(Boolean)
         .join(" ")
     : t.noneBooked(when, person);

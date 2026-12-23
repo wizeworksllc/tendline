@@ -31,7 +31,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   const raw = await searchParams;
   // Search words are not read from the address any more (D-131); an old link with ?q= opens the whole list.
   const f: StaffFilters = Object.fromEntries(STAFF_LIST_QUERY.filter((k) => k !== "q").map((k) => [k, raw[k] || undefined]));
-  const status = f.status === "inactive" ? "inactive" : "active";
+  const status = STAFF_LIST_STATUSES.find((s) => s === f.status) ?? "active";
   const [can, { lang, t: words }] = await Promise.all([rights(), getWords()]);
   const t = words.visits.staff;
   const list = await listStaffPage({ ...f, status });
@@ -93,7 +93,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
         {/* D-131: the toolbar sits gap-3 above its list. */}
         <div className="flex flex-col gap-3">
         <StaffToolbar
-          statuses={STAFF_LIST_STATUSES.map((s) => ({ value: s, label: s === "active" ? t.activeTab : t.inactiveTab, count: counts[s] }))}
+          statuses={STAFF_LIST_STATUSES.map((s) => ({ value: s, label: { active: t.activeTab, inactive: t.inactiveTab, all: t.all }[s], count: counts[s] }))}
           shows={shows.length ? [{ value: "", label: t.all, count: counts.active }, ...shows.map((x) => ({ value: x.key, label: x.label, count: x.count }))] : []}
           exportHref={items.length > 0 ? exportHref : null}
           view={view}
@@ -110,8 +110,8 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
               <CardBody>
                 <EmptyState
                   icon={<IdCard aria-hidden />}
-                  title={filtering || f.attention ? t.nobodyMatches : status === "active" ? t.noStaff : t.noFormer}
-                  description={filtering ? t.checkSpelling : f.attention ? t.groupCurrent : status === "active" ? t.addEach : t.appearWhen}
+                  title={filtering || f.attention ? t.nobodyMatches : status === "inactive" ? t.noFormer : t.noStaff}
+                  description={filtering ? t.checkSpelling : f.attention ? t.groupCurrent : status === "inactive" ? t.appearWhen : t.addEach}
                   actions={
                     filtering || f.attention ? (
                       <Link href={href({ role: undefined, attention: undefined })} className="btn">{t.clearFilters}</Link>

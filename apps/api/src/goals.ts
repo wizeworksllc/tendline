@@ -19,7 +19,6 @@ import {
   GOAL_PERIODS,
   GOAL_STATUSES,
   GOAL_TARGET_MAX,
-  VISIT_OPEN_STATUSES,
   type ClientGoals,
   type ClientService,
   type Goal,
@@ -48,6 +47,7 @@ import { goalsPdfWords, staffFormat, terms, type Lang } from "@tendline/i18n";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { asBody, Invalid, isoDate, oneOf, requiredText } from "./parse.ts";
+import { recordLocked } from "./individual-notes.ts";
 import { submittedNotes } from "./team-notes.ts";
 import { addDays, dayOf, minutesApart, viewerToday } from "./time.ts";
 
@@ -534,7 +534,7 @@ export function goalRoutes(db: Db, opts: GoalOptions) {
       if (!v) return null;
       if (c.var.userId && c.var.userId !== v.staffId) throw new Invalid("Only the consultant on this visit can take its goal data");
       if (v.status === "scheduled") throw new Invalid("Check in before you take goal data");
-      if (!(VISIT_OPEN_STATUSES as readonly string[]).includes(v.status)) throw new Invalid("The visit is submitted, so the goal data is locked");
+      if (await recordLocked(tx, id, v.status)) throw new Invalid("The visit and its note are submitted, so the goal data is locked");
       const service = await serviceOf(tx, id);
       const allowed = new Set((await visitGoalsFor(tx, id, v.clientId, service)).map((g) => g.goal.id));
       if (items.some((i) => !allowed.has(i.goalId))) throw new Invalid("A goal in the list is not an active goal of this visit's service");

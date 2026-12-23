@@ -1,0 +1,24 @@
+{
+  "kind": "changed",
+  "apps": {
+    "field": {
+      "roles": [
+        "consultant",
+        "bcba"
+      ],
+      "place": "individualNotes"
+    }
+  },
+  "requirements": [
+    "VISIT-21",
+    "VISIT-08"
+  ],
+  "en": {
+    "title": "What you recorded is now with the note",
+    "text": "Behaviors and goals are on the individual note, not the service log. After a visit, open the note to see or change them. You can change them until you submit the note."
+  },
+  "es": {
+    "title": "Lo que registró ahora está con la nota",
+    "text": "Las conductas y las metas están en la nota individual, no en el registro de servicio. Después de la visita, abra la nota para verlas o cambiarlas, hasta que la envíe."
+  }
+}

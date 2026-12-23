@@ -3,9 +3,9 @@
 import { SERVICE_LOG_OWED_GROUPS, type MyServiceLogRow, type ServiceLogView, type VisitSummary } from "@tendline/contracts";
 import { addDays, mondayOf } from "./days";
 
-/** The list's address: the tab, a visit opened beside it, and Approved's individual. */
-export function serviceLogsHref(view: ServiceLogView, opts: { open?: string; client?: string | null } = {}): string {
-  const q = new URLSearchParams({ ...(view === "todo" ? {} : { view }), ...(opts.client ? { client: opts.client } : {}), ...(opts.open ? { open: opts.open } : {}) });
+/** The list's address: the view, a visit opened beside it, the individual it is narrowed to, and the page of All. */
+export function serviceLogsHref(view: ServiceLogView, opts: { open?: string; client?: string | null; page?: number } = {}): string {
+  const q = new URLSearchParams({ ...(view === "todo" ? {} : { view }), ...(opts.client ? { client: opts.client } : {}), ...(opts.page && opts.page > 1 ? { page: String(opts.page) } : {}), ...(opts.open ? { open: opts.open } : {}) });
   return q.size ? `/service-logs?${q}` : "/service-logs";
 }
 
@@ -17,13 +17,13 @@ type LogFacts = Pick<MyServiceLogRow, "group" | "approvedAt"> & { visit: Pick<Vi
 /** The day an approved visit counts from: the day it was approved, else the visit's. */
 const approvedDay = (n: LogFacts) => (n.approvedAt ?? n.visit.scheduledStart).day;
 
-/** The rows under their headings, in the order the API gave them. Approved goes by the week it was approved. */
-export function groupLogs<T extends LogFacts>(rows: T[], today: string): { heading: LogHeading; rows: T[] }[] {
+/** The rows under their headings, in the order the API gave them. Approved goes by the week it was approved; All by the visit's week. */
+export function groupLogs<T extends LogFacts>(rows: T[], today: string, view?: ServiceLogView): { heading: LogHeading; rows: T[] }[] {
   const monday = mondayOf(today);
   const out: { heading: LogHeading; rows: T[] }[] = [];
   for (const n of rows) {
-    const day = approvedDay(n);
-    const heading: LogHeading = n.group !== "approved" ? n.group : day >= monday ? "thisWeek" : day >= addDays(monday, -7) ? "lastWeek" : "earlier";
+    const day = view === "all" ? n.visit.scheduledStart.day : approvedDay(n);
+    const heading: LogHeading = view !== "all" && n.group !== "approved" ? n.group : day >= monday ? "thisWeek" : day >= addDays(monday, -7) ? "lastWeek" : "earlier";
     const last = out.at(-1);
     if (last?.heading === heading) last.rows.push(n);
     else out.push({ heading, rows: [n] });

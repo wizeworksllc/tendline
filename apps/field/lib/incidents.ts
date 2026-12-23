@@ -18,7 +18,7 @@ export function incidentsHref(view: FieldIncidentTab, o: { open?: string; client
   return q.size ? `/incidents?${q}` : "/incidents";
 }
 
-/** "byYou" and "aboutYours" on Waiting; a month ("YYYY-MM") on Reviewed. */
+/** "byYou" and "aboutYours" on Waiting; a month ("YYYY-MM") on Reviewed and All. */
 export type IncidentHeading = "byYou" | "aboutYours" | `${number}-${number}`;
 
 type Dated = Pick<IncidentRow, "occurredAt" | "mine">;
@@ -29,7 +29,7 @@ const newestFirst = (a: Dated, b: Dated) => {
   return x < y ? 1 : x > y ? -1 : 0;
 };
 
-/** The rows under their headings, newest first: on Waiting the reader's own reports, then the rest; on Reviewed by month. */
+/** The rows under their headings, newest first: on Waiting the reader's own reports, then the rest; on Reviewed and All by month. */
 export function groupIncidents<T extends Dated>(rows: T[], view: FieldIncidentTab): { heading: IncidentHeading; rows: T[] }[] {
   const sorted = [...rows].sort(newestFirst);
   if (view === "waiting") {

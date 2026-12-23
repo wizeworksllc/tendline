@@ -5,11 +5,11 @@
 import { Hono, type Context } from "hono";
 import { asc, eq } from "drizzle-orm";
 import { auditEvents, visitBehaviors, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { BEHAVIOR_MAX_COUNT, BEHAVIOR_MAX_SECONDS, VISIT_OPEN_STATUSES, type BehaviorTally, type VisitBehavior } from "@tendline/contracts";
+import { BEHAVIOR_MAX_COUNT, BEHAVIOR_MAX_SECONDS, type BehaviorTally, type VisitBehavior } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { Invalid } from "./parse.ts";
-import { targetBehaviors } from "./individual-notes.ts";
+import { recordLocked, targetBehaviors } from "./individual-notes.ts";
 
 /** What was counted in the visit: only behaviors with a count or a time. */
 async function savedBehaviors(tx: Tx, visitId: string): Promise<BehaviorTally[]> {
@@ -69,8 +69,7 @@ export function behaviorRoutes(db: Db) {
       if (!v) return null;
       if (c.var.userId && c.var.userId !== v.staffId) throw new Invalid("Only the consultant on this visit can count its behaviors");
       if (v.status === "scheduled") throw new Invalid("Check in before you count behaviors");
-      // Signing the note submits the visit, so this also locks the data with a signed note.
-      if (!(VISIT_OPEN_STATUSES as readonly string[]).includes(v.status)) throw new Invalid("The visit is submitted, so the behavior data is locked");
+      if (await recordLocked(tx, id, v.status)) throw new Invalid("The visit and its note are submitted, so the behavior data is locked");
       const allowed = new Set((await behaviorsFor(tx, id, v.clientId)).map((b) => b.behavior));
       const stranger = tallies.find((t) => !allowed.has(t.behavior));
       if (stranger) throw new Invalid(`${stranger.behavior} is not a target behavior in the individual's plan`);

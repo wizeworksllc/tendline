@@ -1,0 +1,80 @@
+// D-139: every list filter has an All choice that hides nothing. For each list, All counts at
+// least the rows of every other choice, and shows them. Synthetic people only.
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { fileURLToPath } from "node:url";
+import { sql } from "drizzle-orm";
+import { ALL_VIEW_PAGE, type ClientList, type QuestionList, type StaffDetail, type StaffList, type WebsiteMessageList } from "@tendline/contracts";
+import { importTenants, resolveTenant, withTenant } from "@tendline/db";
+import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
+import { createApp } from "../src/app.ts";
+
+let t: TestDatabase;
+let tenantId: string;
+let owner: string;
+const host = "app.demo.localhost";
+const call = (path: string, init?: RequestInit) =>
+  createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true }).request(`http://x/api/v1${path}`, {
+    ...init,
+    headers: { host, "content-type": "application/json", ...(owner ? { "x-tendline-dev-staff": owner } : {}), ...init?.headers },
+  });
+const get = async <T>(path: string) => {
+  const res = await call(path);
+  expect(res.status, path).toBe(200);
+  return (await res.json()) as T;
+};
+const person = async (name: string, roles: string[]) =>
+  ((await (await call("/staff", { method: "POST", body: JSON.stringify({ name, email: `${name.toLowerCase().replace(/ /g, ".")}@demo.example.test`, roles, title: roles[0] }) })).json()) as StaffDetail).id;
+
+beforeAll(async () => {
+  t = await createTestDatabase();
+  await importTenants({ ownerUrl: t.appUrl.replace("tendline_app:tendline_app", "tendline_owner:tendline_owner"), tenantsDir: fileURLToPath(new URL("../../../tenants/", import.meta.url)), withLocalDomains: true });
+  tenantId = (await resolveTenant(t.app.db, host))!.tenantId;
+  owner = await person("Olive Test", ["owner"]);
+}, 120_000);
+afterAll(() => t?.drop());
+
+describe("All hides nothing (D-139)", () => {
+  it("D-139 STAFF-01 All lists the people who left beside those who work here", async () => {
+    const left = await person("Lena Test", ["consultant"]);
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.staff set active = false where id = ${left}`));
+    const all = await get<StaffList>("/staff?status=all");
+    expect(all.items.map((s) => s.id)).toEqual(expect.arrayContaining([owner, left]));
+    expect(all.counts.all).toBe(all.counts.active + all.counts.inactive);
+    expect((await get<StaffList>("/staff")).items.map((s) => s.id)).not.toContain(left);
+  });
+
+  it("D-139 CLIENT-01 All counts every status", async () => {
+    const all = await get<ClientList>("/clients?status=all");
+    expect(all.total).toBe(all.counts.all);
+    expect(all.counts.all).toBe(all.counts.active + all.counts.on_hold + all.counts.discharged);
+  });
+
+  it("D-139 WEB-16 All messages come a page at a time, newest first, and a page past the end is the last", async () => {
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`insert into app.website_messages (name, email, topic, body, lang, received_at, done_at)
+        select 'Visitor ' || n, 'visitor@example.test', 'private_pay', 'Synthetic message', 'en', now() - make_interval(mins => n), case when n % 2 = 0 then now() end
+        from generate_series(1, ${ALL_VIEW_PAGE + 5}::int) n`),
+    );
+    const first = await get<WebsiteMessageList>("/website-messages?view=all");
+    expect(first.counts.all).toBe(first.counts.open + first.counts.done);
+    expect(first.items).toHaveLength(ALL_VIEW_PAGE);
+    expect(first.items[0]!.name).toBe("Visitor 1");
+    const last = await get<WebsiteMessageList>("/website-messages?view=all&page=99");
+    expect(last.page).toBe(2);
+    expect(last.items).toHaveLength(5);
+  });
+
+  it("D-139 every other list answers its All view with a count of everything", async () => {
+    for (const [path, others] of [
+      ["/time?view=all", ["waiting", "sent_back", "approved"]],
+      ["/time-off?view=all", ["waiting", "approved", "declined"]],
+      ["/referrals?view=all", ["open", "waitlisted", "accepted", "declined"]],
+      ["/visits?view=all", ["cancelled"]],
+    ] as const) {
+      const { items, counts } = await get<{ items: unknown[]; counts: Record<string, number> }>(path);
+      expect(items.length, path).toBe(Math.min(counts.all!, ALL_VIEW_PAGE));
+      for (const o of others) expect(counts.all!, `${path} ${o}`).toBeGreaterThanOrEqual(counts[o]!);
+    }
+    expect((await get<QuestionList>("/questions?view=all")).counts.all).toBe(0);
+  });
+});

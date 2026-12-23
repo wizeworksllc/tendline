@@ -55,6 +55,12 @@ export async function VisitRecord({
   // The latest send-back or reopen comment: the reviewer reads it first.
   const lastAsk = [...v.history].reverse().find((h) => h.decision === "sent_back" || h.decision === "reopened");
 
+  // VISIT-27: the consultant's own words on the service log.
+  const written = [
+    [t.servicesPerformed, v.serviceLogDetails.servicesPerformed],
+    [t.additionalDetails, v.serviceLogDetails.additionalDetails],
+  ].filter((x): x is [string, string] => !!x[1]);
+
   const facts = [f.label(f.longDay(day)), f.clockRange(v.scheduledStart.time, v.scheduledEnd.time), v.service.name, place, v.staff.name];
 
   // D-131: the main column holds what the visit found; the side column its facts.
@@ -140,6 +146,12 @@ export async function VisitRecord({
           ]}
         />
       </RecordSection>
+
+      {written.length > 0 && (
+        <RecordSection id="service-details" title={t.serviceDetails} card={false}>
+          <Definitions layout="stack" rows={written.map(([label, text]): [string, ReactNode] => [label, <span key="t" className="whitespace-pre-line break-words">{text}</span>])} />
+        </RecordSection>
+      )}
 
       {note && <IndividualNoteCard page={note} me={me} />}
 

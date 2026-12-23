@@ -7,6 +7,7 @@ import { RecordColumns } from "@/components/record-parts";
 import { StateLabel, statusTone } from "@/components/state-label";
 import { Fact, type Words } from "@/components/today/top-card";
 import { Checks, FACTS, UnitsFact } from "@/components/visit/facts";
+import { DetailsCard } from "@/components/visit/details-card";
 import { LocationCard } from "@/components/visit/location-card";
 import { RecordedCard } from "@/components/visit/recorded-card";
 import { CostsCard } from "@/components/visit/costs-card";
@@ -27,8 +28,8 @@ export async function generateMetadata() {
 
 /**
  * VISIT-21, D-128: the visit after check-out, its service log: the time and
- * what it bills, the location, what was recorded, the miles and expenses, and
- * the next stop. The footer submits it. The note is its own record on its own
+ * what it bills, the location, what was done, the miles and expenses, and the
+ * next stop. The footer submits it. The note is its own record on its own
  * page (`/visits/[id]/note`); this shows only where it stands.
  */
 export default async function ServiceLogPage({ params }: { params: Promise<{ id: string }> }) {
@@ -46,7 +47,7 @@ export default async function ServiceLogPage({ params }: { params: Promise<{ id:
   const next = dayRes?.ok ? nextAfter(dayStops((await dayRes.json()) as MyDay), id) : undefined;
   const { t, f, terms } = words;
   const place = v.checkIn && (VISIT_OPEN_STATUSES as readonly string[]).includes(v.status) ? await getServiceLogLocation(id) : null;
-  // What was recorded, the miles and the expenses close when the visit is submitted.
+  // The words, the miles and the expenses close when the visit is submitted.
   const open = (VISIT_OPEN_STATUSES as readonly string[]).includes(v.status);
   const state = v.status === "in_progress" ? <StateLabel text={t.visit.notSubmitted} tone="warning" /> : <StateLabel text={terms.visitStatus[v.status]} tone={statusTone(v.status)} />;
   const back = v.status === "sent_back" ? page.sentBack : null;
@@ -75,12 +76,14 @@ export default async function ServiceLogPage({ params }: { params: Promise<{ id:
                 </Alert>
               )}
               {place && <LocationCard key={`location-${id}`} visitId={id} location={place.location} facilities={place.facilities} />}
+              {v.checkIn && <DetailsCard key={`details-${id}`} visitId={id} details={v.serviceLogDetails} open={open} />}
               <NoteCard page={page} today={today} words={words} />
             </>
           }
           side={
             <>
-              {v.checkIn && <RecordedCard visitId={id} client={clientName(v.client)} goals={mine.goals} behaviors={mine.behaviors} last={mine.lastTime} open={open} />}
+              {/* D-140: what was recorded goes with the note. Only a visit with no note to write keeps it here. */}
+              {v.checkIn && !page.template && <RecordedCard visitId={id} client={clientName(v.client)} goals={mine.goals} behaviors={mine.behaviors} last={mine.lastTime} open={open} />}
               {/* Miles and expenses close with the first submit; a visit sent back opens only what was recorded. */}
               {v.checkIn && <CostsCard visit={v} flagPercent={mine.limits.mileageFlagPercent} open={v.status === "in_progress"} />}
               <UpNextCard stop={next} words={words} />

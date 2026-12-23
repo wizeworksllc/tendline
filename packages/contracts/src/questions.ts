@@ -2,8 +2,8 @@
 // Operations answer, and an answer can become a library guide.
 import type { LocalTime } from "./index.ts";
 
-/** Mine: the reader's own questions. Open and answered: every question, for Owner and Operations. */
-export const QUESTION_VIEWS = ["mine", "open", "answered"] as const;
+/** Mine: the reader's own questions. Open, answered and all: everyone's, for Owner and Operations. */
+export const QUESTION_VIEWS = ["mine", "open", "answered", "all"] as const;
 export type QuestionView = (typeof QUESTION_VIEWS)[number];
 /** A question's words fit a text block; an answer fits one too, so it can become a guide as it is. */
 export const QUESTION_MAX = { question: 2000, answer: 4000 } as const;
@@ -27,6 +27,8 @@ export interface QuestionList {
   items: OfficeQuestion[];
   /** Open and answered count every question for the office; mine counts the reader's own. */
   counts: Record<QuestionView, number>;
+  /** The page of the `all` view shown (D-139); 1 on the others. */
+  page: number;
   /** False for anyone but Owner and Operations: they see only Mine. */
   office: boolean;
 }

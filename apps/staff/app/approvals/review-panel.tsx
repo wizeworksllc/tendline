@@ -43,6 +43,7 @@ export async function ReviewPanel({ visit: v, note: individualNote, view, next, 
             </>
           )}
           {view === "auto" && <ReopenDialog id={v.id} />}
+          {view === "all" && <p className="basis-full text-sm text-secondary">{v.status === "in_progress" ? t.notSubmitted : terms.visitStatus[v.status]}</p>}
           {view === "sent_back" && <p className="basis-full text-sm text-secondary">{t.waitingFor(v.staff.name)}</p>}
         </>
       }
@@ -104,6 +105,19 @@ export async function ReviewPanel({ visit: v, note: individualNote, view, next, 
           <section aria-labelledby="review-location" className="flex flex-col gap-1.5">
             <Heading level={3} size={6} id="review-location">{words.visits.record.serviceLogLocation}</Heading>
             <p>{v.serviceLogLocation.facility?.name ?? terms.serviceLogPlace[v.serviceLogLocation.place]}</p>
+          </section>
+        )}
+
+        {v.serviceLogDetails.servicesPerformed && (
+          <section aria-labelledby="review-performed" className="flex flex-col gap-1.5">
+            <Heading level={3} size={6} id="review-performed">{words.visits.record.servicesPerformed}</Heading>
+            <p className="whitespace-pre-line break-words">{v.serviceLogDetails.servicesPerformed}</p>
+          </section>
+        )}
+        {v.serviceLogDetails.additionalDetails && (
+          <section aria-labelledby="review-details" className="flex flex-col gap-1.5">
+            <Heading level={3} size={6} id="review-details">{words.visits.record.additionalDetails}</Heading>
+            <p className="whitespace-pre-line break-words">{v.serviceLogDetails.additionalDetails}</p>
           </section>
         )}
 

@@ -13,7 +13,7 @@ import { audit } from "./audit.ts";
 import { agencyRules } from "./holidays.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { noteStateOf } from "./individual-notes.ts";
-import { Invalid, parseServiceLogLocation } from "./parse.ts";
+import { Invalid, parseServiceLogDetails, parseServiceLogLocation } from "./parse.ts";
 import { tripOf } from "./trips.ts";
 import { placeOf, rowsQuery, summaryOut, visitDetail } from "./visits.ts";
 
@@ -93,6 +93,29 @@ export function visitSubmitRoutes(db: Db) {
         .set({ serviceLogPlace: input.place, serviceLogFacilityId: facilityId, updatedAt: new Date(), updatedBy: c.var.userId })
         .where(eq(visits.id, id));
       await tx.insert(auditEvents).values(audit(c, "update", "visit", id, v.client.id, { serviceLogPlace: input.place }));
+      return visitDetail(tx, id);
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
+  });
+
+  // VISIT-27: the consultant's words on the service log, from check-in until the visit is submitted.
+  r.put("/visits/:id/service-log/details", async (c) => {
+    const id = visitId(c);
+    if (!id) return fail(c, 404, "NOT_FOUND", "Not found");
+    const raw = await c.req.json().catch(() => null);
+    const body = await inTenant(c, async (tx): Promise<VisitDetail | null> => {
+      const [row] = await rowsQuery(tx, eq(visits.id, id));
+      if (!row) return null;
+      const v = summaryOut(row);
+      if (c.var.userId !== v.staff.id) throw new Invalid(`Only ${v.staff.name}, who did this visit, can write its service log`);
+      if (v.status === "scheduled") throw new Invalid("Check in to the visit first");
+      if (!(VISIT_OPEN_STATUSES as readonly string[]).includes(v.status)) throw new Invalid("This visit is submitted, so its service log is locked");
+      await tx
+        .update(visits)
+        .set({ ...parseServiceLogDetails(raw), updatedAt: new Date(), updatedBy: c.var.userId })
+        .where(eq(visits.id, id));
+      // The words themselves never go in the audit trail.
+      await tx.insert(auditEvents).values(audit(c, "update", "visit", id, v.client.id, { serviceLogDetails: true }));
       return visitDetail(tx, id);
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");

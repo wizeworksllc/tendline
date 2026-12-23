@@ -28,6 +28,7 @@ import {
   type WhoIsOff,
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
+import { allPage } from "./all-page.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { asBody, clock, id as idOf, Invalid, isoDate, optionalText, requiredText } from "./parse.ts";
 import { addDays, agencyZone } from "./time.ts";
@@ -145,7 +146,7 @@ interface Row extends Record<string, unknown> {
 }
 
 /** The requests matching `where` (written against the alias t), shaped, newest first. */
-async function requests(tx: Tx, where: SQL, order: "newest" | "oldest" = "newest", limit = 500): Promise<TimeOff[]> {
+async function requests(tx: Tx, where: SQL, order: "newest" | "oldest" = "newest", limit = 500, offset = 0): Promise<TimeOff[]> {
   const rows = await tx.execute<Row>(sql`
     select t.id, t.staff_id, s.name as staff_name, row_to_json(k) as kind, t.first_day::text, t.last_day::text,
       to_char(t.part_start, 'HH24:MI') as part_start, to_char(t.part_end, 'HH24:MI') as part_end, t.note, t.status,
@@ -163,7 +164,7 @@ async function requests(tx: Tx, where: SQL, order: "newest" | "oldest" = "newest
     left join app.staff d on d.id = t.decided_by
     where ${where}
     order by ${order === "newest" ? sql`t.first_day desc, t.created_at desc` : sql`t.first_day, t.created_at`}
-    limit ${limit}`);
+    limit ${limit} offset ${offset}`);
   return rows.map((r) => ({
     id: r.id,
     staff: { id: r.staff_id, name: r.staff_name },
@@ -217,6 +218,7 @@ const VIEW_WHERE: Record<TimeOffReviewView, SQL> = {
   waiting: sql`t.status = 'requested'`,
   approved: sql`t.status = 'approved' and t.last_day >= current_date - 31`,
   declined: sql`t.status = 'declined' and t.decided_at > now() - interval '31 days'`,
+  all: sql`true`,
 };
 
 /** PTO-03: words for a booking that falls in the person's approved time off; null when it does not. */
@@ -312,13 +314,15 @@ export function timeOffRoutes(db: Db) {
     const view = (TIME_OFF_REVIEW_VIEWS as readonly string[]).includes(c.req.query("view") ?? "") ? (c.req.query("view") as TimeOffReviewView) : "waiting";
     const body: TimeOffReview = await inTenant(c, async (tx) => {
       const scope = scopeOf(c.var.roles, c.var.userId);
-      const items = await requests(tx, sql`${scope} and ${VIEW_WHERE[view]}`, view === "waiting" ? "oldest" : "newest");
       const [n] = await tx.execute<Record<TimeOffReviewView, number>>(sql`
         select (count(*) filter (where ${VIEW_WHERE.waiting}))::int as waiting,
           (count(*) filter (where ${VIEW_WHERE.approved}))::int as approved,
-          (count(*) filter (where ${VIEW_WHERE.declined}))::int as declined
+          (count(*) filter (where ${VIEW_WHERE.declined}))::int as declined,
+          count(*)::int as "all"
         from app.time_off t where ${scope}`);
-      return { items, counts: { waiting: n!.waiting, approved: n!.approved, declined: n!.declined } };
+      const { page, limit, offset } = allPage(c, view, n!.all);
+      const items = await requests(tx, sql`${scope} and ${VIEW_WHERE[view]}`, view === "waiting" ? "oldest" : "newest", limit, offset);
+      return { items, counts: { waiting: n!.waiting, approved: n!.approved, declined: n!.declined, all: n!.all }, page };
     });
     return c.json(body);
   });

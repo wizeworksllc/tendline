@@ -113,6 +113,9 @@ import {
   type SignMethod,
   type StaffRole,
   type UnitRounding,
+  SERVICE_LOG_TEXT_MAX,
+  type ApprovalSearch,
+  type ServiceLogDetails,
   type ServiceLogLocationInput,
   type VisitLocation,
   type WorksheetGrouping,
@@ -624,6 +627,21 @@ export function parseServiceLogLocation(raw: unknown): ServiceLogLocationInput {
   if (place !== "facility") return { place };
   if (typeof b.facilityId !== "string" || !UUID_RE.test(b.facilityId)) throw new Invalid("Choose the facility");
   return { place, facilityId: b.facilityId };
+}
+
+/** D-139: POST /approvals/search. */
+export function parseApprovalSearch(raw: unknown): ApprovalSearch {
+  const b = asBody(raw);
+  return { q: requiredText(b.q, "Search", 1, 100), ...(typeof b.staff === "string" ? { staff: b.staff } : {}) };
+}
+
+/** VISIT-27: PUT /visits/:id/service-log/details. Both as they stand; an empty one is taken away. */
+export function parseServiceLogDetails(raw: unknown): ServiceLogDetails {
+  const b = asBody(raw);
+  return {
+    servicesPerformed: optionalText(b.servicesPerformed, "Services performed", SERVICE_LOG_TEXT_MAX),
+    additionalDetails: optionalText(b.additionalDetails, "Additional details", SERVICE_LOG_TEXT_MAX),
+  };
 }
 
 /** POST /visits/:id/check-out. */

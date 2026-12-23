@@ -1,6 +1,6 @@
 // VISIT-16: one visit's service log as a PDF, US Letter portrait, in the
-// agency's look (WEB-08): the facts of the visit, the signed note field by
-// field, behaviors counted, goal data, who signed and who approved. It names
+// agency's look (WEB-08): the facts of the visit, what was done, who submitted it and
+// who approved. It names
 // the client inside; the document title does not, because a browser shows it
 // in the tab and keeps it in history.
 import { PDFDocument, StandardFonts, type PDFPage } from "pdf-lib";

@@ -550,6 +550,9 @@ export const visits = app.table("visits", {
   /** 0185 (VISIT-26): where the service took place, on the service log. The facility only when the place is one. */
   serviceLogPlace: text("service_log_place", { enum: SERVICE_LOG_PLACES }),
   serviceLogFacilityId: uuid("service_log_facility_id"),
+  /** 0187 (VISIT-27): the consultant's words on the service log. */
+  servicesPerformed: text("services_performed"),
+  additionalDetails: text("additional_details"),
   ...audit,
 });
 
