@@ -347,6 +347,21 @@ const en = {
     changeDetails: "To change these, ask the office.",
     details: "Your details",
     notSaved: "That did not save. Check the connection and try again.",
+    /** D-132: the Settings home and the menu beside each page. */
+    groups: { you: "You", app: "This app" },
+    all: "All settings",
+    attention: "Needs a look",
+    stepsLeft: (n: number) => (n === 1 ? "1 of your steps is not ticked yet." : `${n} of your steps are not ticked yet.`),
+    docsExpired: (n: number) => (n === 1 ? "1 document has expired. Ask the office for the new one." : `${n} documents have expired. Ask the office for the new ones.`),
+    docsExpiring: (n: number) => (n === 1 ? "1 document expires within 30 days." : `${n} documents expire within 30 days.`),
+    openProfile: "Open profile",
+    /** D-132: where a value on Profile and Security is used. */
+    toSignIn: "To sign in",
+    inDirectory: "In the team directory",
+    onPortal: "On the family portal",
+    signIn: "Sign-in",
+    twoStep: "Two-step sign-in",
+    on: "On",
   },
 };
 
@@ -672,6 +687,19 @@ const es: typeof en = {
     changeDetails: "Para cambiarlos, pídalo a la oficina.",
     details: "Sus datos",
     notSaved: "No se guardó. Revise la conexión e intente de nuevo.",
+    groups: { you: "Usted", app: "Esta aplicación" },
+    all: "Toda la configuración",
+    attention: "Necesita revisión",
+    stepsLeft: (n) => (n === 1 ? "1 de sus pasos aún no está marcado." : `${n} de sus pasos aún no están marcados.`),
+    docsExpired: (n) => (n === 1 ? "1 documento venció. Pida el nuevo a la oficina." : `${n} documentos vencieron. Pida los nuevos a la oficina.`),
+    docsExpiring: (n) => (n === 1 ? "1 documento vence en los próximos 30 días." : `${n} documentos vencen en los próximos 30 días.`),
+    openProfile: "Abrir perfil",
+    toSignIn: "Para iniciar sesión",
+    inDirectory: "En el directorio del equipo",
+    onPortal: "En el portal de las familias",
+    signIn: "Inicio de sesión",
+    twoStep: "Inicio de sesión en dos pasos",
+    on: "Activado",
   },
 };
 

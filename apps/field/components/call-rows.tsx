@@ -2,7 +2,7 @@ import { Card, CardBody, List, ListRow } from "@wizeworks/silicaui-react";
 import { dial } from "@tendline/ui/call-for-help";
 import { Phone } from "@tendline/ui/icons";
 import { CardHead } from "@/components/card-head";
-import { ROWS_SHOWN } from "@/components/today/side-cards";
+import { PANEL_ROWS } from "@/components/home-parts";
 import type { Words } from "@/components/today/top-card";
 import type { CallRow } from "@/lib/individual";
 
@@ -31,12 +31,12 @@ export function CallRows({ rows, words: { t } }: { rows: CallRow[]; words: Pick<
 /** The same on a card. `all`: where everyone is, so the card shows only the first few; `total`: how many are there. Left out, it shows every row. */
 export function CallsCard({ title, rows, all, total = rows.length, words, className = "" }: { title: string; rows: CallRow[]; all?: string; total?: number; words: Pick<Words, "t">; className?: string }) {
   if (!rows.length) return null;
-  const more = all && total > ROWS_SHOWN ? { href: all, link: words.t.visit.calls.all(total) } : {};
+  const more = all && total > PANEL_ROWS ? { href: all, link: words.t.visit.calls.all(total) } : {};
   return (
     <Card className={className}>
       <CardBody className="gap-1">
         <CardHead title={title} {...more} />
-        <CallRows rows={all ? rows.slice(0, ROWS_SHOWN) : rows} words={words} />
+        <CallRows rows={all ? rows.slice(0, PANEL_ROWS) : rows} words={words} />
       </CardBody>
     </Card>
   );

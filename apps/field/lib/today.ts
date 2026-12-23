@@ -118,3 +118,29 @@ export function nextDays(days: string[], found: { booked: Map<string, Booked[]>;
     .filter((d) => d.from !== null || d.holiday !== null || d.off)
     .slice(0, most);
 }
+
+/** D-132: one job in Today's To do: a service log to fix or submit, or a task overdue or due today. */
+export type TodayJob =
+  | { kind: "sent_back" | "to_submit"; visit: VisitSummary; reviewer: MyDay["sentBack"][number] | undefined }
+  | { kind: "overdue" | "due_today"; task: Task };
+
+const JOB_ORDER: Record<TodayJob["kind"], number> = { sent_back: 0, overdue: 1, to_submit: 2, due_today: 3 };
+
+/**
+ * D-132, VISIT-09, APPR-03, TASK-04: Today's To do, the work with a deadline
+ * now. A log sent back first (the office waits on it), then tasks overdue,
+ * then logs to submit, then tasks due today. Tasks due later are Due soon.
+ */
+export function todayJobs(day: MyDay, tasks: Task[]): TodayJob[] {
+  const logs = visitsToSubmit(day).map(
+    (visit): TodayJob => ({ kind: visit.status === "sent_back" ? "sent_back" : "to_submit", visit, reviewer: day.sentBack.find((x) => x.visitId === visit.id) }),
+  );
+  const due = dueSoon(tasks, day.today)
+    .filter((t) => t.dueOn <= day.today)
+    .map((task): TodayJob => ({ kind: task.dueOn < day.today ? "overdue" : "due_today", task }));
+  // A stable sort keeps each kind in the order its list gave it.
+  return [...logs, ...due].sort((a, b) => JOB_ORDER[a.kind] - JOB_ORDER[b.kind]);
+}
+
+/** D-132, TASK-04: Due soon on Today: the tasks due after today and within a week. Overdue and today's are in To do. */
+export const dueLater = (tasks: Task[], today: string): Task[] => dueSoon(tasks, today).filter((t) => t.dueOn > today);

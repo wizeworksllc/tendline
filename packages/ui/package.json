@@ -49,6 +49,7 @@
     "./index-filters": "./src/components/index-filters/index-filters.tsx",
     "./index-parts": "./src/components/index-filters/index-parts.tsx",
     "./home-parts": "./src/components/home-parts/home-parts.tsx",
+    "./settings-parts": "./src/components/settings-parts/settings-parts.tsx",
     "./week-hours": "./src/components/week-hours/week-hours.tsx",
     "./week-lines": "./src/components/week-hours/week-lines.ts",
     "./client-times": "./src/components/week-hours/client-times.tsx",

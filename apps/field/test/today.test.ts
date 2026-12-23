@@ -1,7 +1,7 @@
 // VISIT-01 (D-92): what Today makes of the day the API sends. Synthetic people only.
 import { describe, expect, it } from "vitest";
 import type { FacilitySession, MyDay, Task, TimeOff, VisitSummary } from "@tendline/contracts";
-import { bookedMinutes, dayEnd, dayStops, dueSoon, nextDays, visitsToSubmit, topStop } from "@/lib/today";
+import { bookedMinutes, dayEnd, dayStops, dueLater, dueSoon, nextDays, todayJobs, visitsToSubmit, topStop } from "@/lib/today";
 
 const TODAY = "2026-12-18";
 const at = (time: string, day = TODAY) => ({ day, time });
@@ -86,5 +86,37 @@ describe("VISIT-01 the day on the consultant's Today (D-92)", () => {
       { day: "2026-12-24", visits: 0, sessions: 0, from: null, to: null, holiday: "Winter break", off: false },
     ]);
     expect(nextDays(days, found, 1).map((d) => d.day)).toEqual(["2026-12-21"]);
+  });
+});
+
+describe("D-132 Today follows the home page standard", () => {
+  const task = (id: string, dueOn: string, state: Task["state"] = "open") => ({ id, dueOn, state }) as Task;
+
+  it("VISIT-09 APPR-03 TASK-04 D-132 To do holds logs sent back, tasks overdue, logs to submit, then tasks due today", () => {
+    const jobs = todayJobs(
+      day({
+        visits: [visit("today", "08:30", "10:00", { status: "in_progress", ...out })],
+        toSubmit: [visit("back", "09:00", "10:00", { status: "sent_back", ...out }, "2026-12-16")],
+        sentBack: [{ visitId: "back", by: "Ofelia Marquez", words: "Add the parent who was there." }],
+      }),
+      [task("due", TODAY), task("late", "2026-12-15", "overdue"), task("later", "2026-12-21"), task("done", "2026-12-10", "done")],
+    );
+    expect(jobs.map((j) => [j.kind, "visit" in j ? j.visit.id : j.task.id])).toEqual([
+      ["sent_back", "back"],
+      ["overdue", "late"],
+      ["to_submit", "today"],
+      ["due_today", "due"],
+    ]);
+    // The reviewer's words go with the log sent back, as the To do line under it.
+    const back = jobs[0]!;
+    expect("visit" in back && back.reviewer?.words).toBe("Add the parent who was there.");
+  });
+
+  it("TASK-04 D-132 Due soon keeps only the tasks due after today and within a week; To do has the rest", () => {
+    expect(dueLater([task("due", TODAY), task("late", "2026-12-15", "overdue"), task("later", "2026-12-21"), task("far", "2026-12-28")], TODAY).map((t) => t.id)).toEqual(["later"]);
+  });
+
+  it("D-132 nothing to do is an empty To do, so the home says it looked", () => {
+    expect(todayJobs(day({}), [])).toEqual([]);
   });
 });

@@ -8,7 +8,7 @@ import { kindName } from "@/app/incidents/kind";
 import { CardHead } from "@/components/card-head";
 import { PlaceMap } from "@/components/place-map";
 import { LateLine, StateLabel } from "@/components/state-label";
-import { ROWS_SHOWN } from "@/components/today/side-cards";
+import { PANEL_ROWS } from "@/components/home-parts";
 import { Fact, type Words } from "@/components/today/top-card";
 import { addressText, goalHow, goalTrend, reviewerSaid } from "@/lib/individual";
 import type { Stop } from "@/lib/today";
@@ -100,10 +100,10 @@ export function GoalsCard({ id, goals, words, className = "" }: { id: string; go
   return (
     <Card className={`@container ${className}`}>
       <CardBody className="gap-1">
-        <CardHead title={w.title} {...(goals.items.length ? { href: `/individuals/${id}/goals`, link: active.length > ROWS_SHOWN ? t.visit.calls.all(active.length) : w.see } : {})} />
+        <CardHead title={w.title} {...(goals.items.length ? { href: `/individuals/${id}/goals`, link: active.length > PANEL_ROWS ? t.visit.calls.all(active.length) : w.see } : {})} />
         {active.length === 0 && <p className="text-sm text-secondary">{w.noneText}</p>}
         <List>
-          {active.slice(0, ROWS_SHOWN).map((g) => {
+          {active.slice(0, PANEL_ROWS).map((g) => {
             const trend = goalTrend(g, words);
             return (
               <ListRow key={g.id} className="items-center gap-3 px-0 py-3 @xl:gap-6">
@@ -145,9 +145,9 @@ export function IncidentsCard({ id, list, words: { t, f, terms, lang }, classNam
   return (
     <Card className={className}>
       <CardBody className="gap-1">
-        <CardHead title={t.clients.incidents} {...(total > ROWS_SHOWN ? { href: `/incidents?client=${id}`, link: t.visit.calls.all(total) } : {})} />
+        <CardHead title={t.clients.incidents} {...(total > PANEL_ROWS ? { href: `/incidents?client=${id}`, link: t.visit.calls.all(total) } : {})} />
         <List className="-mx-2">
-          {list.items.slice(0, ROWS_SHOWN).map((x) => (
+          {list.items.slice(0, PANEL_ROWS).map((x) => (
             <ListRow key={x.id} className="row-link-host min-h-14 items-center gap-3 px-2 py-2">
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
