@@ -4,8 +4,8 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Pagination } from "@wizeworks/silicaui-react";
 import { useWords } from "./lang";
 
-/** "Showing 26–50 of 64" with page controls, as on the staff lists. The page lives in the address, beside what else is there (a filter). Hidden when one page holds everything. */
-export function Pager({ page, pageSize, total }: { page: number; pageSize: number; total: number }) {
+/** "Showing 26–50 of 64" with page controls, as on the staff lists. The page lives in the address, beside what else is there (a filter). Hidden when one page holds everything. drops: what a new page leaves behind (a row opened on the old one). */
+export function Pager({ page, pageSize, total, drops = [] }: { page: number; pageSize: number; total: number; drops?: string[] }) {
   const { t } = useWords();
   const router = useRouter();
   const path = usePathname();
@@ -13,6 +13,7 @@ export function Pager({ page, pageSize, total }: { page: number; pageSize: numbe
   if (total <= pageSize) return null;
   const hrefOf = (next: number) => {
     const query = new URLSearchParams(asked);
+    for (const key of drops) query.delete(key);
     if (next > 1) query.set("page", String(next));
     else query.delete("page");
     return query.size ? `${path}?${query}` : path;

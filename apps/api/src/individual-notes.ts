@@ -9,7 +9,7 @@
 import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
 import { auditEvents, clients, noteAddenda, noteTemplates, plans, individualNotes, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { CLIENT_SERVICES, NOTE_ADDENDUM_LIMIT, PLAN_TYPES, ROLE_ACCESS, VOICE_NOTE_LIMITS, VOICE_NOTE_TYPES, type NoteAddendum, type NoteAnswers, type VoiceNoteResult, type ClientService, type IndividualNoteDraft, type NoteLock, type NoteTemplate, type PlanRow, type PlanStep, type IndividualNote, type IndividualNotePage, type StaffRole, type VisitSummary } from "@tendline/contracts";
+import { CLIENT_SERVICES, NOTE_ADDENDUM_LIMIT, PLAN_TYPES, ROLE_ACCESS, VISIT_OPEN_STATUSES, VOICE_NOTE_LIMITS, VOICE_NOTE_TYPES, type NoteAddendum, type NoteAnswers, type VoiceNoteResult, type ClientService, type IndividualNoteDraft, type NoteLock, type NoteTemplate, type PlanRow, type PlanStep, type IndividualNote, type IndividualNotePage, type StaffRole, type VisitSummary } from "@tendline/contracts";
 import { cleanNoteAnswers, shortFields, unansweredFields } from "@tendline/domain";
 import type { ModelAdapter } from "@tendline/adapter-model";
 import { AiFailed, aiFailed, checkNote, draftNote, modelFor, readerLang } from "./ai.ts";
@@ -129,6 +129,17 @@ export async function load(tx: Tx, id: string): Promise<Loaded | null> {
   else if (visit.status === "scheduled") lock = "not_started";
   else if (visit.status === "cancelled") lock = "closed";
   return { visit, note, template, lock };
+}
+
+/**
+ * D-140: what was recorded in a visit (behaviors and goals) belongs with its
+ * note, not its service log. It can change while the visit is open, and after
+ * that until the note is submitted. A visit with no note to write closes it.
+ */
+export async function recordLocked(tx: Tx, visitId: string, status: VisitSummary["status"]): Promise<boolean> {
+  if ((VISIT_OPEN_STATUSES as readonly string[]).includes(status)) return false;
+  if (status === "cancelled" || status === "missed") return true;
+  return (await load(tx, visitId))?.lock !== null;
 }
 
 /** Target behaviors from the client's newest final plan that lists them. */

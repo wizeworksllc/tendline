@@ -57,9 +57,11 @@ export default async function VisitsListPage({ searchParams }: { searchParams: P
     return `/visits/list${q ? `?${q}` : ""}`;
   };
   const [first, last] = [format.dateShort(from), format.dateShort(to)];
-  const summary = counts.all
+  // The line counts the visits that stand; All also lists the cancelled ones (D-139).
+  const booked = counts.all - counts.cancelled;
+  const summary = booked
     ? [
-        t.count(first, last, counts.all, person),
+        t.count(first, last, booked, person),
         counts.done ? day.done(counts.done) : "",
         view === "all" && totals.minutes ? t.delivered(format.duration(totals.minutes)) : "",
       ]

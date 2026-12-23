@@ -92,7 +92,7 @@ async function sign(visitId: string) {
 }
 
 describe("VISIT-16 service log", () => {
-  it("VISIT-16 GOAL-03 D-128 makes the service log once the visit is submitted, with goal data and no note, named for the day, and audits it", async () => {
+  it("VISIT-16 GOAL-03 D-128 makes the service log once the visit is submitted, with no note, named for the day, and audits it", async () => {
     const made = (await (await send(`/clients/${clientId}/goals`, "POST", { ...goal, service }, as(bcba))).json()) as ClientGoals;
     const id = await visit(-1);
     expect((await call(`/visits/${id}/service-log`, { headers: as(bcba) })).status).toBe(400);
@@ -116,10 +116,24 @@ describe("VISIT-16 service log", () => {
     );
     expect(entry!.detail).toEqual({ format: "pdf", serviceLog: true });
 
+    // D-140: the visit and its note are both submitted, so its goal data is locked.
+    expect((await putGoals(id, [{ goalId: made.items[0]!.id, count: 6 }])).status).toBe(400);
+
     // The consultant reads their own; billing reads no visit records here; another agency finds nothing.
     expect((await call(`/visits/${id}/service-log`, { headers: as(consultant) })).status).toBe(200);
     expect((await call(`/visits/${id}/service-log`, { headers: as(billing) })).status).toBe(403);
     expect((await call(`/visits/${id}/service-log`, { headers: as(other) })).status).toBe(404);
     expect((await call(`/visits/${id}/service-log`, {}, "app.tk.localhost")).status).toBe(404);
+  });
+
+  it("D-140 GOAL-02 goal data goes with the note: it can still change after the visit is submitted, until the note is", async () => {
+    const [made] = (await get<ClientGoals>(`/clients/${clientId}/goals`, as(bcba))).items;
+    const id = await visit(-2);
+    await sign(id);
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.visits set status = 'approved' where id = ${id}`));
+    expect((await putGoals(id, [{ goalId: made!.id, count: 1 }])).status).toBe(400);
+    const open = await visit(-3);
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.visits set status = 'submitted', submitted_at = now() where id = ${open}`));
+    expect((await putGoals(open, [{ goalId: made!.id, count: 2 }])).status).toBe(200);
   });
 });

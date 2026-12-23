@@ -79,7 +79,7 @@ export function CustomersTable({ rows }: { rows: CustomerSummary[] }) {
                       <Link href={customerPage(cu.id)} className="link link-hover font-semibold row-link">{cu.name}</Link>
                       {gap && <StateLabel tone="warning" text={gap} />}
                     </span>
-                    <span className="text-sm text-secondary">{[cu.contactName ?? w.noContact, cu.city].filter(Boolean).join(" · ")}</span>
+                    <span className="text-sm text-secondary">{[!cu.active && w.inactiveTab, cu.contactName ?? w.noContact, cu.city].filter(Boolean).join(" · ")}</span>
                     {/* With no room for the money columns, the money and where it stands go under the name. */}
                     {money && <span className="tabular-nums @2xl:hidden">{money}</span>}
                     {cu.openCents > 0 && <span className="@4xl:hidden">{payment(cu)}</span>}

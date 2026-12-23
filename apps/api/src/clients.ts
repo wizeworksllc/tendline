@@ -23,7 +23,7 @@ import {
   CLIENT_ATTENTION,
   CLIENT_EXPORT_QUERY,
   CLIENT_LIST_QUERY,
-  CLIENT_STATUSES,
+  CLIENT_LIST_STATUSES,
   CLIENT_VISIT_RANGES,
   type ClientOverview,
   type ClientPlans,
@@ -34,7 +34,6 @@ import {
   type ClientList,
   type ClientListItem,
   type ClientSearch,
-  type ClientStatus,
   type ClientSummary,
   type RenewalRequest,
 } from "@tendline/contracts";
@@ -289,7 +288,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
   // whole status list is read; an agency has hundreds of clients, not millions.
   /** Every client the filters match, before paging: the list and its export. */
   async function matching(c: Context<Env>, tx: Tx, f: ClientSearch) {
-    const status = (CLIENT_STATUSES as readonly string[]).includes(f.status ?? "") ? (f.status as ClientStatus) : "active";
+    const status = CLIENT_LIST_STATUSES.find((s) => s === f.status) ?? "active";
     // The words typed, with LIKE's own wildcards taken literally.
     const q = typeof f.q === "string" ? f.q.trim().slice(0, 100).replace(/[\\%_]/g, "\\$&") : "";
     const rc = f.rc;
@@ -311,7 +310,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
       f.bcba ? (bcba ? eq(clients.bcbaId, bcba) : sql`false`) : undefined,
     );
     {
-      const rows = await clientQuery(tx, and(shared, eq(clients.status, status)));
+      const rows = await clientQuery(tx, and(shared, status === "all" ? undefined : eq(clients.status, status)));
       const auths = await authsFor(tx, rows.map((x) => x.client.id));
       const grouped = await tx
         .select({ status: clients.status, n: sql<number>`count(*)::int` })
@@ -370,8 +369,11 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
       }));
       await tx.insert(auditEvents).values(audit(c, "view", "client", null, null, { list: status, count: pageItems.length }));
 
-      const counts: ClientCounts = { active: 0, on_hold: 0, discharged: 0 };
-      for (const g of grouped) counts[g.status] = g.n;
+      const counts: ClientCounts = { active: 0, on_hold: 0, discharged: 0, all: 0 };
+      for (const g of grouped) {
+        counts[g.status] = g.n;
+        counts.all += g.n;
+      }
       return {
         items: pageItems,
         counts,
@@ -384,7 +386,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
     });
   }
 
-  // ?status=active|on_hold|discharged  ?rc=<Regional Center id>  ?attention=ending|unauthorized|intake (the "No plan" pill)  ?sort=name|ending  ?bcba=me|<staff id>  ?page=1
+  // ?status=active|on_hold|discharged|all  ?rc=<Regional Center id>  ?attention=ending|unauthorized|intake (the "No plan" pill)  ?sort=name|ending  ?bcba=me|<staff id>  ?page=1
   // No search words here: they go to POST /clients/search, so no URL or access log holds a client's name.
   // CLIENT-01: the list as a spreadsheet (CSV), with the filters on screen and every page. Audited as an export.
   r.get("/clients/export", async (c) => {

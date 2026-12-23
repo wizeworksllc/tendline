@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { roleCan, TIME_PAGE_TABS, TIME_REVIEW_VIEWS, type StaffRole, type TimePageTab, type TimeReviewView } from "@tendline/contracts";
 import { hoursWords } from "@tendline/i18n";
 import { PageHeader } from "@tendline/ui/page-header";
+import { pageOf } from "@/lib/page-of";
 import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
@@ -17,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: hoursWords(lang).office.title };
 }
 
-type Params = { tab?: string; view?: string; open?: string; week?: string; team?: string; person?: string; month?: string; all?: string };
+type Params = { tab?: string; view?: string; open?: string; week?: string; team?: string; person?: string; month?: string; all?: string; page?: string };
 
 /**
  * TIME-01, TIME-03, EXP-05 (D-103): Time and mileage. Whoever approves time
@@ -34,7 +35,7 @@ export default async function TimePage({ searchParams }: { searchParams: Promise
   const approves = roleCan(roles, "staff_time", "approve");
   const tab: TimePageTab = approves ? (TIME_PAGE_TABS.find((t) => t === raw.tab) ?? "approve") : "mine";
   const view: TimeReviewView = TIME_REVIEW_VIEWS.find((v) => v === raw.view) ?? "waiting";
-  const [mine, review] = await Promise.all([getMyTime(tab === "mine" ? raw.week : undefined), approves ? getTimeReview(tab === "approve" ? view : "waiting") : null]);
+  const [mine, review] = await Promise.all([getMyTime(tab === "mine" ? raw.week : undefined), approves ? getTimeReview(tab === "approve" ? view : "waiting", pageOf(raw.page)) : null]);
   // On a phone an open record is the page: the header and tabs wait on the list.
   const alone = !!(raw.open || (tab === "miles" && raw.person));
 

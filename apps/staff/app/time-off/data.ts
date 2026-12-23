@@ -10,8 +10,8 @@ export const getMyTimeOff = cache(async (): Promise<MyTimeOff> => {
 });
 
 /** PTO-02: the requests the reader decides, in one view. */
-export async function getTimeOffReview(view: TimeOffReviewView): Promise<TimeOffReview> {
-  const res = await api(`/time-off?view=${view}`);
+export async function getTimeOffReview(view: TimeOffReviewView, page = 1): Promise<TimeOffReview> {
+  const res = await api(`/time-off?view=${view}&page=${page}`);
   if (!res.ok) throw new Error(`GET /time-off failed with ${res.status}`);
   return (await res.json()) as TimeOffReview;
 }

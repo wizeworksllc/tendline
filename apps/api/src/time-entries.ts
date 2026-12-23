@@ -31,6 +31,7 @@ import {
   type WeekVisit,
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
+import { allPage } from "./all-page.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { asBody, clock, id as idOf, Invalid, isoDate, optionalText, requiredText } from "./parse.ts";
 import { addDays, at, dayStart, local, minutesApart, mondayOf, split, viewerToday } from "./time.ts";
@@ -103,7 +104,7 @@ const boss = alias(staff, "boss");
 const supervisor = alias(staff, "supervisor");
 
 /** The entries matching `where`, shaped, newest first. */
-export async function entries(tx: Tx, where: SQL | undefined, limit = 500): Promise<TimeEntry[]> {
+export async function entries(tx: Tx, where: SQL | undefined, limit = 500, offset = 0): Promise<TimeEntry[]> {
   const rows = await tx
     .select({
       e: timeEntries,
@@ -124,7 +125,8 @@ export async function entries(tx: Tx, where: SQL | undefined, limit = 500): Prom
     .leftJoin(clients, eq(clients.id, timeEntries.clientId))
     .where(where)
     .orderBy(desc(timeEntries.startsAt))
-    .limit(limit);
+    .limit(limit)
+    .offset(offset);
   return rows.map((r) => {
     const s = split(r.start)!;
     return {
@@ -256,6 +258,7 @@ const VIEW_WHERE: Record<TimeReviewView, SQL> = {
   waiting: sql`${timeEntries.status} = 'submitted'`,
   sent_back: sql`${timeEntries.status} = 'sent_back'`,
   approved: sql`${timeEntries.status} = 'approved' and ${timeEntries.decidedAt} > now() - interval '31 days'`,
+  all: sql`true`,
 };
 
 export function timeEntryRoutes(db: Db) {
@@ -348,29 +351,31 @@ export function timeEntryRoutes(db: Db) {
     const person = who && UUID.test(who) ? who : null;
     const body: TimeReview = await inTenant(c, async (tx) => {
       const scope = reviewScope(c.var.roles, c.var.userId);
-      const items = await entries(tx, and(scope, VIEW_WHERE[view], person ? eq(timeEntries.staffId, person) : undefined));
-      if (view === "waiting") items.reverse();
       const [n] = await tx
         .select({
           waiting: sql<number>`(count(*) filter (where ${VIEW_WHERE.waiting}))::int`,
           sent_back: sql<number>`(count(*) filter (where ${VIEW_WHERE.sent_back}))::int`,
           approved: sql<number>`(count(*) filter (where ${VIEW_WHERE.approved}))::int`,
+          all: sql<number>`count(*)::int`,
         })
         .from(timeEntries)
         .where(scope);
+      const { page, limit, offset } = allPage(c, view, n!.all);
+      const items = await entries(tx, and(scope, VIEW_WHERE[view], person ? eq(timeEntries.staffId, person) : undefined), limit, offset);
+      if (view === "waiting") items.reverse();
       const rows = await tx
         .selectDistinct({ id: staff.id, name: staff.name, bossId: boss.id, bossName: boss.name })
         .from(timeEntries)
         .innerJoin(staff, eq(staff.id, timeEntries.staffId))
         .leftJoin(boss, eq(boss.id, staff.supervisorId))
-        .where(and(scope, isNull(timeEntries.payPeriodId)))
+        .where(and(scope, view === "all" ? undefined : isNull(timeEntries.payPeriodId)))
         .orderBy(asc(staff.name));
       const people = rows.map((p) => ({ id: p.id, name: p.name, supervisor: p.bossId && p.bossName ? { id: p.bossId, name: p.bossName } : null }));
       // D-103: the pay period open now, else the latest one still open.
       const [period] = await tx.execute<{ starts_on: string; ends_on: string }>(sql`
         select p.starts_on::text, p.ends_on::text from app.pay_periods p where p.status = 'open'
         order by (current_date between p.starts_on and p.ends_on) desc, p.starts_on desc limit 1`);
-      return { items, counts: { waiting: n!.waiting, sent_back: n!.sent_back, approved: n!.approved }, people, period: period ? { startsOn: period.starts_on, endsOn: period.ends_on } : null };
+      return { items, counts: { waiting: n!.waiting, sent_back: n!.sent_back, approved: n!.approved, all: n!.all }, page, people, period: period ? { startsOn: period.starts_on, endsOn: period.ends_on } : null };
     });
     return c.json(body);
   });

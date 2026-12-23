@@ -13,6 +13,11 @@ const en = {
   facilities: "Facilities",
   otherPlaces: "Other places",
   needsLocation: "Choose the location first. Then you can submit the visit.",
+  /** VISIT-27: the consultant's own words on the service log. */
+  servicesPerformed: "Services performed",
+  additionalDetails: "Additional details",
+  detailsSaved: "Saved",
+  detailsNotSaved: "What you wrote on the service log is not saved yet. Check your connection, then submit again.",
   confirmTitle: (client: string) => `Submit the visit with ${client}?`,
   impactLoading: "Working out what submitting changes…",
   impactFailed: "We couldn't work out what submitting changes. Check your connection and try again.",
@@ -24,7 +29,7 @@ const en = {
   sentText: "The office reviews the visit next. You see it here if they send it back.",
   sentBackBy: (name: string) => `${name} sent this visit back`,
   sentBackOffice: "The office sent this visit back",
-  sentBackText: "Fix what was recorded, then submit the visit again. The comment stays on file.",
+  sentBackText: "Fix the service log, then submit the visit again. The comment stays on file.",
 };
 
 const es: typeof en = {
@@ -37,6 +42,10 @@ const es: typeof en = {
   facilities: "Centros",
   otherPlaces: "Otros lugares",
   needsLocation: "Primero elija el lugar. Luego puede enviar la visita.",
+  servicesPerformed: "Servicios realizados",
+  additionalDetails: "Detalles adicionales",
+  detailsSaved: "Guardado",
+  detailsNotSaved: "Lo que escribió en el registro de servicio aún no se guardó. Revise la conexión y envíe otra vez.",
   confirmTitle: (client) => `¿Enviar la visita con ${client}?`,
   impactLoading: "Calculando qué cambia al enviar…",
   impactFailed: "No pudimos calcular qué cambia al enviar. Revise la conexión e intente de nuevo.",
@@ -48,7 +57,7 @@ const es: typeof en = {
   sentText: "La oficina revisa la visita ahora. Si se la devuelven, la verá aquí.",
   sentBackBy: (name) => `${name} devolvió esta visita`,
   sentBackOffice: "La oficina devolvió esta visita",
-  sentBackText: "Corrija lo registrado y envíe la visita otra vez. El comentario queda archivado.",
+  sentBackText: "Corrija el registro de servicio y envíe la visita otra vez. El comentario queda archivado.",
 };
 
 export const submit = { en, es };

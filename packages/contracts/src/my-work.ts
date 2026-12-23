@@ -48,16 +48,17 @@ export interface MySchedule {
 
 /**
  * The tabs of Service logs (VISIT-19, D-99, D-128): every visit the person owes
- * in one list, the submitted ones waiting for review, and the approved ones.
+ * in one list, the submitted ones waiting for review, the approved ones, and
+ * every one there is, however old (D-139).
  */
-export const SERVICE_LOG_VIEWS = ["todo", "review", "approved"] as const;
+export const SERVICE_LOG_VIEWS = ["todo", "review", "approved", "all"] as const;
 export type ServiceLogView = (typeof SERVICE_LOG_VIEWS)[number];
 /** The groups of the lists, in the order they show: To do runs sent back, late, then to submit. */
 export const SERVICE_LOG_GROUPS = ["sent_back", "late", "to_submit", "review", "approved"] as const;
 export type ServiceLogGroup = (typeof SERVICE_LOG_GROUPS)[number];
 /** The groups the person still owes: To do, and the sidebar's count. */
 export const SERVICE_LOG_OWED_GROUPS = ["sent_back", "late", "to_submit"] as const satisfies readonly ServiceLogGroup[];
-/** Approved visits go back this far; the older ones are on each individual's record. */
+/** Approved visits go back this far; the older ones are under All. */
 export const SERVICE_LOGS_APPROVED_DAYS = 90;
 
 /** One visit on Service logs, with where its service log stands. */
@@ -76,16 +77,22 @@ export interface MyServiceLogRow {
   approvedAt: LocalTime | null;
 }
 
-/** GET /api/v1/me/service-logs?view&client: the person's own visits by where the service log stands. Owed ones come oldest first in their groups; approved, the newest. */
+/** All comes this many at a time, the newest visit first, in both apps. */
+export const SERVICE_LOG_PAGE = 50;
+
+/** GET /api/v1/me/service-logs?view&client&page: the person's own visits by where the service log stands. Owed ones come oldest first in their groups; approved, the newest. */
 export interface MyServiceLogs {
   view: ServiceLogView;
   /** How many in each group, whichever tab is open. */
   counts: Record<ServiceLogGroup, number>;
   items: MyServiceLogRow[];
+  /** All only: the page shown, and how many there are in all. The other views come whole, on page 1. */
+  page: number;
+  total: number;
   today: string;
   /** Who reviews the person's visits: their supervisor, when they have one. */
   reviewer: { id: string; name: string } | null;
-  /** Approved: the individuals the approved visits are with, to narrow the list by one (`client`). */
+  /** Approved and All: the individuals the visits are with, to narrow the list by one (`client`). */
   clients: { id: string; firstName: string; lastName: string }[];
   client: string | null;
 }

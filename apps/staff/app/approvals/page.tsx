@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
-import { APPROVAL_LIST_QUERY, APPROVAL_VIEWS, AUTO_APPROVED_DAYS, roleCan } from "@tendline/contracts";
+import { APPROVAL_LIST_QUERY, APPROVAL_VIEWS, AUTO_APPROVED_DAYS, roleCan, SERVICE_LOG_PAGE } from "@tendline/contracts";
 import { ClipboardCheck } from "@tendline/ui/icons";
 import { ListAndPanel } from "@/components/list-and-panel";
 import { PageHeader } from "@tendline/ui/page-header";
+import { Pager } from "@/components/pager";
 import { getAiAvailable } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
@@ -13,6 +14,9 @@ import { getVisit, getVisitNote, visitOptions } from "@/app/visits/data";
 import { ApprovalFilters, ApprovalSearch, ApprovalsTable } from "./approvals-table";
 import { listApprovals, type ApprovalFilters as Filters } from "./data";
 import { ReviewPanel } from "./review-panel";
+import { queueOf } from "./waiting";
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getWords();
@@ -22,13 +26,13 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * APPR-02, APPR-04: flagged visits to decide on, and automatic approvals to spot-check.
  * D-131: the queue's status is a filter (a select with counts that starts on Needs review), not tabs; the
- * review panel beside the list stays as it is.
+ * review panel beside the list stays as it is. D-139: All is every service log, however old, a page at a time.
  */
 export default async function ApprovalsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
   const f: Filters = Object.fromEntries(APPROVAL_LIST_QUERY.map((k) => [k, raw[k] || undefined]));
   const view = APPROVAL_VIEWS.find((v) => v === f.view) ?? "review";
-  const [{ items, counts, ownWaiting }, options, { t: words, terms }, user, today] = await Promise.all([listApprovals({ ...f, view }), visitOptions(), getWords(), currentUser(), readerToday()]);
+  const [{ items, counts, ownWaiting, page, total }, options, { t: words, terms }, user, today] = await Promise.all([listApprovals({ ...f, view }), visitOptions(), getWords(), currentUser(), readerToday()]);
   // PLAT-07: the thresholds behind these flags, for those who may open them.
   const rules = roleCan(user?.roles ?? [], "settings", "read");
   const t = words.visits.approvals;
@@ -42,11 +46,17 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
     return `/approvals${q ? `?${q}` : ""}`;
   };
   // The visit in the panel: the one chosen, or the oldest. On a phone the panel shows only once one is chosen.
-  const chosen = items.find((v) => v.id === raw.visit);
+  // Under All a search finds visits on other pages, so the one chosen need not be in this page's rows.
+  const listed = items.find((v) => v.id === raw.visit);
+  const found = !listed && view === "all" && raw.visit && UUID.test(raw.visit) ? await getVisit(raw.visit) : null;
+  const chosen = listed ?? found;
   const selected = chosen ?? items[0] ?? null;
   const [detail, sessionNote] = selected ? await Promise.all([getVisit(selected.id), getVisitNote(selected.id)]) : [null, null];
-  const ai = view === "review" && sessionNote?.note ? await getAiAvailable() : false;
-  const after = selected ? items[items.indexOf(selected) + 1] ?? items[items.indexOf(selected) - 1] : undefined;
+  // Under All each visit gets the panel of the queue it stands in.
+  const queue = view === "all" && detail ? queueOf(detail.status, detail.history.at(-1)) : view;
+  const ai = queue === "review" && sessionNote?.note ? await getAiAvailable() : false;
+  const at = selected ? items.findIndex((v) => v.id === selected.id) : -1;
+  const after = at >= 0 ? items[at + 1] ?? items[at - 1] : undefined;
   const next = after ? [query({}), `visit=${after.id}`].filter(Boolean).join("&") : query({});
 
   // One short line: "28 to review · 6 sent back · 44 approved automatically this week."
@@ -76,18 +86,19 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
             labelledBy="review-title"
             list={
               <>
-              <ApprovalsTable items={items} view={view} selected={selected.id} query={query({})} today={today} />
+              <ApprovalsTable items={items} view={view} selected={selected.id} query={query({})} staff={f.staff} today={today} />
+              {view === "all" && <Pager page={page} pageSize={SERVICE_LOG_PAGE} total={total} drops={["visit"]} />}
               {view === "review" && counts.auto > 0 && (
                 <p className="text-sm text-secondary">
                   {t.autoMore(counts.auto)}{" "}
-                  <Link href={href({ view: "auto" })} className="link link-primary font-semibold">{t.viewThem}</Link>
+                  <Link href={href({ view: "auto", page: undefined })} className="link link-primary font-semibold">{t.viewThem}</Link>
                 </p>
               )}
               {rulesLink("btn self-start sm:hidden")}
               </>
             }
             panel={
-              <ReviewPanel key={detail.id} visit={detail} note={sessionNote} view={view} next={next} back={href({})} ai={ai} mine={user?.id === detail.staff.id} today={today} />
+              <ReviewPanel key={detail.id} visit={detail} note={sessionNote} view={queue} next={next} back={href({})} ai={ai} mine={user?.id === detail.staff.id} today={today} />
             }
           />
         ) : (
@@ -99,9 +110,9 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
                 description={view === "review" && !f.staff && ownWaiting ? t.ownWaiting(ownWaiting) : terms.approvalViewEmpty[view]}
                 actions={
                   f.staff ? (
-                    <Link href={href({ staff: undefined })} className="btn">{t.showAllConsultants}</Link>
+                    <Link href={href({ staff: undefined, page: undefined })} className="btn">{t.showAllConsultants}</Link>
                   ) : view === "review" && counts.auto ? (
-                    <Link href={href({ view: "auto" })} className="btn">{t.spotCheck}</Link>
+                    <Link href={href({ view: "auto", page: undefined })} className="btn">{t.spotCheck}</Link>
                   ) : undefined
                 }
               />

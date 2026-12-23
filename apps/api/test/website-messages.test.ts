@@ -52,7 +52,7 @@ describe("website messages (WEB-16)", () => {
     // A second click on the same form keeps one message and sends one email.
     expect((await send({ ...hello, key })).status).toBe(201);
     const open = await list();
-    expect(open.counts).toEqual({ open: 1, done: 0 });
+    expect(open.counts).toEqual({ open: 1, done: 0, all: 1 });
     expect(open.items[0]).toMatchObject({ name: "Sam Rivera", email: "sam@example.test", phone: null, topic: "private_pay", lang: "es", doneAt: null });
     expect(sent).toHaveLength(1);
     expect(sent[0]!.to).toBe("intake@demo.example.test");
@@ -85,11 +85,11 @@ describe("website messages (WEB-16)", () => {
 
     expect((await call(`/website-messages/${first!.id}`, staffHost, { method: "PATCH", body: JSON.stringify({ done: true }) })).status).toBe(204);
     const done = await list("done");
-    expect(done.counts).toEqual({ open: 10, done: 1 });
+    expect(done.counts).toEqual({ open: 10, done: 1, all: 11 });
     expect(done.items[0]!.doneAt).not.toBeNull();
 
     expect((await call(`/website-messages/${first!.id}`, staffHost, { method: "PATCH", body: JSON.stringify({ done: false }) })).status).toBe(204);
-    expect((await list()).counts).toEqual({ open: 11, done: 0 });
+    expect((await list()).counts).toEqual({ open: 11, done: 0, all: 11 });
 
     expect((await call(`/website-messages/${first!.id}`, staffHost, { method: "DELETE" })).status).toBe(204);
     expect((await call(`/website-messages/${first!.id}`, staffHost, { method: "DELETE" })).status).toBe(404);

@@ -1,0 +1,31 @@
+{
+  "kind": "new",
+  "apps": {
+    "field": {
+      "roles": [
+        "consultant",
+        "bcba"
+      ],
+      "place": "sessionNotes"
+    },
+    "staff": {
+      "roles": [
+        "owner",
+        "operations",
+        "bcba"
+      ],
+      "place": "visits"
+    }
+  },
+  "requirements": [
+    "VISIT-27"
+  ],
+  "en": {
+    "title": "Services performed and Additional details on the service log",
+    "text": "After check-out, write what you did and anything else to add. It saves as you type, until you submit the visit. The office reads it in review, and the PDF prints it."
+  },
+  "es": {
+    "title": "Servicios realizados y Detalles adicionales en el registro de servicio",
+    "text": "Después de la salida, escriba lo que hizo y otros detalles en el registro de servicio. Se guarda mientras escribe, hasta enviar la visita. La oficina lo lee en la revisión y sale en el PDF."
+  }
+}

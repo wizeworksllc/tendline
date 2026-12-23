@@ -10,6 +10,7 @@ import { auditEvents, clients, courseEnrollments, ownersStaying, releaseLeaver, 
   websiteMessages, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   BOOKABLE_ROLES,
+  STAFF_LIST_STATUSES,
   STAFF_ROLES,
   type Credential,
   type CredentialState,
@@ -372,11 +373,11 @@ export function staffRoutes(db: Db, releases: Releases, auth?: Auth) {
     };
   }
 
-  // ?status=active|inactive  ?q=name or email  ?role=  ?attention=expiring|lapsed  ?page=
+  // ?status=active|inactive|all  ?q=name or email  ?role=  ?attention=expiring|lapsed  ?page=
   // Without page, every match comes back: pickers (BCBA, supervisor) use that.
   /** The people the list's filters match, before paging: GET /staff and its export. */
   async function matching(c: Context<Env>, tx: Tx) {
-    const status = c.req.query("status") === "inactive" ? "inactive" : "active";
+    const status = STAFF_LIST_STATUSES.find((s) => s === c.req.query("status")) ?? "active";
     const q = c.req.query("q")?.trim();
     const role = STAFF_ROLES.find((x) => x === c.req.query("role"));
     const attention = (["expiring", "lapsed"] as const).find((a) => a === c.req.query("attention")) ?? null;
@@ -385,7 +386,7 @@ export function staffRoutes(db: Db, releases: Releases, auth?: Auth) {
       role ? sql`${role} = any(${staff.roles})` : undefined,
     );
     const rows = await staffQuery(tx)
-      .where(and(shared, eq(staff.active, status === "active")))
+      .where(and(shared, status === "all" ? undefined : eq(staff.active, status === "active")))
       .orderBy(asc(staff.name));
     const grouped = await tx.select({ active: staff.active, n: sql<number>`count(*)::int` }).from(staff).where(shared).groupBy(staff.active);
     const hours = await hoursThisMonth(tx);
@@ -419,8 +420,11 @@ export function staffRoutes(db: Db, releases: Releases, auth?: Auth) {
     const body = await inTenant(c, async (tx): Promise<StaffList> => {
       const { items, all, grouped, hours, isExpiring, isLapsed } = await matching(c, tx);
       const pageItems = pageParam ? items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE) : items;
-      const counts: StaffCounts = { active: 0, inactive: 0 };
-      for (const g of grouped) counts[g.active ? "active" : "inactive"] = g.n;
+      const counts: StaffCounts = { active: 0, inactive: 0, all: 0 };
+      for (const g of grouped) {
+        counts[g.active ? "active" : "inactive"] = g.n;
+        counts.all += g.n;
+      }
       return {
         items: pageItems,
         month: hours.month,

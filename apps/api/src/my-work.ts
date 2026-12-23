@@ -3,7 +3,7 @@
 // Everyone reads only their own here. Reads that name clients are audited.
 import { Hono, type Context } from "hono";
 import { and, eq, inArray, isNotNull, isNull, ne, not, or, sql, type SQL } from "drizzle-orm";
-import { auditEvents, facilitySessions, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, clients as clientsTable, facilitySessions, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import { SERVICE_LOG_GROUPS, SERVICE_LOG_VIEWS, SERVICE_LOGS_APPROVED_DAYS, SCHEDULE_MAX_DAYS, type ExpenseCategory, type MyServiceLogRow, type MyServiceLogs, type ServiceLogGroup, type VisitSummary, type MySchedule, type MyStatus, type MyTravel, type ServiceLogView, type TravelRow } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { sessionsWhere } from "./facility-sessions.ts";
@@ -11,7 +11,7 @@ import { type Env, fail, zoneOf } from "./http.ts";
 import { agencyRules } from "./holidays.ts";
 import { noteStateOf } from "./individual-notes.ts";
 import { addDays, dayStart, local, mondayOf, split, viewerToday } from "./time.ts";
-import { historyOf, rowsQuery, summaryOut } from "./visits.ts";
+import { HAS_SERVICE_LOG, historyOf, pageAsked, rowsQuery, serviceLogPage, summaryOut } from "./visits.ts";
 
 const isDay = (v: string | undefined): v is string => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -23,8 +23,8 @@ const LOG = {
   review: eq(visits.status, "submitted"),
   approved: and(inArray(visits.status, ["approved", "billed", "locked"]), sql`${visits.scheduledStart} > now() - make_interval(days => ${SERVICE_LOGS_APPROVED_DAYS}::int)`)!,
 };
-/** The visits a tab lists. */
-const VIEW: Record<ServiceLogView, SQL> = { todo: or(LOG.unsubmitted, LOG.sent_back)!, review: LOG.review, approved: LOG.approved };
+/** The visits a view lists. */
+const VIEW: Record<ServiceLogView, SQL> = { todo: or(LOG.unsubmitted, LOG.sent_back)!, review: LOG.review, approved: LOG.approved, all: HAS_SERVICE_LOG };
 /** A visit not submitted is late the agency's hours after check-out (D-42). */
 const lateAfter = (hours: number) => sql`${visits.checkOutAt} < now() - make_interval(hours => ${hours}::int)`;
 
@@ -142,7 +142,8 @@ export function myWorkRoutes(db: Db) {
 
   // VISIT-19 (D-99, D-128): To do is every visit owed, sent back first, then
   // late, then to submit; In review and Approved are the submitted ones.
-  // Approved narrows to one individual with ?client.
+  // All is every one, however old, the newest first, a page at a time (D-139).
+  // Approved and All narrow to one individual with ?client.
   r.get("/me/service-logs", async (c) => {
     const me = c.var.userId;
     if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in to see your service logs");
@@ -157,7 +158,20 @@ export function myWorkRoutes(db: Db) {
         .select({ sent_back: n("sent_back"), late: n("late"), to_submit: n("to_submit"), review: n("review"), approved: n("approved") })
         .from(visits)
         .where(eq(visits.staffId, me));
-      const rows = (await rowsQuery(tx, and(eq(visits.staffId, me), VIEW[view]))).map(summaryOut);
+      const mine = and(eq(visits.staffId, me), VIEW[view]);
+      const clients =
+        view === "approved" || view === "all"
+          ? await tx
+              .selectDistinct({ id: clientsTable.id, firstName: clientsTable.firstName, lastName: clientsTable.lastName })
+              .from(visits)
+              .innerJoin(clientsTable, eq(clientsTable.id, visits.clientId))
+              .where(mine)
+              .orderBy(clientsTable.firstName, clientsTable.lastName)
+          : [];
+      const client = clients.some((x) => x.id === asked) ? asked! : null;
+      const narrowed = and(mine, client ? eq(visits.clientId, client) : undefined);
+      const paged = view === "all" ? await serviceLogPage(tx, narrowed, pageAsked(c.req.query("page"))) : null;
+      const rows = (paged?.rows ?? (await rowsQuery(tx, narrowed))).map(summaryOut);
       const ids = rows.map((v) => v.id);
       // What each row says: its group, when it falls due, when it was submitted and approved.
       const facts = ids.length
@@ -175,12 +189,9 @@ export function myWorkRoutes(db: Db) {
       const fact = new Map(facts.map((x) => [x.id, x]));
       const notes = await noteStateOf(tx, ids);
       const groupOf = (v: VisitSummary): ServiceLogGroup =>
-        v.status === "sent_back" ? "sent_back" : v.status === "submitted" ? "review" : view === "approved" ? "approved" : fact.get(v.id)!.late ? "late" : "to_submit";
-      const clients = view === "approved" ? [...new Map(rows.map((v) => [v.client.id, { id: v.client.id, firstName: v.client.firstName, lastName: v.client.lastName }])).values()].sort((a, b) => a.firstName.localeCompare(b.firstName) || a.lastName.localeCompare(b.lastName)) : [];
-      const client = clients.some((x) => x.id === asked) ? asked! : null;
-      const shown = rows.filter((v) => !client || v.client.id === client);
+        v.status === "sent_back" ? "sent_back" : v.status === "submitted" ? "review" : v.status !== "in_progress" ? "approved" : fact.get(v.id)!.late ? "late" : "to_submit";
       const items: MyServiceLogRow[] = [];
-      for (const v of shown) {
+      for (const v of rows) {
         const group = groupOf(v);
         const owed = group === "sent_back" || group === "late" || group === "to_submit";
         const f = fact.get(v.id)!;
@@ -202,7 +213,7 @@ export function myWorkRoutes(db: Db) {
         .from(staff)
         .where(sql`${staff.id} = (select s.supervisor_id from app.staff s where s.id = ${me})`);
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: `my_service_logs:${view}`, count: items.length }));
-      return { view, counts: counts!, items, today: await todayOf(tx), reviewer, clients, client };
+      return { view, counts: counts!, items, page: paged?.page ?? 1, total: paged?.total ?? items.length, today: await todayOf(tx), reviewer, clients, client };
     });
     return c.json(body);
   });

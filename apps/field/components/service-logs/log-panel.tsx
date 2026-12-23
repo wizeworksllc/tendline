@@ -5,6 +5,7 @@ import { CalendarDays, CircleCheck, Clock, Download } from "@tendline/ui/icons";
 import { NoteCard } from "@/components/note/note-card";
 import { StateLabel, statusTone } from "@/components/state-label";
 import type { Words } from "@/components/today/top-card";
+import { DetailsCard } from "@/components/visit/details-card";
 import { LocationCard } from "@/components/visit/location-card";
 import { RecordedCard } from "@/components/visit/recorded-card";
 import { SubmitVisit } from "@/components/visit/submit-visit";
@@ -34,8 +35,8 @@ type Props = {
 
 /**
  * VISIT-19 (D-99, D-128): one visit's service log, beside the list from 1280 px
- * and its own screen under that. A visit owed shows what was recorded, its note
- * and Submit visit; a submitted one says who reviews it, or who approved it.
+ * and its own screen under that. A visit owed shows its location, what was done, its
+ * note and Submit visit; a submitted one says who reviews it, or who approved it.
  * The note is its own record on its own page: here only its card.
  */
 export async function LogPanel({ page, mine, row, reviewer, next, today, words }: Props) {
@@ -119,7 +120,10 @@ export async function LogPanel({ page, mine, row, reviewer, next, today, words }
 
       {place && <LocationCard key={`location-${v.id}`} visitId={v.id} location={place.location} facilities={place.facilities} />}
 
-      {v.checkIn && (
+      {v.checkIn && <DetailsCard key={`details-${v.id}`} visitId={v.id} details={mine.visit.serviceLogDetails} open={owed} />}
+
+      {/* D-140: what was recorded goes with the note. Only a visit with no note to write keeps it here. */}
+      {v.checkIn && !page.template && (
         <RecordedCard visitId={v.id} client={clientName(v.client)} goals={mine.goals} behaviors={mine.behaviors} last={mine.lastTime} open={owed} />
       )}
 

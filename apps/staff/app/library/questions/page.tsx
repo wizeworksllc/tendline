@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
-import { QUESTION_VIEWS, type QuestionView } from "@tendline/contracts";
+import { ALL_VIEW_PAGE, QUESTION_VIEWS, type QuestionView } from "@tendline/contracts";
 import { MessageCircleQuestion } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
+import { Pager } from "@/components/pager";
+import { pageOf } from "@/lib/page-of";
 import { StateLabel } from "@/components/state-label";
 import { getWords } from "@/lib/lang";
 import { readerToday } from "@/lib/zone";
@@ -24,10 +26,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function QuestionsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
   const asked = QUESTION_VIEWS.find((v) => v === raw.view);
-  const [list, today, { t: words, terms, f }] = await Promise.all([listQuestions(asked), readerToday(), getWords()]);
+  const [list, today, { t: words, terms, f }] = await Promise.all([listQuestions(asked, pageOf(raw.page)), readerToday(), getWords()]);
   const t = words.work.questions;
   const view: QuestionView = list.office ? (asked ?? "open") : "mine";
-  const views = list.office ? (["open", "answered", "mine"] as const) : null;
+  const views = list.office ? (["open", "answered", "mine", "all"] as const) : null;
   const who = list.office && view !== "mine";
 
   return (
@@ -71,6 +73,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
           </CardBody>
         </Card>
       )}
+      {view === "all" && <Pager page={list.page} pageSize={ALL_VIEW_PAGE} total={list.counts.all} />}
     </div>
   );
 }

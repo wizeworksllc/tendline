@@ -16,6 +16,7 @@ import {
   type QuestionView,
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
+import { allPage } from "./all-page.ts";
 import { insertDraft } from "./content.ts";
 import { fail, UUID, zoneOf, type Env } from "./http.ts";
 import { asBody, requiredText } from "./parse.ts";
@@ -33,6 +34,7 @@ const VIEW: Record<QuestionView, (me: string | null) => SQL | undefined> = {
   mine: (me) => (me ? eq(officeQuestions.askedBy, me) : sql`false`),
   open: () => isNull(officeQuestions.answeredAt),
   answered: () => isNotNull(officeQuestions.answeredAt),
+  all: () => undefined,
 };
 
 function questionsQuery(tx: Tx) {
@@ -82,7 +84,7 @@ export function questionRoutes(db: Db) {
     return row ? questionOut(row, answersQuestions(c.var.roles)) : null;
   };
 
-  // ?view=mine|open|answered. Open and answered are the office's; anyone else sees only their own.
+  // ?view=mine|open|answered|all  ?page=. All but mine are the office's; anyone else sees only their own.
   r.get("/questions", async (c) => {
     const office = answersQuestions(c.var.roles);
     const me = c.var.userId ?? null;
@@ -95,14 +97,17 @@ export function questionRoutes(db: Db) {
           mine: sql<number>`(count(*) filter (where ${VIEW.mine(me)}))::int`,
           open: sql<number>`(count(*) filter (where ${office}::boolean and ${VIEW.open(me)}))::int`,
           answered: sql<number>`(count(*) filter (where ${office}::boolean and ${VIEW.answered(me)}))::int`,
+          all: sql<number>`(count(*) filter (where ${office}::boolean))::int`,
         })
         .from(officeQuestions);
+      const { page, limit, offset } = allPage(c, view, n!.all, 200);
       const rows = await questionsQuery(tx)
         .where(VIEW[view](me))
         // Waiting questions oldest first, so the longest wait is answered first; answers newest first.
         .orderBy(view === "open" ? asc(officeQuestions.askedAt) : view === "answered" ? desc(officeQuestions.answeredAt) : desc(officeQuestions.askedAt))
-        .limit(200);
-      return { items: rows.map((x) => questionOut(x, office)), counts: n as Record<QuestionView, number>, office };
+        .limit(limit)
+        .offset(offset);
+      return { items: rows.map((x) => questionOut(x, office)), counts: n as Record<QuestionView, number>, page, office };
     });
     return c.json(body);
   });

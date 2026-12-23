@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { Alert, AlertActions, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
-import { TIME_REVIEW_VIEWS, type StaffRole, type TimeReview, type TimeReviewView } from "@tendline/contracts";
+import { ALL_VIEW_PAGE, TIME_REVIEW_VIEWS, type StaffRole, type TimeReview, type TimeReviewView } from "@tendline/contracts";
 import { hoursWords, timeKindName } from "@tendline/i18n";
 import { CalendarDays, Clock, MousePointerClick } from "@tendline/ui/icons";
 import { FilterPills } from "@/components/filter-pills";
 import { ListAndPanel, SidePanel } from "@/components/list-and-panel";
+import { Pager } from "@/components/pager";
 import { ApproveList, type ApproveGroup } from "./approve-list";
 import { getTimeEntry } from "./data";
 import { ApproveTimeButton, SendBackEntryDialog } from "./dialogs";
@@ -20,7 +21,11 @@ export async function ApproveTab({ review, view, open, roles, words }: { review:
   const { lang, f, terms } = words;
   const o = hoursWords(lang).office;
   const href = (v: TimeReviewView, id?: string) => {
-    const q = new URLSearchParams({ ...(v === "waiting" ? {} : { view: v }), ...(id ? { open: id } : {}) }).toString();
+    const p = new URLSearchParams();
+    if (v !== "waiting") p.set("view", v);
+    if (id && review.page > 1) p.set("page", String(review.page));
+    if (id) p.set("open", id);
+    const q = p.toString();
     return `/time${q ? `?${q}` : ""}`;
   };
   const chosen = review.items.find((e) => e.id === open);
@@ -100,6 +105,7 @@ export async function ApproveTab({ review, view, open, roles, words }: { review:
           {note}
           {pills}
           <ApproveList groups={groups} select={view === "waiting"} />
+          {view === "all" && <Pager page={review.page} pageSize={ALL_VIEW_PAGE} total={review.counts.all} drops={["open"]} />}
           {who}
         </>
       }

@@ -1,5 +1,5 @@
 // VISIT-16: a submitted visit's service log as one PDF in the agency's look.
-// It holds no individual note (D-128). Read like the visit (same roles, same
+// It holds no individual note (D-128) and nothing recorded for one: no behaviors, no goals (D-140). Read like the visit (same roles, same
 // client scope) and audited as an export (PLAT-03). The file name holds the visit's day, never the client, and
 // the PDF's title is "Service log". GET /visits/:id/goals gives the visit's goal
 // data for the staff visit page (GOAL-03).
@@ -17,14 +17,6 @@ import { local } from "./time.ts";
 import { visitDetail } from "./visits.ts";
 
 const NOT_FOUND = "Not found";
-
-/** "45 s", "2 min 05 s", "1 h 02 min". */
-function lasted(seconds: number): string {
-  if (seconds < 60) return `${seconds} s`;
-  const m = Math.floor(seconds / 60);
-  if (m < 60) return `${m} min ${String(seconds % 60).padStart(2, "0")} s`;
-  return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
-}
 
 export interface ServiceLogOptions {
   art: (c: Context, tx: Tx) => Promise<AgencyArt>;
@@ -69,9 +61,12 @@ export function serviceLogRoutes(db: Db, opts: ServiceLogOptions) {
       const words = terms(lang);
       const f = staffFormat(lang);
       const day = (v.checkIn ?? v.scheduledStart).day;
-      const goals = (await visitGoalsFor(tx, id, v.client.id, v.service.kind)).filter((g) => g.taken);
       const approved = v.history.findLast((h) => h.decision === "approved" || h.decision === "auto_approved");
       const submitted = { day: sent.at.slice(0, 10), time: sent.at.slice(11, 16) };
+      const written = [
+        [w.servicesPerformed, v.serviceLogDetails.servicesPerformed],
+        [w.additionalDetails, v.serviceLogDetails.additionalDetails],
+      ].filter((x): x is [string, string] => !!x[1]);
       const flags = v.flags.map((x) => words.visitFlag[x.code]).join("; ");
       const [s] = await tx.select({ legalName: agencySettings.legalName }).from(agencySettings);
       const today = (await tx.execute<{ today: string }>(sql`select app.viewer_today()::text as today`))[0]!.today;
@@ -95,21 +90,7 @@ export function serviceLogRoutes(db: Db, opts: ServiceLogOptions) {
           [w.consultant, v.staff.name],
         ],
         sections: [
-          ...(v.behaviors.length
-            ? [{ title: w.behaviors, rows: v.behaviors.map((b): [string, string] => [b.behavior, b.count === 0 && b.seconds === 0 ? w.noneCounted : `${w.times(b.count)}${b.seconds ? w.lasted(lasted(b.seconds)) : ""}`]) }]
-            : []),
-          ...(goals.length
-            ? [
-                {
-                  title: w.goals,
-                  rows: goals.map((g): [string, string] => {
-                    const value = goalValue(g.goal.method, g.data, v.minutes);
-                    const shown = value ? `${Number.isInteger(value.value) ? value.value : value.value.toFixed(1)}${words.goalUnit[g.goal.method]}` : "–";
-                    return [g.goal.name, `${shown} · ${words.goalMethod[g.goal.method]}`];
-                  }),
-                },
-              ]
-            : []),
+          ...(written.length ? [{ title: w.details, rows: written }] : []),
           {
             title: w.submitted,
             rows: [

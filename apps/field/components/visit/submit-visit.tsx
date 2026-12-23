@@ -11,6 +11,7 @@ import { ActionFooter } from "@/components/action-footer";
 import { useDoneBar } from "@/components/done-bar";
 import { useWords } from "@/components/lang";
 import { clientName } from "@/lib/format";
+import { flushLog } from "@/lib/log-flush";
 import { serviceLogsHref } from "@/lib/service-logs";
 import { failedWords, withDeadline } from "@/lib/settle";
 import { submitImpact, submitVisit } from "@/app/visits/[id]/note/actions";
@@ -47,6 +48,11 @@ export function SubmitVisit({ visit, panel }: { visit: Visit; panel?: { next: st
     setConfirmError(null);
     setConfirming(true);
     try {
+      // VISIT-27: submitting locks what was written, so the last words are saved first.
+      if (!(await flushLog(visit.id))) {
+        setConfirmError(w.detailsNotSaved);
+        return;
+      }
       const result = await submitImpact(visit.id);
       if (result.lines) setImpact(result.lines);
       else setConfirmError(result.error);

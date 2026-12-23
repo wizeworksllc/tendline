@@ -43,7 +43,8 @@ export function Hours({ m, t, stacked = true }: { m: StaffSummary["month"]; t: S
 /** Under a name: their job title, region and last day, joined by " · ". */
 export function staffSub(s: StaffSummary, lang: Lang) {
   const t = staffWords(lang).visits.staff;
-  return [s.title, s.region, s.leavesOn ? t.lastDayOn(staffFormat(lang).date(s.leavesOn)) : null].filter(Boolean).join(" · ");
+  // D-139: under All, a row says when the person no longer works here.
+  return [s.active ? null : t.inactiveTab, s.title, s.region, s.leavesOn ? t.lastDayOn(staffFormat(lang).date(s.leavesOn)) : null].filter(Boolean).join(" · ");
 }
 
 /** The supervisor's photo or initials and name, or None. */

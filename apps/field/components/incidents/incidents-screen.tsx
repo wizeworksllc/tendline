@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
-import { FIELD_INCIDENT_TABS, type FieldIncidentTab, type Incident, type IncidentList as List_, type IncidentOptions } from "@tendline/contracts";
+import { FIELD_INCIDENT_TABS, INCIDENT_PAGE_SIZE, type FieldIncidentTab, type Incident, type IncidentList as List_, type IncidentOptions } from "@tendline/contracts";
 import { Plus, ShieldAlert } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { DoneBar } from "@/components/done-bar";
 import { IndexFilters } from "@/components/index-filters";
+import { Pager } from "@/components/pager";
 import { api } from "@/lib/api";
 import { clientName } from "@/lib/format";
 import { incidentsHref } from "@/lib/incidents";
@@ -25,8 +26,8 @@ async function openIncident(id: string): Promise<Incident | null> {
 }
 
 /**
- * QA-01 to QA-03 (D-100): Incidents in the consultant app. Two tabs, Waiting
- * for review and Reviewed; Report incident. From 1280 px the open incident, or
+ * QA-01 to QA-03 (D-100): Incidents in the consultant app. Waiting for
+ * review, Reviewed, or All (D-139); Report incident. From 1280 px the open incident, or
  * the report form, is beside the list; under 1280 px each is its own screen.
  * `open`: the incident asked for. `report`: "new", or an incident to change.
  * `client`: the list narrowed to one individual. `about`: who a new report is about.
@@ -34,13 +35,13 @@ async function openIncident(id: string): Promise<Incident | null> {
  * kept as `?view=`; the individual beside it from 1280 px and in the Filters panel under that), the list. A
  * list, not a table: the open incident sits beside it.
  */
-export async function IncidentsScreen({ view: asked, open, client, report, about }: { view?: FieldIncidentTab; open?: string; client?: string; report?: string; about?: string }) {
+export async function IncidentsScreen({ view: asked, open, client, report, about, page }: { page: number; view?: FieldIncidentTab; open?: string; client?: string; report?: string; about?: string }) {
   const words = await getWords();
   const w = words.t.incidents;
   const [opened, changing] = await Promise.all([open ? openIncident(open) : null, report && report !== "new" ? openIncident(report) : null]);
   // A notice opens an incident with no tab: the tab is the one it is on.
   const view: FieldIncidentTab = asked ?? (opened?.review ? "reviewed" : "waiting");
-  const q = new URLSearchParams({ view, ...(client ? { client } : {}) });
+  const q = new URLSearchParams({ view, page: String(page), ...(client ? { client } : {}) });
   const [list, options, today] = await Promise.all([read<List_>(`/incidents?${q}`), read<IncidentOptions>("/incidents/options"), readerToday()]);
   const named = client ? options.clients.find((c) => c.id === client) : undefined;
   const filter = named ? client! : null;
@@ -113,6 +114,7 @@ export async function IncidentsScreen({ view: asked, open, client, report, about
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(22rem,1fr)_minmax(0,1.6fr)]">
           <div className={`flex min-w-0 flex-col gap-4 ${listOnly}`}>
             <IncidentList list={list} view={view} client={filter} shown={shown?.id ?? null} today={today} words={words} />
+            <Pager page={list.page} pageSize={INCIDENT_PAGE_SIZE} total={list.counts[view]} drops={["open"]} />
           </div>
           {forming ? (
             <section aria-label={changing ? w.changeTitle : w.reportTitle} className="min-w-0">

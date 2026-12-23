@@ -222,7 +222,8 @@ export type StaffRole = (typeof STAFF_ROLES)[number];
 /** The query keys GET /api/v1/staff reads, also the staff page's URL. */
 export const STAFF_LIST_QUERY = ["status", "q", "role", "attention", "page"] as const;
 /** STAFF-01, D-131: the staff list's Status filter, and its Show filter (a credential lapsed or missing, or one that ends within 30 days). */
-export const STAFF_LIST_STATUSES = ["active", "inactive"] as const;
+export const STAFF_LIST_STATUSES = ["active", "inactive", "all"] as const;
+export type StaffListStatus = (typeof STAFF_LIST_STATUSES)[number];
 export const STAFF_ATTENTION = ["lapsed", "expiring"] as const;
 export type StaffAttention = (typeof STAFF_ATTENTION)[number];
 /** STAFF-01: the filters the staff export keeps; every match, never a page. */
@@ -323,10 +324,7 @@ export interface PortalUserList {
   items: PortalUser[];
 }
 
-export interface StaffCounts {
-  active: number;
-  inactive: number;
-}
+export type StaffCounts = Record<StaffListStatus, number>;
 
 /** GET /api/v1/staff. Without ?page every match is returned (for pickers). */
 export interface StaffList {
@@ -613,11 +611,11 @@ export interface ClientSummary {
   crisisOnly: boolean;
 }
 
-export interface ClientCounts {
-  active: number;
-  on_hold: number;
-  discharged: number;
-}
+/** CLIENT-01, D-139: the list's Status filter: each status, or everyone. */
+export const CLIENT_LIST_STATUSES = [...CLIENT_STATUSES, "all"] as const;
+export type ClientListStatus = (typeof CLIENT_LIST_STATUSES)[number];
+
+export type ClientCounts = Record<ClientListStatus, number>;
 
 /** GET /api/v1/clients: one page of the list, and the counts its tabs and filters show. */
 /** CLIENT-01: a row of the clients list. planInUse: a plan is final (signed and in use); without one the client is still in intake. */
@@ -1525,6 +1523,12 @@ export interface ServiceLogLocationChoice {
   location: ServiceLogLocation | null;
   facilities: FacilityName[];
 }
+/** VISIT-27 (D-138): the consultant's own words on the service log. Null when nothing was written. */
+export interface ServiceLogDetails {
+  servicesPerformed: string | null;
+  additionalDetails: string | null;
+}
+export const SERVICE_LOG_TEXT_MAX = 4000;
 /** `site`: at a facility with no card, by the phone's location only (VISIT-10). */
 export const CHECK_IN_METHODS = ["qr", "manual", "nfc", "site"] as const;
 export type CheckInMethod = (typeof CHECK_IN_METHODS)[number];
@@ -1771,6 +1775,8 @@ export interface VisitRange {
 
 /** GET /api/v1/visits/:id. Every read is audited (PLAT-03). */
 export interface VisitDetail extends VisitSummary {
+  /** VISIT-27: what was done, and anything else to say. On the visit only, never in a list. */
+  serviceLogDetails: ServiceLogDetails;
   /** VISIT-10: where a visit at a facility is. `mapped` is false until its address has a map point. */
   facility: { id: string; name: string; mapped: boolean } | null;
   authorization: Pick<Authorization, "id" | "number" | "startDate" | "endDate" | "unitsAuthorized" | "unitsUsed" | "status">;
@@ -1967,12 +1973,17 @@ export interface ApprovalEntry {
   at: LocalTime;
 }
 
-/** The views of the approvals page. */
-export const APPROVAL_VIEWS = ["review", "sent_back", "auto"] as const;
+/** The views of the approvals page. `all` is every service log: not submitted, in review, sent back, approved and billed, however old (D-139). */
+export const APPROVAL_VIEWS = ["review", "sent_back", "auto", "all"] as const;
 export type ApprovalView = (typeof APPROVAL_VIEWS)[number];
 /** The query keys GET /api/v1/approvals reads, also the approvals page's URL. Never a client name. */
-export const APPROVAL_LIST_QUERY = ["view", "staff"] as const;
+export const APPROVAL_LIST_QUERY = ["view", "staff", "page"] as const;
 export type ApprovalListQuery = Partial<Record<(typeof APPROVAL_LIST_QUERY)[number], string>>;
+/** POST /api/v1/approvals/search: every service log by the individual's name or UCI, or the consultant's name. The words go in the body, never a URL. */
+export interface ApprovalSearch {
+  q: string;
+  staff?: string;
+}
 /** How far back the auto-approved view looks. */
 export const AUTO_APPROVED_DAYS = 7;
 
@@ -1985,6 +1996,9 @@ export interface ApprovalItem extends VisitSummary {
 export interface ApprovalList {
   items: ApprovalItem[];
   counts: Record<ApprovalView, number>;
+  /** `all` only: the page shown, and how many there are in all. The other views come whole, on page 1. */
+  page: number;
+  total: number;
   /** The reader's own visits waiting for someone else's review: they are not in `items` or `counts` (APPR-02). */
   ownWaiting: number;
 }
@@ -2124,8 +2138,10 @@ export const DEFAULT_TIME_EARNING_CODES: Record<DefaultTimeKind, string> = { // 
 /** TIME-03: logged, approved, or sent back to fix. */
 export const TIME_ENTRY_STATUSES = ["submitted", "approved", "sent_back"] as const;
 export type TimeEntryStatus = (typeof TIME_ENTRY_STATUSES)[number];
+/** D-139: a view of everything goes back to the start, so it comes a page at a time (`?page=`). */
+export const ALL_VIEW_PAGE = 50;
 /** TIME-03: the review list's views. */
-export const TIME_REVIEW_VIEWS = ["waiting", "sent_back", "approved"] as const;
+export const TIME_REVIEW_VIEWS = ["waiting", "sent_back", "approved", "all"] as const;
 /** D-103: the tabs of the office's Time and mileage. */
 export const TIME_PAGE_TABS = ["approve", "team", "miles", "mine"] as const;
 export type TimePageTab = (typeof TIME_PAGE_TABS)[number];
@@ -2243,6 +2259,8 @@ export const TIME_WEEKS_BACK = 52;
 export interface TimeReview {
   items: TimeEntry[];
   counts: Record<TimeReviewView, number>;
+  /** The page of the `all` view shown (D-139); 1 on the others. */
+  page: number;
   /** D-103: the pay period open now; null when there is none. */
   period: OpenPayPeriod | null;
   /** The people whose time the reader reviews, for the filter, with who approves for them (D-103). */
@@ -2364,7 +2382,7 @@ export const DEFAULT_TIME_OFF_PAY: Record<DefaultTimeOffKind, string | null> = {
 export const TIME_OFF_STATUSES = ["requested", "approved", "declined", "withdrawn"] as const;
 export type TimeOffStatus = (typeof TIME_OFF_STATUSES)[number];
 /** PTO-02: the review list's views. */
-export const TIME_OFF_REVIEW_VIEWS = ["waiting", "approved", "declined"] as const;
+export const TIME_OFF_REVIEW_VIEWS = ["waiting", "approved", "declined", "all"] as const;
 export type TimeOffReviewView = (typeof TIME_OFF_REVIEW_VIEWS)[number];
 /** PTO-01: one request covers at most this many days. */
 export const TIME_OFF_MAX_DAYS = 93;
@@ -2434,6 +2452,8 @@ export interface MyTimeOff {
 export interface TimeOffReview {
   items: TimeOff[];
   counts: Record<TimeOffReviewView, number>;
+  /** The page of the `all` view shown (D-139); 1 on the others. */
+  page: number;
 }
 
 /** POST /api/v1/time-off/:id/approve and /decline. A decline needs the reason. */
@@ -2981,7 +3001,7 @@ export type ReferralReason = (typeof WAITLIST_REASONS)[number] | (typeof DECLINE
 export const REFERRAL_EVENT_KINDS = ["status", "contact", "email", "details", "file"] as const;
 export type ReferralEventKind = (typeof REFERRAL_EVENT_KINDS)[number];
 /** open: new and contacted. */
-export const REFERRAL_VIEWS = ["open", "waitlisted", "accepted", "declined"] as const;
+export const REFERRAL_VIEWS = ["open", "waitlisted", "accepted", "declined", "all"] as const;
 export type ReferralView = (typeof REFERRAL_VIEWS)[number];
 /** The query keys GET /referrals reads, also the page's URL. Never a person's name. */
 export const REFERRAL_LIST_QUERY = ["view", "page"] as const;
@@ -4309,13 +4329,15 @@ export interface WebsiteMessage {
   doneBy: string | null;
 }
 
-export const MESSAGE_VIEWS = ["open", "done"] as const;
+export const MESSAGE_VIEWS = ["open", "done", "all"] as const;
 export type MessageView = (typeof MESSAGE_VIEWS)[number];
 
-/** WEB-16: GET /website-messages?view=open|done. Open ones oldest first, done ones newest first; 200 at most. */
+/** WEB-16: GET /website-messages?view=open|done|all&page. Open ones oldest first, done ones newest first, 200 at most; all of them newest first, by page. */
 export interface WebsiteMessageList {
   items: WebsiteMessage[];
   counts: Record<MessageView, number>;
+  /** The page of the `all` view shown (D-139); 1 on the others. */
+  page: number;
 }
 
 /** WEB-15: who said it. The words for each are in @tendline/i18n. */
@@ -5314,7 +5336,7 @@ export const PRIVATE_PAY_USUAL_UNIT = { consulting: "hour", training: "session" 
 export const PRIVATE_INVOICE_STATUSES = ["draft", "issued", "paid", "void"] as const;
 export type PrivateInvoiceStatus = (typeof PRIVATE_INVOICE_STATUSES)[number];
 /** The tabs of the private-pay list. Open is drafts and issued invoices not paid yet. */
-export const PRIVATE_INVOICE_VIEWS = ["open", "paid", "void"] as const;
+export const PRIVATE_INVOICE_VIEWS = ["open", "paid", "void", "all"] as const;
 export type PrivateInvoiceView = (typeof PRIVATE_INVOICE_VIEWS)[number];
 /** What an email about an invoice was: the invoice itself, or a reminder that it is late (D-109). */
 export const PRIVATE_INVOICE_EMAILS = ["invoice", "reminder"] as const;

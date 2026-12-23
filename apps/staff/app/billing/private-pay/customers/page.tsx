@@ -27,8 +27,9 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
   const { lang, t } = await getWords();
   const w = t.office.customers;
   const inactive = view === "inactive";
+  const everyone = view === "all";
   const active = customers.filter((cu) => cu.active);
-  const rows = customers.filter((cu) => cu.active !== inactive).sort(byMoney);
+  const rows = customers.filter((cu) => everyone || cu.active !== inactive).sort(byMoney);
   const actions = (
     <>
       {/* PLAT-13: many at once from a spreadsheet. Billing alone may not import. */}
@@ -62,6 +63,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
             statuses={[
               { value: "active", label: w.active, count: active.length },
               { value: "inactive", label: w.inactiveTab, count: customers.length - active.length },
+              { value: "all", label: w.allTab, count: customers.length },
             ]}
           />
           {rows.length ? (

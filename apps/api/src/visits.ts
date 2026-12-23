@@ -2,11 +2,12 @@
 // booking, moving or cancelling a visit that has not started. Visits name a
 // client, so every read and change writes an audit event (PLAT-03).
 import { Hono, type Context } from "hono";
-import { and, arrayOverlaps, asc, eq, gte, inArray, ne, sql, type SQL } from "drizzle-orm";
+import { and, arrayOverlaps, asc, desc, eq, gte, inArray, isNotNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { approvals, auditEvents, authorizations, cards, clientAvailability, clientPlaces, clients, facilities, staff, vendorServices, visits, visitSeries, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   BOOKABLE_ROLES,
   booksOnlyOwn,
+  SERVICE_LOG_PAGE,
   VISIT_DONE_STATUSES,
   VISIT_OPEN_STATUSES,
   VISIT_RANGE_MAX_DAYS,
@@ -84,6 +85,38 @@ export function rowsQuery(tx: Tx, where: SQL | undefined) {
     .orderBy(asc(visits.scheduledStart), asc(staff.name));
 }
 export type Row = Awaited<ReturnType<typeof rowsQuery>>[number];
+
+/** D-139: a visit has a service log from check-out on, wherever that log stands. */
+export const HAS_SERVICE_LOG = or(inArray(visits.status, ["submitted", "sent_back", "approved", "billed", "locked"]), and(eq(visits.status, "in_progress"), isNotNull(visits.checkOutAt)))!;
+
+/** Every service log that fits, a page at a time, the newest visit first. A page past the last one gives the last. */
+export async function serviceLogPage(tx: Tx, where: SQL | undefined, asked: number): Promise<{ rows: Row[]; page: number; total: number }> {
+  const fits = and(HAS_SERVICE_LOG, where);
+  const [n] = await tx
+    .select({ total: sql<number>`count(*)::int` })
+    .from(visits)
+    .innerJoin(clients, eq(clients.id, visits.clientId))
+    .innerJoin(staff, eq(staff.id, visits.staffId))
+    .where(fits);
+  const total = n!.total;
+  const page = Math.min(asked, Math.max(1, Math.ceil(total / SERVICE_LOG_PAGE)));
+  const ids = (
+    await tx
+      .select({ id: visits.id })
+      .from(visits)
+      .innerJoin(clients, eq(clients.id, visits.clientId))
+      .innerJoin(staff, eq(staff.id, visits.staffId))
+      .where(fits)
+      .orderBy(desc(visits.scheduledStart), asc(visits.id))
+      .limit(SERVICE_LOG_PAGE)
+      .offset((page - 1) * SERVICE_LOG_PAGE)
+  ).map((x) => x.id);
+  const found = new Map((ids.length ? await rowsQuery(tx, inArray(visits.id, ids)) : []).map((r) => [r.v.id, r]));
+  return { rows: ids.flatMap((id) => found.get(id) ?? []), page, total };
+}
+
+/** ?page=, from 1. */
+export const pageAsked = (v: string | undefined): number => Math.max(1, Number.parseInt(v ?? "1", 10) || 1);
 
 /**
  * VISIT-26: where the service took place. Until the log is submitted, a visit
@@ -169,7 +202,7 @@ function inView(r: Row, view: VisitView): boolean {
   const s = r.v.status;
   switch (view) {
     case "all":
-      return s !== "cancelled";
+      return true;
     case "attention":
       return r.late || (r.v.verification === "flagged" && (VISIT_REVIEWABLE_STATUSES as readonly string[]).includes(s));
     case "upcoming":
@@ -234,6 +267,7 @@ export async function visitDetail(tx: Tx, id: string): Promise<VisitDetail | nul
     points.length && lat !== null && lng !== null ? Math.min(...points.map((p) => metersBetween({ lat, lng }, p))) : null;
   return {
     ...summaryOut(row),
+    serviceLogDetails: { servicesPerformed: row.v.servicesPerformed, additionalDetails: row.v.additionalDetails },
     facility: place ? { id: place.id, name: place.name, mapped: place.lat !== null } : null,
     authorization: {
       id: auth!.id,

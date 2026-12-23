@@ -8,8 +8,8 @@ import { behaviorLast, behaviorValueText, goalTarget, goalValueText } from "@/li
 import { Recorder, type RecorderProps } from "./recorder";
 
 /**
- * VISIT-21: after check-out, what was recorded. Change opens the same card as
- * during the visit, until the note is signed. Draws nothing when the plan and
+ * VISIT-21, D-140: after check-out, what was recorded, beside the visit's note.
+ * Change opens the same card as during the visit, until the note is submitted. Draws nothing when the plan and
  * the goals give nothing to record.
  */
 export function RecordedCard({ open, ...record }: RecorderProps & { open: boolean }) {

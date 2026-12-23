@@ -1,16 +1,20 @@
 "use client";
 
 import Link from "next/link";
-import { createContext, use, useState } from "react";
+import { createContext, use, useEffect, useState } from "react";
 import { Card, EmptyState, SearchInput, Table } from "@wizeworks/silicaui-react";
-import type { ApprovalItem, ApprovalView } from "@tendline/contracts";
+import type { ApprovalItem, ApprovalList, ApprovalView } from "@tendline/contracts";
 import { AlertTriangle, ArrowDown } from "@tendline/ui/icons";
 import { IndexFilters } from "@/components/index-filters";
-import { StateLabel } from "@/components/state-label";
+import { StateLabel, type Tone } from "@/components/state-label";
 import { clientInitials, fullName, listName } from "@/lib/clients";
 import { flagReason } from "@/lib/visits";
 import { useWords } from "@/components/lang";
+import { findServiceLogs } from "./actions";
 import { daysWaiting, waitingSince } from "./waiting";
+
+/** How long typing has to pause before All is searched. */
+const SEARCH_AFTER_MS = 300;
 
 // The search box sits in the filters row and the table sits below, so they share the words typed.
 // The words stay in the browser: a client's name never goes into the address or a log.
@@ -50,20 +54,52 @@ function matches(v: ApprovalItem, q: string) {
   return [fullName(v.client), clientInitials(v.client), v.client.uci ?? "", v.staff.name].some((x) => x.toLowerCase().includes(s));
 }
 
+type Found = { q: string; list: ApprovalList | null };
+
+/** D-139: All comes a page at a time, so its search asks the API; a queue is here whole, and is searched here. */
+function useFound(q: string, staff: string | undefined, on: boolean): Found | null {
+  const [found, setFound] = useState<Found | null>(null);
+  const words = on ? q.trim() : "";
+  useEffect(() => {
+    if (!words) return;
+    let current = true;
+    const timer = setTimeout(() => {
+      findServiceLogs({ q: words, ...(staff ? { staff } : {}) }).then(
+        (list) => current && setFound({ q: words, list }),
+        () => current && setFound({ q: words, list: null }),
+      );
+    }, SEARCH_AFTER_MS);
+    return () => {
+      current = false;
+      clearTimeout(timer);
+    };
+  }, [words, staff]);
+  return found?.q === words ? found : null;
+}
+
 /**
  * APPR-02: the queue, longest waiting first. Choosing a row opens it in the panel beside the list.
  * CLIENT-01: the reader sees only visits their role may review, so a client is named in full, as on Today.
  * D-64: each row has one link, stretched over the whole row (row-link), so the row is the target;
  * keyboard and screen reader still meet one link with the row's name.
  */
-export function ApprovalsTable({ items, view, selected, query, today }: { items: ApprovalItem[]; view: ApprovalView; selected: string | null; query: string; today: string }) {
+export function ApprovalsTable({ items, view, selected, query, staff, today }: { items: ApprovalItem[]; view: ApprovalView; selected: string | null; query: string; staff: string | undefined; today: string }) {
   const { t: words, terms, f } = useWords();
   const t = words.visits.approvals;
   const [q] = use(SearchContext);
-  const shown = items.filter((v) => matches(v, q));
+  const searching = view === "all" && q.trim() !== "";
+  const found = useFound(q, staff, view === "all");
+  const shown = searching ? (found?.list?.items ?? []) : items.filter((v) => matches(v, q));
   const href = (id: string) => `/approvals?${new URLSearchParams([...new URLSearchParams(query), ["visit", id]])}`;
   const waiting = view === "review";
 
+  if (searching && !found?.list) {
+    return (
+      <Card>
+        <EmptyState size="sm" role="status" title={found ? t.searchFailed : t.searching} />
+      </Card>
+    );
+  }
   if (!shown.length) {
     return (
       <Card>
@@ -139,13 +175,18 @@ export function ApprovalsTable({ items, view, selected, query, today }: { items:
           })}
         </tbody>
       </Table>
+      {searching && found?.list && found.list.total > shown.length && <p className="p-4 text-sm text-secondary">{t.firstMatches(shown.length, found.list.total)}</p>}
     </Card>
   );
 }
 
+/** All: what still asks for someone is marked; what is approved is done. */
+const STATUS_TONE: Partial<Record<ApprovalItem["status"], Tone>> = { in_progress: "warning", submitted: "warning", sent_back: "warning", approved: "ok", billed: "ok", locked: "ok" };
+
 function Reason({ v, view }: { v: ApprovalItem; view: ApprovalView }) {
   const { lang, t: words, terms } = useWords();
   const t = words.visits.approvals;
+  if (view === "all") return <StateLabel text={v.status === "in_progress" ? t.notSubmitted : terms.visitStatus[v.status]} tone={STATUS_TONE[v.status] ?? "muted"} />;
   if (view === "auto") return <StateLabel text={t.passed} tone="ok" />;
   if (view === "sent_back") return <span className="line-clamp-2">{v.last?.comment ?? terms.approvalDecision.sent_back}</span>;
   const [first, ...rest] = v.flags;

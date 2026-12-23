@@ -26,7 +26,7 @@ export default async function RegionalCentersPage({ searchParams }: { searchPara
   const [{ status: asked }, list, { lang, t }, can] = await Promise.all([searchParams, getCenters(), getWords(), rights()]);
   const w = t.office.centers;
   const status = CENTER_LIST_STATUSES.find((s) => s === asked) ?? "active";
-  const of = (s: (typeof CENTER_LIST_STATUSES)[number]) => list.items.filter((c) => c.active === (s === "active"));
+  const of = (s: (typeof CENTER_LIST_STATUSES)[number]) => list.items.filter((c) => s === "all" || c.active === (s === "active"));
   const shown = of(status);
   const empty = (title: string, text: string) => (
     <Card>
@@ -50,7 +50,7 @@ export default async function RegionalCentersPage({ searchParams }: { searchPara
       {list.items.length ? (
         <RowSearchProvider>
           <div className="flex flex-col gap-3">
-            <CentersToolbar statuses={CENTER_LIST_STATUSES.map((s) => ({ value: s, label: s === "active" ? w.inUse : w.retired, count: of(s).length }))} />
+            <CentersToolbar statuses={CENTER_LIST_STATUSES.map((s) => ({ value: s, label: { active: w.inUse, retired: w.retired, all: w.everyCenter }[s], count: of(s).length }))} />
             {shown.length ? (
               <RowResults texts={shown.map(centerText)} empty={empty(w.noMatch, w.noMatchText)}>
                 <CentersTable list={{ ...list, items: shown }} />

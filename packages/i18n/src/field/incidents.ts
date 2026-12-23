@@ -46,7 +46,7 @@ const en = {
   notFoundText: "This incident is not yours to see.",
   /** QA-02 (D-100): the page's tabs, its line, its groups and its rows. */
   views: "Which incidents",
-  view: { waiting: "Waiting for review", reviewed: "Reviewed" },
+  view: { waiting: "Waiting for review", reviewed: "Reviewed", all: "All" },
   waitingN: (n: number) => `${n} waiting for review`,
   actionsN: (n: number) => (n === 1 ? "1 action for you" : `${n} actions for you`),
   nothingWaiting: "Nothing waiting",
@@ -155,7 +155,7 @@ const es: typeof en = {
   notFound: "No se encontró",
   notFoundText: "Este incidente no le corresponde verlo.",
   views: "Qué incidentes",
-  view: { waiting: "Por revisar", reviewed: "Revisados" },
+  view: { waiting: "Por revisar", reviewed: "Revisados", all: "Todos" },
   waitingN: (n) => `${n} por revisar`,
   actionsN: (n) => (n === 1 ? "1 acción para usted" : `${n} acciones para usted`),
   nothingWaiting: "Nada por revisar",

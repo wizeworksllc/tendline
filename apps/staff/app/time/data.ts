@@ -25,7 +25,7 @@ const q = (o: Record<string, string | undefined>) => {
 export const getMyTime = cache((week?: string): Promise<MyTime> => read(`/me/time${q({ week })}`));
 
 /** TIME-03: the time the reader approves, in one view, with the open pay period. */
-export const getTimeReview = cache((view: TimeReviewView, staff?: string): Promise<TimeReview> => read(`/time${q({ view, staff })}`));
+export const getTimeReview = cache((view: TimeReviewView, page = 1): Promise<TimeReview> => read(`/time${q({ view, page: String(page) })}`));
 
 /** TIME-03 (D-103): one entry with the rest of that person's day. */
 export const getTimeEntry = cache((id: string): Promise<TimeEntryView | null> => maybe(`/time/${encodeURIComponent(id)}`));

@@ -26,7 +26,7 @@ export interface CenterWork extends RegionalCenterSummary {
 }
 
 /** PLAT-07, D-131: the list's Status filter: centers in use, or those kept only for their old invoices. */
-export const CENTER_LIST_STATUSES = ["active", "retired"] as const;
+export const CENTER_LIST_STATUSES = ["active", "retired", "all"] as const;
 export type CenterListStatus = (typeof CENTER_LIST_STATUSES)[number];
 
 /** GET /api/v1/centers */

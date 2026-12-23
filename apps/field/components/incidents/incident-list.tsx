@@ -17,7 +17,7 @@ function Row({ x, view, client, shown, today, words }: { x: IncidentRow; view: F
           {kindName(x.kind, lang, terms)}
         </Link>
         <span className="text-sm text-secondary">{f.label(f.dayTime(x.occurredAt, today))}</span>
-        <span className="text-sm text-secondary">{[clientText(x, w) ?? w.noClient, x.mine ? w.youReportedIt : w.reportedBy(x.reportedBy.name)].join(" · ")}</span>
+        <span className="text-sm text-secondary">{[clientText(x, w) ?? w.noClient, x.mine ? w.youReportedIt : w.reportedBy(x.reportedBy.name), view === "all" && (x.reviewed ? w.view.reviewed : w.view.waiting)].filter(Boolean).join(" · ")}</span>
         {x.myAction && (
           <span className={`flex items-center gap-1.5 text-sm font-semibold ${x.myAction.state === "overdue" ? "text-error" : "text-warning"}`}>
             <ListTodo aria-hidden className="size-4 shrink-0" />

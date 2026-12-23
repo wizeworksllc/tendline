@@ -1,0 +1,37 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations",
+        "bcba",
+        "billing"
+      ],
+      "place": "visits"
+    },
+    "field": {
+      "roles": [
+        "consultant",
+        "bcba"
+      ],
+      "place": "incidents"
+    }
+  },
+  "requirements": [
+    "VISIT-01",
+    "CLIENT-01",
+    "STAFF-01",
+    "TIME-03",
+    "PTO-02",
+    "REF-04"
+  ],
+  "en": {
+    "title": "Every list has All",
+    "text": "The filter above each list now has an All choice that hides nothing, old and closed records too. Each row says where it stands."
+  },
+  "es": {
+    "title": "Cada lista tiene Todos",
+    "text": "El filtro de cada lista ahora tiene una opción para ver todo, también lo antiguo y lo cerrado. Cada fila dice en qué estado está."
+  }
+}

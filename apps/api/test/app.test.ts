@@ -1197,6 +1197,32 @@ describe("visits (VISIT-01)", () => {
     expect((await get<ApprovalList>("/approvals")).items.map((v) => v.id)).not.toContain(id);
   });
 
+  it("APPR-02 D-139 All lists every service log, one approved by a person and one not submitted too, and finds one by name without a URL", async () => {
+    const waiting = await finished({ units: 1 });
+    const done = await finished({ units: 1 });
+    await json<VisitDetail>(await send(`/visits/${done.id}/approve`, "POST", {}));
+    const open = await finished({ status: "in_progress", flagged: true });
+
+    const everyId = async () => {
+      const first = await get<ApprovalList>("/approvals?view=all");
+      const ids = first.items.map((v) => v.id);
+      for (let page = 2; ids.length < first.total; page++) ids.push(...(await get<ApprovalList>(`/approvals?view=all&page=${page}`)).items.map((v) => v.id));
+      expect(first.counts.all).toBe(first.total);
+      expect(new Set(ids).size).toBe(first.total);
+      return ids;
+    };
+    const ids = await everyId();
+    for (const v of [waiting, done, open]) expect(ids).toContain(v.id);
+
+    const find = async (q: string) => json<ApprovalList>(await send("/approvals/search", "POST", { q }));
+    const one = await get<VisitDetail>(`/visits/${done.id}`);
+    const byName = await find(`${one.client.firstName} ${one.client.lastName}`.toLowerCase());
+    expect(byName.total).toBeGreaterThan(0);
+    expect(byName.items.every((v) => v.client.lastName === one.client.lastName)).toBe(true);
+    expect((await find("%")).total).toBe(0);
+    expect((await send("/approvals/search", "POST", { q: "" })).status).toBe(400);
+  });
+
   it("APPR-03 sends a visit back with a comment, and keeps the history", async () => {
     const { id } = await finished();
     expect((await send(`/visits/${id}/send-back`, "POST", {})).status).toBe(400);
@@ -1546,10 +1572,10 @@ describe("visits (VISIT-01)", () => {
   it("VISIT-07 lists the consultant's own day and the notes still to finish", async () => {
     const { id } = await finished({ status: "in_progress", flagged: false });
     const tenantId = (await resolveTenant(t.app.db, host))!.tenantId;
-    // Move it to yesterday, checked out and unsigned: a note to finish.
+    // Move it to the past (it was booked 6 or 9 days ahead), checked out and unsigned: a note to finish.
     await withTenant(t.app.db, { tenantId }, (tx) =>
-      tx.execute(sql`update app.visits set scheduled_start = scheduled_start - interval '7 days', scheduled_end = scheduled_end - interval '7 days',
-        check_in_at = check_in_at - interval '7 days', check_out_at = check_out_at - interval '7 days' where id = ${id}`),
+      tx.execute(sql`update app.visits set scheduled_start = scheduled_start - interval '10 days', scheduled_end = scheduled_end - interval '10 days',
+        check_in_at = check_in_at - interval '10 days', check_out_at = check_out_at - interval '10 days' where id = ${id}`),
     );
     const day = await json<MyDay>(await call(app(), "/me/day", host, { headers: asStaff(consultant) }));
     expect(day.person.id).toBe(consultant);
@@ -1682,6 +1708,28 @@ describe("visits (VISIT-01)", () => {
     expect(await error(await choose({ place: "office" }))).toMatch(/locked/);
   });
 
+  it("VISIT-27 the consultant writes services performed and additional details until the visit is submitted", async () => {
+    const { id, tenantId } = await finished({ status: "in_progress", flagged: true });
+    const write = (body: object, who = consultant, as = host) => call(app(), `/visits/${id}/service-log/details`, as, { method: "PUT", body: JSON.stringify(body), headers: asStaff(who) });
+    const words = { servicesPerformed: "Practised asking for a break.\nWaited two minutes.", additionalDetails: "Starts later next week." };
+
+    expect((await get<VisitDetail>(`/visits/${id}`)).serviceLogDetails).toEqual({ servicesPerformed: null, additionalDetails: null });
+    expect((await json<VisitDetail>(await write(words))).serviceLogDetails).toEqual(words);
+    expect((await json<VisitDetail>(await write({ ...words, additionalDetails: "  " }))).serviceLogDetails).toEqual({ ...words, additionalDetails: null });
+    expect((await write({ ...words, servicesPerformed: "a".repeat(4001) })).status).toBe(400);
+    expect(await error(await write(words, peer))).toMatch(/Only Visit Consultant/);
+    expect((await write(words, consultant, "app.tk.localhost")).status).toBe(404);
+
+    expect((await json<VisitDetail>(await write(words))).serviceLogDetails).toEqual(words);
+    expect((await json<VisitDetail>(await submitVisit(id))).serviceLogDetails).toEqual(words);
+    expect(await error(await write({ servicesPerformed: "Changed", additionalDetails: null }))).toMatch(/locked/);
+
+    // The audit trail says the words changed, never what they say.
+    const trail = await withTenant(t.app.db, { tenantId }, (tx) => tx.execute<{ detail: string }>(sql`select detail::text as detail from app.audit_events where entity_id = ${id}`));
+    expect(trail.some((e) => e.detail?.includes("serviceLogDetails"))).toBe(true);
+    expect(trail.some((e) => e.detail?.includes("Practised"))).toBe(false);
+  });
+
   it("VISIT-26 VISIT-10 a visit booked at a facility starts with that facility, and submitting writes it down", async () => {
     const { id, tenantId } = await finished({ status: "in_progress", flagged: true });
     const db = <T extends Record<string, unknown>>(q: ReturnType<typeof sql>) => withTenant(t.app.db, { tenantId }, (tx) => tx.execute<T>(q));
@@ -1742,7 +1790,7 @@ describe("visits (VISIT-01)", () => {
     expect(entry!.detail).toEqual({ behavior: true, counted: 2 });
   });
 
-  it("VISIT-08 refuses a behavior not in the plan, a bad count, another person, and a submitted visit", async () => {
+  it("VISIT-08 refuses a behavior not in the plan, a bad count, another person, and a submitted note", async () => {
     const { id, tenantId } = await finished({ status: "in_progress", flagged: false });
     await finalPlan(tenantId);
     expect(await error(await putBehavior(id, [{ behavior: "Spitting", count: 1, seconds: 0 }]))).toMatch(/not a target behavior/);
@@ -1752,8 +1800,12 @@ describe("visits (VISIT-01)", () => {
     expect(await error(await putBehavior(id, [{ behavior: "Hitting", count: 1, seconds: 0 }], peer))).toMatch(/Only the consultant/);
     expect((await putBehavior(id, [], consultant, "app.tk.localhost")).status).toBe(404);
 
+    // D-140: the counts go with the note, so they stay open after the visit is submitted and lock with the note.
     await submitVisit(id);
-    expect(await error(await putBehavior(id, [{ behavior: "Hitting", count: 1, seconds: 0 }]))).toMatch(/locked/);
+    expect((await putBehavior(id, [{ behavior: "Hitting", count: 1, seconds: 0 }])).status).toBe(200);
+    await putNote(id, {});
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.individual_notes set submitted_at = now(), submitted_by = ${consultant} where visit_id = ${id}`));
+    expect(await error(await putBehavior(id, [{ behavior: "Hitting", count: 2, seconds: 0 }]))).toMatch(/locked/);
   });
 
   /** VISIT-02, VISIT-05: check-in and check-out. A card for the fixture client, its address on the map. */

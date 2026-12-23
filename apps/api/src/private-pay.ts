@@ -255,7 +255,7 @@ export async function addCustomer(tx: Tx, c: Context<Env>, input: NewCustomerInp
 
 /** Open holds drafts and anything still owed; Paid holds invoices paid in full. */
 const inView = (view: PrivateInvoiceView) => (r: PrivateInvoiceSummary) =>
-  view === "open" ? r.status === "draft" || r.owedCents > 0 : view === "paid" ? r.status === "paid" && r.owedCents === 0 : r.status === view;
+  view === "all" ? true : view === "open" ? r.status === "draft" || r.owedCents > 0 : view === "paid" ? r.status === "paid" && r.owedCents === 0 : r.status === view;
 
 /** What has been due the longest first, then drafts; paid and void newest first. */
 function ordered(rows: PrivateInvoiceSummary[]): PrivateInvoiceSummary[] {

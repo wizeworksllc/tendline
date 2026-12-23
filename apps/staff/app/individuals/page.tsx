@@ -6,7 +6,7 @@ import { PageHeader } from "@tendline/ui/page-header";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import { IndexNumber, IndexViews } from "@/components/index-parts";
 import { Pager } from "@/components/pager";
-import { CLIENT_ATTENTION, CLIENT_EXPORT_QUERY, CLIENT_LIST_QUERY, CLIENT_STATUSES, clientScopeOf, roleCan } from "@tendline/contracts";
+import { CLIENT_ATTENTION, CLIENT_EXPORT_QUERY, CLIENT_LIST_QUERY, CLIENT_LIST_STATUSES, clientScopeOf, roleCan } from "@tendline/contracts";
 import { currentUser } from "@/lib/session";
 import { getWords } from "@/lib/lang";
 import { listRegionalCenters } from "@/app/regional-centers/data";
@@ -31,7 +31,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   const { lang, t, terms } = await getWords();
   const w = t.clients.list;
   const f: ClientFilters = Object.fromEntries(CLIENT_LIST_QUERY.map((k) => [k, raw[k] || undefined]));
-  const status = CLIENT_STATUSES.find((s) => s === f.status) ?? "active";
+  const status = CLIENT_LIST_STATUSES.find((s) => s === f.status) ?? "active";
   const roles = (await currentUser())?.roles ?? [];
   // Opening a record is intake (Owner, Operations); the API refuses it for anyone else.
   const canAdd = roleCan(roles, "referrals", "write");
@@ -57,7 +57,8 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   const filtering = Boolean(f.rc || f.bcba);
   const exportQuery = new URLSearchParams(CLIENT_EXPORT_QUERY.flatMap((k) => (k === "status" ? (status === "active" ? [] : [[k, status]]) : f[k] ? [[k, f[k]!]] : [])));
   const exportHref = `/individuals/export${exportQuery.size ? `?${exportQuery}` : ""}`;
-  const open = status !== "discharged";
+  // A discharged person needs no authorization or plan, so those flags show only where nobody listed is discharged.
+  const open = status === "active" || status === "on_hold";
   // Every client in this tab, with search and Regional Center applied.
   const allInStatus = counts[status];
 
@@ -106,7 +107,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
       {/* D-131: the toolbar sits 12 px above its list. */}
       <div className="flex flex-col gap-3">
       <ClientToolbar
-        statuses={CLIENT_STATUSES.map((s) => ({ value: s, label: terms.clientStatus[s], count: counts[s] }))}
+        statuses={CLIENT_LIST_STATUSES.map((s) => ({ value: s, label: s === "all" ? w.all : terms.clientStatus[s], count: counts[s] }))}
         shows={open && allInStatus > 0 ? [{ value: "", label: w.all, count: allInStatus }, ...shows.map((x) => ({ value: x.key, label: x.words.pill, count: x.count }))] : []}
         centers={centerOptions}
         bcbas={everyone ? bcbas.map((b) => ({ id: b.id, name: b.name })) : []}

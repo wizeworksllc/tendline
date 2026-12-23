@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { Card, CardBody, List, ListRow } from "@wizeworks/silicaui-react";
-import { MESSAGE_VIEWS, type MessageView, type WebsiteMessageList } from "@tendline/contracts";
+import { ALL_VIEW_PAGE, MESSAGE_VIEWS, type MessageView, type WebsiteMessageList } from "@tendline/contracts";
 import { PageHeader } from "@tendline/ui/page-header";
+import { Pager } from "@/components/pager";
+import { pageOf } from "@/lib/page-of";
 import { StatusTabs } from "@/components/status-tabs";
 import { api } from "@/lib/api";
 import { getWords } from "@/lib/lang";
@@ -13,8 +15,8 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.clients.messages.title };
 }
 
-async function getMessages(view: MessageView): Promise<WebsiteMessageList> {
-  const res = await api(`/website-messages?view=${view}`);
+async function getMessages(view: MessageView, page: number): Promise<WebsiteMessageList> {
+  const res = await api(`/website-messages?view=${view}&page=${page}`);
   if (!res.ok) throw new Error(`GET /website-messages failed with ${res.status}`);
   return (await res.json()) as WebsiteMessageList;
 }
@@ -24,10 +26,10 @@ async function getMessages(view: MessageView): Promise<WebsiteMessageList> {
  * oldest first, so the longest wait is on top; done ones newest first. Each
  * shows who wrote, how to answer, what it is about and the whole message.
  */
-export default async function MessagesPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+export default async function MessagesPage({ searchParams }: { searchParams: Promise<{ view?: string; page?: string }> }) {
   const raw = await searchParams;
   const view = MESSAGE_VIEWS.find((v) => v === raw.view) ?? "open";
-  const [list, zone, { t, terms, f }] = await Promise.all([getMessages(view), readerZone(), getWords()]);
+  const [list, zone, { t, terms, f }] = await Promise.all([getMessages(view, pageOf(raw.page)), readerZone(), getWords()]);
   const w = t.clients.messages;
   const when = (iso: string) => f.stamp(iso, zone ?? undefined);
 
@@ -36,7 +38,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
       <PageHeader title={w.title} description={w.lede} />
       <StatusTabs
         label={w.tabs}
-        tabs={MESSAGE_VIEWS.map((v) => ({ label: v === "open" ? w.waiting : w.done, href: v === "open" ? "/messages" : "/messages?view=done", count: list.counts[v], current: v === view }))}
+        tabs={MESSAGE_VIEWS.map((v) => ({ label: { open: w.waiting, done: w.done, all: w.all }[v], href: v === "open" ? "/messages" : `/messages?view=${v}`, count: list.counts[v], current: v === view }))}
       />
       {list.items.length ? (
         <Card>
@@ -60,8 +62,9 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
           </CardBody>
         </Card>
       ) : (
-        <p className="text-secondary">{view === "open" ? w.noneWaiting : w.noneDone}</p>
+        <p className="text-secondary">{{ open: w.noneWaiting, done: w.noneDone, all: w.noneAll }[view]}</p>
       )}
+      {view === "all" && <Pager page={list.page} pageSize={ALL_VIEW_PAGE} total={list.counts.all} />}
     </div>
   );
 }

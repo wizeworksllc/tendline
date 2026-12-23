@@ -1,0 +1,31 @@
+{
+  "kind": "new",
+  "apps": {
+    "field": {
+      "roles": [
+        "consultant",
+        "bcba"
+      ],
+      "place": "sessionNotes"
+    },
+    "staff": {
+      "roles": [
+        "owner",
+        "bcba"
+      ],
+      "place": "visits"
+    }
+  },
+  "requirements": [
+    "VISIT-19",
+    "APPR-02"
+  ],
+  "en": {
+    "title": "See all service logs",
+    "text": "Service logs and Approvals have a new choice in the first filter: All service logs. It shows every one, however old, the newest first."
+  },
+  "es": {
+    "title": "Vea todos los registros de servicio",
+    "text": "Registros de servicio y Aprobaciones tienen una opción nueva en el primer filtro: Todos los registros. Muestra todos, sin importar la fecha, con los más recientes primero."
+  }
+}
