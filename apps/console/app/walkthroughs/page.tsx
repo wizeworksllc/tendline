@@ -25,7 +25,7 @@ export default async function WalkthroughsPage() {
   const time = await clock();
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageHeader
         title="Walkthroughs"
         description={

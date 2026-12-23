@@ -20,7 +20,7 @@ export default async function CenterContactsPage({ params }: { params: Promise<{
   if (!c) notFound();
   const w = t.office.records.center;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.office.centers.title, href: "/regional-centers" }, { label: c.name, href: centerPage(c.id) }, { label: w.contactsTitle }]} />
       <PageHeader title={w.contactsTitle} description={t.office.centers.form.contactsText(shortOf(c))} />
       <ContactsForm center={c} back={centerPage(c.id)} />

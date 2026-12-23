@@ -19,7 +19,7 @@ export default async function ScheduleSessionPage({ params }: { params: Promise<
   const w = t.settings.facilities;
   const title = w.scheduleTitle(f.name);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: w.list, href: "/community-partners" }, { label: f.name, href: partnerPage(f.id) }, { label: w.schedule }]} />
       <PageHeader title={title} description={w.scheduleText} />
       <ScheduleSessionForm facility={f} staff={staff} today={list.today} open={open} />

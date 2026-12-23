@@ -21,7 +21,7 @@ export default async function PlaceNotePage({ params }: { params: Promise<{ id: 
   const n = (await res.json()) as TeamNote;
   const w = t.clients.notes;
   return (
-    <article className="flex flex-col gap-6">
+    <article className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.settings.facilities.list, href: "/community-partners" }, { label: one.facility.name, href: partnerPage(id) }, { label: w.placeTitle, href: `${partnerPage(id)}/notes` }, { label: t.visits.note.title }]} />
       <NoteRead n={n} about back={{ href: `${partnerPage(id)}/notes`, label: w.placePageTitle }} />
     </article>

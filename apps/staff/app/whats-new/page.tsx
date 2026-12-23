@@ -27,7 +27,7 @@ export default async function WhatsNewPage({ searchParams }: { searchParams: Pro
   const shown = all ? releases : releases.map((r) => ({ ...r, items: r.items.filter((i) => i.forYou) })).filter((r) => r.items.length);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <MarkRead version={releases.find((r) => r.unread)?.version ?? null} action={readWhatsNew} />
       <PageHeader title={w.title} description={w.lede} />
       <StatusTabs

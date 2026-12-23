@@ -92,7 +92,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
   const summary = `${w.people(p.staff)} · ${w.visits(p.visits)}${showSessions ? ` · ${w.sessions(p.sessions)}` : ""} · ${w.hours(hoursText(p.hours))} · ${w.miles(milesText(p.miles))}`;
 
   return (
-    <article aria-labelledby="period-title" className="flex flex-col gap-6">
+    <article aria-labelledby="period-title" className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.office.billing.title, href: "/billing" }, { label: pw.title, href: "/billing/payroll" }, { label }]} />
 
       {/* D-131: the record header; the two tables take the full width, so there is no side column. */}

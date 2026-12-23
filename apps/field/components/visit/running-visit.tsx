@@ -101,7 +101,7 @@ export function RunningVisit({
   // On a phone each part is a tab panel; wider, they are simply on the page.
   const pane = (id: VisitTab, className = "") =>
     parts[id] && (
-      <div id={`visit-${id}`} className={`flex min-w-0 flex-col gap-6 ${tab === id ? "" : "max-md:hidden"} ${className}`} {...(phone ? { role: "tabpanel", "aria-labelledby": `visit-tab-${id}` } : {})}>
+      <div id={`visit-${id}`} className={`flex min-w-0 flex-col gap-page ${tab === id ? "" : "max-md:hidden"} ${className}`} {...(phone ? { role: "tabpanel", "aria-labelledby": `visit-tab-${id}` } : {})}>
         {parts[id]}
       </div>
     );
@@ -133,13 +133,13 @@ export function RunningVisit({
           </TabsList>
         </Tabs>
       </div>
-      <main className={`${PAGE} grid content-start gap-6 pb-32 md:grid-cols-2 md:items-start lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-12`}>
-        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-6">
+      <main className={`${PAGE} grid content-start gap-page pb-32 md:grid-cols-2 md:items-start lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-12`}>
+        <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-page">
           <div className="max-md:hidden md:col-span-2">{time}</div>
           {pane("record", "md:col-span-2")}
           {pane("note")}
         </div>
-        <div className={`contents md:flex md:min-w-0 md:flex-col md:gap-6 ${note ? "" : "md:max-lg:col-span-2"}`}>
+        <div className={`contents md:flex md:min-w-0 md:flex-col md:gap-page ${note ? "" : "md:max-lg:col-span-2"}`}>
           {pane("plan")}
           {pane("details")}
         </div>

@@ -115,7 +115,7 @@ export default async function CommunityPartnerPage({ params }: { params: Promise
           side={sideCards}
         />
       ) : (
-        <div className="flex max-w-3xl flex-col gap-6">{sideCards}</div>
+        <div className="flex max-w-3xl flex-col gap-page">{sideCards}</div>
       )}
     </RecordPage>
   );

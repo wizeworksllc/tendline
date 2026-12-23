@@ -36,7 +36,7 @@ export default async function ScheduleVisitPage({ searchParams }: { searchParams
       ]
     : [{ label: back === SCHEDULE_FROM.today ? t.visits.today.title : t.visits.visits.title, href: back }];
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[...crumbs, { label: w.scheduleTitle }]} />
       <PageHeader title={w.scheduleTitle} description={w.scheduleText} />
       <ScheduleVisitForm options={options} day={day} staffId={staffId} clientId={client?.id} back={back} />

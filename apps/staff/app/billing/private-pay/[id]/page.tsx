@@ -240,7 +240,7 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
   if (i.dueOn) details.push([w.due, w.dueOn(f.date(i.dueOn), c.termsDays)]);
 
   return (
-    <article aria-labelledby="invoice-title" className="flex flex-col gap-6">
+    <article aria-labelledby="invoice-title" className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.office.billing.title, href: "/billing" }, { label: t.office.privatePay.title, href: BASE }, { label: name }]} />
 
       <RecordHeader

@@ -56,7 +56,7 @@ export default async function CalendarSyncSettingsPage() {
           ]}
         />
       </SettingsSection>
-      <div className="grid gap-6 @container lg:grid-cols-2">
+      <div className="grid gap-page @container lg:grid-cols-2">
         <SettingsSection id="sample" title={w.sample} lede={w.sampleText}>
           <Card>
             <CardBody>

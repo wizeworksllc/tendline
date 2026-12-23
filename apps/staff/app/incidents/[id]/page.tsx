@@ -38,7 +38,7 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
   const open = await Promise.all(incident.actions.filter((a) => a.can.finish).map((a) => getTask(a.id)));
 
   return (
-    <article aria-labelledby="incident-title" className="flex flex-col gap-6">
+    <article aria-labelledby="incident-title" className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.title, href: "/incidents" }, { label: kind }]} />
       <RecordHeader
         titleId="incident-title"

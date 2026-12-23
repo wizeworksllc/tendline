@@ -43,8 +43,8 @@ export default async function TimePage({ searchParams }: { searchParams: Promise
     : undefined;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className={alone ? "flex flex-col gap-6 max-xl:hidden" : "contents"}>
+    <div className="flex flex-col gap-page">
+      <div className={alone ? "flex flex-col gap-page max-xl:hidden" : "contents"}>
         <PageHeader
           title={o.title}
           description={description}

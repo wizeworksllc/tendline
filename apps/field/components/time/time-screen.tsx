@@ -63,7 +63,7 @@ export async function TimeScreen({ week, open, log }: { week?: string; open?: st
         }
         sync
       />
-      <main className={`${PAGE} flex flex-1 flex-col gap-6 lg:pb-12 ${alone ? "pb-36" : "pb-28"}`}>
+      <main className={`${PAGE} flex flex-1 flex-col gap-page lg:pb-12 ${alone ? "pb-36" : "pb-28"}`}>
         <div className={`flex flex-col gap-3 ${listOnly}`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-secondary">{line}</p>

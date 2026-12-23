@@ -39,7 +39,7 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
     onCallWeek(),
   ]);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <Breadcrumb>
         <li><Link href="/crisis">{t.office.crisis.title}</Link></li>
         <li><span aria-current="page">{w.crumb}</span></li>

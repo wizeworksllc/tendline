@@ -45,7 +45,7 @@ export function CoursePreviewPage({ course, lang, shown, lessonId, linkAs, go, c
   const words = courseBuilderWords(lang).lesson;
 
   return (
-    <article aria-labelledby="preview-title" className="flex flex-col gap-6">
+    <article aria-labelledby="preview-title" className="flex flex-col gap-page">
       <Alert color="info" variant="soft" className="flex-wrap items-center justify-between gap-3">
         <span className="flex min-w-0 flex-1 basis-72 items-center gap-2.5">
           <Eye aria-hidden className="size-5 shrink-0" />
@@ -73,7 +73,7 @@ export function CoursePreviewPage({ course, lang, shown, lessonId, linkAs, go, c
       </div>
 
       {lesson ? (
-        <div lang={shown} className="flex flex-col gap-5 md:grid md:grid-cols-[minmax(0,1fr)_17rem] md:items-start lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6">
+        <div lang={shown} className="flex flex-col gap-5 md:grid md:grid-cols-[minmax(0,1fr)_17rem] md:items-start lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-page">
           <div className="flex min-w-0 flex-col gap-5">
             {course.notReady.includes(lesson.id) ? (
               <Card>

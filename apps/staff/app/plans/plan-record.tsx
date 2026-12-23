@@ -47,7 +47,7 @@ export async function PlanRecord({
   const changesFirst = plan.changeRequests.some((r) => !r.answeredOn);
 
   return (
-    <article aria-labelledby="plan-title" className="flex flex-col gap-6">
+    <article aria-labelledby="plan-title" className="flex flex-col gap-page">
       <PageCrumbs
         items={[
           { label: w.title, href: "/plans" },

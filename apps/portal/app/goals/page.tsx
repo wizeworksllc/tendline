@@ -38,7 +38,7 @@ export default async function GoalsPage() {
   return (
     <>
       <TopBar title={t.goals} language={<LanguageLink to={other} label={t.otherLanguage} back="/goals" />} />
-      <main className={`${PAGE} flex flex-col gap-4 md:gap-5`}>
+      <main className={`${PAGE} flex flex-col gap-page`}>
         <p className="max-w-prose md:text-lg">{t.goalsLede}</p>
         {data.items.length > 0 && <ChartKey t={t} />}
         {data.items.length === 0 ? (
@@ -108,7 +108,7 @@ function ClientGoals({ client, goals, today, w }: { client: PortalClient; goals:
 function GoalList({ goals, level, today, w }: { goals: PortalGoal[]; level: 2 | 3; today: string; w: Words }) {
   return (
     <div className="@container">
-      <ul className="grid grid-cols-1 gap-4 @5xl:grid-cols-2 md:gap-5">
+      <ul className="grid grid-cols-1 gap-page @5xl:grid-cols-2">
         {goals.map((g) => (
           <li key={g.id} className="flex">
             <GoalCard g={g} level={level} today={today} w={w} />

@@ -40,7 +40,7 @@ export default async function ConsoleHome() {
   const isAdmin = me?.roles.includes("platform_admin") ?? false;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageHeader title={w.title} description={w.line(longDay(today), tenants.live)} actions={isAdmin && <NewTenantDialog />} />
 
       <Suspense fallback={<TodoBars />}>
@@ -189,7 +189,7 @@ async function HealthPanel() {
 /** Grey bars the size of To do and the numbers. */
 function TodoBars() {
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <HomePanelLoading label={w.loading} />
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-24" />)}

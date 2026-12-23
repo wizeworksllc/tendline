@@ -28,7 +28,7 @@ export default async function RegionalCentersPage({ searchParams }: { searchPara
   return (
     <>
       <AppBar title={w.centersTitle} />
-      <main className={`${PAGE} flex flex-col gap-6 pb-28 lg:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
         <p className="max-w-prose text-sm text-secondary md:text-base">{w.centersLede}</p>
         {centers.length ? (
           <PlaceList

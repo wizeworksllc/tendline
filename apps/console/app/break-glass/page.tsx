@@ -45,7 +45,7 @@ export default async function BreakGlassView({ searchParams }: { searchParams: P
   const expires = (r: OperatorRequest) => new Date(new Date(r.requestedAt).getTime() + OPERATOR_REQUEST_WAIT_HOURS * 3_600_000).toISOString();
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageHeader
         title="Break-glass"
         description="Support access to one agency, for a set time. A second operator approves it, and the agency's Owners are told by email."
@@ -57,8 +57,8 @@ export default async function BreakGlassView({ searchParams }: { searchParams: P
         form and what it records are a side column, and the history sits under Open now. Below 1024 px both columns
         dissolve into one grid (max-lg:contents), so the order classes place each card.
       */}
-      <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_24rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
-        <div className="flex min-w-0 flex-col gap-6 max-lg:contents">
+      <div className="grid grid-cols-1 items-start gap-page md:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_24rem] 2xl:grid-cols-[minmax(0,1fr)_26rem]">
+        <div className="flex min-w-0 flex-col gap-page max-lg:contents">
           <Card className="order-1 min-w-0 md:col-span-2 lg:order-none">
             <CardBody className="gap-4">
               <div className="flex flex-col gap-1">
@@ -174,7 +174,7 @@ export default async function BreakGlassView({ searchParams }: { searchParams: P
               ) : null}
           </Card>
         </div>
-        <div className="flex min-w-0 flex-col gap-6 max-lg:contents">
+        <div className="flex min-w-0 flex-col gap-page max-lg:contents">
           <Card className="order-2 min-w-0 lg:order-none">
             <CardBody className="gap-4">
               <Heading level={2} size={5}>Ask for support access</Heading>

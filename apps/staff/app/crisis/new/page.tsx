@@ -40,7 +40,7 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
   if (!screen) {
     const clients = await crisisClients();
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-page">
         <PageCrumbs items={[{ label: t.office.crisis.title, href: "/crisis" }, { label: w.title }]} />
         <PageHeader title={w.title} description={w.pickText} />
         <Card className="max-w-xl">
@@ -62,7 +62,7 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
     .filter((x) => x.title && !seen.has(x.title) && seen.add(x.title));
   const c = screen.client;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.office.crisis.title, href: "/crisis" }, { label: w.title }]} />
       {/* D-131: a form page has no header buttons; changing who the call is about is a link in its line. */}
       <PageHeader

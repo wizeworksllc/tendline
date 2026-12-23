@@ -1,5 +1,5 @@
 /** On a phone the button is full width; from 768 px it sits at its natural width on the right with any note or error on the left. */
-const ROW = "flex flex-col gap-2 md:flex-row md:items-center md:justify-end md:gap-6 md:[&>p]:mr-auto md:[&>[role=alert]]:mr-auto";
+const ROW = "flex flex-col gap-2 md:flex-row md:items-center md:justify-end md:gap-page md:[&>p]:mr-auto md:[&>[role=alert]]:mr-auto";
 
 /**
  * The footer of a screen with one main action. From 1024 px it is the page

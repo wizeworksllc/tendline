@@ -75,7 +75,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
     : [];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageHeader
         title={w.title}
         description={office ? w.ledeOffice : w.ledeReader}

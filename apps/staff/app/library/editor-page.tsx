@@ -15,7 +15,7 @@ export async function EditorPage({ draft }: { draft: ContentDraft | null }) {
   // The item's title is in the trail; the page title stays short.
   const title = draft ? w.editTitle : w.newTitle;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs
         items={[
           { label: t.office.library.title, href: "/library" },

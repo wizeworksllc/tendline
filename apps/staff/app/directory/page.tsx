@@ -51,7 +51,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
 
   return (
     <RowSearchProvider>
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-page">
         <PageHeader title={w.title} description={`${w.lede} ${w.count(items.length)}.`} />
         <div className="flex flex-col gap-3">
           <DirectoryToolbar regions={regions} view={<IndexViews cards={cards} tableHref={href()} cardsHref={href("cards")} words={t.shared.index} />} />

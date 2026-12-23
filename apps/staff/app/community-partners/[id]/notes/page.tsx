@@ -28,7 +28,7 @@ export default async function PlaceNotesPage({ params, searchParams }: { params:
   if (!one || !notes) notFound();
   const w = t.clients.notes;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.settings.facilities.list, href: "/community-partners" }, { label: one.facility.name, href: partnerPage(id) }, { label: w.placeTitle }]} />
       <PageHeader title={w.placePageTitle} description={w.placeLede} />
       <div className="flex min-w-0 flex-col gap-3 @container">

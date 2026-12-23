@@ -25,7 +25,7 @@ export default async function EditServicePage({ params }: { params: Promise<{ id
   const gap = c.gaps.find((g) => g.needs === "rate" && g.service.id === s.id);
   const w = t.office.centers.form;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.office.centers.title, href: "/regional-centers" }, { label: c.name, href: centerPage(c.id) }, { label: s.name }]} />
       <PageHeader title={w.editService} description={t.office.records.center.serviceLede(s.name, c.name)} />
       <ServiceForm service={s} gap={gap} back={centerPage(c.id)} />

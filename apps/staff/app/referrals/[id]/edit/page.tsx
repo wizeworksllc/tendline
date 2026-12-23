@@ -23,7 +23,7 @@ export default async function EditReferralPage({ params }: { params: Promise<{ i
   const centers = (await listRegionalCenters()).filter((c) => c.active || c.id === r.regionalCenter.id).map((c) => ({ id: c.id, name: c.name }));
   const w = t.clients.referrals;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: w.title, href: "/referrals" }, { label: fullName(r), href: `/referrals/${r.id}` }, { label: w.edit.title }]} />
       <PageHeader title={w.edit.title} description={w.edit.text} />
       <EditDetailsForm referral={r} centers={centers} />

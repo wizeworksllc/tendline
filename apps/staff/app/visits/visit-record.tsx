@@ -265,7 +265,7 @@ export async function VisitRecord({
   );
 
   return (
-    <article aria-labelledby="visit-title" className="flex flex-col gap-6">
+    <article aria-labelledby="visit-title" className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: words.visits.visits.title, href: `/visits?day=${day}` }, { label: `${f.dateShort(day)}, ${f.clock(v.scheduledStart.time)}` }]} />
 
       <RecordHeader

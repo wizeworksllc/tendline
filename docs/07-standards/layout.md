@@ -15,8 +15,10 @@ A page never sets its own side padding. Bars and fixed footers use the same side
 
 ## Page stack
 
-- **Staff and console:** a page's root is `flex flex-col gap-6`. A record page's root (`<article aria-labelledby="…-title">`) is the same. A page's column grid (list beside a panel, as in `ListAndPanel`, main beside a side column) is `grid … gap-6`.
-- **Field:** `main` is `flex flex-col gap-6` at every width, as in staff (D-133). **Portal:** `main` is `flex flex-col gap-4 md:gap-5`.
+The space between a page's parts is one theme token, `--spacing-page` (1.5rem), in `packages/ui/src/tokens/tendline.css`, used as `gap-page` (D-135). No page writes the number itself. Spacing is in rem, never px, so it grows with the person's text size. Silica has no spacing token yet; when it has one, `--spacing-page` points at it and no page changes.
+
+- **Staff and console:** a page's root is `flex flex-col gap-page`. A record page's root (`<article aria-labelledby="…-title">`) is the same. A page's column grid (list beside a panel, as in `ListAndPanel`, main beside a side column) is `grid … gap-page`.
+- **Field and portal:** `main` is `flex flex-col gap-page` at every width, as in staff (D-133).
 - Inside a card or a section, items sit `gap-3` or closer. `gap-4` is for a group of cards or fields, never for a page.
 
 ## Page header
@@ -115,7 +117,7 @@ Rules:
 - **On a phone** Status keeps the row with the Filters button beside it (now a sheet from the bottom, with every other filter, Clear filters and Export), and the search goes under them.
 - **Table or Cards.** A list whose rows are people, places or other records people recognise has a Table and Cards switch at the end of the toolbar: `ViewSwitch` with `iconOnly` (List and LayoutGrid icons, each named by its words and a tooltip). The view lives in the address (`?view=cards`), kept by the filters, the pager and Clear filters. A phone has no switch: its table already stacks into cards. Cards hold what the row holds, in the same order, three across with room (`@5xl`), two on a tablet, one on a phone; the name's link covers the card (D-64).
 - **Photos.** A row or card about a person or a place shows their photo, or two initials when there is none (`PersonAvatar`, PLAT-12): `sm` in a table row, `lg` on a card, `xs` beside a staff member in a cell. The name stays written beside it, so the picture is `aria-hidden`.
-- **Spacing.** The page's `gap-6` between the parts; the toolbar sits `gap-3` above its list.
+- **Spacing.** The page's `gap-page` between the parts; the toolbar sits `gap-3` above its list.
 - **The parts** are in `@tendline/ui`: `index-filters` (`IndexFilters`, the toolbar: each filter as `row`, `wide` or `panel`, the Filters panel, Clear filters, Export on a phone) and `index-parts` (`IndexNumber`, one number of the strip, and `IndexViews`, the Table/Cards switch). Their words are `indexToolbar` in `@tendline/i18n`. Each app wraps them once with its router and link (office: `apps/staff/components/index-filters.tsx` and `index-parts.tsx`; consultant app: `apps/field/components/index-filters.tsx` and `index-parts.tsx`). A list page uses these and writes none of its own.
 
 ## Home pages
@@ -132,7 +134,7 @@ Rules:
 
 - **No filters, search or tables on a home.** Those live on the list the home links to.
 - **Loading**: each panel loads on its own (its own `Suspense`), with grey bars the size of what comes, so one slow panel never holds the page.
-- **Spacing**: `gap-6` between the parts and between panels; `gap-4` between panels on a phone. Rows: `py-2.5`, `px-5` from the card's edge.
+- **Spacing**: `gap-page` between the parts and between panels; `gap-4` between panels on a phone. Rows: `py-2.5`, `px-5` from the card's edge.
 - **The parts** are `home-parts` in `@tendline/ui` (`HomeTodo`, `HomeNumber` for a number of the strip, `HomePanels`, `HomePanel`, `PanelLink` for a second footer link, `HomeRows`, `HomeRow`, `RowText`, `PanelEmpty`, `HomePanelLoading`, `PANEL_ROWS`, `TODO_ROWS`). Their words are `homeParts` in `@tendline/i18n`. Each app wraps them once with its link (office: `apps/staff/components/home-parts.tsx`; consultant app: `apps/field/components/home-parts.tsx`, with the words as `homeParts` in the field words; portal: `apps/portal/components/home-parts.tsx`). A home uses these and writes none of its own.
 - **See all on To do** opens the same home with every job shown (`?todo=all`), when no list holds the jobs.
 

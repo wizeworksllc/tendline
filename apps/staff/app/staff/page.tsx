@@ -55,7 +55,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
 
   return (
     <StaffSearchProvider>
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-page">
         <PageHeader
           title={t.title}
           description={summary}

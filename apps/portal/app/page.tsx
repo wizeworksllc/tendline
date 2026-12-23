@@ -42,7 +42,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         language={<LanguageLink to={other} label={t.otherLanguage} back="/" />}
         className={READING}
       />
-      <main className={`${PAGE} ${READING} flex flex-col gap-4 md:gap-6`}>
+      <main className={`${PAGE} ${READING} flex flex-col gap-page`}>
         {/* One fetch holds every panel, so the whole body waits on one boundary, with grey bars the size of what comes. */}
         <Suspense fallback={<HomeLoading label={t.homeLoading} />}>
           <HomeBody branding={branding} lang={lang} t={t} expanded={expanded} />
@@ -361,7 +361,7 @@ function StaffTrainingPanel({ training, lang, t }: { training: PortalHouseTraini
 /** Grey bars the size of the line, To do and two panels. */
 function HomeLoading({ label }: { label: string }) {
   return (
-    <div className="flex flex-col gap-4 md:gap-6">
+    <div className="flex flex-col gap-page">
       <Skeleton className="h-5 w-72 max-w-full" />
       <HomePanelLoading rows={2} label={label} />
       <HomePanels>

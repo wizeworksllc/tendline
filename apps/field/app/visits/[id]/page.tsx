@@ -92,8 +92,8 @@ export default async function VisitPage({ params, searchParams }: { params: Prom
     <>
       <VisitBar mine={mine} crisisLine={crisisLine} words={words} />
       {/* A phone reads one column, with the last visit before the goals. From 768 px the last visit and who to call are a side column. */}
-      <main className={`${PAGE} flex flex-col gap-6 pb-40 md:grid md:grid-cols-[minmax(0,1fr)_18rem] md:items-start lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-12`}>
-        <div className="contents md:flex md:min-w-0 md:flex-col md:gap-6">
+      <main className={`${PAGE} flex flex-col gap-page pb-40 md:grid md:grid-cols-[minmax(0,1fr)_18rem] md:items-start lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-12`}>
+        <div className="contents md:flex md:min-w-0 md:flex-col md:gap-page">
           {changed === "1" && (
             <Alert color="success" variant="soft" role="status" className="max-md:order-1">
               <CircleCheck aria-hidden />
@@ -120,7 +120,7 @@ export default async function VisitPage({ params, searchParams }: { params: Prom
           <WorkCard mine={mine} words={words} className="max-md:order-4" />
           {plan && <div className="max-md:order-5">{plan}</div>}
         </div>
-        <div className="contents md:flex md:min-w-0 md:flex-col md:gap-6">
+        <div className="contents md:flex md:min-w-0 md:flex-col md:gap-page">
           <LastVisitCard note={mine.lastNote} clientId={v.client.id} from={`/visits/${id}`} words={words} className="max-md:order-3" />
           <CallCard mine={mine} words={words} className="max-md:order-6" />
         </div>

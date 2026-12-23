@@ -19,7 +19,7 @@ export default async function ChangeEventPage({ params, searchParams }: { params
   const w = t.calendar;
   const back = monthHref(cal);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: w.title, href: back }, { label: lang === "es" && event.titleEs ? event.titleEs : event.title }, { label: w.editTitle }]} />
       <PageHeader title={w.editTitle} description={w.editLede} />
       <EventForm event={event} back={back} />

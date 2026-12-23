@@ -56,7 +56,7 @@ export default async function SettingsPage() {
   return (
     <>
       <AppBar title={w.title} />
-      <main className={`${PAGE} flex flex-col gap-6 pb-28 lg:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
         <p className="max-w-prose text-sm text-secondary md:text-base">{w.lede}</p>
 
         {attention.length > 0 && (
@@ -77,7 +77,7 @@ export default async function SettingsPage() {
         )}
 
         <nav aria-label={w.pages} className="@container">
-          <div className="grid grid-cols-1 items-start gap-4 @5xl:grid-cols-2 @5xl:gap-6">
+          <div className="grid grid-cols-1 items-start gap-4 @5xl:grid-cols-2 @5xl:gap-page">
             {groups.map((g) => {
               const Icon = ICONS[g];
               return (

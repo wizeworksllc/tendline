@@ -41,7 +41,7 @@ export async function RosterFrame({
         language={<LanguageLink to={lang === "en" ? "es" : "en"} label={t.otherLanguage} back={placeHref(place, roster.today)} />}
         className={READING}
       />
-      <main className={`${PAGE} ${READING} flex flex-col gap-4 md:gap-5`}>
+      <main className={`${PAGE} ${READING} flex flex-col gap-page`}>
         <div className="flex flex-col gap-1">
           <p className="max-w-prose text-sm text-secondary md:text-base">{t.rosterNote}</p>
           {onNow && <p className="max-w-prose text-sm text-secondary md:text-base">{roster.onNow.length === 0 ? t.noOneOnShift : t.onNowLine(who)}</p>}

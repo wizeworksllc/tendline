@@ -54,7 +54,7 @@ export function RecordBar({ back, end }: { back: { href: string; label: string }
  * D-131 (record pages): one record. `crumbs` is the list, then the record;
  * `back` changes where the phone's way back goes (the page the person came
  * from). `room` is the bottom room the page's dock or footer needs. The page
- * puts its `RecordHeader`, tabs and columns inside, `gap-6` apart.
+ * puts its `RecordHeader`, tabs and columns inside, `gap-page` apart.
  */
 export function RecordPage({
   titleId,
@@ -75,7 +75,7 @@ export function RecordPage({
     <>
       <RecordBar back={back ?? backOf(crumbs)} end={bar} />
       <main className={`${PAGE} ${room}`}>
-        <article aria-labelledby={titleId} className="flex flex-col gap-6">
+        <article aria-labelledby={titleId} className="flex flex-col gap-page">
           <div className="max-lg:hidden">
             <PageCrumbs items={crumbs} />
           </div>
@@ -111,7 +111,7 @@ export function FormPage({
   return (
     <>
       <AppBar start={<BackLink href={way.href} label={way.label} className="lg:hidden" />} crumb={<PageCrumbs items={crumbs} />} title={title} sync />
-      <main className={`${PAGE} flex flex-col gap-6 ${room}`}>
+      <main className={`${PAGE} flex flex-col gap-page ${room}`}>
         {lede && <p className="max-w-prose text-sm text-secondary md:text-base">{lede}</p>}
         {children}
       </main>

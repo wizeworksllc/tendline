@@ -31,7 +31,7 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
   const who = list.office && view !== "mine";
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageHeader title={t.title} description={list.office ? t.ledeOffice(list.counts.open) : t.ledeReader} actions={<AskDialog color="primary" />} />
       {views && <QuestionFilters views={views.map((v) => ({ value: v, label: terms.questionView[v], count: list.counts[v] }))} />}
       {list.items.length ? (

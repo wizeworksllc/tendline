@@ -104,7 +104,7 @@ export function TwoStepSetup({ lang, home }: { lang: Lang; /** Where the app sta
   const labels = [t.stepPassword, t.stepScan, t.stepCodes];
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <div className="flex flex-col gap-1.5">
         <Heading level={1} size={4}>{t.twoStepTitle}</Heading>
         <p className="text-sm text-secondary">{t.twoStepLede}</p>

@@ -41,7 +41,7 @@ export default async function ClientProfilePage({ params }: { params: Promise<{ 
   ) : undefined;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <TabLede text={w.lede}>
         {/* PLAT-03: who opened or changed this record. */}
         {can.see.auditLog && <Link href={`/settings/audit-log?client=${client.id}&days=90`} className={SECTION_LINK}>{r.whoOpened}</Link>}

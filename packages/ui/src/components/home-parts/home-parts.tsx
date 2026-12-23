@@ -194,7 +194,7 @@ export function HomeTodo({
 export function HomePanels({ children }: { children: ReactNode }) {
   return (
     <div className="@container">
-      <div className="grid grid-cols-1 items-start gap-4 @5xl:grid-cols-2 @5xl:gap-6">{children}</div>
+      <div className="grid grid-cols-1 items-start gap-4 @5xl:grid-cols-2 @5xl:gap-page">{children}</div>
     </div>
   );
 }

@@ -31,7 +31,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
   return (
     <>
       <AppBar title={w.title} />
-      <main className={`${PAGE} flex flex-col gap-6 pb-28 lg:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
         {training.items.length ? (
           <>
             <p className="max-w-prose text-sm text-secondary md:text-base">{w.lede}</p>
@@ -50,7 +50,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
                 ]}
               />
               {shown.length ? (
-                <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                <div className="grid gap-page md:grid-cols-2 xl:grid-cols-3">
                   {shown.map((c) => (
                     <CourseCard key={c.enrollmentId} course={c} lang={lang} t={portal} day={f.shortDay} courseBase="/training" linkAs={Link} />
                   ))}

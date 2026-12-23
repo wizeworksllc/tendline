@@ -36,7 +36,7 @@ export default async function RegionalCentersPage({ searchParams }: { searchPara
     </Card>
   );
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageHeader title={w.title} description={w.lede} actions={
           // D-131: nine fields, so Add Regional Center is a page of its own.
           can.settings && (

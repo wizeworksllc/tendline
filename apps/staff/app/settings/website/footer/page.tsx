@@ -14,7 +14,7 @@ export default async function WebsiteFooterPage() {
   const [website, { t }] = await Promise.all([getWebsite(), getWords()]);
   const w = t.settings.website;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.shared.settingsNav.title, href: "/settings" }, { label: t.shared.settingsNav.pages.website.label, href: "/settings/website" }, { label: w.editFooter }]} />
       <PageHeader title={w.editFooter} description={w.footerLede} />
       <WebsiteFooterForm website={website} />

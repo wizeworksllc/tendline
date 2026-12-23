@@ -27,7 +27,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
   const when = (x: NonNullable<typeof q.answeredAt>) => f.label(f.dayTime(x, today));
 
   return (
-    <article aria-labelledby="question-title" className="flex flex-col gap-6">
+    <article aria-labelledby="question-title" className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: words.office.library.title, href: "/library" }, { label: t.title, href: "/library/questions" }, { label: t.askField }]} />
       <RecordHeader
         titleId="question-title"

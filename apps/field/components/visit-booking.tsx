@@ -165,7 +165,7 @@ export function RepeatFields({ day, min, on, onChange }: { day: string; min: str
           </div>
           <Fieldset className="gap-2">
             <FieldsetLegend>{w.ends}</FieldsetLegend>
-            <RadioGroup value={ends} onValueChange={(x) => setEnds(x as SeriesEnd)} color="primary" className="flex flex-col gap-0 sm:flex-row sm:gap-6">
+            <RadioGroup value={ends} onValueChange={(x) => setEnds(x as SeriesEnd)} color="primary" className="flex flex-col gap-0 sm:flex-row sm:gap-page">
               {SERIES_ENDS.map((e) => (
                 <RadioOption key={e} value={e} className="min-h-11">{terms.seriesEnd[e]}</RadioOption>
               ))}
@@ -201,7 +201,7 @@ export function ScopeField({ later, scope, onChange }: { later: number; scope: V
   return (
     <Fieldset className="gap-2">
       <FieldsetLegend>{w.which}</FieldsetLegend>
-      <RadioGroup value={scope} onValueChange={(x) => onChange(x as VisitChangeScope)} color="primary" className="flex flex-col gap-0 sm:flex-row sm:gap-6">
+      <RadioGroup value={scope} onValueChange={(x) => onChange(x as VisitChangeScope)} color="primary" className="flex flex-col gap-0 sm:flex-row sm:gap-page">
         {VISIT_CHANGE_SCOPES.map((s) => (
           <RadioOption key={s} value={s} className="min-h-11">{terms.visitChangeScope[s]}</RadioOption>
         ))}

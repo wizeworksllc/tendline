@@ -21,7 +21,7 @@ export default async function AddReferralPage() {
   const [centers, coordinators, ai, now] = await Promise.all([listRegionalCenters(), listCoordinators(), getAiAvailable(), readerNow()]);
   const w = t.clients.referrals;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: w.title, href: "/referrals" }, { label: w.add }]} />
       <PageHeader title={w.add} description={w.addText} />
       <AddReferralForm centers={centers.filter((c) => c.active).map((c) => ({ id: c.id, name: c.name }))} coordinators={coordinators} now={now} ai={ai} />

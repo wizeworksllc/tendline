@@ -25,7 +25,7 @@ export async function SettingsPage({
 }) {
   const { t } = await getWords();
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <div className="flex flex-col gap-1.5">
         <Breadcrumb>
           <li><Link href="/settings">{t.shared.settingsNav.title}</Link></li>
@@ -40,7 +40,7 @@ export async function SettingsPage({
           {actions && <div className="flex max-w-full shrink-0 flex-wrap gap-2 max-sm:w-full max-sm:*:min-h-11 max-sm:*:flex-1 sm:ms-auto">{actions}</div>}
         </header>
       </div>
-      <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:gap-8">
+      <div className="flex flex-col gap-page lg:flex-row lg:items-start lg:gap-8">
         <SettingsNav groups={settingsFor((await currentUser())?.roles ?? [], await getSwitchedOn())} />
         {/* A table header in settings keeps one line (page review); a narrow table stacks instead. */}
         <div className="flex min-w-0 flex-1 flex-col gap-7 [&_thead_th]:whitespace-nowrap">{children}</div>

@@ -28,7 +28,7 @@ export async function ConversationsScreen({ chosenId, before, people: showPeople
   const outside = Object.fromEntries(Object.entries(everyone).filter(([id]) => !current.some((p) => p.id === id)));
 
   return (
-    <div data-fill-screen="" className="flex flex-col gap-6 lg:h-full">
+    <div data-fill-screen="" className="flex flex-col gap-page lg:h-full">
       <div className={chosen ? "max-lg:hidden" : undefined}>
         <PageHeader title={w.title} description={w.lede} actions={<StartDialog people={everyone} />} />
       </div>

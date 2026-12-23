@@ -39,7 +39,7 @@ export default async function MySupervisionPage({ searchParams }: { searchParams
   return (
     <>
       <AppBar title={w.title} />
-      <main className={`${PAGE} @container flex flex-col gap-6 pb-28 md:max-w-3xl lg:max-w-5xl lg:pb-12`}>
+      <main className={`${PAGE} @container flex flex-col gap-page pb-28 md:max-w-3xl lg:max-w-5xl lg:pb-12`}>
         {!s.needed ? (
           <Card>
             <CardBody>
@@ -81,7 +81,7 @@ export default async function MySupervisionPage({ searchParams }: { searchParams
               </StatStrip>
             </section>
 
-            <div className="flex flex-col gap-6 @[56rem]:grid @[56rem]:grid-cols-[minmax(0,1fr)_24rem] @[56rem]:items-start">
+            <div className="flex flex-col gap-page @[56rem]:grid @[56rem]:grid-cols-[minmax(0,1fr)_24rem] @[56rem]:items-start">
               <section aria-labelledby="sup-log" className="flex flex-col gap-3">
                 <Heading level={2} size={5} id="sup-log">{`${w.logged} (${s.entries.length})`}</Heading>
                 <Card className="overflow-hidden">

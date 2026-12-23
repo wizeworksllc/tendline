@@ -43,7 +43,7 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
   const open = recent.counts.open;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageHeader
         title={w.title}
         description={now ? w.onCallUntil(now.staff.name, at(now.end, lang)) : w.lede}
@@ -83,7 +83,7 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
 
       <Roster week={week} thisWeek={thisWeek} />
 
-      <div className={canLog ? "grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]" : "flex flex-col"}>
+      <div className={canLog ? "grid gap-page lg:grid-cols-[minmax(0,1fr)_22rem]" : "flex flex-col"}>
         <section aria-labelledby="recent" className="flex min-w-0 flex-col gap-3 @container">
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <Heading id="recent" size={5}>{w.recent}</Heading>

@@ -29,7 +29,7 @@ export default async function LibraryPage() {
   return (
     <>
       <AppBar title={t.library.title} />
-      <main className={`${PAGE} flex flex-col gap-6 pb-28 lg:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
         <SavedCopy />
         {live.length === 0 ? (
           <Card>

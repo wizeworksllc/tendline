@@ -91,7 +91,7 @@ export function Outbox({ preview = false }: { preview?: boolean }) {
 
   if (entries === null) {
     return (
-      <main className={`${PAGE} flex flex-col gap-6 pb-32`} aria-busy="true">
+      <main className={`${PAGE} flex flex-col gap-page pb-32`} aria-busy="true">
         <Skeleton className="h-20 w-full" />
         <Skeleton className="h-40 w-full" />
       </main>
@@ -107,7 +107,7 @@ export function Outbox({ preview = false }: { preview?: boolean }) {
 
   return (
     <>
-      <main className={`${PAGE} flex flex-col gap-6 ${waiting.length > 0 ? "pb-6" : "pb-28"} lg:pb-12 ${side ? "max-w-6xl lg:grid lg:grid-cols-2 lg:items-start lg:gap-6" : "max-w-3xl"}`}>
+      <main className={`${PAGE} flex flex-col gap-page ${waiting.length > 0 ? "pb-6" : "pb-28"} lg:pb-12 ${side ? "max-w-6xl lg:grid lg:grid-cols-2 lg:items-start lg:gap-page" : "max-w-3xl"}`}>
         {side && (
           <div className="flex min-w-0 flex-col gap-4">
             {!online && (

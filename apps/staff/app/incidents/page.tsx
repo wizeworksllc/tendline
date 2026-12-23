@@ -39,7 +39,7 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
   if (list.specialDue !== null) statuses.push({ value: "special", label: words.quality.special.tab, count: list.specialDue });
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageHeader
         title={t.title}
         description={list.reviews ? t.ledeReviewer(list.counts.waiting) : t.ledeReader}

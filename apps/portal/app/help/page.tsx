@@ -38,8 +38,8 @@ export default async function HelpPage() {
   return (
     <>
       <TopBar title={t.helpTitle} language={<LanguageLink to={other} label={t.otherLanguage} back="/help" />} className={READING} />
-      <main className={`${PAGE} ${READING} flex flex-col gap-4 md:gap-5`}>
-        <div className="flex flex-col gap-3.5 md:grid md:grid-cols-2 md:gap-5 xl:grid-cols-3">
+      <main className={`${PAGE} ${READING} flex flex-col gap-page`}>
+        <div className="flex flex-col gap-3.5 md:grid md:grid-cols-2 xl:grid-cols-3">
           {/* The plan page's card: the crisis line with its number, and 911, which the note names. */}
           <CallForHelp crisisLine={branding.crisisLineNumber} people={[]} note={t.crisisHelp} className="h-full" t={t.callHelp} />
 

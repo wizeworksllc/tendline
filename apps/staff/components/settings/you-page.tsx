@@ -23,7 +23,7 @@ export async function YouPage({
   const w = t.shared.settingsNav;
   const pages = youPagesFor(switchedOn).map((e) => ({ href: `/settings/${e.slug}`, label: w.pages[e.slug].label }));
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="flex min-w-0 max-w-3xl flex-1 flex-col gap-1.5">
           <h1>{title}</h1>

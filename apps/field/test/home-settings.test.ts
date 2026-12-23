@@ -16,7 +16,7 @@ describe("D-132 Today is a home", () => {
     const order = ["<TodayTodo", "<TopCard", "<StatStrip", "<HomePanels"].map((part) => page.indexOf(part));
     expect(order.every((i) => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
-    expect(page).toContain('className={`${PAGE} @container flex flex-col gap-6');
+    expect(page).toContain('className={`${PAGE} @container flex flex-col gap-page');
   });
 
   it("D-132 has no filters, search or tables, and each panel with its own data loads on its own", () => {

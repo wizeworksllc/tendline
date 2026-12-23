@@ -22,7 +22,7 @@ export default async function WhatsNewPage() {
     <>
       <MarkRead version={releases.find((r) => r.unread)?.version ?? null} action={readWhatsNew} />
       <AppBar title={w.title} />
-      <main className={`${PAGE} flex flex-col gap-6 pb-28 lg:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
         {releases.length ? (
           <ReleaseNotes releases={releases} lang={lang} terminology={branding?.terminology} linkAs={Link} compact />
         ) : (

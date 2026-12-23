@@ -44,7 +44,7 @@ export default async function RegionalCenterPage({ params, searchParams }: Props
   const w = t.office.centers;
   const last = c.months[1]!.month;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: w.title, href: "/regional-centers" }, { label: c.name }]} />
 
       <RecordHeader

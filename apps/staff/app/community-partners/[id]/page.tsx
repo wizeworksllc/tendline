@@ -76,7 +76,7 @@ export default async function PartnerPage({ params, searchParams }: Props) {
   const hw = hoursWords(lang).facility;
 
   return (
-    <article aria-labelledby="partner-title" className="flex flex-col gap-6">
+    <article aria-labelledby="partner-title" className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.settings.facilities.list, href: "/community-partners" }, { label: f.name }]} />
 
       <RecordHeader

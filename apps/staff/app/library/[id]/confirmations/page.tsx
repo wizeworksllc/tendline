@@ -41,7 +41,7 @@ export default async function ConfirmationsPage({ params, searchParams }: { para
   const waiting = data.sentTo - data.confirmed;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.office.library.title, href: "/library" }, { label: data.title, href: `/library/${id}` }, { label: w.title }]} />
       <PageHeader
         title={w.title}

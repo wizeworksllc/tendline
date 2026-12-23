@@ -27,8 +27,8 @@ describe("D-131 the consultant app's record frame", () => {
     expect(parts).toContain("<Parts.RecordSection {...props} link={Link} />");
   });
 
-  it("D-131 a record is an article named by its header, gap-6, with the breadcrumb from 1024 px", () => {
-    expect(parts).toContain('<article aria-labelledby={titleId} className="flex flex-col gap-6">');
+  it("D-131 a record is an article named by its header, gap-page, with the breadcrumb from 1024 px", () => {
+    expect(parts).toContain('<article aria-labelledby={titleId} className="flex flex-col gap-page">');
     expect(parts).toContain('<div className="max-lg:hidden">');
   });
 
@@ -109,7 +109,7 @@ describe("D-131 the visit's steps keep their main job in reach", () => {
     expect(read("app/visits/[id]/note/page.tsx")).toContain("main={<NoteForm");
   });
 
-  it("D-131 the visit's pages stack at gap-6", () => {
+  it("D-131 the visit's pages stack at gap-page", () => {
     for (const file of ["app/visits/[id]/page.tsx", "app/visits/[id]/check-out/page.tsx", "components/visit/running-visit.tsx", "app/visits/[id]/check-in/scanner.tsx", "app/visits/[id]/check-in/site-check-in.tsx", "app/visits/[id]/check-in/manual/hand-screen.tsx"]) {
       expect(read(file)).not.toMatch(/gap-5/);
     }

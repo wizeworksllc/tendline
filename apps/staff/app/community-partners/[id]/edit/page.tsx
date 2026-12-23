@@ -23,7 +23,7 @@ export default async function EditPartnerPage({ params }: { params: Promise<{ id
   const f = one.facility;
   const w = t.office.records.partner;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.settings.facilities.list, href: "/community-partners" }, { label: f.name, href: partnerPage(f.id) }, { label: w.editTitle }]} />
       <PageHeader title={w.editTitle} description={w.editLede(f.name)} />
       <FacilityForm facility={f} customers={customers.filter((c) => c.active)} radius={rules.checkInRadiusMeters} />

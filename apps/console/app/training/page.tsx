@@ -29,7 +29,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
   const isAdmin = me?.roles.includes("platform_admin") ?? false;
   const add = isAdmin && <NewCourseButton courses={items.filter((x) => x.status !== "retired").map((x) => ({ id: x.id, title: x.title }))} />;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageHeader title={t.title} description={t.lede} actions={items.length > 0 && add} />
       <Courses
         rows={items.map((x) => ({

@@ -177,7 +177,7 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
   );
 
   return (
-    <article aria-labelledby="sheet-title" className="flex flex-col gap-6">
+    <article aria-labelledby="sheet-title" className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: t.office.billing.title, href: "/billing" }, { label: `${w.center.shortName ?? w.center.name}, ${f.label(month)}` }]} />
 
       {/* D-131: the record header; the worksheet table takes the full width, so there is no side column. */}

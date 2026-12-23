@@ -42,7 +42,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
   return (
     <>
       <TopBar title={t.documents} language={<LanguageLink to={other} label={t.otherLanguage} back="/documents" />} />
-      <main className={`${PAGE} flex flex-col gap-4 md:gap-5`}>
+      <main className={`${PAGE} flex flex-col gap-page`}>
         <p className="max-w-prose text-sm text-secondary md:text-base">{t.documentsLede}</p>
         {list.items.length === 0 ? (
           <Card>

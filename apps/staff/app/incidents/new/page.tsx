@@ -30,7 +30,7 @@ export default async function ReportIncidentPage({ searchParams }: { searchParam
       ]
     : [{ label: w.title, href: "/incidents" }];
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[...crumbs, { label: w.reportTitle }]} />
       <PageHeader title={w.reportTitle} description={w.reportText} />
       <IncidentForm options={options} now={options.now} clientId={client?.id} back={back} />

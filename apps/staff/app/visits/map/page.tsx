@@ -36,7 +36,7 @@ export default async function VisitsMapPage({ searchParams }: { searchParams: Pr
   const weekHref = withRegion("/visits/week", { week: onDay });
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageHeader
         title={words.visits.visits.title}
         description={summary}

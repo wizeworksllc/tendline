@@ -20,7 +20,7 @@ export default async function AddCustomerPage() {
   const w = t.office.ppDialog;
   const back = `${BASE}/customers`;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs
         items={[
           { label: t.office.billing.title, href: "/billing" },

@@ -15,7 +15,7 @@ describe("office work records follow the record page standard (D-131)", () => {
 
   it.each(records)("VISIT-01 QA-01 CLIENT-02 REF-04 D-131 %s is an article with the shared breadcrumb, header and columns", (file) => {
     const page = read(file);
-    expect(page).toMatch(/<article aria-labelledby="[a-z]+-title" className=\{?["`]flex flex-col gap-6/);
+    expect(page).toMatch(/<article aria-labelledby="[a-z]+-title" className=\{?["`]flex flex-col gap-page/);
     expect(page).toContain("<PageCrumbs");
     expect(page).toContain("<RecordHeader");
     expect(page).toContain("<RecordColumns");

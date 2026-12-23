@@ -51,7 +51,7 @@ export default async function ReleasesPage({ searchParams }: { searchParams: Pro
   const runs = (r: PlatformRelease) => (r.running ? <StateLabel text={environment} tone={page.environment === "prod" ? "ok" : "muted"} /> : <StateLabel text={w.replaced} tone="muted" />);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageHeader title={w.title} description={w.lede} />
       {open ? (
         <>

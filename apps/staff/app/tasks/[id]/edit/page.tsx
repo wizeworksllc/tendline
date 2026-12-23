@@ -24,7 +24,7 @@ export default async function ChangeTaskPage({ params, searchParams }: { params:
   const w = words.t.work.tasks;
   const q = list ? `?${list}` : "";
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: w.title, href: `/tasks${q}` }, { label: task.title, href: `/tasks/${task.id}${q}` }, { label: w.editTitle }]} />
       <PageHeader title={w.editTitle} description={w.editText} />
       <TaskForm task={task} options={options} me={user?.id ?? null} list={list} />

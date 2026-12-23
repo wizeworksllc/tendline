@@ -244,14 +244,14 @@ export function Graphs({ trends, compare, reports }: { trends: ReportTrends; com
   const vs = w.vs(trends.range);
   const inks = useChartInks();
   return (
-    <div className="@container flex flex-col gap-6">
+    <div className="@container flex flex-col gap-page">
       {(["work", "people", "money", "staff"] as const).map((section) => {
         const mine = cards.filter((c) => c.section === section);
         if (!mine.length) return null;
         return (
           <section key={section} aria-labelledby={`section-${section}`} className="flex flex-col gap-4">
             <Heading level={2} size={5} id={`section-${section}`}>{w.sections[section]}</Heading>
-            <div className="grid grid-cols-1 items-start gap-4 @5xl:grid-cols-2 @5xl:gap-6">
+            <div className="grid grid-cols-1 items-start gap-4 @5xl:grid-cols-2 @5xl:gap-page">
               {mine.map((card) => (
                 <GraphCard key={card.id} card={card} vs={vs} emptyText={w.empty} tableWord={w.table} inks={inks} />
               ))}

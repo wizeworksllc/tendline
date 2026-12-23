@@ -36,7 +36,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
 
   if (!p.periods.length) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-page">
         <Breadcrumb>
           <li><Link href="/billing">{t.office.billing.title}</Link></li>
           <li><span aria-current="page">{w.title}</span></li>
@@ -89,7 +89,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
   const shown = all ? exported : exported.slice(0, EXPORTED_SHOWN);
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <Breadcrumb>
         <li><Link href="/billing">{t.office.billing.title}</Link></li>
         <li><span aria-current="page">{w.title}</span></li>

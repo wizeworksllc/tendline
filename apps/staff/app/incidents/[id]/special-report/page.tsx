@@ -35,7 +35,7 @@ export default async function SpecialReportPage({ params }: { params: Promise<{ 
     : t.report.due(view.records.client.name, centers, when(view.writtenDue), t.left(minutesBetween(view.now, view.writtenDue)));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: words.quality.incidents.title, href: "/incidents" }, { label: kind, href: `/incidents/${incident.id}` }, { label: t.title }]} />
       <PageHeader title={t.title} description={lede} />
       <WrittenForm view={view} pdfHref={`/incidents/${incident.id}/special-report/pdf`} />

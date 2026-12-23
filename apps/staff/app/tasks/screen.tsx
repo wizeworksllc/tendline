@@ -50,7 +50,7 @@ export async function TasksScreen({ raw, chosenId }: { raw: Record<string, strin
   const add = <Link href={`/tasks/new${filters ? `?${filters}` : ""}`} className="btn btn-primary">{t.add}</Link>;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <PageHeader title={t.title} description={<span className={open ? "max-xl:hidden" : undefined}>{lede}</span>} actions={<span className={open ? "max-xl:hidden" : undefined}>{add}</span>} />
       {/* D-131: the toolbar sits gap-3 above its list. */}
       <div className="flex flex-col gap-3">

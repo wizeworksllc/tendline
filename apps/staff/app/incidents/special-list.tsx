@@ -60,7 +60,7 @@ export function SpecialList({ list, words }: { list: SpecialReportList; words: W
   );
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-page">
       <p className="max-w-prose text-secondary">{t.lede}</p>
       <section aria-labelledby="special-due" className="flex flex-col gap-3">
         <Heading level={2} size={5} id="special-due">{t.due}</Heading>

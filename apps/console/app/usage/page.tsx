@@ -66,7 +66,7 @@ export default async function UsagePageView({ searchParams }: { searchParams: Pr
   const canDownload = !!operator?.roles.includes("platform_admin") && page.items.length > 0;
 
   return (
-    <div className="@container flex flex-col gap-6">
+    <div className="@container flex flex-col gap-page">
       <PageHeader
         title="Usage"
         description="What each agency used in the month. Use it for invoices and to see what grows the hosting bill."
@@ -123,7 +123,7 @@ export default async function UsagePageView({ searchParams }: { searchParams: Pr
       )}
 
       {/* Two across from a tablet's width; on a laptop the Health box becomes a side column. */}
-      <div className="grid grid-cols-1 items-start gap-6 @3xl:grid-cols-2 @5xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid grid-cols-1 items-start gap-page @3xl:grid-cols-2 @5xl:grid-cols-[minmax(0,1fr)_22rem]">
         {/* From 640 px the definitions are open in a card; on a phone they fold behind their title, below the table. */}
         <Card className="@container max-sm:hidden">
           <CardBody className="gap-3">
