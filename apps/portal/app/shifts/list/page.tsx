@@ -13,6 +13,7 @@ import { RosterFrame } from "../roster-frame";
 import { rosterFor } from "../roster";
 import { shiftHref } from "../shift-row";
 import { shiftName, shiftWhen } from "../shift-text";
+import { IndexList } from "@tendline/ui/index-parts";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await words(await signedIn());
@@ -55,15 +56,18 @@ export default async function ShiftsListPage({ searchParams }: { searchParams: P
           </CardBody>
         </Card>
       ) : (
-        <div className="flex flex-col gap-3">
-          <ListToolbar start={<p className="text-sm text-secondary md:text-base">{t.listCount(shown.length, month)}</p>}>
-            <form role="search" action="/shifts/list" className="relative w-full sm:w-72">
-              {on !== roster.today && <input type="hidden" name="on" value={on} />}
-              <label htmlFor="shift-q" className="sr-only">{t.listSearch}</label>
-              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
-              <Input id="shift-q" name="q" type="search" defaultValue={q} placeholder={t.listSearch} className="w-full pl-9" enterKeyHint="search" />
-            </form>
-          </ListToolbar>
+        <IndexList
+          toolbar={
+            <ListToolbar start={<p className="text-sm text-secondary md:text-base">{t.listCount(shown.length, month)}</p>}>
+              <form role="search" action="/shifts/list" className="relative w-full sm:w-72">
+                {on !== roster.today && <input type="hidden" name="on" value={on} />}
+                <label htmlFor="shift-q" className="sr-only">{t.listSearch}</label>
+                <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
+                <Input id="shift-q" name="q" type="search" defaultValue={q} placeholder={t.listSearch} className="w-full pl-9" enterKeyHint="search" />
+              </form>
+            </ListToolbar>
+          }
+        >
           {shown.length === 0 ? (
             <Card>
               <CardBody>
@@ -124,7 +128,7 @@ export default async function ShiftsListPage({ searchParams }: { searchParams: P
               <Pager page={page} pageSize={PAGE_SIZE} total={shown.length} lang={lang} />
             </>
           )}
-        </div>
+        </IndexList>
       )}
     </RosterFrame>
   );

@@ -26,9 +26,10 @@ export function ApprovalSearch({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * APPR-02, D-131: the row above the queue. Status first (it starts on Needs review, each with its count), then
- * the consultant; on a phone the consultant is in the Filters sheet. A change of either closes the visit in the
- * panel, since it may not be in the new list. The search box sits at the end; its words stay in the browser.
+ * APPR-02, D-131, D-144: the top of the queue's card, set out as on Tasks. Status first (it starts on Needs
+ * review, each with its count), then Filters, which holds the consultant, then the search box in the rest of the
+ * row. A change of either filter closes the visit in the panel, since it may not be in the new list. The words
+ * typed stay in the browser.
  */
 export function ApprovalFilters({ statuses, staff }: { statuses: { value: string; label: string; count: number }[]; staff: { id: string; name: string }[] }) {
   const { t: words } = useWords();
@@ -38,12 +39,13 @@ export function ApprovalFilters({ statuses, staff }: { statuses: { value: string
     <IndexFilters
       path="/approvals"
       title={t.filtersTitle}
+      fill
       filters={[
         { key: "view", label: t.status, place: "row", start: "review", resets: ["visit"], options: statuses },
-        { key: "staff", label: t.consultant, place: "row", resets: ["visit"], options: [{ value: "", label: t.allConsultants }, ...staff.map((s) => ({ value: s.id, label: s.name }))] },
+        { key: "staff", label: t.consultant, place: "panel", resets: ["visit"], options: [{ value: "", label: t.allConsultants }, ...staff.map((s) => ({ value: s.id, label: s.name }))] },
       ]}
     >
-      <SearchInput aria-label={t.search} placeholder={t.search} value={q} onValueChange={setQ} className="w-full sm:w-72" />
+      <SearchInput aria-label={t.search} placeholder={t.search} value={q} onValueChange={setQ} className="w-full" />
     </IndexFilters>
   );
 }

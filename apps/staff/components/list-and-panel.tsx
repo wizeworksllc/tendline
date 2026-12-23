@@ -4,14 +4,14 @@ import { ChevronLeft } from "@tendline/ui/icons";
 import { FitPanel } from "./fit-panel";
 
 /**
- * A list with one of its records open beside it (Approvals, Referrals). The list
- * takes the room; the panel keeps a reading width. Below xl only one shows: the
+ * A list with one of its records open beside it (Approvals, the Time tabs). From xl
+ * they share the width 2 to 3, list to record (D-144), as on Tasks. Below xl only one shows: the
  * list, or the record once one is chosen. On wide screens the panel reaches from
  * under the page header to the bottom of the window, however short the list is.
  */
 export function ListAndPanel({ chosen, labelledBy, list, panel }: { chosen: boolean; labelledBy: string; list: React.ReactNode; panel: React.ReactNode }) {
   return (
-    <div className="grid grid-cols-1 items-start gap-page xl:grid-cols-[minmax(0,1fr)_minmax(22rem,26rem)] 2xl:grid-cols-[minmax(0,1fr)_30rem]">
+    <div className="grid grid-cols-1 items-start gap-page xl:grid-cols-[minmax(0,2fr)_minmax(22rem,3fr)]">
       <div className={`flex min-w-0 flex-col gap-3 ${chosen ? "max-xl:hidden" : ""}`}>{list}</div>
       <FitPanel labelledBy={labelledBy} className={`min-w-0 xl:sticky xl:top-6 xl:h-[var(--panel-h,calc(100dvh-14rem))] ${chosen ? "" : "max-xl:hidden"}`}>
         {panel}

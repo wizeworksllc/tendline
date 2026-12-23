@@ -77,14 +77,16 @@ describe("list pages follow the index page standard (D-131)", () => {
     expect(table).toContain("<SearchInput aria-label={w.search}");
   });
 
-  it("APPR-02 D-131 Approvals: the status starts on Needs review, a change closes the chosen visit, and the panel stays", () => {
+  it("APPR-02 D-131 D-144 Approvals: the status starts on Needs review, the consultant is in Filters, a change closes the chosen visit, and the panel stays", () => {
     const page = read("app/approvals/page.tsx");
     expect(page).not.toContain("StatusTabs");
     expect(page).toContain("<ListAndPanel");
     expect(page).toContain("<ApprovalFilters statuses={APPROVAL_VIEWS.map(");
     const table = read("app/approvals/approvals-table.tsx");
     expect(table).toContain('{ key: "view", label: t.status, place: "row", start: "review", resets: ["visit"], options: statuses }');
-    expect(table).toContain('key: "staff", label: t.consultant, place: "row", resets: ["visit"]');
+    expect(table).toContain('key: "staff", label: t.consultant, place: "panel", resets: ["visit"]');
+    // D-144: the list card is narrow beside the visit, so the search fills its own line, as on Tasks.
+    expect(table).toMatch(/title={t.filtersTitle}\s+fill/);
   });
 
   it("CONTENT-01 PLAT-03 PTO-02 VISIT-01 BILL-07 APPR-02 D-131 names each Filters panel in English and Spanish", () => {

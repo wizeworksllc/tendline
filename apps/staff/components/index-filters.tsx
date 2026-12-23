@@ -7,7 +7,7 @@ import { useWords } from "./lang";
 export type { IndexFilter };
 
 /** D-131: the shared index toolbar (`@tendline/ui/index-filters`) with the office app's router and words. */
-export function IndexFilters(props: { path: string; title: string; filters: IndexFilter[]; exportHref?: string | null; children?: React.ReactNode }) {
+export function IndexFilters(props: { path: string; title: string; filters: IndexFilter[]; exportHref?: string | null; children?: React.ReactNode; fill?: boolean }) {
   const { t } = useWords();
   const router = useRouter();
   const params = useSearchParams();

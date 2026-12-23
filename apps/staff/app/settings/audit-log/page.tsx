@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Alert, Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import { AUDIT_RANGES, AUDIT_VIEWS, type AuditLog } from "@tendline/contracts";
 import { Download, ShieldCheck } from "@tendline/ui/icons";
+import { IndexList } from "@/components/index-parts";
 import { Pager } from "@/components/pager";
 import { RangeSelect } from "@/components/range-select";
 import { SettingsPage } from "@/components/settings/settings-page";
@@ -57,7 +58,10 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
     >
       {log.breakGlass.count > 0 && <BreakGlass log={log} href={href({ view: "break_glass", days: String(Math.max(log.days, log.breakGlass.days)), from: undefined, to: undefined })} />}
 
-      <section aria-label={w.entries} className="flex flex-col gap-3">
+      {/* D-143: the toolbar is the top of the list's card. */}
+      <section aria-label={w.entries}>
+        <IndexList
+          toolbar={
         <AuditFilters
           actions={AUDIT_VIEWS.map((v) => ({ value: v, label: terms.auditView[v], count: log.counts[v] }))}
           client={log.client}
@@ -84,7 +88,8 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
           <PickDatesDialog keep={keep} from={log.range?.from ?? ""} to={log.range?.to ?? log.today} />
           <AuditSearch people={log.people} />
         </AuditFilters>
-
+          }
+        >
         {log.items.length ? (
           <Card>
             <Table size="sm" stack="2xl">
@@ -133,6 +138,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
           </Card>
         )}
         <Pager page={log.page} pageSize={log.pageSize} total={log.total} />
+        </IndexList>
       </section>
     </SettingsPage>
   );

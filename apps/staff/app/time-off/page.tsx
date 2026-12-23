@@ -5,6 +5,7 @@ import { Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-
 import { ALL_VIEW_PAGE, roleCan, TIME_OFF_REVIEW_VIEWS, type TimeOff, type TimeOffReviewView, type TimeOffStatus } from "@tendline/contracts";
 import { hoursWords, timeOffKindName } from "@tendline/i18n";
 import { PageHeader } from "@tendline/ui/page-header";
+import { IndexList } from "@/components/index-parts";
 import { Pager } from "@/components/pager";
 import { pageOf } from "@/lib/page-of";
 import { CalendarDays, ChevronLeft, ChevronRight } from "@tendline/ui/icons";
@@ -198,8 +199,9 @@ export default async function TimeOffPage({ searchParams }: { searchParams: Prom
           )}
         </section>
       ) : review ? (
-        <section aria-label={w.tabRequests} className="flex flex-col gap-3">
-          <TimeOffFilters statuses={TIME_OFF_REVIEW_VIEWS.map((v) => ({ value: v, label: terms.timeOffReviewView[v], count: review.counts[v] }))} />
+        <section aria-label={w.tabRequests}>
+          {/* D-143: the toolbar is the top of the list's card. */}
+          <IndexList toolbar={<TimeOffFilters statuses={TIME_OFF_REVIEW_VIEWS.map((v) => ({ value: v, label: terms.timeOffReviewView[v], count: review.counts[v] }))} />}>
           {review.items.length ? (
             <Card>
               <Table size="sm" stack="xl">
@@ -251,6 +253,7 @@ export default async function TimeOffPage({ searchParams }: { searchParams: Prom
             </Card>
           )}
           {status === "all" && <Pager page={review.page} pageSize={ALL_VIEW_PAGE} total={review.counts.all} />}
+          </IndexList>
         </section>
       ) : null}
     </div>

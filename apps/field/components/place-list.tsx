@@ -10,6 +10,7 @@ import { IndexFilters, type IndexFilter } from "./index-filters";
 import { useWords } from "./lang";
 import { Pager } from "./pager";
 import { PersonAvatar } from "./person-avatar";
+import { IndexList } from "./index-parts";
 
 export interface PlaceRow {
   id: string;
@@ -65,11 +66,14 @@ export function PlaceList({
   }, [rows, q]);
   const { page, rows: shown } = pageOf(found, params.get("page"));
   return (
-    <div className="flex flex-col gap-3">
-      <IndexFilters path={path} title={filtersTitle} filters={filters}>
-        <SearchInput aria-label={search} placeholder={search} value={q} onValueChange={setQ} className="min-w-0 flex-1 sm:w-72 sm:flex-none" />
-        {view}
-      </IndexFilters>
+    <IndexList cards={cards}
+      toolbar={
+        <IndexFilters path={path} title={filtersTitle} filters={filters}>
+          <SearchInput aria-label={search} placeholder={search} value={q} onValueChange={setQ} className="min-w-0 flex-1 sm:w-72 sm:flex-none" />
+          {view}
+        </IndexFilters>
+      }
+    >
       {shown.length === 0 ? (
         <Card>
           <CardBody>
@@ -86,7 +90,7 @@ export function PlaceList({
         <PlaceTable rows={shown} title={title} detail={detail} />
       )}
       <Pager page={page} pageSize={LIST_PAGE_SIZE} total={found.length} />
-    </div>
+    </IndexList>
   );
 }
 

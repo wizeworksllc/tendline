@@ -16,6 +16,7 @@ import { readerToday } from "@/lib/zone";
 import { IncidentList } from "./incident-list";
 import { IncidentPanel } from "./incident-panel";
 import { ReportForm } from "./report-form";
+import { IndexList } from "@/components/index-parts";
 
 /** One incident, or null when it is gone or not the reader's to see: the screen says so. */
 async function openIncident(id: string): Promise<Incident | null> {
@@ -87,34 +88,40 @@ export async function IncidentsScreen({ view: asked, open, client, report, about
             <p className="text-secondary">{named ? `${clientName(named)} · ${line}` : line}</p>
             {reportButton}
           </div>
-          <IndexFilters
-            path="/incidents"
-            title={w.filtersTitle}
-            filters={[
-              // A change closes the open incident or the report form, as the tabs did. With no view asked
-              // (a notice's link), the select shows the one the open incident is on.
-              {
-                key: "view",
-                label: w.views,
-                place: "row",
-                start: asked ? "waiting" : view,
-                resets: ["open", "report", "about"],
-                options: FIELD_INCIDENT_TABS.map((x) => ({ value: x, label: w.view[x], ...(x === "waiting" ? { count: list.counts.waiting } : {}) })),
-              },
-              // One individual, once there are two to choose from.
-              ...(options.clients.length > 1 || filter
-                ? [{ key: "client", label: w.individual, place: "wide" as const, resets: ["open", "report", "about"], options: [{ value: "", label: w.everyone }, ...options.clients.map((c) => ({ value: c.id, label: clientName(c) }))] }]
-                : []),
-            ]}
-          />
         </div>
         <div className={`contents ${listOnly}`}>
           <DoneBar label={w.open} />
         </div>
         <div className="grid items-start gap-5 xl:grid-cols-[minmax(22rem,1fr)_minmax(0,1.6fr)]">
           <div className={`flex min-w-0 flex-col gap-4 ${listOnly}`}>
-            <IncidentList list={list} view={view} client={filter} shown={shown?.id ?? null} today={today} words={words} />
-            <Pager page={list.page} pageSize={INCIDENT_PAGE_SIZE} total={list.counts[view]} drops={["open"]} />
+            {/* D-143: the filters are the top of the list's card, as on Tasks. */}
+            <IndexList
+              toolbar={
+                <IndexFilters
+                    path="/incidents"
+                    title={w.filtersTitle}
+                    filters={[
+                      // A change closes the open incident or the report form, as the tabs did. With no view asked
+                      // (a notice's link), the select shows the one the open incident is on.
+                      {
+                        key: "view",
+                        label: w.views,
+                        place: "row",
+                        start: asked ? "waiting" : view,
+                        resets: ["open", "report", "about"],
+                        options: FIELD_INCIDENT_TABS.map((x) => ({ value: x, label: w.view[x], ...(x === "waiting" ? { count: list.counts.waiting } : {}) })),
+                      },
+                      // One individual, once there are two to choose from.
+                      ...(options.clients.length > 1 || filter
+                        ? [{ key: "client", label: w.individual, place: "wide" as const, resets: ["open", "report", "about"], options: [{ value: "", label: w.everyone }, ...options.clients.map((c) => ({ value: c.id, label: clientName(c) }))] }]
+                        : []),
+                    ]}
+                  />
+              }
+            >
+              <IncidentList list={list} view={view} client={filter} shown={shown?.id ?? null} today={today} words={words} />
+              <Pager page={list.page} pageSize={INCIDENT_PAGE_SIZE} total={list.counts[view]} drops={["open"]} />
+            </IndexList>
           </div>
           {forming ? (
             <section aria-label={changing ? w.changeTitle : w.reportTitle} className="min-w-0">

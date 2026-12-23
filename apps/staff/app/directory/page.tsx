@@ -5,7 +5,7 @@ import type { Directory, DirectoryPerson } from "@tendline/contracts";
 import { Contact } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { Muted } from "@/components/definitions";
-import { IndexViews } from "@/components/index-parts";
+import { IndexList, IndexViews } from "@/components/index-parts";
 import { PersonAvatar } from "@/components/person-avatar";
 import { RowMatch, RowResults, RowSearchProvider } from "@/components/row-search";
 import { api } from "@/lib/api";
@@ -53,8 +53,8 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
     <RowSearchProvider>
       <div className="flex flex-col gap-page">
         <PageHeader title={w.title} description={`${w.lede} ${w.count(items.length)}.`} />
-        <div className="flex flex-col gap-3">
-          <DirectoryToolbar regions={regions} view={<IndexViews cards={cards} tableHref={href()} cardsHref={href("cards")} words={t.shared.index} />} />
+        {/* D-143: the toolbar is the top of the list's card; in Cards view, a card of its own. */}
+        <IndexList cards={cards} toolbar={<DirectoryToolbar regions={regions} view={<IndexViews cards={cards} tableHref={href()} cardsHref={href("cards")} words={t.shared.index} />} />}>
           {items.length === 0 ? (
             none(Boolean(region))
           ) : (
@@ -62,7 +62,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
               {cards ? <DirectoryCards people={items} /> : <DirectoryTable people={items} />}
             </RowResults>
           )}
-        </div>
+        </IndexList>
       </div>
     </RowSearchProvider>
   );

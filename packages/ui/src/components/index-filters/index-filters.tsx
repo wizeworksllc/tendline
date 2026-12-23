@@ -59,6 +59,7 @@ export function IndexFilters({
   filters,
   exportHref,
   children,
+  fill,
   params,
   navigate,
   words: w,
@@ -68,6 +69,11 @@ export function IndexFilters({
   filters: IndexFilter[];
   exportHref?: string | null;
   children?: React.ReactNode;
+  /**
+   * For a narrow list card beside an open item (Approvals): at every width, as on a phone, the first filter and
+   * Filters share line one (the filter takes the room left), and the search fills line two. Clear is in the panel.
+   */
+  fill?: boolean;
   params: URLSearchParams;
   navigate: (href: string) => void;
   words: IndexWords;
@@ -96,13 +102,14 @@ export function IndexFilters({
 
   return (
     <ListToolbar
+      fill={fill}
       start={
-        <div role="group" aria-label={w.filters} className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+        <div role="group" aria-label={w.filters} className={`flex w-full items-center gap-2 ${fill ? "" : "flex-wrap sm:w-auto"}`}>
           {filters
             .filter((f) => f.place === "row")
             .map((f, i) => (
               // The first row filter takes the phone's row beside the Filters button.
-              <FilterSelect key={f.key} words={w} filter={f} value={value(f)} onPick={pick} className={i === 0 ? "w-auto max-sm:min-w-0 max-sm:flex-1" : "w-auto max-sm:hidden"} />
+              <FilterSelect key={f.key} words={w} filter={f} value={value(f)} onPick={pick} className={i === 0 ? (fill ? "w-auto min-w-0 flex-1" : "w-auto max-sm:min-w-0 max-sm:flex-1") : "w-auto max-sm:hidden"} />
             ))}
           {filters
             .filter((f) => f.place === "wide")
@@ -159,7 +166,8 @@ export function IndexFilters({
               </DrawerContent>
             </Drawer>
           )}
-          {on > 0 && (
+          {/* In a narrow card (fill) Clear waits in the Filters panel, as on a phone, so the row keeps its room. */}
+          {on > 0 && !fill && (
             <Button variant="link" onClick={clear} className="max-sm:hidden">
               {w.clear}
             </Button>

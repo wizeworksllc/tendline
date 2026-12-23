@@ -5,6 +5,7 @@ import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import { OPERATOR_EVENT_QUERY, type OperatorEvent, type OperatorEventPage, type OperatorEventQuery } from "@tendline/contracts";
 import { consoleWords, domainSetupWords, terms } from "@tendline/i18n";
 import { ScrollText } from "@tendline/ui/icons";
+import { IndexList } from "@tendline/ui/index-parts";
 import { ListToolbar } from "@tendline/ui/list-toolbar";
 import { PageHeader } from "@tendline/ui/page-header";
 import { Pager } from "@/components/pager";
@@ -147,10 +148,14 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
         description="Every change an operator made in the console: agencies, addresses, add-ons, training courses, two-person requests and restore tests. What support did inside an agency is in that agency's own audit log, which its Owners read."
       />
 
-      <ListToolbar>
-        <AuditFilters log={log} />
-      </ListToolbar>
-
+      {/* D-143: the filters are the top of the list's card. */}
+      <IndexList
+        toolbar={
+          <ListToolbar>
+            <AuditFilters log={log} />
+          </ListToolbar>
+        }
+      >
       {log.items.length ? (
         <Card className="@container overflow-hidden">
           <Table size="sm" stack="xl">
@@ -209,8 +214,8 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
           </CardBody>
         </Card>
       )}
-
       <Pager page={log.page} pageSize={log.pageSize} total={log.total} />
+      </IndexList>
     </div>
   );
 }

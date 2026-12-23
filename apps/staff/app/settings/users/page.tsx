@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wizeworks/silicaui-react";
 import { ROLE_ACCESS, ROLE_CAPABILITIES, ROLE_CLIENT_SCOPE, STAFF_ROLES, USERS_SHOWS, clientScopeOf, type RoleAccess, type StaffList, type StaffRole } from "@tendline/contracts";
 import { Users } from "@tendline/ui/icons";
-import { IndexViews } from "@/components/index-parts";
+import { IndexList, IndexViews } from "@/components/index-parts";
 import { PersonAvatar } from "@/components/person-avatar";
 import { RangeSelect } from "@/components/range-select";
 import { RowMatch, RowResults, RowSearchProvider } from "@/components/row-search";
@@ -49,7 +49,12 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   return (
     <SettingsPage title={t.shared.settingsNav.pages.users.label} description={w.lede} actions={can.staff ? <Link href="/staff/new?from=users" className="btn btn-primary">{t.visits.staff.add}</Link> : undefined}>
       <RowSearchProvider>
+        {/* D-143: the toolbar is the top of the list's card; in Cards view, and above Roles, a card of its own. */}
         <section aria-label={names[show]} className="flex flex-col gap-3">
+          {show === "portal" && <p className="max-w-prose text-secondary">{w.portal.lede}</p>}
+          <IndexList
+            cards={cards || show === "roles"}
+            toolbar={
           <UsersToolbar
             shows={USERS_SHOWS.map((s) => ({
               value: s,
@@ -59,8 +64,16 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             search={show !== "roles"}
             view={show === "people" && people.items.length > 0 ? <IndexViews cards={cards} tableHref={href()} cardsHref={href("cards")} words={t.shared.index} /> : null}
           />
-          {show === "portal" && <p className="max-w-prose text-secondary">{w.portal.lede}</p>}
-          {show === "roles" ? <Roles role={role} /> : show === "portal" ? <PortalUsersTable people={portalUsers.items} /> : <PeopleList people={people} cards={cards} />}
+            }
+          >
+            {show === "roles" ? <Roles role={role} /> : show === "portal" ? <PortalUsersTable people={portalUsers.items} /> : <PeopleList people={people} cards={cards} />}
+          </IndexList>
+          {show === "people" && people.items.length > 0 && people.counts.inactive > 0 && (
+            <p className="text-secondary">
+              {w.inactive(people.counts.inactive)}{" "}
+              <Link href="/staff?status=inactive" className="link link-primary">{w.seeInactive}</Link>
+            </p>
+          )}
         </section>
       </RowSearchProvider>
       {show === "roles" && <Rules />}
@@ -68,11 +81,10 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
   );
 }
 
-/** The staff accounts as a table or as cards, the search's empty state, and the link to inactive staff. */
+/** The staff accounts as a table or as cards, and the search's empty state. The link to inactive staff sits under the card. */
 async function PeopleList({ people, cards }: { people: StaffList; cards: boolean }) {
   const { t } = await getWords();
   const w = t.settings.users;
-  const inactive = people.counts.inactive;
   if (!people.items.length) {
     return (
       <Card>
@@ -83,7 +95,6 @@ async function PeopleList({ people, cards }: { people: StaffList; cards: boolean
     );
   }
   return (
-    <>
       <RowResults
         texts={people.items.map(userText)}
         empty={
@@ -96,13 +107,6 @@ async function PeopleList({ people, cards }: { people: StaffList; cards: boolean
       >
         {cards ? <UserCards people={people.items} /> : <PeopleTable people={people} />}
       </RowResults>
-      {inactive > 0 && (
-        <p className="text-secondary">
-          {w.inactive(inactive)}{" "}
-          <Link href="/staff?status=inactive" className="link link-primary">{w.seeInactive}</Link>
-        </p>
-      )}
-    </>
   );
 }
 

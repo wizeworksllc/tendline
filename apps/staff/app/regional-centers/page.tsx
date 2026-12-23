@@ -5,6 +5,7 @@ import { CENTER_LIST_STATUSES } from "@tendline/contracts";
 import { Landmark, Plus } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { ActList } from "@/components/act-list";
+import { IndexList } from "@/components/index-parts";
 import { RowResults, RowSearchProvider } from "@/components/row-search";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
@@ -49,8 +50,8 @@ export default async function RegionalCentersPage({ searchParams }: { searchPara
       <ActList title={t.office.billing.home.todo.title} lines={listTodo(list, can, lang)} />
       {list.items.length ? (
         <RowSearchProvider>
-          <div className="flex flex-col gap-3">
-            <CentersToolbar statuses={CENTER_LIST_STATUSES.map((s) => ({ value: s, label: { active: w.inUse, retired: w.retired, all: w.everyCenter }[s], count: of(s).length }))} />
+          {/* D-143: the toolbar is the top of the list's card. */}
+          <IndexList toolbar={<CentersToolbar statuses={CENTER_LIST_STATUSES.map((s) => ({ value: s, label: { active: w.inUse, retired: w.retired, all: w.everyCenter }[s], count: of(s).length }))} />}>
             {shown.length ? (
               <RowResults texts={shown.map(centerText)} empty={empty(w.noMatch, w.noMatchText)}>
                 <CentersTable list={{ ...list, items: shown }} />
@@ -58,7 +59,7 @@ export default async function RegionalCentersPage({ searchParams }: { searchPara
             ) : (
               status === "active" ? empty(w.noneInUse, w.noneInUseText) : empty(w.noneRetired, w.noneRetiredText)
             )}
-          </div>
+          </IndexList>
         </RowSearchProvider>
       ) : (
         <Card>

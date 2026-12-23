@@ -8,6 +8,7 @@ import { Mail, PhoneCall } from "@tendline/ui/icons";
 import { IndexFilters } from "@/components/index-filters";
 import { useWords } from "@/components/lang";
 import { PersonAvatar } from "@/components/person-avatar";
+import { IndexList } from "@/components/index-parts";
 
 type Row = DirectoryPerson & { shownPhone: string | null };
 type Choice = { value: string; label: string; count: number };
@@ -30,11 +31,14 @@ export function PeopleList({ people, regions, cards, clearHref, view }: { people
   }, [people, q]);
 
   return (
-    <div className="flex flex-col gap-3">
-      <IndexFilters path="/directory" title={w.filtersTitle} filters={regions.length ? [{ key: "region", label: w.region, place: "row", options: regions }] : []}>
-        <SearchInput aria-label={w.search} placeholder={w.search} value={q} onValueChange={setQ} className="min-w-0 flex-1 sm:w-72 sm:flex-none" />
-        {view}
-      </IndexFilters>
+    <IndexList cards={cards}
+      toolbar={
+        <IndexFilters path="/directory" title={w.filtersTitle} filters={regions.length ? [{ key: "region", label: w.region, place: "row", options: regions }] : []}>
+          <SearchInput aria-label={w.search} placeholder={w.search} value={q} onValueChange={setQ} className="min-w-0 flex-1 sm:w-72 sm:flex-none" />
+          {view}
+        </IndexFilters>
+      }
+    >
       {shown.length === 0 ? (
         <Card>
           <CardBody>
@@ -57,7 +61,7 @@ export function PeopleList({ people, regions, cards, clearHref, view }: { people
       ) : (
         <PeopleTable people={shown} />
       )}
-    </div>
+    </IndexList>
   );
 }
 

@@ -4,6 +4,7 @@ import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import { ALL_VIEW_PAGE, QUESTION_VIEWS, type QuestionView } from "@tendline/contracts";
 import { MessageCircleQuestion } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
+import { IndexList } from "@/components/index-parts";
 import { Pager } from "@/components/pager";
 import { pageOf } from "@/lib/page-of";
 import { StateLabel } from "@/components/state-label";
@@ -32,10 +33,8 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
   const views = list.office ? (["open", "answered", "mine", "all"] as const) : null;
   const who = list.office && view !== "mine";
 
-  return (
-    <div className="flex flex-col gap-page">
-      <PageHeader title={t.title} description={list.office ? t.ledeOffice(list.counts.open) : t.ledeReader} actions={<AskDialog color="primary" />} />
-      {views && <QuestionFilters views={views.map((v) => ({ value: v, label: terms.questionView[v], count: list.counts[v] }))} />}
+  const results = (
+    <>
       {list.items.length ? (
         <Card>
           <Table size="sm" stack="xl">
@@ -74,6 +73,14 @@ export default async function QuestionsPage({ searchParams }: { searchParams: Pr
         </Card>
       )}
       {view === "all" && <Pager page={list.page} pageSize={ALL_VIEW_PAGE} total={list.counts.all} />}
+    </>
+  );
+
+  return (
+    <div className="flex flex-col gap-page">
+      <PageHeader title={t.title} description={list.office ? t.ledeOffice(list.counts.open) : t.ledeReader} actions={<AskDialog color="primary" />} />
+      {/* D-143: the office's filter is the top of the list's card; a reader has no filter, so the list stands alone. */}
+      {views ? <IndexList toolbar={<QuestionFilters views={views.map((v) => ({ value: v, label: terms.questionView[v], count: list.counts[v] }))} />}>{results}</IndexList> : results}
     </div>
   );
 }

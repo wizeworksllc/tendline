@@ -13,6 +13,7 @@ import { PersonAvatar } from "@/components/person-avatar";
 import { clientName } from "@/lib/format";
 import { LIST_PAGE_SIZE, pageOf } from "@/lib/index-list";
 import { ClientCards } from "./client-cards";
+import { IndexList } from "@/components/index-parts";
 
 /** next: the next visit, day first ("Today, 10:30 AM"); null when none is booked. */
 export type ClientListRow = MyClientRow & { next: string | null };
@@ -41,41 +42,44 @@ export function ClientList({ clients, shows, cards, clearHref, view }: { clients
   const { page, rows } = pageOf(found, params.get("page"));
 
   return (
-    <div className="flex flex-col gap-3">
-      <IndexFilters
-        path="/individuals"
-        title={w.filtersTitle}
-        filters={[
-          { key: "show", label: w.show, place: "row", options: shows },
-          { key: "sort", label: w.sort, place: "panel", counts: false, options: [{ value: "", label: w.byName }, { value: "next", label: w.byNext }] },
-        ]}
-      >
-        <Field className="min-w-0 flex-1 sm:w-72 sm:flex-none">
-          <FieldLabel className="sr-only">{w.search}</FieldLabel>
-          <InputGroup className="w-full">
-            <InputGroupAddon placement="start">
-              <Search aria-hidden className="size-4" />
-            </InputGroupAddon>
-            <FieldControl
-              // The browser's own × is hidden: the clear button below says its name in the reader's language.
-              render={<Input type="search" className={`input-affix-start w-full [&::-webkit-search-cancel-button]:appearance-none ${q ? "input-affix-end" : ""}`} />}
-              value={q}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
-              placeholder={w.search}
-              autoComplete="off"
-              enterKeyHint="search"
-            />
-            {q && (
-              <InputGroupAddon placement="end">
-                <InputGroupButton aria-label={w.clear} onClick={() => setQ("")}>
-                  <X aria-hidden className="size-4" />
-                </InputGroupButton>
+    <IndexList cards={cards}
+      toolbar={
+        <IndexFilters
+          path="/individuals"
+          title={w.filtersTitle}
+          filters={[
+            { key: "show", label: w.show, place: "row", options: shows },
+            { key: "sort", label: w.sort, place: "panel", counts: false, options: [{ value: "", label: w.byName }, { value: "next", label: w.byNext }] },
+          ]}
+        >
+          <Field className="min-w-0 flex-1 sm:w-72 sm:flex-none">
+            <FieldLabel className="sr-only">{w.search}</FieldLabel>
+            <InputGroup className="w-full">
+              <InputGroupAddon placement="start">
+                <Search aria-hidden className="size-4" />
               </InputGroupAddon>
-            )}
-          </InputGroup>
-        </Field>
-        {view}
-      </IndexFilters>
+              <FieldControl
+                // The browser's own × is hidden: the clear button below says its name in the reader's language.
+                render={<Input type="search" className={`input-affix-start w-full [&::-webkit-search-cancel-button]:appearance-none ${q ? "input-affix-end" : ""}`} />}
+                value={q}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
+                placeholder={w.search}
+                autoComplete="off"
+                enterKeyHint="search"
+              />
+              {q && (
+                <InputGroupAddon placement="end">
+                  <InputGroupButton aria-label={w.clear} onClick={() => setQ("")}>
+                    <X aria-hidden className="size-4" />
+                  </InputGroupButton>
+                </InputGroupAddon>
+              )}
+            </InputGroup>
+          </Field>
+          {view}
+        </IndexFilters>
+      }
+    >
       {rows.length === 0 ? (
         <Card>
           <CardBody>
@@ -92,7 +96,7 @@ export function ClientList({ clients, shows, cards, clearHref, view }: { clients
         <ClientsTable clients={rows} />
       )}
       <Pager page={page} pageSize={LIST_PAGE_SIZE} total={found.length} />
-    </div>
+    </IndexList>
   );
 }
 

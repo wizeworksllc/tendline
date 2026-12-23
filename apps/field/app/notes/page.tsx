@@ -8,6 +8,7 @@ import { Pager } from "@/components/pager";
 import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { read } from "@/lib/read";
+import { IndexList } from "@/components/index-parts";
 
 export async function generateMetadata() {
   return { title: (await getWords()).t.notes.title };
@@ -45,12 +46,15 @@ export default async function MyNotesPage({ searchParams }: { searchParams: Prom
             </CardBody>
           </Card>
         ) : (
-          <div className="flex flex-col gap-3">
-            <IndexFilters
-              path="/notes"
-              title={w.title}
-              filters={[{ key: "status", label: w.shown, place: "row", start: "all", options: MY_NOTE_FILTERS.map((x) => ({ value: x, label: w.filter[x], count: counts[x] })) }]}
-            />
+          <IndexList cards={true}
+            toolbar={
+              <IndexFilters
+                path="/notes"
+                title={w.title}
+                filters={[{ key: "status", label: w.shown, place: "row", start: "all", options: MY_NOTE_FILTERS.map((x) => ({ value: x, label: w.filter[x], count: counts[x] })) }]}
+              />
+            }
+          >
             <div className="flex flex-col gap-page">
               {status === "drafts" && !notes.drafts.length && (
                 <Card>
@@ -120,7 +124,7 @@ export default async function MyNotesPage({ searchParams }: { searchParams: Prom
                 </section>
               )}
             </div>
-          </div>
+          </IndexList>
         )}
       </main>
     </>

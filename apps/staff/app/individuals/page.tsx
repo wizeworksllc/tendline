@@ -4,7 +4,7 @@ import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { Download, Users } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { StatStrip } from "@tendline/ui/stat-strip";
-import { IndexNumber, IndexViews } from "@/components/index-parts";
+import { IndexList, IndexNumber, IndexViews } from "@/components/index-parts";
 import { Pager } from "@/components/pager";
 import { CLIENT_ATTENTION, CLIENT_EXPORT_QUERY, CLIENT_LIST_QUERY, CLIENT_LIST_STATUSES, clientScopeOf, roleCan } from "@tendline/contracts";
 import { currentUser } from "@/lib/session";
@@ -104,8 +104,10 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
         </StatStrip>
       )}
 
-      {/* D-131: the toolbar sits 12 px above its list. */}
-      <div className="flex flex-col gap-3">
+      {/* D-143: the toolbar is the top of the list's card; in Cards view, a card of its own. */}
+      <IndexList
+        cards={cards}
+        toolbar={
       <ClientToolbar
         statuses={CLIENT_LIST_STATUSES.map((s) => ({ value: s, label: s === "all" ? w.all : terms.clientStatus[s], count: counts[s] }))}
         shows={open && allInStatus > 0 ? [{ value: "", label: w.all, count: allInStatus }, ...shows.map((x) => ({ value: x.key, label: x.words.pill, count: x.count }))] : []}
@@ -115,7 +117,8 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
         exportHref={total > 0 ? exportHref : null}
         view={view}
       />
-
+        }
+      >
       <ClientResults filters={{ ...f, status }} flagMissing={open} cards={cards}>
       {items.length ? (
         <>
@@ -153,7 +156,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
         </Card>
       )}
       </ClientResults>
-      </div>
+      </IndexList>
     </div>
     </ClientSearchProvider>
   );

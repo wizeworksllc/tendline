@@ -19,7 +19,7 @@ export function Pager({ page, pageSize, total }: { page: number; pageSize: numbe
     router.push(s ? `${pathname}?${s}` : pathname);
   };
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div data-pager className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-secondary" aria-live="polite">
         Showing <span className="tabular-nums">{from}–{to}</span> of <span className="tabular-nums">{total}</span>
       </p>
