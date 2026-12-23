@@ -61,9 +61,9 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         <CustomerSearch>
           <CustomerFilters
             statuses={[
+              { value: "all", label: w.allTab, count: customers.length },
               { value: "active", label: w.active, count: active.length },
               { value: "inactive", label: w.inactiveTab, count: customers.length - active.length },
-              { value: "all", label: w.allTab, count: customers.length },
             ]}
           />
           {rows.length ? (

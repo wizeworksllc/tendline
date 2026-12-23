@@ -30,11 +30,11 @@ export type TaskState = (typeof TASK_STATES)[number];
 /** TASK-03: a task due within this many days of today is "due soon" (today counts). */
 export const TASK_DUE_SOON_DAYS = 2;
 
-/** TASK-04: "My tasks" for every person, the tasks they gave others, and "All tasks" for Owner and Operations. */
-export const TASK_VIEWS = ["mine", "made", "all"] as const;
+/** TASK-04: "My tasks" for every person, the tasks they gave others, both of those (D-139), and "All tasks" for Owner and Operations. */
+export const TASK_VIEWS = ["all", "mine", "made", "both"] as const;
 export type TaskView = (typeof TASK_VIEWS)[number];
-/** The list filters: not_done is every open task (overdue, due soon and later). */
-export const TASK_FILTERS = ["not_done", "overdue", "due_soon", "done"] as const;
+/** The list filters: not_done is every open task (overdue, due soon and later); all leaves nothing out (D-139). */
+export const TASK_FILTERS = ["all", "not_done", "overdue", "due_soon", "done"] as const;
 export type TaskFilter = (typeof TASK_FILTERS)[number];
 /** The query GET /api/v1/tasks takes, and the pages that list tasks keep in their address. */
 export const TASK_QUERY = ["view", "state", "assignee", "client", "page"] as const;

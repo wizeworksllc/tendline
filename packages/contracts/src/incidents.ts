@@ -8,11 +8,11 @@ export const INCIDENT_KIND_DEFAULTS = ["injury", "restraint", "police", "hospita
 export type IncidentKindCode = (typeof INCIDENT_KIND_DEFAULTS)[number];
 
 /** QA-02: waiting for review, reviewed, every one the reader sees, and the ones the reader reported. */
-export const INCIDENT_VIEWS = ["waiting", "reviewed", "all", "mine"] as const;
+export const INCIDENT_VIEWS = ["all", "waiting", "reviewed", "mine"] as const;
 export type IncidentView = (typeof INCIDENT_VIEWS)[number];
 
 /** The consultant app's two tabs (D-100): what still waits, and what was reviewed. */
-export const FIELD_INCIDENT_TABS = ["waiting", "reviewed", "all"] as const satisfies readonly IncidentView[];
+export const FIELD_INCIDENT_TABS = ["all", "waiting", "reviewed"] as const satisfies readonly IncidentView[];
 export type FieldIncidentTab = (typeof FIELD_INCIDENT_TABS)[number];
 
 /** The answers a report cannot be sent without, in the form's order (D-100). */

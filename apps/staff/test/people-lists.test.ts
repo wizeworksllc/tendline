@@ -32,7 +32,7 @@ describe("people and places lists on the index page standard (D-131)", () => {
     expect(filters).toContain('{ key: "role", label: t.role, place: "panel"');
     expect(page).toContain('className="btn max-sm:hidden"');
     expect(page).toContain("exportHref={items.length > 0 ? exportHref : null}");
-    expect([...STAFF_LIST_STATUSES]).toEqual(["active", "inactive", "all"]);
+    expect([...STAFF_LIST_STATUSES]).toEqual(["all", "active", "inactive"]);
     expect([...STAFF_ATTENTION]).toEqual(["lapsed", "expiring"]);
   });
 
@@ -117,7 +117,7 @@ describe("people and places lists on the index page standard (D-131)", () => {
     onTheStandard(page, filters);
     expect(filters).toContain('{ key: "status", label: w.status, place: "row", start: "active", options: statuses }');
     expect(filters).toContain("<RowSearchBox");
-    expect([...CENTER_LIST_STATUSES]).toEqual(["active", "retired", "all"]);
+    expect([...CENTER_LIST_STATUSES]).toEqual(["all", "active", "retired"]);
     expect(read("app/regional-centers/centers-table.tsx")).toContain("<RowMatch");
     for (const lang of ["en", "es"] as const) {
       const w = staffWords(lang).office.centers;

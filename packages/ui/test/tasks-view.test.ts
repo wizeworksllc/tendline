@@ -51,6 +51,14 @@ describe("the shared Tasks list (D-137)", () => {
     expect(todays!.rows[0]).toMatchObject({ meta: "For Alyssa Kimura", doable: null });
   });
 
+  it("TASK-04 D-139 says which tasks are done in a list that has open ones too", () => {
+    const done = (id: string, day: string) => task({ id, done: { at: at(day), by: "Tara Lund", note: "" } });
+    const list = [task({}), done("t2", "2026-12-22"), done("t3", "2026-11-02")];
+    const headings = (mixed: boolean) => taskRows(list, { me: ME, today, f, w, repeats, mixed }).map((g) => g.heading);
+    expect(headings(true)).toEqual(["Today", "Done this week", "Done earlier"]);
+    expect(headings(false)).toEqual(["Today", "This week", "Earlier"]);
+  });
+
   it("CLIENT-01 D-137 shows initials when the reader may not see the name, and each app may name the individual its own way", () => {
     const hidden = task({ client: { id: "c1", firstName: "Hector", lastName: "Ruiz", named: false } });
     expect(taskRows([hidden], { me: ME, today, f, w, repeats })[0]!.rows[0]!.meta).toBe("From you · H.R.");

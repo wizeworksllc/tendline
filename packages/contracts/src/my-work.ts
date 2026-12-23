@@ -14,11 +14,11 @@ export interface MyStatus {
 export const SCHEDULE_VIEWS = ["week", "month", "list"] as const;
 export type ScheduleView = (typeof SCHEDULE_VIEWS)[number];
 
-/** The tabs of My tasks in the consultant app: still to do, done, and the ones the person gave someone else. */
-export const MY_TASK_TABS = ["todo", "done", "made"] as const;
+/** The tabs of My tasks in the consultant app: still to do, done, the ones the person gave someone else, and (D-139) all of those, open and done. */
+export const MY_TASK_TABS = ["mine", "todo", "done", "made"] as const;
 export type MyTaskTab = (typeof MY_TASK_TABS)[number];
 /** D-137: the office's Show menu: the same, and Everyone's tasks for Owner and Operations. */
-export const TASK_TABS = [...MY_TASK_TABS, "all"] as const;
+export const TASK_TABS = ["all", ...MY_TASK_TABS] as const;
 export type TaskTab = (typeof TASK_TABS)[number];
 
 /** D-131: the Status filter of the person's own notes (VISIT-24): both, the drafts to finish, or the submitted ones. */
@@ -30,7 +30,7 @@ export const MY_TRAINING_FILTERS = ["all", "open", "done"] as const;
 export type MyTrainingFilter = (typeof MY_TRAINING_FILTERS)[number];
 
 /** D-131: the Status filter of the consultant's notices (PLAT-04): the unread ones, or every one. */
-export const MY_NOTICE_FILTERS = ["unread", "all"] as const;
+export const MY_NOTICE_FILTERS = ["all", "unread"] as const;
 export type MyNoticeFilter = (typeof MY_NOTICE_FILTERS)[number];
 
 /** D-131: the Kind filter of the consultant's News and library (CONTENT-02): both shelves, or one. */
@@ -54,7 +54,7 @@ export interface MySchedule {
  * in one list, the submitted ones waiting for review, the approved ones, and
  * every one there is, however old (D-139).
  */
-export const SERVICE_LOG_VIEWS = ["todo", "review", "approved", "all"] as const;
+export const SERVICE_LOG_VIEWS = ["all", "todo", "review", "approved"] as const;
 export type ServiceLogView = (typeof SERVICE_LOG_VIEWS)[number];
 /** The groups of the lists, in the order they show: To do runs sent back, late, then to submit. */
 export const SERVICE_LOG_GROUPS = ["sent_back", "late", "to_submit", "review", "approved"] as const;

@@ -2,7 +2,7 @@ import { cache } from "react";
 import type { MyTaskTab, MyTaskTabs, Task, TaskList } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
-const QUERY: Record<MyTaskTab, string> = { todo: "view=mine", done: "view=mine&state=done", made: "view=made" }; // slop-ok: the API's query for each tab, not words
+const QUERY: Record<MyTaskTab, string> = { todo: "view=mine", done: "view=mine&state=done", made: "view=made", mine: "view=both&state=all" }; // slop-ok: the API's query for each tab, not words
 
 /** TASK-04: the consultant's own tasks, soonest due first. */
 export const getMyTasks = cache(async (tab: MyTaskTab, page = 1): Promise<TaskList> => {

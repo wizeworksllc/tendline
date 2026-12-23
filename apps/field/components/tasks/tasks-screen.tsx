@@ -22,7 +22,7 @@ export const pageOf = (page: string | undefined) => Math.max(1, Number.parseInt(
  * TASK-01 to TASK-04 (D-98, D-137): the tasks and, from 1024 px, the open one beside them: the one asked for
  * (`id`), or the first. Below 1024 px the list and the task are two screens. A task's own address opens the
  * choice it is on. The same parts as the office app (canvas page "All apps: Tasks"): the page fills the window,
- * one Show menu (To do, Done, Given by me, kept as `?tab=`), a find box, the tasks under when they are due.
+ * one Show menu (To do, Done, Given by me, All my tasks, kept as `?tab=`), a find box, the tasks under when they are due.
  */
 export async function TasksScreen({ id, tab: asked, page }: { id?: string; tab?: MyTaskTab; page: number }) {
   const [me, today, { t, f, terms }, counts, chosen] = await Promise.all([signedIn(), readerToday(), getWords(), getMyTaskTabs(), id ? getTask(id) : null]);
@@ -32,9 +32,9 @@ export async function TasksScreen({ id, tab: asked, page }: { id?: string; tab?:
   const alone = id !== undefined;
   const open = alone ? chosen : (list.items[0] ?? null);
   const back = listHref(tab, page);
-  const groups = taskRows(list.items, { me: me.id, today, f, w, repeats: terms.taskRepeat, clientName: (task) => taskClient(task, w.hiddenClient) });
+  const groups = taskRows(list.items, { me: me.id, today, f, w, repeats: terms.taskRepeat, mixed: tab === "mine", clientName: (task) => taskClient(task, w.hiddenClient) });
   const due = [counts.overdue > 0 && w.overdueCount(counts.overdue), counts.dueToday > 0 && w.todayCount(counts.dueToday)].filter(Boolean).join(", ");
-  const lede = tab === "todo" ? due || w.nothingDue : tab === "made" ? w.madeLede(list.counts.not_done, list.counts.overdue) : w.doneLede;
+  const lede = tab === "todo" ? due || w.nothingDue : tab === "made" ? w.madeLede(list.counts.not_done, list.counts.overdue) : tab === "mine" ? w.mineLede : w.doneLede;
   const markOne = Object.fromEntries(groups.flatMap((g) => g.rows.filter((r) => r.doable).map((r) => [r.id, w.markOne(r.title)])));
   return (
     <>
@@ -75,12 +75,12 @@ export async function TasksScreen({ id, tab: asked, page }: { id?: string; tab?:
                       place: "row",
                       // A task's own address has no tab: the select shows the one the task is on.
                       start: asked ? "todo" : tab,
-                      options: MY_TASK_TABS.map((x) => ({ value: x, label: w.tab[x], ...(x === "done" ? {} : { count: x === "todo" ? counts.open : counts.given }) })),
+                      options: MY_TASK_TABS.map((x) => ({ value: x, label: w.tab[x], ...(x === "todo" ? { count: counts.open } : x === "made" ? { count: counts.given } : {}) })),
                     },
                   ]}
                 />
               }
-              footer={<Pager page={list.page} pageSize={TASK_PAGE_SIZE} total={tab === "done" ? list.counts.done : list.counts.not_done} />}
+              footer={<Pager page={list.page} pageSize={TASK_PAGE_SIZE} total={list.counts[tab === "mine" ? "all" : tab === "done" ? "done" : "not_done"]} />}
               empty={<TasksEmpty icon={<ListTodo />} title={w.noneIn[tab]} text={w.noneTextIn[tab]} />}
             />
           }
