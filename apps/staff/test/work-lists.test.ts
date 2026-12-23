@@ -27,19 +27,21 @@ describe("work lists on the index page standard (D-131)", () => {
     for (const lang of ["en", "es"] as const) expect(staffWords(lang).office.crisis.calls.filtersTitle.length).toBeGreaterThan(0);
   });
 
-  it("TASK-04 D-131 folds Status, whose tasks, person and individual into one row of filters", () => {
+  it("TASK-04 D-137 shows Tasks on the shared parts: one Show menu kept as ?tab=, Filters on Everyone's tasks only", () => {
     const screen = read("app/tasks/screen.tsx");
     expect(screen).not.toContain("StatusTabs");
+    expect(screen).toContain('data-fill-screen=""');
+    expect(screen).toContain("<TasksFrame");
     expect(screen).toContain("<TaskFilters");
-    // The open task's panel beside the list stays.
-    expect(screen).toContain("<ListAndPanel");
+    expect(screen).toContain("taskRows(list.items");
     const filters = read("app/tasks/filters.tsx");
     expect(filters).toContain('<IndexFilters\n      path="/tasks"');
-    expect(filters).toContain('{ key: "state", label: t.shown, place: "row", start: "not_done", options: states }');
-    // A new whose takes the person and the individual off: they filter All tasks only.
-    expect(filters).toContain('{ key: "view", label: t.whose, place: "wide", start: "mine", resets: ["assignee", "client"]');
+    expect(filters).toContain('{ key: "tab", label: words.taskView.tabs, place: "row", start: "todo", resets: ["assignee", "client"], options: tabs }');
     expect(filters).toContain('{ key: "assignee", label: t.personFilter, place: "panel" as const');
     expect(filters).toContain('{ key: "client", label: t.clientFilter, place: "panel" as const');
+    // The find box filters the page in the browser: a search word never goes in the address.
+    expect(screen).not.toContain('"q"');
     for (const lang of ["en", "es"] as const) expect(staffWords(lang).work.tasks.filtersTitle.length).toBeGreaterThan(0);
   });
+
 });

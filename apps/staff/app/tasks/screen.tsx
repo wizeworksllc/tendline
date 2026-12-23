@@ -1,100 +1,94 @@
 import Link from "next/link";
-import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
-import { TASK_FILTERS, TASK_QUERY, TASK_PAGE_SIZE, TASK_VIEWS, type TaskQuery } from "@tendline/contracts";
-import { ListTodo } from "@tendline/ui/icons";
+import { TASK_LIST_QUERY, TASK_PAGE_SIZE, TASK_TABS, type TaskQuery, type TaskTab } from "@tendline/contracts";
+import { ListTodo, Plus } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
-import { ListAndPanel } from "@/components/list-and-panel";
+import { TasksEmpty, TasksFrame, taskRows } from "@tendline/ui/tasks";
 import { Pager } from "@/components/pager";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
 import { getTask, listTasks, myTaskCounts, taskOptions } from "./data";
 import { TaskFilters } from "./filters";
 import { TaskPanel } from "./task-panel";
-import { TasksTable } from "./tasks-table";
+import { TaskRows } from "./task-rows";
+
+/** What the API is asked for each Show choice. */
+const ASK: Record<TaskTab, TaskQuery> = { todo: { view: "mine" }, done: { view: "mine", state: "done" }, made: { view: "made" }, all: { view: "all" } };
 
 /**
- * TASK-04: My tasks, the tasks I gave, and (Owner and Operations) All tasks, with one task open
- * beside the list. /tasks and /tasks/[id] share it; the id is the open task. A task opened from a
- * notice shows even when the list's filters leave it out.
- * D-131, the index page standard: the header, the row of filters (Status first), then the table and its pager.
- * Table only: the open task sits beside the list, so the list stays one short line per task.
+ * TASK-04 (D-137): the reader's tasks, the ones they gave, the ones they finished and (Owner and Operations)
+ * everyone's, with one task open beside the list. /tasks and /tasks/[id] share it; the id is the open task. A
+ * task opened from a notice shows even when the list's choice leaves it out. The same parts as the consultant
+ * app (canvas page "All apps: Tasks"): from 1024 px the page fills the window, the tasks under when they are
+ * due at the left, the open one at the right with Mark done at its foot.
  */
 export async function TasksScreen({ raw, chosenId }: { raw: Record<string, string | undefined>; chosenId?: string }) {
-  const f: TaskQuery = Object.fromEntries(TASK_QUERY.map((k) => [k, raw[k] || undefined]));
-  const [user, { t: words, terms }] = await Promise.all([currentUser(), getWords()]);
+  const asked = Object.fromEntries(TASK_LIST_QUERY.map((k) => [k, raw[k] || undefined])) as Partial<Record<(typeof TASK_LIST_QUERY)[number], string>>;
+  const [user, { t: words, terms, f }] = await Promise.all([currentUser(), getWords()]);
   const roles = user?.roles ?? [];
-  const views = TASK_VIEWS.filter((v) => v !== "all" || roles.includes("owner") || roles.includes("operations"));
-  const view = views.find((v) => v === f.view) ?? "mine";
-  const state = TASK_FILTERS.find((s) => s === f.state) ?? "not_done";
-  const [list, options, mine, chosen] = await Promise.all([
-    listTasks({ ...f, view }),
+  const tabs = TASK_TABS.filter((x) => x !== "all" || roles.includes("owner") || roles.includes("operations"));
+  const tab = tabs.find((x) => x === asked.tab) ?? "todo";
+  const all = tab === "all";
+  const [list, options, counts, chosen] = await Promise.all([
+    listTasks({ ...ASK[tab], ...(all ? { assignee: asked.assignee, client: asked.client } : {}), page: asked.page }),
     taskOptions(),
     myTaskCounts(),
     chosenId ? getTask(chosenId) : Promise.resolve(null),
   ]);
-  const t = words.work.tasks;
+  const w = words.taskView;
+  const me = user?.id ?? "";
 
-  const query = (changes: TaskQuery) =>
-    new URLSearchParams(Object.entries({ ...f, ...changes }).filter(([, v]) => v) as [string, string][]).toString();
-  const href = (changes: TaskQuery) => {
-    const q = query(changes);
-    return `/tasks${q ? `?${q}` : ""}`;
-  };
-  const back = href({});
-  const lede = view === "mine" ? t.lede(mine.overdue, mine.dueToday) : view === "made" ? t.madeLede : t.allLede;
-  const open = !!chosen;
-  // On a wide screen the panel shows the first task until one is chosen; below xl only a chosen one shows.
-  const shown = chosen ?? list.items[0] ?? null;
-  // D-131: six fields, so Add task is a page of its own. The list's filters go along, to come back to them.
-  const filters = query({});
-  const add = <Link href={`/tasks/new${filters ? `?${filters}` : ""}`} className="btn btn-primary">{t.add}</Link>;
+  const query = new URLSearchParams(Object.entries({ ...asked, ...(all ? {} : { assignee: undefined, client: undefined }) }).filter(([, v]) => v) as [string, string][]).toString();
+  const back = `/tasks${query ? `?${query}` : ""}`;
+  const open = !!chosenId;
+  // From 1024 px the first task shows until one is chosen; below that only a chosen one shows.
+  const shown = chosen ?? (open ? null : (list.items[0] ?? null));
+  const groups = taskRows(list.items, { me, today: list.today, f, w, repeats: terms.taskRepeat });
+  const markOne = Object.fromEntries(groups.flatMap((g) => g.rows.filter((r) => r.doable).map((r) => [r.id, w.markOne(r.title)])));
+  const due = [counts.overdue > 0 && w.overdueCount(counts.overdue), counts.dueToday > 0 && w.todayCount(counts.dueToday)].filter(Boolean).join(", ");
+  const lede = tab === "todo" ? (due ? `${due}.` : `${w.nothingDue}.`) : tab === "made" ? w.madeLede(list.counts.not_done, list.counts.overdue) : tab === "done" ? w.doneLede : w.allLede;
+  const filtered = !!(asked.assignee || asked.client) && all;
+  // D-131: six fields, so New task is a page of its own. The list's choice goes along, to come back to it.
+  const add = (
+    <Link href={`/tasks/new${query ? `?${query}` : ""}`} className="btn btn-primary">
+      <Plus aria-hidden />
+      {w.newTask}
+    </Link>
+  );
 
   return (
-    <div className="flex flex-col gap-page">
-      <PageHeader title={t.title} description={<span className={open ? "max-xl:hidden" : undefined}>{lede}</span>} actions={<span className={open ? "max-xl:hidden" : undefined}>{add}</span>} />
-      {/* D-131: the toolbar sits gap-3 above its list. */}
-      <div className="flex flex-col gap-3">
-        <div className={open ? "max-xl:hidden" : "contents"}>
-          <TaskFilters
-            states={TASK_FILTERS.map((s) => ({ value: s, label: terms.taskFilter[s], count: list.counts[s] }))}
-            views={views}
-            view={view}
-            options={view === "all" ? options : null}
-          />
-        </div>
-        {shown ? (
-          <ListAndPanel
-            chosen={open}
-            labelledBy="task-title"
-            list={
-              list.items.length ? (
-                <>
-                  <TasksTable items={list.items} view={view} selected={shown.id} query={query({})} />
-                  <Pager page={list.page} pageSize={TASK_PAGE_SIZE} total={list.counts[state]} />
-                </>
-              ) : (
-                <Card>
-                  <CardBody>
-                    <EmptyState size="sm" icon={<ListTodo aria-hidden />} title={t.noneTitle(terms.taskFilter[state])} description={terms.taskFilterEmpty[state]} />
-                  </CardBody>
-                </Card>
-              )
-            }
-            panel={<TaskPanel key={shown.id} task={shown} options={options} back={back} today={list.today} />}
-          />
-        ) : (
-          <Card>
-            <CardBody>
-              <EmptyState
-                icon={<ListTodo aria-hidden />}
-                title={t.noneTitle(terms.taskFilter[state])}
-                description={terms.taskFilterEmpty[state]}
-                actions={f.assignee || f.client ? <Link href={href({ assignee: undefined, client: undefined, page: undefined })} className="btn">{t.clearFilters}</Link> : undefined}
-              />
-            </CardBody>
-          </Card>
-        )}
+    <div data-fill-screen="" className="flex flex-col gap-page lg:h-full">
+      <div className={open ? "max-lg:hidden" : undefined}>
+        <PageHeader title={w.title} description={lede} actions={add} />
       </div>
+      <TasksFrame
+        chosen={open}
+        list={
+          <TaskRows
+            groups={groups}
+            chosenId={shown?.id ?? null}
+            query={query}
+            words={{ tasks: w.title, find: w.find, noMatch: w.noSearchMatch, clearSearch: w.clearSearch, markDone: w.markDone, markOne }}
+            undoLabel={w.undo}
+            toolbar={<TaskFilters tabs={tabs.map((x) => ({ value: x, label: w.tab[x], ...(x === "todo" ? { count: counts.open } : x === "made" ? { count: counts.given } : {}) }))} tab={tab} options={all ? options : null} />}
+            footer={<Pager page={list.page} pageSize={TASK_PAGE_SIZE} total={tab === "done" ? list.counts.done : list.counts.not_done} />}
+            empty={
+              <TasksEmpty
+                icon={<ListTodo />}
+                title={w.noneIn[tab]}
+                text={w.noneTextIn[tab]}
+                action={filtered ? <Link href={`/tasks?tab=all`} className="btn">{words.work.tasks.clearFilters}</Link> : undefined}
+              />
+            }
+          />
+        }
+        task={
+          shown ? (
+            <TaskPanel key={shown.id} task={shown} options={options} back={back} me={user?.id ?? null} today={list.today} />
+          ) : open ? (
+            <TasksEmpty icon={<ListTodo />} title={w.notFound} text={w.notFoundText} />
+          ) : null
+        }
+      />
     </div>
   );
 }

@@ -196,7 +196,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       tone: myTasks.overdue ? "warning" : "info",
       title: words.work.tasks.today.title(myTasks.overdue, myTasks.dueToday),
       detail: words.work.tasks.today.text,
-      href: myTasks.overdue ? "/tasks?state=overdue" : "/tasks?state=due_soon",
+      href: "/tasks",
       action: words.work.tasks.today.action,
     });
   }

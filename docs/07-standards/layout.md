@@ -181,13 +181,20 @@ Status: **Locked** (D-131), board "Full page: a form". A form of five fields or 
 
 ## Pages that fill the window
 
-Status: **Locked** (D-134). Team messages is the one page that never scrolls as a whole: from 1024 px it fills the window, and its own boxes scroll. Drawings: [All apps: Team messages](https://claude.ai/artifact/EXJdbcZHeXRrzqtpMp3s6x#page-msg). Its root carries `data-fill-screen`, so the canvas drops its bottom padding to 24 px and stops scrolling (`tendline.css`).
+Status: **Locked** (D-134). Team messages and Tasks (D-137) are the pages that never scroll as a whole: from 1024 px they fill the window, and their own boxes scroll. Drawings: [All apps: Team messages](https://claude.ai/artifact/EXJdbcZHeXRrzqtpMp3s6x#page-msg). Its root carries `data-fill-screen`, so the canvas drops its bottom padding to 24 px and stops scrolling (`tendline.css`).
 
 1. The page header, then one box (`MessagesFrame`) that takes the rest of the height: the conversations at the left (21rem, a find box on top), the open conversation filling the rest.
 2. The open conversation: its header (the picture, the name, who is in it or the person's role, and People for a group), the messages, and the box to write in at the foot, always in view.
 3. A group's people open beside the conversation from 90rem, and over it below that (`?people=1`).
 4. Below 1024 px the list and the conversation are one screen each: the conversation has Back, its header stays under the top bar, and the box to write in stays above the dock.
 5. Office and consultant app use the same parts, `@tendline/ui/messages`; each app passes only its links, server actions and dialogs.
+
+Tasks (D-137, drawings: [All apps: Tasks](https://claude.ai/artifact/EXJdbcZHeXRrzqtpMp3s6x#page-tk)) uses the same frame, `TasksFrame` from `@tendline/ui/tasks`:
+
+1. The page header (the line of what is late, and New task), then one box: the tasks at the left, filling the rest, and the open task at the right (24rem, 27.5rem from 1280 px).
+2. Above the tasks, the Show menu, Filters on Everyone's tasks, and Find a task. The tasks sit under Overdue, Today, Next 7 days and Later; each row has the circle that marks it done, the title, who it is from or for and the individual, how it repeats, and when it is due at the end (a red badge when late). Undo shows at the foot of the list.
+3. The open task: its title, where it stands and the due day, then Change day, Write and More; its notes; its facts. The note on how it went and Mark done stay at its foot.
+4. Below 1024 px the list and the task are one screen each: the task has Back, and Mark done stays above the dock.
 
 ## Row actions
 

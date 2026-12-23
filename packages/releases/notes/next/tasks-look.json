@@ -1,0 +1,25 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "place": "tasks"
+    },
+    "field": {
+      "place": "tasks"
+    }
+  },
+  "requirements": [
+    "TASK-01",
+    "TASK-02",
+    "TASK-03",
+    "TASK-04"
+  ],
+  "en": {
+    "title": "A new look for Tasks",
+    "text": "Tasks fills the screen, grouped by when they are due. Tick a task off from the list and undo it if you need to. The open task has Change day, Write and Mark done."
+  },
+  "es": {
+    "title": "Un nuevo diseño para Tareas",
+    "text": "Tareas llena la pantalla, agrupadas por cuándo vencen. Marque una tarea desde la lista y deshágalo si lo necesita. La tarea abierta tiene Cambiar día, Escribir y Marcar hecha."
+  }
+}
