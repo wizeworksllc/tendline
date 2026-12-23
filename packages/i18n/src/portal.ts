@@ -146,6 +146,10 @@ export interface PortalWords {
   changeShiftTitle: string;
   changeShift: string;
   removeShift: string;
+  /** D-131: Remove in the shift's More menu: a confirm follows. */
+  removeShiftMenu: string;
+  /** D-131: the icon button that holds a record's rare actions. */
+  more: string;
   keepShift: string;
   /** PORTAL-04: the Add shift and Change shift dialog. Closing it with something typed asks first, inside the dialog. */
   cancel: string;
@@ -336,6 +340,8 @@ export interface PortalWords {
   typedSignature: string;
   typedSignatureEmpty: string;
   keptNote: string;
+  /** D-131: the sign page's last section: the tick, the name and the signature. */
+  signSection: string;
   sign: string;
 
   /** Goals (GOAL-06, D-87): a family's place for each goal and the value from each visit. */
@@ -606,6 +612,8 @@ const en: PortalWords = {
   changeShiftTitle: "Change shift",
   changeShift: "Change",
   removeShift: "Remove",
+  removeShiftMenu: "Remove…",
+  more: "More",
   keepShift: "Keep",
   cancel: "Cancel",
   closeDialog: "Close",
@@ -762,6 +770,7 @@ const en: PortalWords = {
   typedSignature: "Your typed name is your signature.",
   typedSignatureEmpty: "Type your full name above. It will show here as your signature.",
   keptNote: "We keep the signed copy in Documents.",
+  signSection: "Your signature",
   sign: "Sign",
 
   goals: "Goals",
@@ -1010,6 +1019,8 @@ const es: PortalWords = {
   changeShiftTitle: "Cambiar turno",
   changeShift: "Cambiar",
   removeShift: "Quitar",
+  removeShiftMenu: "Quitar…",
+  more: "Más",
   keepShift: "Conservar",
   cancel: "Cancelar",
   closeDialog: "Cerrar",
@@ -1165,6 +1176,7 @@ const es: PortalWords = {
   typedSignature: "Su nombre escrito es su firma.",
   typedSignatureEmpty: "Escriba su nombre completo arriba. Aparecerá aquí como su firma.",
   keptNote: "Guardamos la copia firmada en Documentos.",
+  signSection: "Su firma",
   sign: "Firmar",
 
   goals: "Metas",

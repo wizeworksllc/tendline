@@ -56,7 +56,7 @@ export function ShiftDialog({
     >
       <DialogTrigger>{trigger}</DialogTrigger>
       {/* Focus starts on Who, the first field, not on the X (components.md). */}
-      <DialogContent className="w-full sm:max-w-[28.75rem]" initialFocus={() => document.getElementById("shift-person") ?? true}>
+      <DialogContent className="w-full max-w-[460px]" initialFocus={() => document.getElementById("shift-person") ?? true}>
         <DialogHeader className="flex items-start justify-between gap-3">
           <DialogTitle>{title}</DialogTitle>
           <DialogClose>

@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
+import { FormColumn } from "@/components/record-parts";
 import { LanguageLink, READING, TopBar } from "@/components/top-bar";
 import { words } from "@/lib/lang";
 import { PAGE } from "@/lib/page";
 import { signedIn } from "@/lib/session";
 import { readerToday } from "@/lib/zone";
 import { ShiftForm } from "../../new/shift-form";
-import { placeOf, placeQuery } from "../../place";
+import { placeHref, placeOf, placeQuery } from "../../place";
 import { shiftIn } from "../../roster";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -21,17 +22,22 @@ export default async function ChangeShiftPage({ params, searchParams }: { params
   const { roster, shift } = await shiftIn(id, from.on);
   const { lang, t } = await words(me);
   const query = placeQuery(from);
+  const record = `/shifts/${shift.id}?${query}`;
+  // D-131, a form page: the breadcrumb (from 1024 px), the task as the title and one line, one column, Cancel then Save.
   return (
     <>
       <TopBar
-        back={{ href: `/shifts/${shift.id}?${query}`, label: t.back }}
+        back={{ href: record, label: t.back }}
+        crumbs={[{ label: t.shifts, href: placeHref(from, roster.today) }, { label: shift.name, href: record }, { label: t.changeShiftTitle }]}
         title={t.changeShiftTitle}
         language={<LanguageLink to={lang === "en" ? "es" : "en"} label={t.otherLanguage} back={`/shifts/${shift.id}/change?${query}`} />}
         className={READING}
       />
-      <main className={`${PAGE} ${READING} flex flex-col gap-4 pb-40 md:max-w-xl md:pb-12`}>
-        <p className="max-w-prose text-sm text-secondary md:text-base">{t.changeShiftLede}</p>
-        <ShiftForm lang={lang} people={roster.people} facilities={roster.facilities} day={shift.start.day} shift={shift} view={from.view} today={roster.today} />
+      <main className={`${PAGE} ${READING}`}>
+        <FormColumn>
+          <p className="max-w-prose text-sm text-secondary md:text-base">{t.changeShiftLede}</p>
+          <ShiftForm lang={lang} people={roster.people} facilities={roster.facilities} day={shift.start.day} shift={shift} view={from.view} today={roster.today} cancel={record} />
+        </FormColumn>
       </main>
     </>
   );

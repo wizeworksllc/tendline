@@ -4,12 +4,13 @@ import { useEffect, useState, useTransition } from "react";
 import { Alert, AlertContent, AlertTitle, Button, Field, FieldControl, FieldDescription, FieldLabel, Textarea } from "@wizeworks/silicaui-react";
 import { PLAN_CHANGE_NOTE_MAX } from "@tendline/contracts";
 import { portalWords, type Lang } from "@tendline/i18n";
-import { ActionFooter } from "@/components/action-footer";
+import Link from "next/link";
+import { FormActions } from "@/components/record-parts";
 import { askChange } from "./actions";
 import { FieldMessage } from "@tendline/ui/field-message";
 import { guardAppUpdated, takeDraft } from "@tendline/ui/app-updated";
 
-/** PORTAL-03: what the family wants changed, in their own words. */
+/** PORTAL-03: what the family wants changed, in their own words. Cancel goes back to the plan (D-131). */
 export function ChangeForm({ lang, planId }: { lang: Lang; planId: string }) {
   const t = portalWords(lang);
   const [note, setNote] = useState("");
@@ -65,12 +66,14 @@ export function ChangeForm({ lang, planId }: { lang: Lang; planId: string }) {
         <FieldDescription>{t.changeHint}</FieldDescription>
         <FieldMessage>{missing ? t.changeMissing : null}</FieldMessage>
       </Field>
-      {/* On a phone the button is fixed to the bottom; from 768 px it ends the form. */}
-      <ActionFooter inline>
-        <Button type="button" color="primary" size="lg" className="w-full md:w-auto md:px-10" loading={pending} onClick={submit}>
+      <FormActions>
+        <Link href={`/plans/${planId}`} className="btn">
+          {t.cancel}
+        </Link>
+        <Button type="button" color="primary" loading={pending} onClick={submit}>
           {t.sendChange}
         </Button>
-      </ActionFooter>
+      </FormActions>
     </div>
   );
 }

@@ -8,7 +8,7 @@ import { CallForHelp } from "@tendline/ui/call-for-help";
 import { CircleCheck, Clock, Download, Send } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { ChangeItem } from "@/components/plan-changes";
-import { PAGE, READING, TopBar } from "@/components/top-bar";
+import { RecordColumns, RecordHeader, RecordPage, RecordSection } from "@/components/record-parts";
 import { apiJson, getBranding } from "@/lib/api";
 import { longDay } from "@/lib/format";
 import { words } from "@/lib/lang";
@@ -91,10 +91,44 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
   const branding = crisis ? await getBranding() : null;
   const nameRow = rowNamer(me.clients.find((c) => c.id === plan.client.id)?.relationship ?? null, plan.bcba, t);
 
+  const back = plan.mySigner ? { href: "/", label: t.home } : { href: "/documents", label: t.documents };
+
+  /*
+    D-131, a record, the same frame as the consultant app's: under 1024 px the bar with the way back, from 1024 px
+    the breadcrumb; then the plan's header (its name, one line of facts, Download PDF and, from 1024 px, Review and
+    sign), then the plan beside its side cards. One column under 64rem of page width: what changed and the whole
+    plan, then asking for a change, what is in it and who signs. A phone signs from the bar above the dock.
+  */
   return (
     <>
-      <TopBar back={{ href: plan.mySigner ? "/" : "/documents", label: t.back }} title={plan.title} actions={<PdfLink id={plan.id} lang={lang} label={t.pdfLabel(plan.title, plan.version)} text={t.pdf} />} className={READING} />
-      <main className={`${PAGE} ${READING} flex flex-col gap-4 md:gap-5 ${signLink ? "pb-40 lg:pb-12" : ""}`}>
+      <RecordPage titleId="plan-title" crumbs={[back, { label: plan.title }]} back={back} room={signLink ? "pb-40 lg:pb-12" : ""}>
+        <RecordHeader
+          titleId="plan-title"
+          title={plan.title}
+          facts={
+            <>
+              {/* Who it is for, then when it was sent or put in use and its version (D-105). */}
+              <span className="font-semibold text-base-content">{plan.client.name}</span>
+              {" · "}
+              {/* PORTAL-02: a signed report is shared to read, never "in use". */}
+              {[plan.status === "final" && plan.finalOn ? (PLAN_REPORT_KIND[plan.type] ? t.sharedOn : t.finalSince)(day(plan.finalOn)) : plan.sentOn ? t.sentBy(day(plan.sentOn), plan.bcba) : null, t.version(plan.version)]
+                .filter(Boolean)
+                .join(" · ")}
+            </>
+          }
+          actions={
+            <>
+              <PdfLink id={plan.id} lang={lang} label={t.pdfLabel(plan.title, plan.version)} text={t.pdf} />
+              {/* Under 1024 px Review and sign is the bar above the dock. */}
+              {signLink && (
+                <Link href={signLink} className="btn btn-primary max-lg:hidden">
+                  {t.reviewAndSign}
+                </Link>
+              )}
+            </>
+          }
+        />
+
         {signed === "1" && !plan.mySigner && (
           <Alert color="success" variant="soft" role="status">
             <CircleCheck aria-hidden />
@@ -118,134 +152,107 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
           </Alert>
         )}
 
-        {/* Who it is for, then when it was sent or put in use and its version: one line under the title (D-105). */}
-        <p className="text-secondary">
-          <span className="font-semibold text-base-content">{plan.client.name}</span>
-          {" · "}
-          {/* PORTAL-02: a signed report is shared to read, never "in use". */}
-          {[plan.status === "final" && plan.finalOn ? (PLAN_REPORT_KIND[plan.type] ? t.sharedOn : t.finalSince)(day(plan.finalOn)) : plan.sentOn ? t.sentBy(day(plan.sentOn), plan.bcba) : null, t.version(plan.version)]
-            .filter(Boolean)
-            .join(" · ")}
-        </p>
-        {/* From 1024 px Download PDF sits in the heading, beside the language. */}
-        <div className="lg:hidden">
-          <PdfLink id={plan.id} lang={lang} label={t.pdfLabel(plan.title, plan.version)} text={t.pdf} />
-        </div>
+          <RecordColumns
+            main={
+              <>
+                {/* CRISIS-01: the calls come first on every width, before anything to read. */}
+                {crisis && <CallForHelp crisisLine={branding?.crisisLineNumber ?? null} people={[]} t={t.callHelp} />}
 
-        {/* A phone reads one column: what changed, what is in it, who signs, then the whole plan.
-            From 768 px "In this plan" and "Who signs" sit side by side under what changed.
-            From 1024 px the plan is on the left and a side panel holds the rest. */}
-        <div className="flex flex-col gap-3.5 md:grid md:grid-cols-2 md:items-start md:gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
-          <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-5">
-            {plan.changes && (
-              <section aria-labelledby="changes" className="order-1 flex md:col-span-2 lg:col-span-1 flex-col gap-1.5 rounded-box bg-primary/10 px-4 pt-3.5 pb-2.5 md:px-5 md:pt-4">
-                <Heading id="changes" level={2} size={6}>{t.changedFrom(plan.changes.version)}</Heading>
-                {plan.changes.sections.length ? (
+                {plan.changes && (
+                  <RecordSection id="changes" title={t.changedFrom(plan.changes.version)}>
+                    <CardBody className="gap-1.5 pb-2.5">
+                      {plan.changes.sections.length ? (
+                        <ul className="flex flex-col">
+                          {plan.changes.sections.map((c) => (
+                            <ChangeItem key={c.key} change={c} t={t} link />
+                          ))}
+                        </ul>
+                      ) : (
+                        <p className="py-1">{t.noChanges}</p>
+                      )}
+                    </CardBody>
+                  </RecordSection>
+                )}
+
+                <section id="whole" aria-labelledby="whole-title" className="flex scroll-mt-20 flex-col gap-3">
+                  <Heading id="whole-title" level={2} size={5}>{t.wholePlan}</Heading>
+                  {visible.map((s) => (
+                    <Card key={s.key} id={s.key} className="scroll-mt-20 md:scroll-mt-24">
+                      <CardBody className="gap-2 md:gap-3">
+                        <div className="flex items-center justify-between gap-3">
+                          <Heading level={3} size={6}>{s.title}</Heading>
+                          {changeOf.has(s.key) && (
+                            <Badge color="primary" variant="soft" size="sm" className="shrink-0">
+                              {t.changedMark}
+                            </Badge>
+                          )}
+                        </div>
+                        {/* Long lines are hard to read: the text keeps a reading width on a wide screen. */}
+                        <div className="max-w-prose">
+                          <SectionBody section={s} value={plan.content[s.key]!} added={changeOf.get(s.key)?.added ?? []} version={plan.version} nameRow={nameRow} t={t} />
+                        </div>
+                      </CardBody>
+                    </Card>
+                  ))}
+                </section>
+              </>
+            }
+            side={
+              <>
+                {plan.mySigner && !plan.myChange && (
+                  <RecordSection
+                    id="ask-change"
+                    title={t.askChangeTitle}
+                    action={
+                      <Link href={`/plans/${plan.id}/change`} className="btn btn-sm max-sm:min-h-11">
+                        {t.askChange}
+                      </Link>
+                    }
+                  >
+                    <CardBody>
+                      <p className="text-sm text-secondary">{t.askChangeText}</p>
+                    </CardBody>
+                  </RecordSection>
+                )}
+
+                <RecordSection id="in-plan" title={t.inThisPlan}>
                   <ul className="flex flex-col">
-                    {plan.changes.sections.map((c) => (
-                      <ChangeItem key={c.key} change={c} t={t} link />
+                    {plan.sections.map((s) => (
+                      <li key={s.key} className="border-t border-base-300 first:border-t-0">
+                        {/* The whole row is the target. */}
+                        <a href={isEmpty(plan.content[s.key]) ? undefined : `#${s.key}`} className="flex min-h-11 flex-col justify-center gap-0.5 px-4 py-3 text-base-content no-underline md:px-5">
+                          <span className="font-semibold">{s.title}</span>
+                          <span className="text-sm text-secondary">{summary(s, plan.content[s.key], t)}</span>
+                        </a>
+                      </li>
                     ))}
                   </ul>
-                ) : (
-                  <p className="py-1">{t.noChanges}</p>
-                )}
-              </section>
-            )}
+                </RecordSection>
 
-            <section id="whole" aria-labelledby="whole-title" className="order-5 flex md:col-span-2 lg:col-span-1 scroll-mt-20 flex-col gap-3.5 pt-2 md:gap-5 lg:pt-0">
-              <Heading id="whole-title" level={2} size={5}>{t.wholePlan}</Heading>
-              {visible.map((s) => (
-                <Card key={s.key} id={s.key} className="scroll-mt-20 md:scroll-mt-24">
-                  <CardBody className="gap-2 md:gap-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <Heading level={3} size={6}>{s.title}</Heading>
-                      {changeOf.has(s.key) && (
-                        <Badge color="primary" variant="soft" size="sm" className="shrink-0">
-                          {t.changedMark}
-                        </Badge>
-                      )}
-                    </div>
-                    {/* Long lines are hard to read: the text keeps a reading width on a wide screen. */}
-                    <div className="max-w-prose">
-                      <SectionBody section={s} value={plan.content[s.key]!} added={changeOf.get(s.key)?.added ?? []} version={plan.version} nameRow={nameRow} t={t} />
-                    </div>
+                <RecordSection id="signers" title={t.whoSigns}>
+                  <CardBody>
+                    <ul className="flex flex-col gap-2.5">
+                      {plan.signers.map((s, i) => (
+                        <li key={i} className="flex items-start gap-2.5">
+                          {s.signedOn ? <CircleCheck aria-hidden className="mt-0.5 size-4.5 shrink-0 text-success" /> : <Clock aria-hidden className="mt-0.5 size-4.5 shrink-0 text-secondary" />}
+                          <span className="flex min-w-0 flex-col">
+                            <span className="font-medium">
+                              {s.name}
+                              {s.you && <span className="font-normal text-secondary"> ({t.you})</span>}
+                            </span>
+                            <span className="text-sm text-secondary">
+                              {terms.signerRole[s.role]} · {s.signedOn ? t.signedOn(day(s.signedOn)) : t.notSigned}
+                            </span>
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
                   </CardBody>
-                </Card>
-              ))}
-            </section>
-          </div>
-
-          {/* The side panel is as tall as what it holds: no scroll of its own, so nothing in it is cut off. */}
-          <aside className="contents lg:flex lg:flex-col lg:gap-5">
-            {signLink && (
-              <Link href={signLink} className="btn btn-primary btn-lg btn-block max-lg:hidden">
-                {t.reviewAndSign}
-              </Link>
-            )}
-
-            {crisis && (
-              <div className="order-2">
-                <CallForHelp crisisLine={branding?.crisisLineNumber ?? null} people={[]} t={t.callHelp} />
-              </div>
-            )}
-
-            <Card className="order-2">
-              <CardBody className="gap-1 pb-1">
-                <Heading level={2} size={6}>{t.inThisPlan}</Heading>
-                <ul className="flex flex-col">
-                  {plan.sections.map((s) => (
-                    <li key={s.key} className="border-t border-base-300 first:border-t-0">
-                      {/* The whole row is the target. */}
-                      <a href={isEmpty(plan.content[s.key]) ? undefined : `#${s.key}`} className="flex min-h-11 flex-col justify-center gap-0.5 py-3 text-base-content no-underline">
-                        <span className="font-semibold">{s.title}</span>
-                        <span className="text-sm text-secondary">{summary(s, plan.content[s.key], t)}</span>
-                      </a>
-                    </li>
-                  ))}
-                </ul>
-              </CardBody>
-            </Card>
-
-            {plan.mySigner && !plan.myChange && (
-              <Card className="order-4 md:order-6 lg:order-none">
-                <CardBody className="gap-2">
-                  <Heading level={2} size={6}>{t.askChangeTitle}</Heading>
-                  <p className="text-sm text-secondary">{t.askChangeText}</p>
-                  <Link href={`/plans/${plan.id}/change`} className="btn self-start">
-                    {t.askChange}
-                  </Link>
-                </CardBody>
-              </Card>
-            )}
-
-            <a href="#whole" className="link link-hover order-3 inline-flex min-h-11 items-center font-semibold text-primary md:hidden">
-              {t.readWhole}
-            </a>
-
-            <Card className="order-4">
-              <CardBody className="gap-2">
-                <Heading level={2} size={6}>{t.whoSigns}</Heading>
-                <ul className="flex flex-col gap-2.5">
-                  {plan.signers.map((s, i) => (
-                    <li key={i} className="flex items-start gap-2.5">
-                      {s.signedOn ? <CircleCheck aria-hidden className="mt-0.5 size-4.5 shrink-0 text-success" /> : <Clock aria-hidden className="mt-0.5 size-4.5 shrink-0 text-secondary" />}
-                      <span className="flex min-w-0 flex-col">
-                        <span className="font-medium">
-                          {s.name}
-                          {s.you && <span className="font-normal text-secondary"> ({t.you})</span>}
-                        </span>
-                        <span className="text-sm text-secondary">
-                          {terms.signerRole[s.role]} · {s.signedOn ? t.signedOn(day(s.signedOn)) : t.notSigned}
-                        </span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              </CardBody>
-            </Card>
-          </aside>
-        </div>
-      </main>
+                </RecordSection>
+              </>
+            }
+          />
+      </RecordPage>
       {signLink && (
         <ActionFooter tablet>
           <Link href={signLink} className="btn btn-primary btn-lg w-full md:w-auto md:px-8">

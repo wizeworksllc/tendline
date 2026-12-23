@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { FormColumn } from "@/components/record-parts";
 import { LanguageLink, READING, TopBar } from "@/components/top-bar";
 import { words } from "@/lib/lang";
 import { PAGE } from "@/lib/page";
@@ -25,21 +26,26 @@ export default async function NewShiftPage({ searchParams }: { searchParams: Pro
   const roster = await rosterFor(day);
   const { lang, t } = await words(me);
   const homes = roster.facilities;
+  const back = placeHref(from, roster.today);
+  // D-131, a form page: the breadcrumb (from 1024 px), the task as the title and one line, one column, Cancel then Add shift.
   return (
     <>
       <TopBar
-        back={{ href: placeHref(from, roster.today), label: t.back }}
+        back={{ href: back, label: t.back }}
+        crumbs={[{ label: t.shifts, href: back }, { label: t.addShiftTitle }]}
         title={t.addShiftTitle}
         language={<LanguageLink to={lang === "en" ? "es" : "en"} label={t.otherLanguage} back={`/shifts/new?${placeQuery(from)}&day=${day}`} />}
         className={READING}
       />
-      <main className={`${PAGE} ${READING} flex flex-col gap-4 pb-40 md:max-w-xl md:pb-12`}>
-        <p className="max-w-prose text-sm text-secondary md:text-base">{homes.length === 1 ? t.addShiftLede(homes[0]!.name) : t.addShiftLedeMany}</p>
-        {roster.people.length === 0 ? (
-          <p>{t.noPeople}</p>
-        ) : (
-          <ShiftForm lang={lang} people={roster.people} facilities={homes} day={day} view={from.view} today={roster.today} />
-        )}
+      <main className={`${PAGE} ${READING}`}>
+        <FormColumn>
+          <p className="max-w-prose text-sm text-secondary md:text-base">{homes.length === 1 ? t.addShiftLede(homes[0]!.name) : t.addShiftLedeMany}</p>
+          {roster.people.length === 0 ? (
+            <p>{t.noPeople}</p>
+          ) : (
+            <ShiftForm lang={lang} people={roster.people} facilities={homes} day={day} view={from.view} today={roster.today} cancel={back} />
+          )}
+        </FormColumn>
       </main>
     </>
   );

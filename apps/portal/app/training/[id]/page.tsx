@@ -6,7 +6,8 @@ import { localize } from "@tendline/i18n";
 import { AgencyMark } from "@tendline/ui/agency-mark";
 import { LessonList, lessonMeta, nextLesson } from "@tendline/ui/course-parts";
 import { CircleCheck, Download } from "@tendline/ui/icons";
-import { LanguageLink, PAGE, READING, TopBar } from "@/components/top-bar";
+import { RecordColumns, RecordHeader, RecordPage } from "@/components/record-parts";
+import { LanguageLink } from "@/components/top-bar";
 import { apiJson, getBranding } from "@/lib/api";
 import { longDay } from "@/lib/format";
 import { words } from "@/lib/lang";
@@ -49,70 +50,71 @@ export default async function CoursePage({ params, searchParams }: Props) {
   const meta = lessonMeta(lesson, course.lessons.length, t);
   const day = (iso: string) => longDay(iso, lang, training.today);
 
+  const title = localize(course.title, lang);
+  const out = training.items.length > 1 || training.staff;
+
+  // D-131, a record, the same frame as the consultant app's: the bar (the way back, or the agency's mark when this is
+  // the only course) or the breadcrumb, the course's header, then the lesson beside the list of lessons. One column
+  // under 64rem of page width, the list after the lesson. A reading page: from 1536 px it stops at 80rem.
   return (
-    <>
-      <TopBar
-        mark={<AgencyMark branding={branding} size="sm" />}
-        back={training.items.length > 1 || training.staff ? { href: "/training", label: t.back } : undefined}
-        title={localize(course.title, lang)}
-        language={<LanguageLink to={lang === "en" ? "es" : "en"} label={t.otherLanguage} back={back} />}
-        className={READING}
-      />
-      {/* A reading page: from 1536 px the lesson and its list stop at 80rem, so the video stays short enough to read the lesson under it. */}
-      <main className={`${PAGE} ${READING} flex flex-col gap-4 md:gap-5`}>
-        {course.completedOn ? (
-          <Alert color="success" variant="soft" role="status">
-            <CircleCheck aria-hidden />
-            <AlertContent>
-              <AlertTitle>{t.courseDone(localize(course.title, lang), day(course.completedOn))}</AlertTitle>
-              <AlertDescription className="flex flex-col items-start gap-2">
-                {t.courseDoneBody}
-                <a href={`/training/${course.enrollmentId}/certificate?lang=${lang}`} target="_blank" rel="noopener" className="link inline-flex min-h-11 items-center gap-2 font-semibold">
-                  <Download aria-hidden className="size-4" />
-                  {t.certificate}
-                </a>
-              </AlertDescription>
-            </AlertContent>
-          </Alert>
-        ) : (
-          justDone && (
+    <RecordPage
+      titleId="course-title"
+      crumbs={out ? [{ label: t.training, href: "/training" }, { label: title }] : [{ label: title }]}
+      back={out ? { label: t.training, href: "/training" } : undefined}
+      mark={<AgencyMark branding={branding} size="sm" />}
+      language={<LanguageLink to={lang === "en" ? "es" : "en"} label={t.otherLanguage} back={back} />}
+    >
+          <RecordHeader titleId="course-title" title={title} facts={me.clients.length > 1 && course.client ? t.forClient(course.client.name) : undefined} />
+          {course.completedOn ? (
             <Alert color="success" variant="soft" role="status">
               <CircleCheck aria-hidden />
               <AlertContent>
-                <AlertTitle>{t.lessonDoneNext(localize(lesson.title, lang))}</AlertTitle>
+                <AlertTitle>{t.courseDone(title, day(course.completedOn))}</AlertTitle>
+                <AlertDescription className="flex flex-col items-start gap-2">
+                  {t.courseDoneBody}
+                  <a href={`/training/${course.enrollmentId}/certificate?lang=${lang}`} target="_blank" rel="noopener" className="link inline-flex min-h-11 items-center gap-2 font-semibold">
+                    <Download aria-hidden className="size-4" />
+                    {t.certificate}
+                  </a>
+                </AlertDescription>
               </AlertContent>
             </Alert>
-          )
-        )}
+          ) : (
+            justDone && (
+              <Alert color="success" variant="soft" role="status">
+                <CircleCheck aria-hidden />
+                <AlertContent>
+                  <AlertTitle>{t.lessonDoneNext(localize(lesson.title, lang))}</AlertTitle>
+                </AlertContent>
+              </Alert>
+            )
+          )}
 
-        {me.clients.length > 1 && course.client && <p className="text-sm text-secondary">{t.forClient(course.client.name)}</p>}
-
-        {/* From 1024 px the lesson is on the left and the list of lessons beside it. */}
-        <div className="flex flex-col gap-3.5 md:gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="flex min-w-0 flex-col gap-3.5 md:gap-5">
-        <PortalLesson
-          key={lesson.id}
-          lang={lang}
-          enrollmentId={course.enrollmentId}
-          lesson={lesson}
-          next={after ? { id: after.id, open: after.state !== "locked" } : null}
-          doneOn={lesson.doneOn ? day(lesson.doneOn) : null}
-        >
-          <div className="flex flex-col gap-1">
-            <span className="text-sm text-secondary">{meta}</span>
-            <Heading level={2} size={5}>
-              {localize(lesson.title, lang)}
-            </Heading>
-            {lesson.summary && <p className="max-w-prose text-secondary">{localize(lesson.summary, lang)}</p>}
-          </div>
-        </PortalLesson>
-        </div>
-
-        <div className="lg:sticky lg:top-6">
-          <LessonList course={course} shown={lesson} lang={lang} t={t} day={day} courseBase="/training" linkAs={Link} />
-        </div>
-        </div>
-      </main>
-    </>
+          <RecordColumns
+            main={
+              <PortalLesson
+                key={lesson.id}
+                lang={lang}
+                enrollmentId={course.enrollmentId}
+                lesson={lesson}
+                next={after ? { id: after.id, open: after.state !== "locked" } : null}
+                doneOn={lesson.doneOn ? day(lesson.doneOn) : null}
+              >
+                <div className="flex flex-col gap-1">
+                  <span className="text-sm text-secondary">{meta}</span>
+                  <Heading level={2} size={5}>
+                    {localize(lesson.title, lang)}
+                  </Heading>
+                  {lesson.summary && <p className="max-w-prose text-secondary">{localize(lesson.summary, lang)}</p>}
+                </div>
+              </PortalLesson>
+            }
+            side={
+              <div className="@5xl:sticky @5xl:top-6">
+                <LessonList course={course} shown={lesson} lang={lang} t={t} day={day} courseBase="/training" linkAs={Link} />
+              </div>
+            }
+          />
+    </RecordPage>
   );
 }
