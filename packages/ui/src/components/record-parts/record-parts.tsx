@@ -10,15 +10,19 @@ export interface Crumb {
   href?: string;
 }
 
-/** D-131: the breadcrumb above a record or form page. The last step is the page and is not a link. */
+/**
+ * D-131: the breadcrumb above a record or form page. The last step is the page and is not a link;
+ * an earlier step with no href (a place that would open this same page) is plain text.
+ */
 export function PageCrumbs({ items, link: Link }: { items: Crumb[]; link: LinkLike }) {
+  const last = items.length - 1;
   return (
     <Breadcrumb>
       {items.map((c, i) =>
-        c.href && i < items.length - 1 ? (
+        c.href && i < last ? (
           <li key={`${i}-${c.label}`}><Link href={c.href}>{c.label}</Link></li>
         ) : (
-          <li key={`${i}-${c.label}`}><span aria-current="page">{c.label}</span></li>
+          <li key={`${i}-${c.label}`}><span aria-current={i === last ? "page" : undefined}>{c.label}</span></li>
         ),
       )}
     </Breadcrumb>

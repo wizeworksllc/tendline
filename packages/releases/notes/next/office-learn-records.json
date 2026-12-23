@@ -1,0 +1,24 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "roles": null,
+      "place": "training"
+    }
+  },
+  "requirements": [
+    "CONTENT-04",
+    "CONTENT-10",
+    "LMS-01",
+    "LMS-02",
+    "CRISIS-02"
+  ],
+  "en": {
+    "title": "Articles, questions, courses and crisis calls share one layout",
+    "text": "Each opens with its name, state and main buttons on top. See who read an article from its details. A crisis call form is now three short parts."
+  },
+  "es": {
+    "title": "Artículos, preguntas, cursos y llamadas comparten un diseño",
+    "text": "Cada uno abre con su nombre, estado y botones principales arriba. Vea quién leyó un artículo desde sus datos. La llamada de crisis tiene tres partes cortas."
+  }
+}

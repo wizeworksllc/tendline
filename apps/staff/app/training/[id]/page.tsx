@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Alert, Badge, Breadcrumb, Card, CardBody, EmptyState, Heading, Progress, Table } from "@wizeworks/silicaui-react";
+import { Alert, Badge, Card, CardBody, EmptyState, Progress, Table } from "@wizeworks/silicaui-react";
 import type { CourseDetail } from "@tendline/contracts";
 import { courseBuilderWords, localize, type Lang, type StaffFormat, type StaffWords, type Terms } from "@tendline/i18n";
 import { CourseBadge, LESSON_ICON, editHref, previewHref } from "@tendline/ui/course-builder";
 import { longLength } from "@tendline/ui/course-builder/lines";
 import { ChevronRight, CircleCheck, Clock, Download, Eye, Info, Pencil, Users } from "@tendline/ui/icons";
-import { PageHeader } from "@tendline/ui/page-header";
 import { Pager } from "@/components/pager";
+import { PageCrumbs, RecordColumns, RecordHeader, RecordSection } from "@/components/record-parts";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { LiveMenu, PutBack } from "../builder";
@@ -53,42 +53,39 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
   const give = !retired && can.training && (course.assignable.length > 0 || course.assignableStaff.length > 0);
 
   return (
-    <article className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <Breadcrumb>
-          <li><Link href="/training">{t.title}</Link></li>
-          <li><span aria-current="page">{title}</span></li>
-        </Breadcrumb>
-        <PageHeader
-          title={title}
-          badge={retired && <CourseBadge status="retired" lang={lang} />}
-          description={[about && (/[.!?]$/.test(about) ? about : `${about}.`), size].filter(Boolean).join(" ")}
-          actions={
-            <>
-              {builds && !retired ? (
-                <Link href={editHref(id)} className="btn">
-                  <Pencil aria-hidden />
-                  {t.editCourse}
-                </Link>
-              ) : (
-                <Link href={previewHref(id)} className="btn">
-                  <Eye aria-hidden />
-                  {t.preview}
-                </Link>
-              )}
-              {give && <AssignDialog courseId={id} title={title} people={course.assignable} staff={course.assignableStaff} />}
-              {builds && (retired ? <PutBack courseId={id} /> : <LiveMenu course={{ id, title: course.title, status: course.status }} />)}
-            </>
-          }
-        />
-      </div>
+    <article aria-labelledby="course-title" className="flex flex-col gap-6">
+      <PageCrumbs items={[{ label: t.title, href: "/training" }, { label: title }]} />
+      <RecordHeader
+        titleId="course-title"
+        title={title}
+        badge={retired && <CourseBadge status="retired" lang={lang} />}
+        facts={[about && (/[.!?]$/.test(about) ? about : `${about}.`), size].filter(Boolean).join(" ")}
+        actions={
+          <>
+            {builds && !retired ? (
+              <Link href={editHref(id)} className="btn">
+                <Pencil aria-hidden />
+                {t.editCourse}
+              </Link>
+            ) : (
+              <Link href={previewHref(id)} className="btn">
+                <Eye aria-hidden />
+                {t.preview}
+              </Link>
+            )}
+            {give && <AssignDialog courseId={id} title={title} people={course.assignable} staff={course.assignableStaff} />}
+            {builds && (retired ? <PutBack courseId={id} /> : <LiveMenu course={{ id, title: course.title, status: course.status }} />)}
+          </>
+        }
+      />
 
       <Notice course={course} retired={retired} say={say} />
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1fr)_21rem]">
-        <People course={course} canEnd={can.training} all={all === "1"} page={Math.max(1, Number(page) || 1)} say={say} />
-        <Lessons course={course} say={say} />
-      </div>
+      {/* D-131: who has the course in the main column, its lessons beside it. */}
+      <RecordColumns
+        main={<People course={course} canEnd={can.training} all={all === "1"} page={Math.max(1, Number(page) || 1)} say={say} />}
+        side={<Lessons course={course} say={say} />}
+      />
     </article>
   );
 }
@@ -129,103 +126,111 @@ function People({ course, canEnd, all, page, say }: { course: CourseDetail; canE
   // Staff only: the column for whose individual it is would say the same on each row.
   const clients = course.enrollments.some((e) => e.client);
   return (
-    <Card className="card-table @container min-w-0 self-start">
-      <CardBody className="gap-1 pb-3">
-        <Heading level={2} size={5}>{t.whoHasIt}</Heading>
-        <p className="text-sm text-secondary">
-          {course.enrollments.length
-            ? t.people(course.enrollments.length, finished)
-            : t.nobody}
-          {canEnd && !course.assignable.length && !course.assignableStaff.length && t.inviteFirst}
-        </p>
-      </CardBody>
-      {course.enrollments.length ? (
-        <Table size="sm" stack="xl">
-          <caption className="sr-only">{t.peopleWith(localize(course.title, lang))}</caption>
-          <thead>
-            <tr>
-              <th scope="col">{t.person}</th>
-              {clients && <th scope="col">{t.client}</th>}
-              <th scope="col">{t.progress}</th>
-              <th scope="col">{t.given}</th>
-              {canEnd && <th scope="col"><span className="sr-only">{t.actions}</span></th>}
-            </tr>
-          </thead>
-          <tbody>
-            {shown.map((e) => (
-              <tr key={e.id}>
-                <th scope="row" className="font-normal">
-                  <span className="flex flex-col gap-0.5">
-                    <span className="font-semibold">{e.person.name}</span>
-                    <span className="text-sm text-secondary">
-                      {e.person.kind === "staff" ? (e.person.title ?? t.staff) : terms.contactRelationship[e.person.relationship]}
-                    </span>
-                  </span>
-                </th>
-                {clients && (
-                  <td data-label={t.client}>
-                    {e.client ? (
-                      <Link href={`/individuals/${e.client.id}`} className="link link-hover">{e.client.name}</Link>
-                    ) : (
-                      <span className="text-secondary">{t.staffTraining}</span>
-                    )}
-                  </td>
-                )}
-                <td>
-                  {e.completedOn ? (
-                    <span className="flex flex-col items-start gap-1">
-                      <Badge color="success" variant="soft">
-                        <CircleCheck aria-hidden />
-                        {t.finishedBadge}
-                      </Badge>
-                      <span className="text-sm text-secondary">{f.dateShort(e.completedOn)}</span>
-                      <a href={`/training/${course.id}/certificate/${e.id}`} target="_blank" rel="noopener" className="link link-hover inline-flex items-center gap-1.5 text-sm">
-                        <Download aria-hidden className="size-3.5" />
-                        {t.certificate}
-                      </a>
-                    </span>
-                  ) : (
-                    <span className="flex min-w-32 flex-col gap-1.5">
-                      <span className="text-sm tabular-nums">{t.lessonsDone(e.done, total)}</span>
-                      <Progress color="primary" size="sm" value={e.done} max={total} aria-label={t.lessonsDone(e.done, total)} />
-                    </span>
-                  )}
-                </td>
-                <td data-label={t.given}>
-                  <span className="flex flex-col gap-0.5">
-                    <span className="whitespace-nowrap">{f.dateShort(e.assignedOn)}</span>
-                    {e.assignedBy && <span className="text-sm text-secondary">{t.by(e.assignedBy)}</span>}
-                  </span>
-                </td>
-                {canEnd && (
-                  <td>
-                    <div className="flex justify-end gap-2">
-                      <EndButton courseId={course.id} enrollmentId={e.id} name={e.person.name} finished={Boolean(e.completedOn)} />
-                    </div>
-                  </td>
-                )}
-              </tr>
-            ))}
-          </tbody>
-        </Table>
-      ) : (
-        <CardBody>
-          <EmptyState
-            icon={<Users aria-hidden />}
-            title={t.notGiven}
-            description={course.assignableStaff.length ? t.notGivenStaff : t.notGivenFamily}
-          />
-        </CardBody>
-      )}
-      {count > SHORT && (
-        <CardBody className="gap-3 border-t border-base-300 py-3">
-          {all && <Pager page={at} pageSize={PER_PAGE} total={count} />}
-          <Link href={all ? `/training/${course.id}` : `/training/${course.id}?all=1`} scroll={false} className="link link-primary w-fit font-semibold">
+    <RecordSection
+      id="people-title"
+      title={t.whoHasIt}
+      card={false}
+      action={
+        count > SHORT && (
+          // The link at the heading, like All N; the page keeps its place when the list grows or shrinks.
+          <Link href={all ? `/training/${course.id}` : `/training/${course.id}?all=1`} scroll={false} className="link link-hover inline-flex min-h-11 items-center text-sm font-semibold sm:min-h-0">
             {all ? t.seeFewer : t.seeAll(count)}
           </Link>
-        </CardBody>
-      )}
-    </Card>
+        )
+      }
+    >
+      <p className="text-sm text-secondary">
+        {course.enrollments.length
+          ? t.people(course.enrollments.length, finished)
+          : t.nobody}
+        {canEnd && !course.assignable.length && !course.assignableStaff.length && t.inviteFirst}
+      </p>
+      <Card className="card-table @container min-w-0">
+        {course.enrollments.length ? (
+          <Table size="sm" stack="xl">
+            <caption className="sr-only">{t.peopleWith(localize(course.title, lang))}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{t.person}</th>
+                {clients && <th scope="col">{t.client}</th>}
+                <th scope="col">{t.progress}</th>
+                <th scope="col">{t.given}</th>
+                {canEnd && <th scope="col"><span className="sr-only">{t.actions}</span></th>}
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((e) => (
+                <tr key={e.id}>
+                  <th scope="row" className="font-normal">
+                    <span className="flex flex-col gap-0.5">
+                      <span className="font-semibold">{e.person.name}</span>
+                      <span className="text-sm text-secondary">
+                        {e.person.kind === "staff" ? (e.person.title ?? t.staff) : terms.contactRelationship[e.person.relationship]}
+                      </span>
+                    </span>
+                  </th>
+                  {clients && (
+                    <td data-label={t.client}>
+                      {e.client ? (
+                        <Link href={`/individuals/${e.client.id}`} className="link link-hover">{e.client.name}</Link>
+                      ) : (
+                        <span className="text-secondary">{t.staffTraining}</span>
+                      )}
+                    </td>
+                  )}
+                  <td>
+                    {e.completedOn ? (
+                      <span className="flex flex-col items-start gap-1">
+                        <Badge color="success" variant="soft">
+                          <CircleCheck aria-hidden />
+                          {t.finishedBadge}
+                        </Badge>
+                        <span className="text-sm text-secondary">{f.dateShort(e.completedOn)}</span>
+                        <a href={`/training/${course.id}/certificate/${e.id}`} target="_blank" rel="noopener" className="link link-hover inline-flex items-center gap-1.5 text-sm">
+                          <Download aria-hidden className="size-3.5" />
+                          {t.certificate}
+                        </a>
+                      </span>
+                    ) : (
+                      <span className="flex min-w-32 flex-col gap-1.5">
+                        <span className="text-sm tabular-nums">{t.lessonsDone(e.done, total)}</span>
+                        <Progress color="primary" size="sm" value={e.done} max={total} aria-label={t.lessonsDone(e.done, total)} />
+                      </span>
+                    )}
+                  </td>
+                  <td data-label={t.given}>
+                    <span className="flex flex-col gap-0.5">
+                      <span className="whitespace-nowrap">{f.dateShort(e.assignedOn)}</span>
+                      {e.assignedBy && <span className="text-sm text-secondary">{t.by(e.assignedBy)}</span>}
+                    </span>
+                  </td>
+                  {canEnd && (
+                    <td>
+                      <div className="flex justify-end gap-2">
+                        <EndButton courseId={course.id} enrollmentId={e.id} name={e.person.name} finished={Boolean(e.completedOn)} />
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </Table>
+        ) : (
+          <CardBody>
+            <EmptyState
+              icon={<Users aria-hidden />}
+              title={t.notGiven}
+              description={course.assignableStaff.length ? t.notGivenStaff : t.notGivenFamily}
+            />
+          </CardBody>
+        )}
+        {all && count > SHORT && (
+          <CardBody className="border-t border-base-300 py-3">
+            <Pager page={at} pageSize={PER_PAGE} total={count} />
+          </CardBody>
+        )}
+      </Card>
+    </RecordSection>
   );
 }
 
@@ -234,30 +239,29 @@ function Lessons({ course, say }: { course: CourseDetail; say: Say }) {
   const { lang, t, f } = say;
   const kind = courseBuilderWords(lang).kind;
   return (
-    <Card className="self-start overflow-hidden">
-      <CardBody className="gap-1 p-4 sm:px-5">
-        <Heading level={2} size={5}>{t.lessons}</Heading>
-        <p className="text-sm text-secondary">{t.openOne}</p>
-      </CardBody>
-      <ol>
-        {course.lessons.map((l) => {
-          const Icon = LESSON_ICON[l.kind];
-          return (
-            <li key={l.id} className="row-link-host flex items-center gap-3 border-t border-base-300 px-4 py-3 sm:px-5">
-              <Icon aria-hidden className="size-5 shrink-0 text-primary" />
-              <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                <Link href={previewHref(course.id, l.id)} className="link link-hover row-link font-semibold">
-                  {t.lessonName(l.position, localize(l.title, lang))}
-                </Link>
-                <span className="text-sm text-secondary">
-                  {[kind[l.kind], l.minutes ? f.duration(l.minutes) : null, l.questions ? t.questions(l.questions) : null].filter(Boolean).join(", ")}
+    <RecordSection id="lessons-title" title={t.lessons} card={false}>
+      <p className="text-sm text-secondary">{t.openOne}</p>
+      <Card className="overflow-hidden">
+        <ol>
+          {course.lessons.map((l) => {
+            const Icon = LESSON_ICON[l.kind];
+            return (
+              <li key={l.id} className="row-link-host flex items-center gap-3 border-t border-base-300 px-4 py-3 first:border-t-0 sm:px-5">
+                <Icon aria-hidden className="size-5 shrink-0 text-primary" />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <Link href={previewHref(course.id, l.id)} className="link link-hover row-link font-semibold">
+                    {t.lessonName(l.position, localize(l.title, lang))}
+                  </Link>
+                  <span className="text-sm text-secondary">
+                    {[kind[l.kind], l.minutes ? f.duration(l.minutes) : null, l.questions ? t.questions(l.questions) : null].filter(Boolean).join(", ")}
+                  </span>
                 </span>
-              </span>
-              <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
-            </li>
-          );
-        })}
-      </ol>
-    </Card>
+                <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
+              </li>
+            );
+          })}
+        </ol>
+      </Card>
+    </RecordSection>
   );
 }

@@ -1,7 +1,6 @@
-import Link from "next/link";
-import { Breadcrumb } from "@wizeworks/silicaui-react";
 import type { ContentDraft } from "@tendline/contracts";
 import { PageHeader } from "@tendline/ui/page-header";
+import { PageCrumbs } from "@/components/record-parts";
 import { getBranding } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 import { readerToday, readerZone } from "@/lib/zone";
@@ -17,11 +16,13 @@ export async function EditorPage({ draft }: { draft: ContentDraft | null }) {
   const title = draft ? w.editTitle : w.newTitle;
   return (
     <div className="flex flex-col gap-6">
-      <Breadcrumb>
-        <li><Link href="/library">{t.office.library.title}</Link></li>
-        {draft && <li><Link href={`/library/${draft.id}`}>{draft.title.en}</Link></li>}
-        <li><span aria-current="page">{draft ? w.edit : w.new}</span></li>
-      </Breadcrumb>
+      <PageCrumbs
+        items={[
+          { label: t.office.library.title, href: "/library" },
+          ...(draft ? [{ label: draft.title.en, href: `/library/${draft.id}` }] : []),
+          { label: draft ? w.edit : w.new },
+        ]}
+      />
       <PageHeader title={title} description={w.lede} />
       <ContentEditor draft={draft} regions={reach.regions} today={today} now={{ day: today, time }} agency={branding?.shortName ?? branding?.displayName ?? ""} />
     </div>
