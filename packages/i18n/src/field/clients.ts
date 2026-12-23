@@ -1,7 +1,7 @@
 // The consultant app's words for individuals, English and Spanish: the list
 // (VISIT-15) and one person's page in five tabs (VISIT-23).
 // Relationships, units and statuses come from terms().
-import type { GoalDirection, GoalMethod, MyClientTab, NoteWriter } from "@tendline/contracts";
+import type { GoalDirection, GoalMethod, MyClientShow, MyClientTab, NoteWriter } from "@tendline/contracts";
 
 const en = {
   title: "Individuals",
@@ -19,6 +19,16 @@ const en = {
   /** The search box's clear (×) button, for a screen reader. */
   clear: "Clear search",
   noNext: "No visit booked",
+  /** D-131: the list's number strip and filters. */
+  numbers: "Your individuals",
+  filtersTitle: "Filter individuals",
+  all: "All individuals",
+  show: "Show",
+  shows: { no_plan: "No crisis plan", no_visit: "No visit booked" } satisfies Record<MyClientShow, string> as Record<MyClientShow, string>,
+  sort: "Sort",
+  byName: "By name",
+  byNext: "Next visit first",
+  noneFiltered: "No individual matches these filters",
   back: "Back to Individuals",
   tabs: "Parts of the record",
   tab: { overview: "Overview", goals: "Goals", plans: "Plans", visits: "Visits", profile: "Profile" } satisfies Record<MyClientTab, string> as Record<MyClientTab, string>,
@@ -153,6 +163,15 @@ const es: typeof en = {
   place: "Lugar",
   clear: "Borrar la búsqueda",
   noNext: "Sin visita programada",
+  numbers: "Sus personas",
+  filtersTitle: "Filtrar personas",
+  all: "Todas las personas",
+  show: "Mostrar",
+  shows: { no_plan: "Sin plan de crisis", no_visit: "Sin visita programada" },
+  sort: "Ordenar",
+  byName: "Por nombre",
+  byNext: "Próxima visita primero",
+  noneFiltered: "Ninguna persona con estos filtros",
   back: "Volver a Personas",
   tabs: "Partes del registro",
   tab: { overview: "Resumen", goals: "Metas", plans: "Planes", visits: "Visitas", profile: "Perfil" },

@@ -30,6 +30,10 @@ export interface PlaceAssignmentInput {
   staffId: string;
 }
 
+/** D-131: the Why filter of the consultant's place lists (?why=): the office assigned them, or their individuals are there. */
+export const PLACE_WHYS = ["assigned", "through"] as const;
+export type PlaceWhy = (typeof PLACE_WHYS)[number];
+
 /** Why a place is on a person's list. Either or both. */
 export interface WhyMine {
   /** The office assigned them to the place. */
@@ -48,6 +52,8 @@ export interface MyCenterRow extends WhyMine {
 export interface MyPartnerRow extends WhyMine {
   id: string;
   name: string;
+  /** PLAT-12: a facility's photo; null for one with none and for a customer billed directly. */
+  photoId: string | null;
   /** Null for a customer billed directly with no place of its own. */
   type: FacilityType | null;
   /** Billed directly: a customer, or a place linked to one. */

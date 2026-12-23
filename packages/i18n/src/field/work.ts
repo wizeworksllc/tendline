@@ -1,6 +1,7 @@
 // The consultant app's Schedule, Service logs, Regional Centers, Community
 // partners, Mileage and expenses, and Settings words (D-91), English and
 // Spanish. Value lists come from terms(); dates and amounts arrive formatted.
+import type { PlaceWhy } from "@tendline/contracts";
 
 const en = {
   schedule: {
@@ -210,6 +211,14 @@ const en = {
     noPartners: "No community partners yet",
     noneText: "One shows here when the office assigns you to it, or when an individual you are assigned to is there.",
     noMatch: "None with that name",
+    /** D-131: the lists' filters. */
+    filterCenters: "Filter Regional Centers",
+    filterPartners: "Filter community partners",
+    noneFiltered: "None match these filters",
+    allKinds: "All kinds",
+    why: "Why it is on your list",
+    anyWhy: "Any reason",
+    whys: { assigned: "Assigned to you", through: "Your individuals there" } satisfies Record<PlaceWhy, string> as Record<PlaceWhy, string>,
     kinds: "Kind of partner",
     all: "All",
     privatePay: "Private pay",
@@ -532,6 +541,13 @@ const es: typeof en = {
     noPartners: "Aún no hay socios comunitarios",
     noneText: "Uno aparece aquí cuando la oficina se lo asigna, o cuando una persona asignada a usted está allí.",
     noMatch: "Ninguno con ese nombre",
+    filterCenters: "Filtrar Centros Regionales",
+    filterPartners: "Filtrar socios comunitarios",
+    noneFiltered: "Ninguno con estos filtros",
+    allKinds: "Todos los tipos",
+    why: "Por qué está en su lista",
+    anyWhy: "Cualquier motivo",
+    whys: { assigned: "Asignado a usted", through: "Con sus personas" },
     kinds: "Tipo de socio",
     all: "Todos",
     privatePay: "Pago privado",

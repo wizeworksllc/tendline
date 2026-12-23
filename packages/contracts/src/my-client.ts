@@ -20,6 +20,15 @@ export interface MyClientRow {
   nextVisit: LocalTime | null;
 }
 
+/**
+ * VISIT-15, D-131: the consultant's Individuals list in the address. show: one of MY_CLIENT_SHOWS; sort: "next"
+ * for the next visit first (by name when left out); view: "cards"; page. Search words never go here.
+ */
+export const MY_CLIENT_LIST_QUERY = ["show", "sort", "view", "page"] as const;
+/** The Show filter: no crisis plan on the card, or no visit booked. */
+export const MY_CLIENT_SHOWS = ["no_plan", "no_visit"] as const;
+export type MyClientShow = (typeof MY_CLIENT_SHOWS)[number];
+
 /** The list, and the agency's today to show the next visit against. */
 export interface MyClientList {
   items: MyClientRow[];

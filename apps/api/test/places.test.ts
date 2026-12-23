@@ -1,6 +1,7 @@
 // VISIT-18 (D-91): who is assigned to a Regional Center or community partner,
 // and which places a person sees in the consultant app. Synthetic people only.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
@@ -151,6 +152,18 @@ describe("VISIT-18 places a person works with (D-91)", () => {
     expect((await places(consultant)).partners.map((p) => p.id)).toEqual([customer]);
     // An ended one can be given again.
     expect((await assign("facility", emptyFacility, consultant)).status).toBe(201);
+  });
+
+  it("PLAT-12 VISIT-17 D-131 gives a partner's row its facility's photo, and none to a customer billed directly", async () => {
+    const photo = randomUUID();
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(
+        sql`insert into app.profile_photos (id, tenant_id, facility_id, blob_key, content_type, size_bytes, sha256) values (${photo}, ${tenantId}, ${emptyFacility}, ${`tenants/${tenantId}/photos/${photo}`}, 'image/webp', 10, ${"0".repeat(64)})`,
+      ),
+    );
+    const { partners } = await places(consultant);
+    expect(partners.find((p) => p.id === emptyFacility)?.photoId).toBe(photo);
+    expect(partners.find((p) => p.id === customer)?.photoId).toBeNull();
   });
 
   it("VISIT-18 keeps everyone else from assigning people or reading who is assigned", async () => {
