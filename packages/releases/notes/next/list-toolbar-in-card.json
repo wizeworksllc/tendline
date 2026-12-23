@@ -1,0 +1,18 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": { "place": "clients" },
+    "field": { "place": "clients" },
+    "portal": {},
+    "console": {}
+  },
+  "requirements": ["PLAT-08"],
+  "en": {
+    "title": "Filters and search now sit inside the list",
+    "text": "On every list, the filters, the search and the view switch are now the top of the list's card. In Cards view they have a card of their own."
+  },
+  "es": {
+    "title": "Filtros y búsqueda ahora dentro de la lista",
+    "text": "En cada lista, los filtros, la búsqueda y el cambio de vista son ahora la parte de arriba de la tarjeta. En la vista de tarjetas tienen su propia tarjeta."
+  }
+}

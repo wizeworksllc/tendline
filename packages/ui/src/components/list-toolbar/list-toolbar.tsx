@@ -1,9 +1,9 @@
 import type { ReactNode, Ref } from "react";
 
 /**
- * PLAT-08 (D-65, "Search on list pages" in docs/07-standards/layout.md): the row above a list
- * card, in every app. Tabs or a heading sit at the start; the search box, and any filters
- * beside it, sit at the end, on the right. The search is never inside the list's card.
+ * PLAT-08 (D-65, "Search on list pages" in docs/07-standards/layout.md): a list's toolbar, in every
+ * app. Tabs or a heading sit at the start; the search box, and any filters beside it, sit at the end,
+ * on the right. On an index page it sits inside the list's card (`IndexList`, D-143).
  * On a phone the end part takes the full width on its own line under the start part.
  *
  * start: tabs, a heading, or nothing. children: the search box (sm:w-72) and any filters beside it.

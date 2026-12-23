@@ -11,3 +11,6 @@ export function IndexNumber(props: { href: string; title: string; count: number;
 export function IndexViews(props: { cards: boolean; tableHref: string; cardsHref: string; words: StaffWords["shared"]["index"] }) {
   return <SharedViews {...props} link={Link} />;
 }
+
+/** D-143: the list with its toolbar inside a card (`@tendline/ui/index-parts`). */
+export { IndexList } from "@tendline/ui/index-parts";

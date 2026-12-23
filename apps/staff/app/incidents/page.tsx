@@ -5,6 +5,7 @@ import { INCIDENT_PAGE_SIZE, INCIDENT_VIEWS, type IncidentView } from "@tendline
 import { ShieldAlert } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { IndexFilters } from "@/components/index-filters";
+import { IndexList } from "@/components/index-parts";
 import { Pager } from "@/components/pager";
 import { StateLabel } from "@/components/state-label";
 import { SettingsLinks } from "@/components/settings/settings-links";
@@ -52,9 +53,11 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
           </>
         }
       />
-      {/* D-131: the toolbar sits gap-3 above its list. */}
-      <div className="flex flex-col gap-3">
-        <IndexFilters path="/incidents" title={t.title} filters={[{ key: "view", label: t.shown, place: "row", start: "waiting", options: statuses }]} />
+      {/* D-143: the toolbar is the top of the list's card. Special reports are two lists, so there it is a card of its own. */}
+      <IndexList
+        cards={Boolean(reports)}
+        toolbar={<IndexFilters path="/incidents" title={t.title} filters={[{ key: "view", label: t.shown, place: "row", start: "waiting", options: statuses }]} />}
+      >
         {reports ? (
           <SpecialList list={reports} words={all} />
         ) : list.items.length ? (
@@ -98,7 +101,7 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
           </Card>
         )}
         {!reports && <Pager page={list.page} pageSize={INCIDENT_PAGE_SIZE} total={list.counts[view]} />}
-      </div>
+      </IndexList>
     </div>
   );
 }

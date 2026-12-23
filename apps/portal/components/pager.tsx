@@ -21,7 +21,7 @@ export function Pager({ page, pageSize, total, lang }: { page: number; pageSize:
     router.push(s ? `${pathname}?${s}` : pathname);
   };
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div data-pager className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-sm text-secondary tabular-nums" aria-live="polite">
         {t.pagerShowing(`${from}–${to}`, total)}
       </p>

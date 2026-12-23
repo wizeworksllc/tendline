@@ -9,6 +9,7 @@ import { ChevronRight, Search, X } from "@tendline/ui/icons";
 import { IndexFilters as Toolbar } from "@tendline/ui/index-filters";
 import { useWords } from "@/components/lang";
 import { KindIcon, MarkBadge, rowMark } from "./marks";
+import { IndexList } from "@/components/index-parts";
 
 /**
  * CONTENT-02, CONTENT-05, D-131: the toolbar over News and library, then the two shelves. Kind of item first
@@ -34,40 +35,43 @@ export function Shelves({ announcements, articles }: { announcements: ContentRow
   const none = q.trim() !== "" && shelves.every((s) => !s.items.length);
 
   return (
-    <div className="flex flex-col gap-3">
-      <Toolbar
-        path="/library"
-        title={w.title}
-        filters={[{ key: "kind", label: w.kind, place: "row", start: "all", options: MY_LIBRARY_KINDS.map((x) => ({ value: x, label: terms.contentView[x], count: counts[x] })) }]}
-        params={new URLSearchParams(params)}
-        navigate={(href) => window.history.replaceState(null, "", href)}
-        words={t.index}
-      >
-        <Field className="w-full sm:w-72">
-          <FieldLabel className="sr-only">{w.search}</FieldLabel>
-          <InputGroup className="w-full">
-            <InputGroupAddon placement="start">
-              <Search aria-hidden className="size-4" />
-            </InputGroupAddon>
-            <FieldControl
-              // The browser's own × is hidden: the clear button below says its name in the reader's language.
-              render={<Input type="search" className={`input-affix-start w-full [&::-webkit-search-cancel-button]:appearance-none ${q ? "input-affix-end" : ""}`} />}
-              value={q}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
-              placeholder={w.search}
-              autoComplete="off"
-              enterKeyHint="search"
-            />
-            {q && (
-              <InputGroupAddon placement="end">
-                <InputGroupButton aria-label={w.clearSearch} onClick={() => setQ("")}>
-                  <X aria-hidden className="size-4" />
-                </InputGroupButton>
+    <IndexList cards={true}
+      toolbar={
+        <Toolbar
+          path="/library"
+          title={w.title}
+          filters={[{ key: "kind", label: w.kind, place: "row", start: "all", options: MY_LIBRARY_KINDS.map((x) => ({ value: x, label: terms.contentView[x], count: counts[x] })) }]}
+          params={new URLSearchParams(params)}
+          navigate={(href) => window.history.replaceState(null, "", href)}
+          words={t.index}
+        >
+          <Field className="w-full sm:w-72">
+            <FieldLabel className="sr-only">{w.search}</FieldLabel>
+            <InputGroup className="w-full">
+              <InputGroupAddon placement="start">
+                <Search aria-hidden className="size-4" />
               </InputGroupAddon>
-            )}
-          </InputGroup>
-        </Field>
-      </Toolbar>
+              <FieldControl
+                // The browser's own × is hidden: the clear button below says its name in the reader's language.
+                render={<Input type="search" className={`input-affix-start w-full [&::-webkit-search-cancel-button]:appearance-none ${q ? "input-affix-end" : ""}`} />}
+                value={q}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
+                placeholder={w.search}
+                autoComplete="off"
+                enterKeyHint="search"
+              />
+              {q && (
+                <InputGroupAddon placement="end">
+                  <InputGroupButton aria-label={w.clearSearch} onClick={() => setQ("")}>
+                    <X aria-hidden className="size-4" />
+                  </InputGroupButton>
+                </InputGroupAddon>
+              )}
+            </InputGroup>
+          </Field>
+        </Toolbar>
+      }
+    >
       {none ? (
         <Card>
           <CardBody>
@@ -82,7 +86,7 @@ export function Shelves({ announcements, articles }: { announcements: ContentRow
           ))}
         </div>
       )}
-    </div>
+    </IndexList>
   );
 }
 

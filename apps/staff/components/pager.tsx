@@ -22,7 +22,7 @@ export function Pager({ page, pageSize, total, drops = [] }: { page: number; pag
     router.push(s ? `${pathname}?${s}` : pathname);
   };
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div data-pager className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-secondary tabular-nums" aria-live="polite">
         {t.shared.pager.showing(`${from}–${to}`, total)}
       </p>

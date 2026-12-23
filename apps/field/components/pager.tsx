@@ -19,7 +19,7 @@ export function Pager({ page, pageSize, total, drops = [] }: { page: number; pag
     return query.size ? `${path}?${query}` : path;
   };
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div data-pager className="flex flex-wrap items-center justify-between gap-3">
       <p className="text-sm text-secondary tabular-nums" aria-live="polite">
         {t.teamNotes.showing(`${(page - 1) * pageSize + 1}–${Math.min(total, page * pageSize)}`, total)}
       </p>

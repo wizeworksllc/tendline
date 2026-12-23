@@ -5,6 +5,7 @@ import { clientScopeOf, CRISIS_CALL_QUERY, CRISIS_CALL_VIEWS, roleCan } from "@t
 import { PhoneCall } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { IndexFilters } from "@/components/index-filters";
+import { IndexList } from "@/components/index-parts";
 import { Pager } from "@/components/pager";
 import { listStaff } from "@/app/individuals/data";
 import { currentUser } from "@/lib/session";
@@ -49,8 +50,9 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
         description={w.lede(list.counts.open, list.counts.all)}
         actions={canLog ? <Link href="/crisis/new" className="btn btn-primary"><PhoneCall aria-hidden />{t.office.crisis.logCall}</Link> : undefined}
       />
-      {/* D-131: the toolbar sits gap-3 above its list. */}
-      <div className="flex flex-col gap-3">
+      {/* D-143: the toolbar is the top of the list's card. */}
+      <IndexList
+        toolbar={
         <IndexFilters
           path="/crisis/calls"
           title={w.filtersTitle}
@@ -60,7 +62,9 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
             ...(pickBcba ? [{ key: "bcba", label: t.clients.field.bcba, place: "wide" as const, options: [{ value: "", label: w.allBcbas }, ...bcbas.map((b) => ({ value: b.id, label: b.name }))] }] : []),
           ]}
         />
-        <div className="flex min-w-0 flex-col gap-3 @container">
+        }
+      >
+        <div className="flex min-w-0 flex-col @container">
           {list.items.length ? (
             <CallsTable items={list.items} today={week.today.day} wide canMark={canLog} />
           ) : (
@@ -72,7 +76,7 @@ export default async function CallsPage({ searchParams }: { searchParams: Promis
           )}
           <Pager page={list.page} pageSize={PAGE_SIZE} total={list.counts[view]} />
         </div>
-      </div>
+      </IndexList>
     </div>
   );
 }

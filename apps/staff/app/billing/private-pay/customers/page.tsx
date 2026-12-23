@@ -4,6 +4,7 @@ import { Breadcrumb, Card, CardBody, EmptyState } from "@wizeworks/silicaui-reac
 import { Building2, Plus, Upload } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { ActList } from "@/components/act-list";
+import { IndexList } from "@/components/index-parts";
 import { getWords } from "@/lib/lang";
 import { BASE } from "@/lib/private-pay";
 import { rights } from "@/lib/rights";
@@ -59,6 +60,9 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
       {can.billing && <ActList title={w.setup.title} lines={setupLines(customers, lang)} />}
       {customers.length ? (
         <CustomerSearch>
+          {/* D-143: the toolbar is the top of the list's card. */}
+          <IndexList
+            toolbar={
           <CustomerFilters
             statuses={[
               { value: "all", label: w.allTab, count: customers.length },
@@ -66,6 +70,8 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
               { value: "inactive", label: w.inactiveTab, count: customers.length - active.length },
             ]}
           />
+            }
+          >
           {rows.length ? (
             <CustomersTable rows={rows} />
           ) : (
@@ -75,6 +81,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
               </CardBody>
             </Card>
           )}
+          </IndexList>
         </CustomerSearch>
       ) : (
         <Card>

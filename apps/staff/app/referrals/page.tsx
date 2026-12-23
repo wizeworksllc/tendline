@@ -7,7 +7,7 @@ import { Inbox, Plus } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import { ActList } from "@/components/act-list";
-import { IndexNumber, IndexViews } from "@/components/index-parts";
+import { IndexList, IndexNumber, IndexViews } from "@/components/index-parts";
 import { Pager } from "@/components/pager";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
@@ -87,19 +87,22 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
           ))}
         </StatStrip>
 
-        {/* D-131: the toolbar sits gap-3 above its list. */}
-        <div className="flex flex-col gap-3">
-          <ReferralToolbar
-            statuses={REFERRAL_VIEWS.map((v) => ({ value: v, label: terms.referralView[v], count: list.counts[v] }))}
-            late={status === "open" ? list.overdue : null}
-            view={view}
-          />
-
+        {/* D-143: the toolbar is the top of the list's card; in Cards view, a card of its own. */}
+        <IndexList
+          cards={cards}
+          toolbar={
+            <ReferralToolbar
+              statuses={REFERRAL_VIEWS.map((v) => ({ value: v, label: terms.referralView[v], count: list.counts[v] }))}
+              late={status === "open" ? list.overdue : null}
+              view={view}
+            />
+          }
+        >
           {list.items.length ? (
-            <div className="flex flex-col gap-3">
+            <>
               <ReferralsTable items={list.items} view={status} today={list.now.day} cards={cards} />
               <Pager page={list.page} pageSize={REFERRAL_PAGE_SIZE} total={list.late ?? list.counts[status]} />
-            </div>
+            </>
           ) : (
             <Card>
               <CardBody>
@@ -112,7 +115,7 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
               </CardBody>
             </Card>
           )}
-        </div>
+        </IndexList>
       </div>
     </ReferralSearch>
   );

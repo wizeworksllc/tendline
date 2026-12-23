@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { APPROVAL_LIST_QUERY, APPROVAL_VIEWS, AUTO_APPROVED_DAYS, roleCan, SERVICE_LOG_PAGE } from "@tendline/contracts";
 import { ClipboardCheck } from "@tendline/ui/icons";
+import { IndexList } from "@/components/index-parts";
 import { ListAndPanel } from "@/components/list-and-panel";
 import { PageHeader } from "@tendline/ui/page-header";
 import { Pager } from "@/components/pager";
@@ -65,6 +66,9 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
     .join(" · ")}.`;
   const rulesLink = (className: string) => (rules ? <Link href="/settings/visit-verification" className={className}>{t.rules}</Link> : null);
 
+  // D-143: the filters and search are the top of the list's card, beside the open visit's card (D-142).
+  const toolbar = <ApprovalFilters statuses={APPROVAL_VIEWS.map((v) => ({ value: v, label: terms.approvalView[v], count: counts[v] }))} staff={options.staff} />;
+
   return (
     <ApprovalSearch>
       <div className="flex flex-col gap-page">
@@ -76,18 +80,16 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
           actions={rules ? rulesLink("btn max-sm:hidden") : undefined}
         />
 
-        <div className={chosen ? "max-xl:hidden" : "contents"}>
-        <ApprovalFilters statuses={APPROVAL_VIEWS.map((v) => ({ value: v, label: terms.approvalView[v], count: counts[v] }))} staff={options.staff} />
-        </div>
-
         {items.length && selected && detail ? (
           <ListAndPanel
             chosen={!!chosen}
             labelledBy="review-title"
             list={
               <>
+              <IndexList toolbar={toolbar}>
               <ApprovalsTable items={items} view={view} selected={selected.id} query={query({})} staff={f.staff} today={today} />
               {view === "all" && <Pager page={page} pageSize={SERVICE_LOG_PAGE} total={total} drops={["visit"]} />}
+              </IndexList>
               {view === "review" && counts.auto > 0 && (
                 <p className="text-sm text-secondary">
                   {t.autoMore(counts.auto)}{" "}
@@ -102,6 +104,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
             }
           />
         ) : (
+          <IndexList toolbar={toolbar}>
           <Card>
             <CardBody>
               <EmptyState
@@ -118,6 +121,7 @@ export default async function ApprovalsPage({ searchParams }: { searchParams: Pr
               />
             </CardBody>
           </Card>
+          </IndexList>
         )}
       </div>
     </ApprovalSearch>

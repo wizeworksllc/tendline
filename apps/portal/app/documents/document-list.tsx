@@ -4,6 +4,7 @@ import { Fragment, useMemo, useRef, useState, type ReactNode } from "react";
 import { Button, Card, CardBody, EmptyState, Field, FieldControl, FieldLabel, Input, InputGroup, InputGroupAddon, InputGroupButton, Table } from "@wizeworks/silicaui-react";
 import { portalWords, type Lang } from "@tendline/i18n";
 import { Search, X } from "@tendline/ui/icons";
+import { IndexList } from "@tendline/ui/index-parts";
 import { ListToolbar } from "@tendline/ui/list-toolbar";
 
 /** One document, drawn on the server as a phone row and a table row. find: the words the search reads. */
@@ -30,33 +31,37 @@ export function DocumentList({ rows, many, lang }: { rows: DocumentListRow[]; ma
   };
 
   return (
-    <>
-      <ListToolbar>
-        <Field className="w-full sm:w-72">
-          <FieldLabel className="sr-only">{t.documentSearch}</FieldLabel>
-          <InputGroup className="w-full">
-            <InputGroupAddon placement="start">
-              <Search aria-hidden className="size-4" />
-            </InputGroupAddon>
-            <FieldControl
-              // The browser's own × is hidden: the clear button below says its name in the reader's language.
-              render={<Input ref={input} type="search" className={`input-affix-start w-full [&::-webkit-search-cancel-button]:appearance-none ${q ? "input-affix-end" : ""}`} />}
-              value={q}
-              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
-              placeholder={t.documentSearch}
-              autoComplete="off"
-              enterKeyHint="search"
-            />
-            {q && (
-              <InputGroupAddon placement="end">
-                <InputGroupButton aria-label={t.clearSearch} onClick={clear}>
-                  <X aria-hidden className="size-4" />
-                </InputGroupButton>
-              </InputGroupAddon>
-            )}
-          </InputGroup>
-        </Field>
-      </ListToolbar>
+    // D-143: the search sits at the top of the list's card; on a phone, in a card of its own.
+    <IndexList
+      toolbar={
+        <ListToolbar>
+            <Field className="w-full sm:w-72">
+              <FieldLabel className="sr-only">{t.documentSearch}</FieldLabel>
+              <InputGroup className="w-full">
+                <InputGroupAddon placement="start">
+                  <Search aria-hidden className="size-4" />
+                </InputGroupAddon>
+                <FieldControl
+                  // The browser's own × is hidden: the clear button below says its name in the reader's language.
+                  render={<Input ref={input} type="search" className={`input-affix-start w-full [&::-webkit-search-cancel-button]:appearance-none ${q ? "input-affix-end" : ""}`} />}
+                  value={q}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
+                  placeholder={t.documentSearch}
+                  autoComplete="off"
+                  enterKeyHint="search"
+                />
+                {q && (
+                  <InputGroupAddon placement="end">
+                    <InputGroupButton aria-label={t.clearSearch} onClick={clear}>
+                      <X aria-hidden className="size-4" />
+                    </InputGroupButton>
+                  </InputGroupAddon>
+                )}
+              </InputGroup>
+            </Field>
+          </ListToolbar>
+      }
+    >
       {shown.length === 0 ? (
         <Card>
           <CardBody>
@@ -107,6 +112,6 @@ export function DocumentList({ rows, many, lang }: { rows: DocumentListRow[]; ma
           </Card>
         </>
       )}
-    </>
+    </IndexList>
   );
 }

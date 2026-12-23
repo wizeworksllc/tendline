@@ -3,6 +3,7 @@ import { MY_NOTICE_FILTERS, noticeDays, type NotificationKind } from "@tendline/
 import { AlertTriangle, Archive, Bell, CalendarCheck, CalendarDays, CalendarX, ChevronRight, Clock, FileClock, GraduationCap, IdCard, Inbox, ListTodo, MapPin, Megaphone, MessageCircleQuestion, MessagesSquare, Printer, QrCode, ShieldAlert, Timer, type LucideIcon, Undo2 } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { IndexFilters } from "@/components/index-filters";
+import { IndexList } from "@/components/index-parts";
 import { getWords } from "@/lib/lang";
 import { readerToday } from "@/lib/zone";
 import { readAllNotices } from "./actions";
@@ -60,25 +61,33 @@ export default async function NotificationsPage({ searchParams }: { searchParams
     <>
       <AppBar title={t.notices.title} />
       <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
-        <IndexFilters
-          path="/notifications"
-          title={t.notices.title}
-          filters={[
-            {
-              key: "tab",
-              label: t.notices.tabs,
-              place: "row",
-              start: "unread",
-              options: MY_NOTICE_FILTERS.map((x) => ({ value: x, label: x === "all" ? t.notices.allTab : t.notices.unreadTab, count: x === "all" ? list.items.length : list.unread })),
-            },
-          ]}
+        {/* D-143: the toolbar sits in a card of its own above the days. */}
+        <IndexList
+          cards
+          toolbar={
+            <IndexFilters
+              path="/notifications"
+              title={t.notices.title}
+              filters={[
+                {
+                  key: "tab",
+                  label: t.notices.tabs,
+                  place: "row",
+                  start: "unread",
+                  options: MY_NOTICE_FILTERS.map((x) => ({ value: x, label: x === "all" ? t.notices.allTab : t.notices.unreadTab, count: x === "all" ? list.items.length : list.unread })),
+                },
+              ]}
+            >
+              {list.unread > 0 && (
+                <form action={readAllNotices}>
+                  <Button type="submit">{t.notices.markAll}</Button>
+                </form>
+              )}
+            </IndexFilters>
+          }
         >
-          {list.unread > 0 && (
-            <form action={readAllNotices}>
-              <Button type="submit">{t.notices.markAll}</Button>
-            </form>
-          )}
-        </IndexFilters>
+          {null}
+        </IndexList>
         {shown.length ? (
           noticeDays(shown, today).map((d) => (
             <section key={d.day} aria-labelledby={`day-${d.day}`} className="flex flex-col gap-2">

@@ -6,7 +6,7 @@ import { Building2, Plus } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { getCustomers } from "@/app/billing/private-pay/data";
 import { ActList } from "@/components/act-list";
-import { IndexViews } from "@/components/index-parts";
+import { IndexList, IndexViews } from "@/components/index-parts";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { getPartners } from "./data";
@@ -54,7 +54,10 @@ export default async function CommunityPartnersPage({ searchParams }: { searchPa
       <ActList title={t.office.billing.home.todo.title} lines={listTodo(items, can, lang)} />
       {partners.length ? (
         <PartnerSearch>
-          <div className="flex flex-col gap-3">
+          {/* D-143: the toolbar is the top of the list's card; in Cards view, a card of its own. */}
+          <IndexList
+            cards={cards}
+            toolbar={
             <PartnersToolbar
               kinds={[
                 { value: "", label: t.office.partners.allKinds, count: partners.length },
@@ -63,6 +66,8 @@ export default async function CommunityPartnersPage({ searchParams }: { searchPa
               ]}
               view={<IndexViews cards={cards} tableHref={href()} cardsHref={href("cards")} words={t.shared.index} />}
             />
+            }
+          >
             {shown.length ? (
               cards ? <PartnerCards partners={shown} /> : <PartnersTable partners={shown} />
             ) : (
@@ -72,7 +77,7 @@ export default async function CommunityPartnersPage({ searchParams }: { searchPa
                 </CardBody>
               </Card>
             )}
-          </div>
+          </IndexList>
         </PartnerSearch>
       ) : (
         <Card>

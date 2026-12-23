@@ -6,6 +6,7 @@ import type { StaffWords } from "@tendline/i18n";
 import { Newspaper, Pin, Plus } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { AskDialog } from "./questions/dialogs";
+import { IndexList } from "@/components/index-parts";
 import { StateLabel } from "@/components/state-label";
 import { getWords } from "@/lib/lang";
 import { listContent } from "./data";
@@ -95,6 +96,9 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
         }
       />
 
+      {/* D-143: the toolbar is the top of the list's card. */}
+      <IndexList
+        toolbar={
       <LibraryToolbar
         kinds={views.map((v) => ({ value: v, label: names.contentView[v], count: list.counts[v] }))}
         audiences={audiences}
@@ -102,7 +106,8 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
         audience={audience ?? ""}
         q={q}
       />
-
+        }
+      >
       <Card className="@container">
         {shown.length ? (
           <Table size="sm" stack="xl">
@@ -173,6 +178,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
           </CardBody>
         )}
       </Card>
+      </IndexList>
       {office && (
         <p className="text-sm text-secondary">
           {w.footnote}

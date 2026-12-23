@@ -1,5 +1,5 @@
 import type { ElementType } from "react";
-import { StatDesc, StatTitle, StatValue } from "@wizeworks/silicaui-react";
+import { Card, StatDesc, StatTitle, StatValue } from "@wizeworks/silicaui-react";
 import { LayoutGrid, List } from "../../icons";
 import { ViewSwitch } from "../view-switch/view-switch";
 
@@ -64,5 +64,36 @@ export function IndexViews({
         { key: "cards", text: words.cards, href: cardsHref, icon: <LayoutGrid aria-hidden /> },
       ]}
     />
+  );
+}
+
+/**
+ * D-143: an index page's list with its toolbar. The filters, the search and the Table/Cards switch sit inside
+ * a card, never bare on the page, the same way Find sits inside the list card of Team messages and Tasks.
+ *
+ * Table view from 640 px: one card. The toolbar is its top, with a line under it, then the list, then the pager
+ * (the app's `Pager`, marked `data-pager`) as its foot. A list part that brings its own card (a table in a
+ * `Card`, an empty state in a `Card`) loses that card's frame here, so the page shows one card, not two.
+ * Cards view (`cards`), and every list on a phone: the toolbar is a card of its own, and the list sits under it
+ * in its own card or cards, with the pager under them.
+ */
+const LOOSE_ON_PHONE = "max-sm:gap-3 max-sm:overflow-visible max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none";
+const INNER_FLAT = "sm:overflow-clip sm:[&_.card]:rounded-none sm:[&_.card]:border-0 sm:[&_.card]:bg-transparent sm:[&_.card]:shadow-none";
+const PAGER_FOOT = "sm:[&_[data-pager]]:border-t sm:[&_[data-pager]]:border-base-300 sm:[&_[data-pager]]:px-5 sm:[&_[data-pager]]:py-3";
+export function IndexList({ toolbar, cards = false, children }: { toolbar: React.ReactNode; cards?: boolean; children: React.ReactNode }) {
+  const bar = <Card className="px-4 py-3 sm:px-5 sm:py-4">{toolbar}</Card>;
+  if (cards) {
+    return (
+      <div className="flex flex-col gap-3">
+        {bar}
+        {children}
+      </div>
+    );
+  }
+  return (
+    <Card className={`${LOOSE_ON_PHONE} ${INNER_FLAT} ${PAGER_FOOT}`}>
+      <div className="sm:border-b sm:border-base-300">{bar}</div>
+      {children}
+    </Card>
   );
 }

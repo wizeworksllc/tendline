@@ -5,6 +5,7 @@ import { clientScopeOf, PLAN_LIST_QUERY, PLAN_TYPES, PLAN_VIEWS, roleCan } from 
 import { FileText } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { ActList } from "@/components/act-list";
+import { IndexList } from "@/components/index-parts";
 import { currentUser } from "@/lib/session";
 import { getWords } from "@/lib/lang";
 import { listStaff } from "@/app/individuals/data";
@@ -78,15 +79,18 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
 
         <ActList title={w.needsLook} lines={coming} />
 
-        {/* D-131: the toolbar sits gap-3 above its list. */}
+        {/* D-143: the toolbar is the top of the list's card. */}
         <div className="flex flex-col gap-3">
-          <Filters
-            statuses={PLAN_VIEWS.map((v) => ({ value: v, label: terms.planView[v], count: counts[v] }))}
-            types={[{ value: "", label: w.everyType, count: total }, ...usedTypes.map((pt) => ({ value: pt, label: terms.planTypePlural[pt], count: byType[pt] }))]}
-            bcbas={bcbas}
-          />
-
-          <div className="flex min-w-0 flex-col gap-3 @container">
+          <IndexList
+            toolbar={
+              <Filters
+                statuses={PLAN_VIEWS.map((v) => ({ value: v, label: terms.planView[v], count: counts[v] }))}
+                types={[{ value: "", label: w.everyType, count: total }, ...usedTypes.map((pt) => ({ value: pt, label: terms.planTypePlural[pt], count: byType[pt] }))]}
+                bcbas={bcbas}
+              />
+            }
+          >
+          <div className="min-w-0 @container">
             {items.length ? (
               <PlansTable items={items} today={today} can={{ write: canWrite, sign: roleCan(roles, "signatures", "write") }} />
             ) : (
@@ -101,8 +105,9 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
                 </CardBody>
               </Card>
             )}
-            <p className="text-secondary">{w.footnote}</p>
           </div>
+          </IndexList>
+          <p className="text-secondary">{w.footnote}</p>
         </div>
       </div>
     </PlanSearch>

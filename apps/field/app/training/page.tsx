@@ -9,6 +9,7 @@ import { AppBar, PAGE } from "@/components/app-bar";
 import { IndexFilters } from "@/components/index-filters";
 import { getWords } from "@/lib/lang";
 import { getMyTraining } from "./data";
+import { IndexList } from "@/components/index-parts";
 
 export async function generateMetadata() {
   return { title: (await getWords()).t.training.title };
@@ -35,20 +36,23 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
         {training.items.length ? (
           <>
             <p className="max-w-prose text-sm text-secondary md:text-base">{w.lede}</p>
-            <div className="flex flex-col gap-3">
-              <IndexFilters
-                path="/training"
-                title={w.title}
-                filters={[
-                  {
-                    key: "status",
-                    label: w.shown,
-                    place: "row",
-                    start: "all",
-                    options: MY_TRAINING_FILTERS.map((x) => ({ value: x, label: w.filter[x], count: training.items.filter((c) => isIn(c, x)).length })),
-                  },
-                ]}
-              />
+            <IndexList cards={true}
+              toolbar={
+                <IndexFilters
+                  path="/training"
+                  title={w.title}
+                  filters={[
+                    {
+                      key: "status",
+                      label: w.shown,
+                      place: "row",
+                      start: "all",
+                      options: MY_TRAINING_FILTERS.map((x) => ({ value: x, label: w.filter[x], count: training.items.filter((c) => isIn(c, x)).length })),
+                    },
+                  ]}
+                />
+              }
+            >
               {shown.length ? (
                 <div className="grid gap-page md:grid-cols-2 xl:grid-cols-3">
                   {shown.map((c) => (
@@ -64,7 +68,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
                   </Card>
                 )
               )}
-            </div>
+            </IndexList>
           </>
         ) : (
           <Card>

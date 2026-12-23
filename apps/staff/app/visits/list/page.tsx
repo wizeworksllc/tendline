@@ -4,6 +4,7 @@ import { Alert, Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { VISIT_RANGE_PAGE, VISIT_RANGE_QUERY, VISIT_VIEWS, type VisitRangeQuery } from "@tendline/contracts";
 import { MapPin } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
+import { IndexList } from "@/components/index-parts";
 import { Pager } from "@/components/pager";
 import { getWords } from "@/lib/lang";
 import { seesAllNames } from "@/lib/clients";
@@ -81,21 +82,27 @@ export default async function VisitsListPage({ searchParams }: { searchParams: P
         oneRow="wide"
       />
 
-      <VisitListFilters
-        statuses={VISIT_VIEWS.map((s) => ({ value: s, label: terms.visitView[s], count: counts[s] }))}
-        staff={options.staff}
-      />
-
+      {/* D-143: the toolbar is the top of the list's card. */}
+      <IndexList
+        toolbar={
+          <VisitListFilters
+            statuses={VISIT_VIEWS.map((s) => ({ value: s, label: terms.visitView[s], count: counts[s] }))}
+            staff={options.staff}
+          />
+        }
+      >
       {items.length ? (
-        <div className="@container flex flex-col gap-3">
-          <VisitsTable visits={items} withDate fullNames={seesAllNames(me?.roles ?? [])} />
-          <p className="flex flex-wrap justify-end gap-x-4 text-sm" aria-label={t.totals}>
+        <>
+          <div className="@container">
+            <VisitsTable visits={items} withDate fullNames={seesAllNames(me?.roles ?? [])} />
+          </div>
+          <p className="flex flex-wrap justify-end gap-x-4 px-4 py-3 text-sm sm:px-5" aria-label={t.totals}>
             <span><span className="text-secondary">{t.visits}</span> <span className="font-semibold tabular-nums">{format.number(total)}</span></span>
             {totals.units > 0 && <span><span className="text-secondary">{t.units}</span> <span className="font-semibold tabular-nums">{format.number(totals.units, 2)}</span></span>}
             {totals.minutes > 0 && <span><span className="text-secondary">{t.timeDelivered}</span> <span className="font-semibold tabular-nums">{format.duration(totals.minutes)}</span></span>}
           </p>
           <Pager page={page} pageSize={VISIT_RANGE_PAGE} total={total} />
-        </div>
+        </>
       ) : (
         <Card>
           <CardBody>
@@ -114,6 +121,7 @@ export default async function VisitsListPage({ searchParams }: { searchParams: P
           </CardBody>
         </Card>
       )}
+      </IndexList>
 
       <p className="max-w-prose text-sm text-secondary">
         {t.exportNote}

@@ -1,0 +1,16 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": { "place": "tasks" },
+    "field": { "place": "tasks" }
+  },
+  "requirements": ["TASK-01"],
+  "en": {
+    "title": "More room for the open item",
+    "text": "On Tasks, Approvals and other pages with a list beside an open item, the open item now gets more of the width than the list."
+  },
+  "es": {
+    "title": "Más espacio para lo que tiene abierto",
+    "text": "En Tareas, Aprobaciones y otras páginas con una lista junto a lo abierto, lo abierto ahora tiene más ancho que la lista."
+  }
+}

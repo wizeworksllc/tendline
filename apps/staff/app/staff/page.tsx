@@ -5,7 +5,7 @@ import { STAFF_ATTENTION, STAFF_LIST_QUERY, STAFF_LIST_STATUSES } from "@tendlin
 import { Download, IdCard } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { StatStrip } from "@tendline/ui/stat-strip";
-import { IndexNumber, IndexViews } from "@/components/index-parts";
+import { IndexList, IndexNumber, IndexViews } from "@/components/index-parts";
 import { Pager } from "@/components/pager";
 import { SettingsLinks } from "@/components/settings/settings-links";
 import { getWords } from "@/lib/lang";
@@ -90,15 +90,18 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
           </StatStrip>
         )}
 
-        {/* D-131: the toolbar sits gap-3 above its list. */}
-        <div className="flex flex-col gap-3">
+        {/* D-143: the toolbar is the top of the list's card; in Cards view, a card of its own. */}
+        <IndexList
+          cards={cards}
+          toolbar={
         <StaffToolbar
           statuses={STAFF_LIST_STATUSES.map((s) => ({ value: s, label: { active: t.activeTab, inactive: t.inactiveTab, all: t.all }[s], count: counts[s] }))}
           shows={shows.length ? [{ value: "", label: t.all, count: counts.active }, ...shows.map((x) => ({ value: x.key, label: x.label, count: x.count }))] : []}
           exportHref={items.length > 0 ? exportHref : null}
           view={view}
         />
-
+          }
+        >
         <StaffResults filters={{ ...f, status }} cards={cards}>
           {items.length ? (
             <>
@@ -122,7 +125,7 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
             </Card>
           )}
         </StaffResults>
-        </div>
+        </IndexList>
       </div>
     </StaffSearchProvider>
   );
