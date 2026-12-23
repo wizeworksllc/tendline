@@ -1,5 +1,4 @@
-import { AppBar, PAGE } from "@/components/app-bar";
-import { BackLink } from "@/components/back-link";
+import { FormColumn, FormPage } from "@/components/record-parts";
 import { getWords } from "@/lib/lang";
 import { AskForm } from "./ask-form";
 
@@ -7,15 +6,15 @@ export async function generateMetadata() {
   return { title: (await getWords()).t.questions.askTitle };
 }
 
-/** CONTENT-10: a question to the office from the consultant app. */
+/** CONTENT-10, D-131: a question to the office from the consultant app, on a form page. */
 export default async function AskPage() {
   const { t } = await getWords();
+  const w = t.questions;
   return (
-    <>
-      <AppBar start={<BackLink href="/library/questions" label={t.questions.backToQuestions} />} title={t.questions.askTitle} />
-      <main className={`${PAGE} flex flex-1 flex-col gap-4 md:max-w-3xl md:gap-5`}>
+    <FormPage crumbs={[{ label: w.title, href: "/library/questions" }, { label: w.askTitle }]} title={w.askTitle}>
+      <FormColumn>
         <AskForm />
-      </main>
-    </>
+      </FormColumn>
+    </FormPage>
   );
 }

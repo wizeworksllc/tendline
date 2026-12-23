@@ -1,7 +1,6 @@
-import { Alert, AlertDescription, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
+import { Alert, AlertDescription } from "@wizeworks/silicaui-react";
 import type { VisitOptions } from "@tendline/contracts";
-import { AppBar, PAGE } from "@/components/app-bar";
-import { BackLink } from "@/components/back-link";
+import { FormColumn, FormPage, FormSection } from "@/components/record-parts";
 import { api } from "@/lib/api";
 import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
@@ -24,7 +23,9 @@ async function bookingOptions(): Promise<VisitOptions> {
 /**
  * SCHED-06 (D-126): the person moves or cancels one of their own visits that
  * has not started, or it and its later repeats (SCHED-01). The client and the
- * authorization stay; the office gives a visit to someone else.
+ * authorization stay; the office gives a visit to someone else. D-131: a form
+ * page: when and where, with Cancel and Save changes at its foot, then
+ * cancelling the visit, which asks first.
  */
 export default async function ChangeVisitPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -32,40 +33,36 @@ export default async function ChangeVisitPage({ params }: { params: Promise<{ id
   const w = t.change;
   const v = mine.visit;
   const when = `${f.label(f.longDay(v.scheduledStart.day))}, ${f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)}`;
+  const name = clientName(v.client);
+  const visit = `/visits/${id}`;
   return (
-    <>
-      <AppBar start={<BackLink href={`/visits/${id}`} label={w.back} />} title={w.title} />
-      <main className={`${PAGE} flex flex-col gap-4 pb-28 md:max-w-4xl md:gap-5 lg:pb-12`}>
-        <div className="flex flex-col gap-1">
-          <Heading level={2} size={5}>{clientName(v.client)}</Heading>
-          <p className="text-secondary">{`${when} · ${v.service.name}`}</p>
-          <p className="max-w-prose text-sm text-secondary">{w.lede(v.authorization.number, f.date(v.authorization.startDate), f.date(v.authorization.endDate))}</p>
-        </div>
+    <FormPage
+      crumbs={[{ label: t.home.title, href: "/" }, { label: name, href: visit }, { label: w.title }]}
+      back={{ href: visit, label: w.back }}
+      title={w.title}
+      lede={
+        <>
+          <span className="block font-semibold text-base-content">{`${name} · ${when} · ${v.service.name}`}</span>
+          {w.lede(v.authorization.number, f.date(v.authorization.startDate), f.date(v.authorization.endDate))}
+        </>
+      }
+    >
+      <FormColumn>
         {v.status !== "scheduled" ? (
           <Alert color="info" variant="soft">
             <AlertDescription>{w.notChangeable}</AlertDescription>
           </Alert>
         ) : (
           <>
-            <section aria-labelledby="when" className="flex flex-col gap-3">
-              <Heading level={2} size={5} id="when">{w.when}</Heading>
-              <Card>
-                <CardBody>
-                  <ChangeForm visit={v} facilities={options.facilities} times={options.clients.find((c) => c.id === v.client.id)?.times ?? []} timesZone={options.timesZone} today={today} />
-                </CardBody>
-              </Card>
-            </section>
-            <section aria-labelledby="cancel" className="flex flex-col gap-3">
-              <Heading level={2} size={5} id="cancel">{w.cancelHeading}</Heading>
-              <Card>
-                <CardBody>
-                  <CancelForm visitId={id} later={v.series?.later ?? 0} when={when} />
-                </CardBody>
-              </Card>
-            </section>
+            <FormSection id="when" title={w.when}>
+              <ChangeForm visit={v} facilities={options.facilities} times={options.clients.find((c) => c.id === v.client.id)?.times ?? []} timesZone={options.timesZone} today={today} back={visit} />
+            </FormSection>
+            <FormSection id="cancel" title={w.cancelHeading}>
+              <CancelForm visitId={id} later={v.series?.later ?? 0} when={when} />
+            </FormSection>
           </>
         )}
-      </main>
-    </>
+      </FormColumn>
+    </FormPage>
   );
 }

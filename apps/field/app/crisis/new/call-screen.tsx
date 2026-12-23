@@ -177,7 +177,7 @@ export function CallScreen({ person, me, started, phoneCall, plan, callers, goer
         {!after && <DangerStrip call={call} set={set} />}
       </div>
 
-      <main className={`${PAGE} flex flex-1 flex-col gap-4 md:gap-5 ${after ? "pb-40 md:pb-28 lg:pb-8" : "pb-28 lg:pb-12"}`}>
+      <main className={`${PAGE} flex flex-1 flex-col gap-6 ${after ? "pb-40 md:pb-28 lg:pb-8" : "pb-28 lg:pb-12"}`}>
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 flex-col lg:gap-1">
             <Heading ref={heading} tabIndex={-1} level={1} size={4} className="leading-tight outline-none lg:text-3xl">
@@ -189,8 +189,8 @@ export function CallScreen({ person, me, started, phoneCall, plan, callers, goer
         </div>
 
         {after ? (
-          <div className="flex flex-col gap-4 md:gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:items-start">
-            <div className="flex min-w-0 flex-col gap-4 md:gap-5">
+          <div className="flex flex-col gap-6 lg:grid lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:items-start">
+            <div className="flex min-w-0 flex-col gap-6">
               {call.leftOpen && (
                 <Alert color="warning" variant="soft">
                   <Clock aria-hidden />
@@ -199,7 +199,7 @@ export function CallScreen({ person, me, started, phoneCall, plan, callers, goer
               )}
               <SaveFields call={call} set={set} steps={plan?.steps.map((s) => s.title) ?? []} staff={staff} me={me} />
             </div>
-            <div className="flex min-w-0 flex-col gap-4 md:gap-5">
+            <div className="flex min-w-0 flex-col gap-6">
               <FactsCard key={asked} call={call} set={set} callers={callers} person={person.name} today={started.day} now={now} open={missing.includes("caller") || missing.includes("concerns") || minutes === null || call.leftOpen} />
               <Button className="self-start" onClick={() => setDiscarding(true)}>{w.discard.open}</Button>
             </div>
@@ -207,16 +207,16 @@ export function CallScreen({ person, me, started, phoneCall, plan, callers, goer
         ) : (
           // A phone reads the steps, the log, who to ring, where they are, then the last calls (order-*). A tablet has the
           // steps on top and two columns under them. From 1024 px the steps and the log are side by side.
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:grid-rows-[auto_auto_1fr] md:items-start md:gap-5 lg:flex">
-            <div className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-5">
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 md:grid-rows-[auto_auto_1fr] md:items-start lg:flex">
+            <div className="contents lg:flex lg:min-w-0 lg:flex-1 lg:flex-col lg:gap-6">
               <div className="order-1 min-w-0 md:col-span-2">{plan ? <StepList call={call} set={set} steps={plan.steps} planId={plan.id} /> : noPlan}</div>
               <div className="order-4 min-w-0 empty:hidden md:col-start-2">{before}</div>
             </div>
-            <div className="contents lg:flex lg:w-90 lg:shrink-0 lg:flex-col lg:gap-5 xl:w-100">
+            <div className="contents lg:flex lg:w-90 lg:shrink-0 lg:flex-col lg:gap-6 xl:w-100">
               <div className="order-2 min-w-0 md:row-span-2">
                 <LogCard call={call} set={set} callers={callers} going={going} />
               </div>
-              <div className="order-3 flex min-w-0 flex-col gap-4 md:gap-5">{help}</div>
+              <div className="order-3 flex min-w-0 flex-col gap-6">{help}</div>
             </div>
           </div>
         )}
