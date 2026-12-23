@@ -89,8 +89,8 @@ export function RecordColumns({ main, side }: { main: ReactNode; side?: ReactNod
 }
 
 /**
- * D-131: one section of a record. Its heading, at the right either a link to
- * all of them ("All 21 visits") or one small button, then its body: a card
+ * D-131: one section of a record. Its heading, at the right a link to all of
+ * them ("All 21 visits"), one small button, or the link then the button, then its body: a card
  * holding three rows at most, or facts. `card={false}` for a body that is
  * already a card or a table in a card.
  */
@@ -115,10 +115,12 @@ export function RecordSection({
     <section aria-labelledby={id} className="flex flex-col gap-3">
       <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <Heading level={2} size={5} id={id}>{title}</Heading>
-        {all ? (
-          <Link href={all.href} className="link link-hover inline-flex min-h-11 items-center text-sm font-semibold sm:min-h-0">{all.label}</Link>
-        ) : (
-          action
+        {/* layout.md, Section headers: the link first, then the button, so buttons line up at the row's end. */}
+        {(all || action) && (
+          <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
+            {all && <Link href={all.href} className="link link-hover inline-flex min-h-11 items-center text-sm font-semibold sm:min-h-0">{all.label}</Link>}
+            {action}
+          </div>
         )}
       </div>
       {card ? <Card className="overflow-hidden">{children}</Card> : children}

@@ -1,0 +1,24 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "roles": null,
+      "place": "clients"
+    }
+  },
+  "requirements": [
+    "CLIENT-01",
+    "CLIENT-06",
+    "CLIENT-09",
+    "AUTH-01",
+    "GOAL-01"
+  ],
+  "en": {
+    "title": "An individual's record has one layout, and long forms have pages",
+    "text": "The header has Edit, Schedule visit and More, where the status and the pin now are. Details are in cards on the right. Profile, contacts, goals and new authorizations open their own pages."
+  },
+  "es": {
+    "title": "El expediente de una persona tiene un solo diseño",
+    "text": "Arriba están Editar, Programar visita y Más, donde ahora están el estado y el anclaje. Los datos van en tarjetas a la derecha. Perfil, contactos, metas y autorizaciones abren su propia página."
+  }
+}
