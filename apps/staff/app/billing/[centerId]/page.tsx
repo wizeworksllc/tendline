@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Breadcrumb, Card, CardBody, EmptyState, Heading, Input, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, Input, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import type { StaffWords, StaffFormat } from "@tendline/i18n";
 import { WORKSHEET_VIEWS, type HeldLine, type Worksheet, type WorksheetLineOut, type WorksheetView } from "@tendline/contracts";
 import { AlertTriangle, CircleCheck, Clock, Download, Lock, Receipt, Search } from "@tendline/ui/icons";
+import { StateLabel } from "@/components/state-label";
 import { StatusTabs } from "@/components/status-tabs";
+import { PageCrumbs, RecordHeader, RecordSection } from "@/components/record-parts";
 import { centerState } from "@/lib/billing";
 import { dollars } from "@/lib/format";
 import { getWorksheet } from "../data";
@@ -167,47 +169,45 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
     </Card>
   );
   const heldCard = (
-    <Card id="held">
+    <RecordSection id="held" title={t.office.billing.heldTitle(held.length)}>
       <CardBody className="gap-2">
-        <Heading level={2} size={5}>{t.office.billing.heldTitle(held.length)}</Heading>
         <HeldList items={held} names="full" />
       </CardBody>
-    </Card>
+    </RecordSection>
   );
 
   return (
     <article aria-labelledby="sheet-title" className="flex flex-col gap-6">
-      <Breadcrumb>
-        <li><Link href="/billing">{t.office.billing.title}</Link></li>
-        <li><span>{f.label(month)}</span></li>
-        <li><span aria-current="page">{w.center.shortName ?? w.center.name}</span></li>
-      </Breadcrumb>
+      <PageCrumbs items={[{ label: t.office.billing.title, href: "/billing" }, { label: `${w.center.shortName ?? w.center.name}, ${f.label(month)}` }]} />
 
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <h1 id="sheet-title">{w.center.name}</h1>
-          <p className="text-secondary">{s.worksheet(month, summary)}</p>
-        </div>
-        <div className="flex flex-wrap gap-2.5 max-sm:w-full max-sm:*:flex-1">
-          {w.lines.length > 0 && (
-            <>
-              {/* BILL-08: to keep, or to read from while typing it into eBilling. */}
-              <a href={`/billing/${w.center.id}/file?month=${w.month}&format=xlsx`} className="btn" download aria-label={s.excel}>
-                <Download aria-hidden />
-                Excel
-              </a>
-              <a href={`/billing/${w.center.id}/file?month=${w.month}&format=pdf`} className="btn" download aria-label={s.pdf}>
-                <Download aria-hidden />
-                PDF
-              </a>
-            </>
-          )}
-          {canEnter && (
-            <EnterDialog centerId={w.center.id} month={w.month} label={`${w.center.shortName ?? w.center.name} ${month}`} summary={summary} today={w.today} held={w.held.length} />
-          )}
-          {can.billing && w.invoice && <PaymentDialog centerId={w.center.id} month={w.month} invoice={w.invoice} today={w.today} />}
-        </div>
-      </header>
+      {/* D-131: the record header; the worksheet table takes the full width, so there is no side column. */}
+      <RecordHeader
+        titleId="sheet-title"
+        title={w.center.name}
+        badge={<StateLabel text={state.text} tone={state.tone} />}
+        facts={s.worksheet(month, summary)}
+        actions={
+          <>
+            {canEnter && (
+              <EnterDialog centerId={w.center.id} month={w.month} label={`${w.center.shortName ?? w.center.name} ${month}`} summary={summary} today={w.today} held={w.held.length} />
+            )}
+            {can.billing && w.invoice && <PaymentDialog centerId={w.center.id} month={w.month} invoice={w.invoice} today={w.today} />}
+            {w.lines.length > 0 && (
+              <>
+                {/* BILL-08: to keep, or to read from while typing it into eBilling. */}
+                <a href={`/billing/${w.center.id}/file?month=${w.month}&format=xlsx`} className="btn" download aria-label={s.excel}>
+                  <Download aria-hidden />
+                  Excel
+                </a>
+                <a href={`/billing/${w.center.id}/file?month=${w.month}&format=pdf`} className="btn" download aria-label={s.pdf}>
+                  <Download aria-hidden />
+                  PDF
+                </a>
+              </>
+            )}
+          </>
+        }
+      />
 
       <StatusAlert w={w} t={t} f={f} />
 
@@ -240,11 +240,6 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
                 <Link href={viewHref("lines", false)} className="link link-hover">{w.totals.lines}</Link>
               </StatValue>
               <StatDesc>{s.stats.linesDesc}</StatDesc>
-            </Stat>
-            <Stat>
-              <StatTitle>{s.stats.units}</StatTitle>
-              <StatValue className="tabular-nums">{f.number(w.totals.units, 2)}</StatValue>
-              <StatDesc>{s.stats.inMonth(month)}</StatDesc>
             </Stat>
             <Stat>
               <StatTitle>{t.office.billing.amount}</StatTitle>
