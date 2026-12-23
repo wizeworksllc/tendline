@@ -1,5 +1,5 @@
 // D-139: every list filter has an All choice that hides nothing. For each list, All counts at
-// least as many rows as any other choice, and shows them. Synthetic people only.
+// least the rows of every other choice, and shows them. Synthetic people only.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
