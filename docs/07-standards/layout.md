@@ -16,7 +16,7 @@ A page never sets its own side padding. Bars and fixed footers use the same side
 ## Page stack
 
 - **Staff and console:** a page's root is `flex flex-col gap-6`. A record page's root (`<article aria-labelledby="…-title">`) is the same. A page's column grid (list beside a panel, as in `ListAndPanel`, main beside a side column) is `grid … gap-6`.
-- **Field:** `main` is `flex flex-col gap-6` at every width, as in staff (D-133). **Portal:** `main` is `flex flex-col gap-4 md:gap-5`.
+- **Field and portal:** `main` is `flex flex-col gap-6` at every width, as in staff (D-133).
 - Inside a card or a section, items sit `gap-3` or closer. `gap-4` is for a group of cards or fields, never for a page.
 
 ## Page header

@@ -1,0 +1,17 @@
+{
+  "kind": "changed",
+  "apps": {
+    "portal": {}
+  },
+  "requirements": [
+    "PLAT-08"
+  ],
+  "en": {
+    "title": "Pages have the same space between their parts",
+    "text": "Every page in the portal now puts the same space between its parts, on a phone and on a computer."
+  },
+  "es": {
+    "title": "Las páginas tienen el mismo espacio entre sus partes",
+    "text": "Cada página del portal ahora deja el mismo espacio entre sus partes, en un teléfono y en una computadora."
+  }
+}
