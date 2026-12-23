@@ -1,0 +1,16 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": { "place": "conversations" },
+    "field": { "place": "conversations" }
+  },
+  "requirements": ["MSG-01"],
+  "en": {
+    "title": "Add and take out people in Team messages",
+    "text": "Open People in a group to add people, take someone out, rename it or leave. Adding people to a one-to-one starts a new group, and the one-to-one stays as it was."
+  },
+  "es": {
+    "title": "Agregue y saque personas en Mensajes del equipo",
+    "text": "Abra Personas en un grupo para agregar personas, sacar a alguien, cambiar el nombre o salir. Agregar personas a una conversación uno a uno inicia un grupo nuevo."
+  }
+}

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, useTransition } from "react";
 import { Alert, AlertDescription, Badge, Button, EmptyState, List, ListRow, SearchInput, Textarea } from "@wizeworks/silicaui-react";
-import { LogOut, Send, Undo2 } from "../../icons.ts";
+import { LogOut, Send, Undo2, UserMinus } from "../../icons.ts";
 import { ConsequenceDialog } from "../consequence-dialog/consequence-dialog.tsx";
 import { ConversationAvatar } from "./messages.tsx";
 import type { ConversationRow } from "./view.ts";
@@ -218,6 +218,21 @@ export function LeaveGroupButton({ words, run }: { words: ConfirmWords; run: () 
         <Button size="sm" onClick={open}>
           <LogOut aria-hidden />
           {words.button}
+        </Button>
+      )}
+    />
+  );
+}
+
+/** MSG-01: take someone else out of a group, after saying what it changes. Its name says who. */
+export function TakeOutButton({ label, words, run }: { label: string; words: ConfirmWords; run: () => Promise<string | null> }) {
+  return (
+    <AskFirst
+      words={words}
+      run={run}
+      trigger={(open) => (
+        <Button variant="ghost" shape="square" size="sm" aria-label={label} title={label} className="shrink-0 text-secondary" onClick={open}>
+          <UserMinus aria-hidden />
         </Button>
       )}
     />

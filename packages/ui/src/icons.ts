@@ -123,6 +123,7 @@ export {
   Upload,
   Info,
   UserCheck,
+  UserMinus,
   UserPlus,
   UserRound,
   UserRoundCheck,

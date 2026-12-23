@@ -1,5 +1,6 @@
-// Staff messages (MSG-01 to MSG-04, D-75). Staff talk one to one or in a named
-// group. A message may name a client, so it is client data: only the people in
+// Staff messages (MSG-01 to MSG-04, D-75, D-136). Staff talk one to one or in a named
+// group. A one-to-one never becomes a group: adding people to it starts a new
+// group with both of them, and the one-to-one stays as it was. A message may name a client, so it is client data: only the people in
 // the conversation read it (row-level security, migration 0147), each opening
 // is audited, and the notice says only that a message came. A sender takes a
 // message back within 5 minutes; after that it stays. A person made inactive
@@ -188,7 +189,7 @@ export function messageRoutes(db: Db) {
       await tx.insert(auditEvents).values(audit(c, "view", "conversation", id, null, { messages: list.length, older: before !== undefined }));
       const people = (await peopleOf(tx, [id])).get(id) ?? [];
       const group = summary.kind === "group";
-      return { ...summary, unread: before ? summary.unread : 0, people, messages: list, more, can: { rename: group, add: group, leave: group } };
+      return { ...summary, unread: before ? summary.unread : 0, people, messages: list, more, can: { rename: group, add: true, leave: group, removePeople: group } };
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   });
@@ -288,11 +289,11 @@ export function messageRoutes(db: Db) {
     return c.body(null, 204);
   });
 
-  // A group's members rename it, add people and leave it. One to one has none of these.
+  // A group's members rename it, take people out and leave it. One to one has none of these.
   const groupOnly = async (tx: Tx, id: string, me: string) => {
     const m = await membership(tx, id, me);
     if (!m) return null;
-    if (m.kind !== "group") throw new Invalid("A conversation between two people has no name and no one joins it. Start a group instead");
+    if (m.kind !== "group") throw new Invalid("A conversation between two people has no name, and no one leaves it or is taken out. Add people to start a group");
     return m;
   };
 
@@ -310,14 +311,30 @@ export function messageRoutes(db: Db) {
     return ok ? c.body(null, 204) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   });
 
-  // Someone who left before comes back in, and reads the whole history.
+  // A group: more people, who read the whole history; someone who left before comes back in.
+  // One to one (D-136): a new group of both people and the ones added, with a name; it reads
+  // none of the one-to-one's messages, which stays as it was. 201 with the new group's id.
   r.post("/conversations/:id/people", async (c) => {
     const me = signedIn(c);
     const id = c.req.param("id");
     if (!me || !UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
-    const ids = staffIds(asBody(await c.req.json().catch(() => null)).staffIds, me);
-    const ok = await inTenant(c, async (tx) => {
-      if (!(await groupOnly(tx, id, me))) return false;
+    const b = asBody(await c.req.json().catch(() => null));
+    const ids = staffIds(b.staffIds, me);
+    const ok = await inTenant(c, async (tx): Promise<false | true | { id: string }> => {
+      const m = await membership(tx, id, me);
+      if (!m) return false;
+      if (m.kind === "direct") {
+        const name = requiredText(b.name, "Group name", 1, STAFF_MESSAGE_MAX.groupName);
+        const [pair] = await tx.select({ key: conversations.directKey }).from(conversations).where(eq(conversations.id, id));
+        const other = (pair?.key ?? "").split(":").find((x) => x !== me);
+        const everyone = [...new Set([...(other ? [other] : []), ...ids])];
+        if (everyone.length + 1 > STAFF_MESSAGE_MAX.members) throw new Invalid(`A group holds at most ${STAFF_MESSAGE_MAX.members} people`);
+        await allWorking(tx, everyone);
+        const [row] = await tx.insert(conversations).values({ kind: "group", name, createdBy: me }).returning({ id: conversations.id });
+        await tx.insert(conversationMembers).values([me, ...everyone].map((staffId) => ({ conversationId: row!.id, staffId })));
+        await tx.insert(auditEvents).values(audit(c, "create", "conversation", row!.id, null, { kind: "group", people: everyone.length + 1, from: id }));
+        return { id: row!.id };
+      }
       await allWorking(tx, ids);
       const [n] = await tx
         .select({ n: sql<number>`count(*)::int` })
@@ -334,7 +351,31 @@ export function messageRoutes(db: Db) {
       await tx.insert(auditEvents).values(audit(c, "update", "conversation", id, null, { added: ids.length }));
       return true;
     });
-    return ok ? c.body(null, 204) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    if (!ok) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    return ok === true ? c.body(null, 204) : c.json(ok, 201);
+  });
+
+  // A group's member takes someone else out. They no longer read it; what they wrote stays,
+  // and anyone in the group may add them back. Taking oneself out is Leave.
+  r.delete("/conversations/:id/people/:staffId", async (c) => {
+    const me = signedIn(c);
+    const { id, staffId } = c.req.param();
+    if (!me || !UUID.test(id) || !UUID.test(staffId)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    if (staffId === me) throw new Invalid("To take yourself out, leave the group");
+    const done = await inTenant(c, async (tx) => {
+      if (!(await groupOnly(tx, id, me))) return "missing" as const;
+      const out = await tx
+        .update(conversationMembers)
+        .set({ leftAt: sql`now()` })
+        .where(and(eq(conversationMembers.conversationId, id), eq(conversationMembers.staffId, staffId), isNull(conversationMembers.leftAt)))
+        .returning({ id: conversationMembers.staffId });
+      if (!out.length) return "not_in" as const;
+      await tx.insert(auditEvents).values(audit(c, "update", "conversation", id, null, { removed: 1 }));
+      return "done" as const;
+    });
+    if (done === "missing") return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    if (done === "not_in") return fail(c, 404, "NOT_FOUND", "That person is not in this group");
+    return c.body(null, 204);
   });
 
   r.post("/conversations/:id/leave", async (c) => {

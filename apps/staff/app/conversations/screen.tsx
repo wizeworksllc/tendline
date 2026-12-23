@@ -4,7 +4,7 @@ import { PageHeader } from "@tendline/ui/page-header";
 import { conversationRows, MessagesEmpty, MessagesFrame, OpenConversation } from "@tendline/ui/messages";
 import { getWords } from "@/lib/lang";
 import { readerToday } from "@/lib/zone";
-import { leaveGroup, sendMessage, takeBack } from "./actions";
+import { leaveGroup, sendMessage, takeBack, takeOut } from "./actions";
 import { getConversation, listConversations, messagePeople } from "./data";
 import { AddDialog, RenameDialog, StartDialog } from "./dialogs";
 import { List, Watch } from "./parts";
@@ -14,7 +14,8 @@ import { List, Watch } from "./parts";
  * (canvas page "All apps: Team messages"). /conversations and /conversations/[id]
  * share it. Nothing opens until the person chooses: opening reads the messages,
  * which is audited (MSG-02). The list shows no message's words, only who, when
- * and how many unread. ?people=1 shows a group's people.
+ * and how many unread. ?people=1 shows who is in it, with Add people (on a
+ * one-to-one, a new group: D-136), Rename, Take out and Leave.
  */
 export async function ConversationsScreen({ chosenId, before, people: showPeople = false }: { chosenId?: string; before?: string; people?: boolean }) {
   // The open conversation first: opening it clears its unread count, which the list then shows.
@@ -47,11 +48,11 @@ export async function ConversationsScreen({ chosenId, before, people: showPeople
             w={w}
             base="/conversations"
             link={Link}
-            actions={{ send: sendMessage, takeBack, leave: leaveGroup }}
+            actions={{ send: sendMessage, takeBack, leave: leaveGroup, takeOut }}
             peopleActions={
               <>
-                {Object.keys(outside).length > 0 && <AddDialog id={chosen.id} people={outside} />}
-                <RenameDialog id={chosen.id} name={chosen.name ?? ""} />
+                {Object.keys(outside).length > 0 && <AddDialog id={chosen.id} people={outside} {...(chosen.kind === "direct" ? { pair: chosen.others[0]?.name ?? "" } : {})} />}
+                {chosen.can.rename && <RenameDialog id={chosen.id} name={chosen.name ?? ""} />}
               </>
             }
             watch={<Watch id={chosen.id} />}

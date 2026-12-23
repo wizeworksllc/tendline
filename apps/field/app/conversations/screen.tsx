@@ -4,9 +4,10 @@ import { conversationRows, MessagesEmpty, MessagesFrame, OpenConversation } from
 import { AppBar, PAGE } from "@/components/app-bar";
 import { getWords } from "@/lib/lang";
 import { readerToday } from "@/lib/zone";
-import { leaveGroup, sendMessage, takeBack } from "./actions";
+import { leaveGroup, sendMessage, takeBack, takeOut } from "./actions";
 import { getConversation, listConversations, messagePeople } from "./data";
 import { List, Watch } from "./parts";
+import { AddPeople, RenameGroup } from "./people-sheets";
 
 /**
  * MSG-01 to MSG-03: the person's conversations, with one open beside the list from
@@ -21,6 +22,8 @@ export async function ConversationsScreen({ chosenId, before, people: showPeople
   const w = t.chat;
   const titles = Object.fromEntries(people.map((p) => [p.id, p.title]));
   const rows = conversationRows(list.items, titles, today, f, w);
+  const current = new Set(chosen?.people.filter((p) => p.current).map((p) => p.id) ?? []);
+  const outside = people.filter((p) => !current.has(p.id)).map((p) => ({ value: p.id, label: p.name }));
   return (
     <>
       <AppBar title={w.title} />
@@ -47,7 +50,13 @@ export async function ConversationsScreen({ chosenId, before, people: showPeople
               w={w}
               base="/conversations"
               link={Link}
-              actions={{ send: sendMessage, takeBack, leave: leaveGroup }}
+              actions={{ send: sendMessage, takeBack, leave: leaveGroup, takeOut }}
+              peopleActions={
+                <>
+                  {outside.length > 0 && <AddPeople id={chosen.id} people={outside} {...(chosen.kind === "direct" ? { pair: chosen.others[0]?.name ?? "" } : {})} />}
+                  {chosen.can.rename && <RenameGroup id={chosen.id} name={chosen.name ?? ""} />}
+                </>
+              }
               watch={<Watch id={chosen.id} />}
             />
           ) : rows.length ? (

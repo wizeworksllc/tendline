@@ -59,8 +59,20 @@ export interface Conversation extends ConversationSummary {
   messages: Message[];
   /** There are older messages: ask again with ?before=<the first message's id>. */
   more: boolean;
-  /** A group: every member may rename it, add people and leave. One to one: none of these. */
-  can: { rename: boolean; add: boolean; leave: boolean };
+  /**
+   * A group: every member may rename it, add people, take others out and leave. One to one
+   * (D-136): only add, which starts a new group of both people and the ones added.
+   */
+  can: { rename: boolean; add: boolean; leave: boolean; removePeople: boolean };
+}
+
+/**
+ * POST /api/v1/conversations/{id}/people. A group: 204. One to one: `name` is needed, and the
+ * answer is 201 with the new group's `id`.
+ */
+export interface AddPeopleInput {
+  staffIds: string[];
+  name?: string;
 }
 
 /** POST /api/v1/conversations: one other person and no name opens (or reopens) one to one; more, or a name, makes a group. */

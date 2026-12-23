@@ -12,7 +12,7 @@ import type { ThreadItem } from "./view.ts";
 
 /** A person's initials, or the first two others of a group, overlapping. */
 export function ConversationAvatar({ names, group }: { names: string[]; group: boolean }) {
-  if (!group) {
+  if (!group || names.length < 2) {
     return (
       <Avatar color="primary" aria-hidden className="shrink-0">
         {initials(null, names[0] ?? "")}
@@ -173,6 +173,8 @@ export interface PersonLine {
   id: string;
   name: string;
   role: string;
+  /** Take out, for someone else still in a group. */
+  action?: React.ReactNode;
 }
 
 /**
@@ -184,8 +186,9 @@ export function PeoplePanel({ title, people, close, actions, leave, leaveText }:
   people: PersonLine[];
   close: React.ReactNode;
   actions?: React.ReactNode;
-  leave: React.ReactNode;
-  leaveText: string;
+  /** A group's Leave; a one-to-one has none. */
+  leave?: React.ReactNode;
+  leaveText?: string;
 }) {
   return (
     <aside aria-labelledby="people-title" className="absolute inset-y-0 end-0 z-20 flex w-full flex-col border-s border-base-300 bg-base-100 sm:w-80 min-[90rem]:static min-[90rem]:z-auto min-[90rem]:w-76 min-[90rem]:shrink-0">
@@ -201,18 +204,21 @@ export function PeoplePanel({ title, people, close, actions, leave, leaveText }:
             <Avatar color="primary" size="sm" aria-hidden className="shrink-0">
               {initials(null, p.name)}
             </Avatar>
-            <span className="flex min-w-0 flex-col">
+            <span className="flex min-w-0 flex-1 flex-col">
               <span className="truncate font-semibold">{p.name}</span>
               {p.role && <span className="truncate text-sm text-secondary">{p.role}</span>}
             </span>
+            {p.action}
           </ListRow>
         ))}
       </List>
       {actions && <div className="flex flex-col items-start gap-2 border-t border-base-300 px-5 py-4">{actions}</div>}
-      <div className="flex flex-col items-start gap-2 border-t border-base-300 px-5 py-4">
-        {leave}
-        <p className="text-sm text-secondary">{leaveText}</p>
-      </div>
+      {leave && (
+        <div className="flex flex-col items-start gap-2 border-t border-base-300 px-5 py-4">
+          {leave}
+          {leaveText && <p className="text-sm text-secondary">{leaveText}</p>}
+        </div>
+      )}
     </aside>
   );
 }

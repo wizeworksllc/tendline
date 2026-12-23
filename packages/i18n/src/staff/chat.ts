@@ -58,6 +58,14 @@ const en = {
   sendHint: "Enter starts a new line. Ctrl + Enter sends.",
   close: "Close",
   youMark: "(you)",
+  addToPairTitle: "Start a group",
+  addToPairText: (name: string) => `This starts a new group with ${name} and the people you add. Your conversation with ${name} stays as it is, and the group does not see it.`,
+  startGroup: "Start group",
+  takeOut: "Take out",
+  takeOutLabel: (name: string) => `Take ${name} out of the group`,
+  takeOutTitle: (name: string) => `Take ${name} out of this group?`,
+  takeOutText: "They stop getting its messages. What they wrote stays, and anyone in the group can add them back.",
+  takingOut: "Taking out…",
 };
 
 type Words = typeof en;
@@ -119,6 +127,14 @@ const es: Words = {
   sendHint: "Enter empieza una línea nueva. Ctrl + Enter envía.",
   close: "Cerrar",
   youMark: "(usted)",
+  addToPairTitle: "Iniciar un grupo",
+  addToPairText: (name: string) => `Esto inicia un grupo nuevo con ${name} y las personas que agregue. Su conversación con ${name} se queda como está, y el grupo no la ve.`,
+  startGroup: "Iniciar grupo",
+  takeOut: "Sacar",
+  takeOutLabel: (name: string) => `Sacar a ${name} del grupo`,
+  takeOutTitle: (name: string) => `¿Sacar a ${name} de este grupo?`,
+  takeOutText: "Deja de recibir sus mensajes. Lo que escribió se queda, y cualquier persona del grupo puede volver a agregarla.",
+  takingOut: "Sacando…",
 };
 
 export const chat = { en, es };

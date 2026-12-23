@@ -41,10 +41,25 @@ export async function renameGroup(id: string, prev: FormState, form: FormData): 
   return (await submit(prev, form, { path: `/conversations/${encodeURIComponent(id)}`, method: "PATCH", body: { name: String(form.get("name") ?? "").trim() }, refresh: BASE })).state;
 }
 
-/** MSG-01: more people in a group. They read it from the start. */
+/**
+ * MSG-01: more people in a group, who read it from the start. On a one-to-one it starts a
+ * new named group of both people and the ones added (D-136), and opens it.
+ */
 export async function addPeople(id: string, prev: FormState, form: FormData): Promise<FormState> {
   const staffIds = form.getAll("staffIds").map(String).filter(Boolean);
-  return (await submit(prev, form, { path: `/conversations/${encodeURIComponent(id)}/people`, method: "POST", body: { staffIds }, refresh: BASE })).state;
+  const name = String(form.get("name") ?? "").trim();
+  const { state, res } = await submit(prev, form, { path: `/conversations/${encodeURIComponent(id)}/people`, method: "POST", body: { staffIds, ...(name ? { name } : {}) }, refresh: BASE });
+  if (res.status !== 201) return state;
+  const made = (await res.json()) as { id: string };
+  redirect(`${BASE}/${made.id}`);
+}
+
+/** MSG-01: take someone else out of a group. Returns why it was refused. */
+export async function takeOut(id: string, staffId: string): Promise<string | null> {
+  const res = await api(`/conversations/${encodeURIComponent(id)}/people/${encodeURIComponent(staffId)}`, { method: "DELETE" });
+  if (!res.ok) return (await why(res)) ?? `DELETE /conversations/:id/people/:staffId failed with ${res.status}`;
+  revalidatePath(BASE, "layout");
+  return null;
 }
 
 /** MSG-01: leave a group. Back to the list. */
