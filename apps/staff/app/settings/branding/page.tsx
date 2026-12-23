@@ -13,7 +13,7 @@ import { getBranding } from "@/lib/api";
 import { AgencyLockup } from "@tendline/ui/agency-mark";
 import { getWords } from "@/lib/lang";
 import { ImageSlot } from "../website/images";
-import { EditColorsDialog, EditContactDialog, EditSignInDialog, EditWordsDialog } from "./dialogs";
+import { EditColorsDialog, EditContactDialog, EditSignInDialog } from "./dialogs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getWords();
@@ -145,7 +145,7 @@ export default async function BrandingPage() {
             </Card>
           </SettingsSection>
 
-          <SettingsSection id="brand-words" title={w.words} actions={<EditWordsDialog terminology={branding.terminology} />}>
+          <SettingsSection id="brand-words" title={w.words} actions={<Link href="/settings/branding/words" className="btn btn-sm max-sm:min-h-11" aria-label={w.editWords}>{w.edit}</Link>}>
             {changed.length ? (
               <Card>
                 <Table size="sm">

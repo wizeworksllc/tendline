@@ -97,7 +97,7 @@ export default async function WebsitePage() {
       </SettingsSection>
 
       <SettingsSection id="home-sections" title={w.sections} lede={w.sectionsText}>
-        <HomeSections blocks={website.blocks} agencyName={agencyName} />
+        <HomeSections blocks={website.blocks} />
       </SettingsSection>
 
       <section aria-labelledby="website-services" className="flex flex-col gap-3">

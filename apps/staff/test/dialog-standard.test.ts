@@ -58,33 +58,24 @@ describe("the office's FormDialog (PLAT-08, D-131)", () => {
   });
 
   it("PLAT-08 every dialog wider than 460 px is listed here, with why", () => {
-    // A new wide dialog is a choice: add it here with its reason, or make it a page (five fields or more).
-    const PAGE_NEXT = "five fields or more: becomes a form page next (D-131)";
+    // A new wide dialog is a choice: add it here with its reason, or make it a page (five fields or more, D-131).
     const ROOM = {
       table: "shows a table beside its one choice",
       grid: "a week grid of hours, a day to a row",
       rows: "an editor of rows, each with several controls across",
       preview: "a live preview of the logo at the height typed",
-      notMine: "not touched here: library and crisis are in #402",
     };
     const wide = Object.fromEntries(formDialogs().filter((d) => /size="(lg|xl)"/.test(d.tag)).map((d) => [`${d.file} ${d.title}`, true]));
     const why: Record<string, string> = {
-      "app/crisis/dialogs.tsx t.office.crisis.roster(weekLabel(week.week, lang))": ROOM.notMine,
-      "app/library/questions/dialogs.tsx t.answerTitle": ROOM.notMine,
+      // A shift a row: who is on call, from a day and time, to a day and time, and remove, across one line.
+      "app/crisis/dialogs.tsx t.office.crisis.roster(weekLabel(week.week, lang))": ROOM.rows,
       "app/plans/dialogs.tsx w.signersTitle": ROOM.rows,
       "app/settings/branding/dialogs.tsx w.editSignIn": ROOM.preview,
-      "app/settings/branding/dialogs.tsx w.editWords": PAGE_NEXT,
       "app/settings/holidays/dialogs.tsx w.copyTitle(from, page.year)": ROOM.table,
       "app/settings/note-templates/dialogs.tsx t.settings.editNamed(template.name)": ROOM.rows,
       "app/settings/note-templates/dialogs.tsx w.newTitle": ROOM.rows,
       "app/settings/plan-templates/dialogs.tsx t.settings.editNamed(template.name)": ROOM.rows,
       "app/settings/plan-templates/dialogs.tsx w.newTitle": ROOM.rows,
-      "app/settings/website/blocks.tsx w.editTitle(name)": PAGE_NEXT,
-      "app/settings/website/roles.tsx s.editNamed(title)": PAGE_NEXT,
-      "app/settings/website/roles.tsx w.add": PAGE_NEXT,
-      "app/settings/website/services.tsx w.edit(name)": PAGE_NEXT,
-      "app/settings/website/testimonials.tsx s.editNamed(w.title(who))": PAGE_NEXT,
-      "app/settings/website/testimonials.tsx w.add": PAGE_NEXT,
       "components/week-hours.tsx w.editTitle": ROOM.grid,
     };
     expect(Object.keys(wide).sort()).toEqual(Object.keys(why).sort());
@@ -303,6 +294,66 @@ describe("the last long office dialogs are form pages (BILL-07, VISIT-10, REF-03
     const d = w.visits.dialogs;
     for (const word of [d.whoSection, d.whenSection, d.whereSection, w.office.partners.fixing.details, w.office.records.partner.whoPays, w.clients.referrals.addCame, w.office.centers.form.aboutCenter]) {
       expect(word.length).toBeGreaterThan(2);
+    }
+  });
+});
+
+describe("the branding and website editors are form pages (TEN-04, WEB-10, WEB-11, WEB-13, WEB-15, CONTENT-10, D-131)", () => {
+  const forms = [
+    { page: "app/settings/branding/words/page.tsx", form: "app/settings/branding/dialogs.tsx", uses: "<WordsForm", list: "app/settings/branding/page.tsx", link: 'href="/settings/branding/words"' },
+    { page: "app/settings/website/sections/[kind]/page.tsx", form: "app/settings/website/blocks.tsx", uses: "<SectionForm", list: "app/settings/website/blocks.tsx", link: "href={`/settings/website/sections/${b.kind}`}" },
+    { page: "app/settings/website/services/[kind]/page.tsx", form: "app/settings/website/services.tsx", uses: "<ServiceForm", list: "app/settings/website/services.tsx", link: "href={`/settings/website/services/${service.kind}`}" },
+    { page: "app/settings/website/roles/new/page.tsx", form: "app/settings/website/roles.tsx", uses: "<RoleForm role={null}", list: "app/settings/website/roles.tsx", link: 'href="/settings/website/roles/new"' },
+    { page: "app/settings/website/roles/[id]/edit/page.tsx", form: "app/settings/website/roles.tsx", uses: "<RoleForm role={role}", list: "app/settings/website/roles.tsx", link: "href={`/settings/website/roles/${encodeURIComponent(role.id)}/edit`}" },
+    { page: "app/settings/website/testimonials/new/page.tsx", form: "app/settings/website/testimonials.tsx", uses: "<TestimonialForm quote={null}", list: "app/settings/website/testimonials.tsx", link: 'href="/settings/website/testimonials/new"' },
+    {
+      page: "app/settings/website/testimonials/[id]/edit/page.tsx",
+      form: "app/settings/website/testimonials.tsx",
+      uses: "<TestimonialForm quote={quote}",
+      list: "app/settings/website/testimonials.tsx",
+      link: "href={`/settings/website/testimonials/${encodeURIComponent(quote.id)}/edit`}",
+    },
+  ];
+
+  it.each(forms)("TEN-04 WEB-10 WEB-11 WEB-13 WEB-15 $page is a form page, and its list links to it", ({ page, form, uses, list, link }) => {
+    const src = read(page);
+    expect(src).toContain("<PageCrumbs");
+    expect(src).toContain("<PageHeader");
+    expect(src).toContain(uses);
+    expect(read(form)).toContain("<PageForm");
+    expect(read(list)).toContain(link);
+    expect(read(page.replace("page.tsx", "loading.tsx"))).toContain("FormPageLoading");
+  });
+
+  it("TEN-04 WEB-10 WEB-11 WEB-13 WEB-15 the dialogs they replace are gone", () => {
+    expect(read("app/settings/branding/dialogs.tsx")).not.toContain("EditWordsDialog");
+    for (const file of ["blocks", "services", "roles", "testimonials"]) expect(read(`app/settings/website/${file}.tsx`)).not.toContain("<FormDialog");
+  });
+
+  it("WEB-10 WEB-13 a section or service in the address is one from the list, else not found", () => {
+    expect(read("app/settings/website/sections/[kind]/page.tsx")).toContain("if (!kind || !Object.values(BLOCK_FIELDS[kind]).some(Boolean)) notFound();");
+    expect(read("app/settings/website/services/[kind]/page.tsx")).toContain("(CLIENT_SERVICES as readonly string[]).includes(kind)");
+  });
+
+  it("WEB-11 WEB-15 a new role or quote is not offered once the website holds as many as it can", () => {
+    expect(read("app/settings/website/roles/new/page.tsx")).toContain("if (website.roles.length >= MAX_JOB_OPENINGS) notFound();");
+    expect(read("app/settings/website/testimonials/new/page.tsx")).toContain("if (website.testimonials.length >= MAX_TESTIMONIALS) notFound();");
+  });
+
+  it("CONTENT-10 the answer is one field, so its dialog is the 460 px default", () => {
+    const answer = formDialogs().find((d) => d.file === "app/library/questions/dialogs.tsx" && d.title === "t.answerTitle");
+    expect(answer?.tag).not.toMatch(/size=/);
+  });
+
+  it.each(["en", "es"] as const)("TEN-04 WEB-10 WEB-11 WEB-13 WEB-15 %s: every main job names what it saves", (lang) => {
+    const w = staffWords(lang).settings;
+    const b = w.branding;
+    const site = w.website;
+    for (const label of [b.saveContact, b.saveSignIn, b.saveColors, b.saveWords, site.block.save, site.role.save, site.services.save, site.testimonials.save]) {
+      expect(label.split(" ").length).toBeGreaterThan(1);
+    }
+    for (const word of [site.block.wordsSection, site.role.roleSection, site.role.applySection, site.role.editText, site.services.whoPays, site.services.wordsSection, site.services.editText, site.testimonials.personSection, site.testimonials.editText]) {
+      expect(word.length).toBeGreaterThan(3);
     }
   });
 });
