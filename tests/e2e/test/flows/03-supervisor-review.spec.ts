@@ -79,7 +79,8 @@ test.describe("flow 3: supervisor review", () => {
     const bcba = await atDesk(browser, "bcba");
     const page = await bcba.newPage();
     await page.goto(`${ORIGINS.staff}/approvals?view=auto`);
-    await expect(page.getByRole("tab", { name: /^Auto-approved/ })).toHaveAttribute("aria-selected", "true");
+    // D-131: the status is the first filter of the queue, a select that names the list shown.
+    await expect(page.getByRole("combobox", { name: "Approval status" })).toHaveValue("auto");
     // Reading only: a seeded visit is opened, not reopened.
     const first = page.getByRole("rowgroup").nth(1).getByRole("link").first();
     await first.click();

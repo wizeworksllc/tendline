@@ -199,8 +199,6 @@ export interface Terms {
   /** Why a view of the visits page is empty. */
   visitViewEmpty: Record<VisitView, string>;
   approvalView: Record<ApprovalView, string>;
-  /** A phone's tab: all three fit beside each other with their counts. */
-  approvalViewShort: Record<ApprovalView, string>;
   /** Why a view of the approvals page is empty. */
   approvalViewEmpty: Record<ApprovalView, string>;
   approvalDecision: Record<ApprovalDecision, string>;
@@ -600,7 +598,6 @@ const en: Terms = {
     cancelled: "No visit was cancelled on this day.",
   },
   approvalView: { review: "Needs review", sent_back: "Sent back", auto: "Auto-approved" },
-  approvalViewShort: { review: "Review", sent_back: "Sent back", auto: "Auto" },
   approvalViewEmpty: {
     review: "Every submitted visit has been reviewed.",
     sent_back: "No visit is waiting for a consultant to fix it.",
@@ -1355,7 +1352,6 @@ const es: Terms = {
     cancelled: "No se canceló ninguna visita este día.",
   },
   approvalView: { review: "Por revisar", sent_back: "Devueltas", auto: "Aprobadas automáticamente" },
-  approvalViewShort: { review: "Revisar", sent_back: "Devueltas", auto: "Auto" },
   approvalViewEmpty: {
     review: "Todas las visitas enviadas ya se revisaron.",
     sent_back: "Ninguna visita espera una corrección del consultor.",

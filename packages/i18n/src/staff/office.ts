@@ -798,7 +798,9 @@ const en = {
     inactiveTab: "Inactive",
     search: "Name, contact or city",
     noMatch: "No customer matches",
-    noMatchText: "Check the spelling, or look on the other tab.",
+    noMatchText: "Check the spelling, or pick the other status.",
+    /** D-131: the Filters panel's title. */
+    filtersTitle: "Filter customers",
     noneActive: "Every customer is inactive.",
     noneInactive: "No customer is inactive.",
     customer: "Customer",
@@ -1579,6 +1581,8 @@ const en = {
     kindOfItem: "Kind of item",
     whoSees: "Who sees it",
     allAudiences: "All audiences",
+    /** D-131: the Filters panel's title. */
+    filtersTitle: "Filter news and library",
     /** CONTENT-02: who sees it, short, for a list column. */
     everyone: "Everyone",
     allStaff: "All staff",
@@ -2557,7 +2561,8 @@ const es: Words = {
     inactiveTab: "Inactivos",
     search: "Nombre, contacto o ciudad",
     noMatch: "Ningún cliente coincide",
-    noMatchText: "Revise cómo está escrito, o busque en la otra pestaña.",
+    noMatchText: "Revise cómo está escrito, o elija el otro estado.",
+    filtersTitle: "Filtrar clientes",
     noneActive: "Todos los clientes están inactivos.",
     noneInactive: "Ningún cliente está inactivo.",
     customer: "Cliente",
@@ -3303,6 +3308,7 @@ const es: Words = {
     kindOfItem: "Tipo de elemento",
     whoSees: "Quién lo ve",
     allAudiences: "Todos los públicos",
+    filtersTitle: "Filtrar noticias y biblioteca",
     everyone: "Todos",
     allStaff: "Todo el personal",
     andMore: (names, n) => `${names} y ${n} más`,

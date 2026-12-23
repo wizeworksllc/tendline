@@ -7,10 +7,10 @@ import { Pager } from "@/components/pager";
 import { RangeSelect } from "@/components/range-select";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { StateLabel } from "@/components/state-label";
-import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
 import { AuditSearch } from "./audit-search";
 import { auditQuery, getAuditLog } from "./data";
+import { AuditFilters } from "./filters";
 import { PickDatesDialog } from "./range-dialog";
 import { actionText, what, when, who } from "./format";
 
@@ -21,7 +21,11 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const BASE = "/settings/audit-log";
 
-/** PLAT-03: every view, change, export and sign-in, newest first. Read-only. */
+/**
+ * PLAT-03: every view, change, export and sign-in, newest first. Read-only.
+ * D-131: the kinds of action are a filter of the one list of entries, so they sit in the index row as a
+ * select with counts, not tabs; the period and the search stay at the row's end.
+ */
 export default async function AuditLogPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const query = auditQuery(await searchParams);
   const [log, { lang, t, terms, f }] = await Promise.all([getAuditLog(query), getWords()]);
@@ -54,24 +58,14 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
       {log.breakGlass.count > 0 && <BreakGlass log={log} href={href({ view: "break_glass", days: String(Math.max(log.days, log.breakGlass.days)), from: undefined, to: undefined })} />}
 
       <section aria-label={w.entries} className="flex flex-col gap-3">
-        <StatusTabs
-          label={w.action}
-          tabs={AUDIT_VIEWS.map((v) => ({ label: terms.auditView[v], href: href({ view: v }), count: log.counts[v], current: v === log.view }))}
-        />
-        <div className="flex flex-wrap items-center gap-2.5">
-          <AuditSearch people={log.people} />
-          <RangeSelect
-            label={w.person}
-            param="staff"
-            value={log.staff?.id ?? ""}
-            fallback=""
-            reset={["page"]}
-            options={[
-              { value: "", label: t.common.everyone },
-              ...log.people.map((p) => ({ value: p.id, label: p.name })),
-              ...(log.staff && !log.people.some((p) => p.id === log.staff!.id) ? [{ value: log.staff.id, label: log.staff.name }] : []),
-            ]}
-          />
+        <AuditFilters
+          actions={AUDIT_VIEWS.map((v) => ({ value: v, label: terms.auditView[v], count: log.counts[v] }))}
+          client={log.client}
+          people={[
+            ...log.people.map((p) => ({ value: p.id, label: p.name })),
+            ...(log.staff && !log.people.some((p) => p.id === log.staff!.id) ? [{ value: log.staff.id, label: log.staff.name }] : []),
+          ]}
+        >
           {log.range ? (
             <span className="flex flex-wrap items-center gap-2">
               <span>{shown}</span>
@@ -88,13 +82,8 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
             />
           )}
           <PickDatesDialog keep={keep} from={log.range?.from ?? ""} to={log.range?.to ?? log.today} />
-          {log.client && (
-            <span className="flex items-center gap-2">
-              <span>{w.client(log.client.initials)}</span>
-              <Link href={href({ client: undefined })} className="link link-primary">{w.everyClient}</Link>
-            </span>
-          )}
-        </div>
+          <AuditSearch people={log.people} />
+        </AuditFilters>
 
         {log.items.length ? (
           <Card>

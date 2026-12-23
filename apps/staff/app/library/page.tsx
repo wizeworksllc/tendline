@@ -1,16 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card, CardBody, EmptyState, Input, Table } from "@wizeworks/silicaui-react";
-import { CONTENT_AUDIENCES, CONTENT_VIEWS, type ContentAudience, type ContentRow, type ContentView } from "@tendline/contracts";
+import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
+import { CONTENT_AUDIENCES, CONTENT_FILTER_AUDIENCES, CONTENT_VIEWS, type ContentRow, type ContentView } from "@tendline/contracts";
 import type { StaffWords } from "@tendline/i18n";
-import { Newspaper, Pin, Plus, Search } from "@tendline/ui/icons";
-import { FilterPills } from "@/components/filter-pills";
+import { Newspaper, Pin, Plus } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { AskDialog } from "./questions/dialogs";
 import { StateLabel } from "@/components/state-label";
-import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
 import { listContent } from "./data";
+import { LibraryToolbar } from "./filters";
 import { audienceLine, audienceShort, kindLine } from "./lines";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -48,7 +47,10 @@ function readerState(r: ContentRow, t: StaffWords) {
   return <StateLabel text={w.read} tone="muted" />;
 }
 
-/** CONTENT-01, CONTENT-02, CONTENT-08: announcements and library articles. The office sees every item; others see what is addressed to them. */
+/**
+ * CONTENT-01, CONTENT-02, CONTENT-08: announcements and library articles. The office sees every item; others see what is addressed to them.
+ * D-131, the index page standard: the kind of item and who sees it are filters in one row with the search, not tabs and pills.
+ */
 export default async function LibraryPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
   const { t, terms: names, f } = await getWords();
@@ -63,12 +65,14 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
   const shown = terms.length ? list.items.filter((r) => terms.every((x) => r.title.toLowerCase().includes(x))) : list.items;
 
-  const href = (v: ContentView, a: ContentAudience | undefined) => {
-    const q = new URLSearchParams(Object.entries({ view: v === "all" ? undefined : v, audience: a }).filter(([, x]) => x) as [string, string][]).toString();
-    return `/library${q ? `?${q}` : ""}`;
-  };
   const views = CONTENT_VIEWS.filter((v) => office || v !== "draft");
-  const audiences: ContentAudience[] = ["consultant", "bcba", "crisis", "family", "facility", "public"];
+  // Who sees it counts every kind of item, so each choice says what picking it would leave.
+  const audiences = office
+    ? [
+        { value: "", label: w.allAudiences, count: all.counts.all },
+        ...CONTENT_FILTER_AUDIENCES.map((a) => ({ value: a, label: names.contentAudience[a], count: all.items.filter((i) => i.audience.includes(a)).length })),
+      ]
+    : [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -91,25 +95,13 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
         }
       />
 
-      <StatusTabs label={w.kindOfItem} tabs={views.map((v) => ({ label: names.contentView[v], href: href(v, audience), count: list.counts[v], current: v === view }))}>
-        <form role="search" action="/library" className="relative w-full sm:w-72">
-          {view !== "all" && <input type="hidden" name="view" value={view} />}
-          {audience && <input type="hidden" name="audience" value={audience} />}
-          <label htmlFor="library-q" className="sr-only">{w.search}</label>
-          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
-          <Input id="library-q" name="q" type="search" defaultValue={q} placeholder={w.search} className="w-full pl-9" enterKeyHint="search" />
-        </form>
-      </StatusTabs>
-
-      {office && (
-        <FilterPills
-          label={w.whoSees}
-          pills={[
-            { label: w.allAudiences, href: href(view, undefined), count: all.counts.all, current: !audience },
-            ...audiences.map((a) => ({ label: names.contentAudience[a], href: href(view, a), count: all.items.filter((i) => i.audience.includes(a)).length, current: a === audience })),
-          ]}
-        />
-      )}
+      <LibraryToolbar
+        kinds={views.map((v) => ({ value: v, label: names.contentView[v], count: list.counts[v] }))}
+        audiences={audiences}
+        view={view}
+        audience={audience ?? ""}
+        q={q}
+      />
 
       <Card className="@container">
         {shown.length ? (

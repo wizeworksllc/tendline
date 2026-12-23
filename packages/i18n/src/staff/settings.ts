@@ -885,7 +885,9 @@ const en = {
       none: (from: string, to: string) => `Nothing matches from ${from} to ${to}. Try other dates or another action.`,
     },
     client: (initials: string) => `Individual ${initials}`,
-    everyClient: "Show every individual",
+    /** D-131: the Individual filter, once one is picked, and the Filters panel's title. */
+    allClients: "Every individual",
+    filtersTitle: "Filter entries",
     search: {
       label: "Search people or actions",
       client: "Individual",
@@ -1844,7 +1846,8 @@ const es: Words = {
       none: (from, to) => `Nada coincide del ${from} al ${to}. Pruebe otras fechas u otra acción.`,
     },
     client: (initials) => `Persona ${initials}`,
-    everyClient: "Mostrar todas las personas",
+    allClients: "Todas las personas",
+    filtersTitle: "Filtrar entradas",
     search: {
       label: "Buscar personas o acciones",
       client: "Persona",

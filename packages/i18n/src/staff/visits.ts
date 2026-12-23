@@ -66,6 +66,8 @@ const en = {
     quick: "Quick periods",
     thisMonth: "This month",
     lastMonth: "Last month",
+    /** D-131: the Filters panel's title. */
+    filtersTitle: "Filter visits",
   },
   /** VISIT-01: the week board. */
   week: {
@@ -314,6 +316,8 @@ const en = {
     commentNeeded: "Write what needs fixing.",
     reasonNeeded: "Write why it needs a second look.",
     status: "Approval status",
+    /** D-131: the Filters panel's title. */
+    filtersTitle: "Filter approvals",
     autoMore: (n: number) =>
       `${n} ${n === 1 ? "more visit was" : "more visits were"} approved automatically because the visit code, location and time all matched.`,
     viewThem: "View them",
@@ -886,6 +890,7 @@ const es: Words = {
     quick: "Períodos rápidos",
     thisMonth: "Este mes",
     lastMonth: "Mes pasado",
+    filtersTitle: "Filtrar visitas",
   },
   week: {
     title: "Visitas de esta semana",
@@ -1109,6 +1114,7 @@ const es: Words = {
     commentNeeded: "Escriba qué hay que corregir.",
     reasonNeeded: "Escriba por qué necesita otra revisión.",
     status: "Estado de aprobación",
+    filtersTitle: "Filtrar aprobaciones",
     autoMore: (n) =>
       `${n} ${n === 1 ? "visita más se aprobó" : "visitas más se aprobaron"} automáticamente porque el código de visita, la ubicación y la hora coincidieron.`,
     viewThem: "Verlas",

@@ -5,7 +5,6 @@ import { VISIT_RANGE_PAGE, VISIT_RANGE_QUERY, VISIT_VIEWS, type VisitRangeQuery 
 import { MapPin } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { Pager } from "@/components/pager";
-import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
 import { seesAllNames } from "@/lib/clients";
 import { currentUser } from "@/lib/session";
@@ -15,6 +14,7 @@ import { LayoutSwitch } from "../layout-switch";
 import { VisitsTable } from "../visits-table";
 import { ExportLink } from "../export-link";
 import { VisitsBar } from "../visits-bar";
+import { VisitListFilters } from "./filters";
 import { RangeToolbar } from "./range-toolbar";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,7 +22,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t.visits.list.title };
 }
 
-/** VISIT-01, PAY: every visit in a period, for checking a pay period or a month, with an export. */
+/**
+ * VISIT-01, PAY: every visit in a period, for checking a pay period or a month, with an export.
+ * D-131: the period and the Week, Day, List and Map switch keep the visits bar every view shares; the status and
+ * the consultant are the list's filters, in the index row under it, not tabs.
+ */
 export default async function VisitsListPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
   const f: VisitRangeQuery = Object.fromEntries(VISIT_RANGE_QUERY.map((k) => [k, raw[k] || undefined]));
@@ -69,20 +73,15 @@ export default async function VisitsListPage({ searchParams }: { searchParams: P
       <PageHeader title={day.title} description={summary} actions={<ScheduleVisitDialog options={options} day={today} staffId={f.staff} />} />
 
       <VisitsBar
-        filters={<RangeToolbar from={from} to={to} today={today} staff={options.staff} />}
+        filters={<RangeToolbar from={from} to={to} today={today} />}
         exportLink={total > 0 && <ExportLink href={exportHref} label={words.common.export} />}
         layout={<LayoutSwitch current="list" dayHref="/visits" weekHref="/visits/week" listHref={href({})} />}
         oneRow="wide"
       />
 
-      <StatusTabs
-        label={day.shown}
-        tabs={VISIT_VIEWS.map((s) => ({
-          label: terms.visitView[s],
-          href: href({ view: s === "all" ? undefined : s }),
-          count: counts[s],
-          current: s === view,
-        }))}
+      <VisitListFilters
+        statuses={VISIT_VIEWS.map((s) => ({ value: s, label: terms.visitView[s], count: counts[s] }))}
+        staff={options.staff}
       />
 
       {items.length ? (
