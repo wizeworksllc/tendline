@@ -30,7 +30,7 @@ export async function IndividualNoteCard({ page, me }: { page: IndividualNotePag
       : null;
 
   return (
-    <section aria-labelledby="note" className="flex flex-col gap-3 lg:col-span-2">
+    <section aria-labelledby="note" className="flex flex-col gap-3">
       <Heading level={2} size={5} id="note" className="flex min-h-9 items-center">{t.title}</Heading>
       <Card>
         <CardBody className="gap-4">

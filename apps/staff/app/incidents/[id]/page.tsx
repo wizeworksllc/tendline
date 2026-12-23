@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Breadcrumb, Card, CardBody, Heading, MetadataItem, MetadataList, Table } from "@wizeworks/silicaui-react";
-import { PageHeader } from "@tendline/ui/page-header";
+import { Card, CardBody, MetadataItem, MetadataList, Table } from "@wizeworks/silicaui-react";
+import { PageCrumbs, RecordColumns, RecordHeader, RecordSection } from "@/components/record-parts";
 import { StateLabel } from "@/components/state-label";
 import { DoneDialog } from "@/app/tasks/dialogs";
 import { getTask } from "@/app/tasks/data";
@@ -38,106 +38,101 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
   const open = await Promise.all(incident.actions.filter((a) => a.can.finish).map((a) => getTask(a.id)));
 
   return (
-    <div className="flex flex-col gap-6">
-      <Breadcrumb>
-        <li><Link href="/incidents">{t.title}</Link></li>
-        <li><span aria-current="page">{kind}</span></li>
-      </Breadcrumb>
-      <PageHeader
-        title={`${kind} · ${when}`}
-        description={incident.review ? <StateLabel text={t.reviewed} tone="ok" /> : <StateLabel text={t.waiting} tone="warning" />}
+    <article aria-labelledby="incident-title" className="flex flex-col gap-6">
+      <PageCrumbs items={[{ label: t.title, href: "/incidents" }, { label: kind }]} />
+      <RecordHeader
+        titleId="incident-title"
+        title={kind}
+        badge={incident.review ? <StateLabel text={t.reviewed} tone="ok" /> : <StateLabel text={t.waiting} tone="warning" />}
+        facts={[when, incident.place, clientLabel(incident, t)].join(" · ")}
         actions={
           <>
-            {incident.can.edit && <IncidentDialog incident={incident} options={options} now={options.now} trigger={<button type="button" className="btn">{t.change}</button>} />}
             {incident.can.review && !incident.review && <ReviewDialog id={incident.id} />}
+            {incident.can.edit && <IncidentDialog incident={incident} options={options} now={options.now} trigger={<button type="button" className="btn">{t.change}</button>} />}
           </>
         }
       />
-      <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="flex min-w-0 flex-col gap-6">
-          {/* D-102: the office's special report comes first while a step is due. */}
-          <SpecialCard incident={incident} people={options.people} me={me?.id ?? null} now={options.now} words={words} />
-          <Card>
-            <CardBody className="gap-4">
-              <Heading level={2} size={5}>{t.facts}</Heading>
-              <MetadataList className="grid-cols-1 gap-x-6 sm:grid-cols-[max-content_1fr] [&_.metadata-list-value]:text-start">
-                <MetadataItem label={t.occurred}>{when}</MetadataItem>
-                <MetadataItem label={t.place}>{incident.place}</MetadataItem>
-                <MetadataItem label={t.kind}>{kind}</MetadataItem>
-                <MetadataItem label={t.colClient}>
-                  {incident.client ? <Link href={`/individuals/${incident.client.id}/incidents`} className="link">{clientLabel(incident, t)}</Link> : clientLabel(incident, t)}
-                </MetadataItem>
-                <MetadataItem label={t.staffInvolved}>{incident.staff.length ? incident.staff.map((s) => s.name).join(", ") : <span className="text-secondary">{t.staffNone}</span>}</MetadataItem>
-                <MetadataItem label={t.whatHappened}><span className="whitespace-pre-line">{incident.whatHappened}</span></MetadataItem>
-                <MetadataItem label={t.injuries}>{incident.injuries ? <span className="whitespace-pre-line">{incident.injuries}</span> : blank}</MetadataItem>
-                {incident.sirAnswers && (
-                  <MetadataItem label={t.sirQuestion}>{incident.sirAnswers.length ? <ul className="flex flex-col gap-0.5">{incident.sirAnswers.map((a) => <li key={a}>{terms.sirAnswer[a]}</li>)}</ul> : t.sirNone}</MetadataItem>
-                )}
-                <MetadataItem label={t.actionTaken}>{incident.actionTaken ? <span className="whitespace-pre-line">{incident.actionTaken}</span> : blank}</MetadataItem>
-                <MetadataItem label={t.reportedBy}>{`${incident.reportedBy.name} · ${f.label(f.dayTime(incident.reportedAt, today))}`}</MetadataItem>
-              </MetadataList>
+      <RecordColumns
+        main={
+          <>
+            {/* D-102: the office's special report comes first while a step is due. */}
+            <SpecialCard incident={incident} people={options.people} me={me?.id ?? null} now={options.now} words={words} />
+            <RecordSection id="facts-title" title={t.facts}>
+              <CardBody>
+                <MetadataList layout="stack">
+                  <MetadataItem label={t.occurred}>{when}</MetadataItem>
+                  <MetadataItem label={t.place}>{incident.place}</MetadataItem>
+                  <MetadataItem label={t.kind}>{kind}</MetadataItem>
+                  <MetadataItem label={t.colClient}>
+                    {incident.client ? <Link href={`/individuals/${incident.client.id}/incidents`} className="link">{clientLabel(incident, t)}</Link> : clientLabel(incident, t)}
+                  </MetadataItem>
+                  <MetadataItem label={t.staffInvolved}>{incident.staff.length ? incident.staff.map((s) => s.name).join(", ") : <span className="text-secondary">{t.staffNone}</span>}</MetadataItem>
+                  <MetadataItem label={t.whatHappened}><span className="whitespace-pre-line">{incident.whatHappened}</span></MetadataItem>
+                  <MetadataItem label={t.injuries}>{incident.injuries ? <span className="whitespace-pre-line">{incident.injuries}</span> : blank}</MetadataItem>
+                  {incident.sirAnswers && (
+                    <MetadataItem label={t.sirQuestion}>{incident.sirAnswers.length ? <ul className="flex flex-col gap-0.5">{incident.sirAnswers.map((a) => <li key={a}>{terms.sirAnswer[a]}</li>)}</ul> : t.sirNone}</MetadataItem>
+                  )}
+                  <MetadataItem label={t.actionTaken}>{incident.actionTaken ? <span className="whitespace-pre-line">{incident.actionTaken}</span> : blank}</MetadataItem>
+                  <MetadataItem label={t.reportedBy}>{`${incident.reportedBy.name} · ${f.label(f.dayTime(incident.reportedAt, today))}`}</MetadataItem>
+                </MetadataList>
+              </CardBody>
+            </RecordSection>
+            <RecordSection id="actions-title" title={t.actions} action={incident.can.act && <ActionDialog id={incident.id} people={options.people} />} card={false}>
+              {incident.actions.length ? (
+                <Card>
+                  <Table size="sm" stack="xl">
+                    <thead>
+                      <tr>
+                        <th scope="col">{t.actionWhat}</th>
+                        <th scope="col">{t.actionWho}</th>
+                        <th scope="col">{t.actionDue}</th>
+                        <th scope="col">{t.colState}</th>
+                        <th scope="col" className="w-px"><span className="sr-only">{t.colDo}</span></th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {incident.actions.map((a) => {
+                        const task = open.find((x) => x?.id === a.id);
+                        return (
+                          <tr key={a.id}>
+                            <th scope="row" className="font-normal">
+                              <span className="flex flex-col gap-0.5">
+                                <Link href={`/tasks/${a.id}`} className="link font-semibold">{a.what}</Link>
+                                {a.done && <span className="text-sm text-secondary">{t.actionDone(f.label(f.dayTime(a.done.at, today)), a.done.by)}{a.done.note ? ` · ${a.done.note}` : ""}</span>}
+                              </span>
+                            </th>
+                            <td data-label={t.actionWho} className="whitespace-nowrap">{a.assignee.name}</td>
+                            <td data-label={t.actionDue} className="whitespace-nowrap tabular-nums">{f.dateShort(a.dueOn)}</td>
+                            <td><StateLabel text={terms.taskState[a.state]} tone={ACTION_TONE[a.state]} /></td>
+                            <td className="w-px whitespace-nowrap text-end">{task && <DoneDialog task={task} next={null} size="sm" />}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </Table>
+                </Card>
+              ) : (
+                <p className="text-secondary">{t.noActions}</p>
+              )}
+              <p className="max-w-prose text-sm text-secondary">{t.actionsLede}</p>
+            </RecordSection>
+          </>
+        }
+        side={
+          <RecordSection id="review-title" title={t.reviewTitle}>
+            <CardBody className="gap-2">
+              {incident.review ? (
+                <>
+                  <p className="text-sm text-secondary">{t.reviewedBy(incident.review.by, f.label(f.dayTime(incident.review.at, today)))}</p>
+                  {incident.review.note && <p className="whitespace-pre-line">{incident.review.note}</p>}
+                </>
+              ) : (
+                <p className="text-secondary">{incident.reportedBy.id === me?.id ? t.ownReport : t.waitingText}</p>
+              )}
             </CardBody>
-          </Card>
-          <section aria-labelledby="actions-title" className="flex flex-col gap-3">
-            <div className="flex flex-wrap items-end justify-between gap-3">
-              <div className="flex flex-col gap-0.5">
-                <Heading level={2} size={5} id="actions-title">{t.actions}</Heading>
-                <p className="max-w-prose text-sm text-secondary">{t.actionsLede}</p>
-              </div>
-              {incident.can.act && <ActionDialog id={incident.id} people={options.people} />}
-            </div>
-            {incident.actions.length ? (
-              <Card>
-                <Table size="sm" stack="xl">
-                  <thead>
-                    <tr>
-                      <th scope="col">{t.actionWhat}</th>
-                      <th scope="col">{t.actionWho}</th>
-                      <th scope="col">{t.actionDue}</th>
-                      <th scope="col">{t.colState}</th>
-                      <th scope="col" className="w-px"><span className="sr-only">{t.colDo}</span></th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {incident.actions.map((a) => {
-                      const task = open.find((x) => x?.id === a.id);
-                      return (
-                        <tr key={a.id}>
-                          <th scope="row" className="font-normal">
-                            <span className="flex flex-col gap-0.5">
-                              <Link href={`/tasks/${a.id}`} className="link font-semibold">{a.what}</Link>
-                              {a.done && <span className="text-sm text-secondary">{t.actionDone(f.label(f.dayTime(a.done.at, today)), a.done.by)}{a.done.note ? ` · ${a.done.note}` : ""}</span>}
-                            </span>
-                          </th>
-                          <td data-label={t.actionWho} className="whitespace-nowrap">{a.assignee.name}</td>
-                          <td data-label={t.actionDue} className="whitespace-nowrap tabular-nums">{f.dateShort(a.dueOn)}</td>
-                          <td><StateLabel text={terms.taskState[a.state]} tone={ACTION_TONE[a.state]} /></td>
-                          <td className="w-px whitespace-nowrap text-end">{task && <DoneDialog task={task} next={null} size="sm" />}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </Table>
-              </Card>
-            ) : (
-              <p className="text-secondary">{t.noActions}</p>
-            )}
-          </section>
-        </div>
-        <Card>
-          <CardBody className="gap-2">
-            <Heading level={2} size={5}>{t.reviewTitle}</Heading>
-            {incident.review ? (
-              <>
-                <p className="text-sm text-secondary">{t.reviewedBy(incident.review.by, f.label(f.dayTime(incident.review.at, today)))}</p>
-                {incident.review.note && <p className="whitespace-pre-line">{incident.review.note}</p>}
-              </>
-            ) : (
-              <p className="text-secondary">{incident.reportedBy.id === me?.id ? t.ownReport : t.waitingText}</p>
-            )}
-          </CardBody>
-        </Card>
-      </div>
-    </div>
+          </RecordSection>
+        }
+      />
+    </article>
   );
 }
