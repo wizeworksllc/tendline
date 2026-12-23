@@ -709,3 +709,27 @@
 .table tbody tr[aria-current="true"] {
   background: color-mix(in oklab, var(--color-primary) 9%, var(--color-base-100));
 }
+
+/*
+  D-131 (components.md, Overlays): under 520 px a dialog or a confirm is a sheet from the bottom, where the thumb is:
+  pinned to the bottom edge, rounded on top only, clear of the home indicator, sliding up as it opens. It sets only
+  the default: in the components layer, so a dialog's own width class (max-w-[460px], sm:max-w-lg) still wins, and a
+  sheet narrower than the screen sits in the middle. The consultant app's FormSheet is a Drawer at these widths.
+*/
+@layer components {
+  @media (width < 520px) {
+    :root .dialog-popup {
+      inset: auto 0 0 0;
+      width: 100%;
+      max-width: none;
+      margin-inline: auto;
+      max-height: calc(100dvh - 2rem);
+      padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+      border-radius: var(--radius-box) var(--radius-box) 0 0;
+      transform: none;
+    }
+    :root .dialog-popup:is([data-starting-style], [data-ending-style]) {
+      transform: translateY(100%);
+    }
+  }
+}
