@@ -39,6 +39,8 @@ export type TaskFilter = (typeof TASK_FILTERS)[number];
 /** The query GET /api/v1/tasks takes, and the pages that list tasks keep in their address. */
 export const TASK_QUERY = ["view", "state", "assignee", "client", "page"] as const;
 export type TaskQuery = Partial<Record<(typeof TASK_QUERY)[number], string>>;
+/** D-137: what the office's task list keeps in its address: the Show choice, the Filters and the page. Never a search word. */
+export const TASK_LIST_QUERY = ["tab", "assignee", "client", "page"] as const;
 export const TASK_PAGE_SIZE = 50;
 /** TASK-02: for this many minutes the person who marked a task done can undo it. The database holds the same limit (migration 0170). */
 export const TASK_UNDO_MINUTES = 10;

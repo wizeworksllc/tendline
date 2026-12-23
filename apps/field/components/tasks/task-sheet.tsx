@@ -36,7 +36,7 @@ export function NewTask({ me, today }: { me: string; today: string }) {
   const form = useTaskOptions();
   return (
     <span className="relative">
-      <Button onClick={form.open} disabled={form.loading} aria-label={w.newTask} className="max-md:px-3">
+      <Button color="primary" onClick={form.open} disabled={form.loading} aria-label={w.newTask} className="max-md:px-3">
         <Plus aria-hidden />
         {/* A very narrow phone keeps the page's title and shows the icon alone. */}
         <span className="max-[22.4rem]:hidden">{w.newTask}</span>

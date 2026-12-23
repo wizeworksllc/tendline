@@ -1,29 +1,27 @@
 "use client";
 
-import type { TaskOptions, TaskView } from "@tendline/contracts";
+import type { TaskOptions, TaskTab } from "@tendline/contracts";
 import { IndexFilters } from "@/components/index-filters";
 import { useWords } from "@/components/lang";
 
-type Choice = { value: string; label: string; count: number };
+type Choice = { value: TaskTab; label: string; count?: number };
 
 /**
- * TASK-04, D-131: the row above the task list, on the shared index toolbar. Status first (it starts on Not
- * done), then whose tasks (mine, the ones I gave, and every task for Owner and Operations) beside it on a wide
- * screen, then, on All tasks, one person or one individual in the Filters panel. Every choice lives in the
- * address, so the list can be kept as a link; a change goes back to the list, so an open task's panel closes.
+ * TASK-04, D-131, D-137: the row above the task list. One Show menu (To do, Done, Given by me, and Everyone's
+ * tasks for Owner and Operations), then, on Everyone's tasks, one person or one individual in the Filters panel.
+ * Every choice lives in the address, so the list can be kept as a link; the find box beside it never does.
  */
-export function TaskFilters({ states, views, view, options }: { states: Choice[]; views: readonly TaskView[]; view: TaskView; options: TaskOptions | null }) {
-  const { t: words, terms } = useWords();
+export function TaskFilters({ tabs, tab, options }: { tabs: Choice[]; tab: TaskTab; options: TaskOptions | null }) {
+  const { t: words } = useWords();
   const t = words.work.tasks;
-  const all = view === "all" && options;
+  const all = tab === "all" && options;
   return (
     <IndexFilters
       path="/tasks"
       title={t.filtersTitle}
       filters={[
-        { key: "state", label: t.shown, place: "row", start: "not_done", options: states },
-        // A person or an individual is a filter of All tasks only.
-        { key: "view", label: t.whose, place: "wide", start: "mine", resets: ["assignee", "client"], options: views.map((v) => ({ value: v, label: terms.taskView[v] })) },
+        // A person or an individual is a filter of Everyone's tasks only.
+        { key: "tab", label: words.taskView.tabs, place: "row", start: "todo", resets: ["assignee", "client"], options: tabs },
         ...(all
           ? [
               { key: "assignee", label: t.personFilter, place: "panel" as const, options: [{ value: "", label: t.everyone }, ...options.people.map((p) => ({ value: p.id, label: p.name }))] },

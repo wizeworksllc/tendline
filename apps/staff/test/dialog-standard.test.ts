@@ -135,15 +135,15 @@ describe("five fields or more is a form page (CLIENT-01, QA-01, TASK-01, D-131)"
   it("TASK-01 adding and changing a task are pages; a crisis call follow-up keeps its three-field dialog", () => {
     expect(read("app/tasks/new/page.tsx")).toContain("<TaskForm");
     expect(read("app/tasks/[id]/edit/page.tsx")).toContain("task.fromCrisisCall) notFound();");
-    expect(read("app/tasks/screen.tsx")).toContain("<Link href={`/tasks/new${filters ? `?${filters}` : \"\"}`} className=\"btn btn-primary\">");
+    expect(read("app/tasks/screen.tsx")).toContain("<Link href={`/tasks/new${query ? `?${query}` : \"\"}`} className=\"btn btn-primary\">");
     const panel = read("app/tasks/task-panel.tsx");
-    expect(panel).toContain("<CrisisTaskDialog task={task} options={options} />");
+    expect(panel).toContain("<CrisisTaskDialog task={task} options={options} open={editing} onOpenChange={setEditing} />");
     expect(panel).toContain("/tasks/${task.id}/edit");
     expect(read("app/tasks/dialogs.tsx")).not.toMatch(/export function TaskDialog\b/);
   });
 
   it("TASK-01 the list's address goes along by its known keys only", () => {
-    expect(read("app/tasks/list-query.ts")).toContain("TASK_QUERY.flatMap");
+    expect(read("app/tasks/list-query.ts")).toContain("TASK_LIST_QUERY.flatMap");
   });
 
   it("CLIENT-01 QA-01 TASK-01 each form page has a form-shaped loading screen", () => {
