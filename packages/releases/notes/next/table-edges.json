@@ -1,0 +1,18 @@
+{
+  "kind": "fixed",
+  "apps": {
+    "staff": {},
+    "field": {}
+  },
+  "requirements": [
+    "PLAT-08"
+  ],
+  "en": {
+    "title": "Tables have the same space at both ends",
+    "text": "The first and last columns of every table now line up with the title, the filters and the page numbers around them."
+  },
+  "es": {
+    "title": "Las tablas tienen el mismo espacio en ambos lados",
+    "text": "La primera y la última columna de cada tabla ahora quedan alineadas con el título, los filtros y los números de página."
+  }
+}

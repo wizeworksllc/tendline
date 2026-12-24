@@ -89,7 +89,7 @@ export function NotesList({ notes, base, list, about, text, who = false, newNote
             </Button>
           )}
         </div>
-        <Card className="card-table @container">
+        <Card className="@container">
           {notes.items.length === 0 ? (
             <CardBody>
               <EmptyState icon={<NotebookPen aria-hidden />} title={w.none} description={w.noneText} />

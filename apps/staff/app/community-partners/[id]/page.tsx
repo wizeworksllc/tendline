@@ -198,7 +198,7 @@ async function Individuals({ one: { facility, individuals }, visits, all }: { on
       card={false}
       all={individuals.length > SHOWN ? allLink(facility.id, "individuals", all, r.allIndividuals(individuals.length), fewer) : null}
     >
-    <Card className="card-table @container">
+    <Card className="@container">
       {individuals.length ? (
         <Table size="sm" stack="xl">
           <caption className="sr-only">{w.individuals}</caption>
@@ -257,7 +257,7 @@ async function PlaceNotes({ id }: { id: string }) {
       all={notes.total > SHOWN ? { href: `${partnerPage(id)}/notes`, label: t.office.records.partner.allNotes(notes.total) } : null}
     >
     <p className="-mt-2 text-sm text-secondary">{w.placeLede}</p>
-    <Card className="card-table @container">
+    <Card className="@container">
       {notes.items.length ? (
         <NotesTable rows={notes.items.slice(0, SHOWN)} today={notes.today} individual href={(n) => `${partnerPage(id)}/notes/${n.noteId}`} />
       ) : (
@@ -300,7 +300,7 @@ async function Sessions({ id, list: { items }, all, canEdit }: SessionsProps) {
       all={more ? allLink(id, "sessions", all, t.office.records.partner.allSessions(items.length), t.office.records.fewer) : null}
     >
     <p className="-mt-2 text-sm text-secondary">{w.sessionsText}</p>
-    <Card className="card-table @container">
+    <Card className="@container">
       {groups.length ? (
         <Table size="sm" stack="xl">
           <caption className="sr-only">{w.sessions}</caption>

@@ -202,7 +202,7 @@ function PersonView({ r, month, h, terms, f }: { r: HoursReport; month: string |
         </Stat>
       </StatStrip>
 
-      <Card className="card-table @container">
+      <Card className="@container">
         <CardBody className="gap-3 pb-0">
           <Heading level={3} size={5}>{h.visitsHead(r.visits.length)}</Heading>
         </CardBody>
@@ -258,7 +258,7 @@ function PersonView({ r, month, h, terms, f }: { r: HoursReport; month: string |
       </Card>
 
       {r.sessions.length > 0 && (
-        <Card className="card-table @container">
+        <Card className="@container">
           <CardBody className="gap-1 pb-0">
             <Heading level={3} size={5}>{h.sessionsHead(r.sessions.length)}</Heading>
             <p className="text-sm text-secondary">{h.sessionsText}</p>

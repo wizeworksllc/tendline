@@ -46,7 +46,7 @@ export async function RenewalPanel({
   const coordinator = client.coordinatorName ? `${client.coordinatorName}, ${center}` : null;
 
   return (
-    <Card id={`renewal-${auth.id}`} className="card-table scroll-mt-6">
+    <Card id={`renewal-${auth.id}`} className="scroll-mt-6">
       <CardBody className="gap-4">
         <Heading level={2} size={5}>{w.title(auth.number)}</Heading>
         {newest ? (

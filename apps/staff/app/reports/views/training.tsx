@@ -75,7 +75,7 @@ export async function TrainingView({ r, query }: { r: TrainingReport; query: Rec
       <p className="-mt-2 text-sm text-secondary">{w.note}</p>
 
       {r.course && (
-        <Card className="card-table @container">
+        <Card className="@container">
           <CardBody className="pb-0">
             <Heading level={3} size={5}>{r.course.title} ({r.people.length})</Heading>
           </CardBody>

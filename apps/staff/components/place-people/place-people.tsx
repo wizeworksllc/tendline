@@ -63,7 +63,7 @@ export async function PlacePeople({ kind, id, name, path, active, level = 2 }: P
         {active && choices.length > 0 && <AssignDialog place={{ kind, id, name, path }} choices={choices} />}
       </div>
       <p className="max-w-prose text-secondary">{w.text}</p>
-      <Card className="card-table @container">
+      <Card className="@container">
         {items.length ? (
           <Table size="sm" stack="xl">
             <caption className="sr-only">{w.title}</caption>

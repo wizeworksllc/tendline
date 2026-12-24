@@ -157,7 +157,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
 
       {p.lines.length ? (
         <>
-          <Card className="card-table @container">
+          <Card className="@container">
             <CardBody className="gap-1 pb-0">
               <Heading level={2} size={5}>{w.byPerson}</Heading>
               <p className="text-sm text-secondary">{w.choose}</p>
@@ -224,7 +224,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
             )}
           </Card>
 
-          <Card id="lines" className="card-table @container">
+          <Card id="lines" className="@container">
             <CardBody className="gap-1 pb-0">
               <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                 <Heading level={2} size={5}>{chosen ? w.personLines(chosen.staff.name, ownLines.length) : w.lines(p.lines.length)}</Heading>

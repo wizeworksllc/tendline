@@ -38,7 +38,7 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
       <div className="flex min-w-0 flex-col gap-page lg:max-w-4xl">
         <GoalCard goal={g} named={false} />
         {g.points.length > 0 && (
-          <Card className="card-table">
+          <Card>
             <CardBody className="gap-0.5 pb-1">
               <CardHead title={w.values} />
               <p className="text-sm text-secondary">{w.valuesText(MY_CLIENT_GOAL_MONTHS)}</p>

@@ -17,7 +17,7 @@ export async function IncidentsView({ r, query }: { r: IncidentsReport; query: R
     <>
       <ReportHeader name="incidents" exportQuery={query} />
 
-      <Card className="card-table @container">
+      <Card className="@container">
         <CardBody className="pb-0">
           <Heading level={3} size={5}>{w.byKind}</Heading>
         </CardBody>
@@ -54,7 +54,7 @@ export async function IncidentsView({ r, query }: { r: IncidentsReport; query: R
         )}
       </Card>
 
-      <Card className="card-table @container">
+      <Card className="@container">
         <CardBody className="pb-0">
           <Heading level={3} size={5}>{w.open} ({r.actions.length})</Heading>
         </CardBody>

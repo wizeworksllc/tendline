@@ -167,7 +167,7 @@ function GraphCard({ card, vs, emptyText, tableWord, inks }: { card: CardModel; 
   const [asTable, setAsTable] = useState(false);
   const option = useMemo(() => optionOf(card.chart, inks), [card.chart, inks]);
   return (
-    <Card className={`card-table min-w-0 ${card.wide ? "@5xl:col-span-2" : ""}`}>
+    <Card className={`min-w-0 ${card.wide ? "@5xl:col-span-2" : ""}`}>
       <CardBody className="flex min-w-0 flex-col gap-2 pb-0">
         <div className="flex items-center justify-between gap-3">
           <Heading level={3} size={6} id={`graph-${card.id}`}>{card.title}</Heading>

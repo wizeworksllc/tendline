@@ -129,7 +129,7 @@ export default async function ReleasesPage({ searchParams }: { searchParams: Pro
 function Changes({ release, sentLine, action }: { release: PlatformRelease; sentLine: string; action: React.ReactNode }) {
   const { version, notes } = release;
   return (
-    <Card className="card-table @container overflow-hidden">
+    <Card className="@container overflow-hidden">
       <CardBody className="flex-row flex-wrap items-start justify-between gap-x-4 gap-y-3 pb-0">
         <div className="flex min-w-0 flex-col gap-1">
           <Heading level={2} size={5} id="release-changes">{version ? w.changesIn(version) : w.changesNext}</Heading>

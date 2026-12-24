@@ -144,7 +144,7 @@ async function Invoices({ cu, canBill, all }: { cu: CustomerDetail; canBill: boo
       card={false}
       all={cu.invoices.length > SHOWN ? (all ? { href: `${page}#customer-invoices`, label: r.fewer } : { href: `${page}?all=invoices#customer-invoices`, label: r.customer.allInvoices(cu.invoices.length) }) : null}
     >
-    <Card className="card-table @container">
+    <Card className="@container">
       {cu.invoices.length ? (
         <Table size="sm" stack="xl">
           <caption className="sr-only">{w.invoicesCaption(cu.name)}</caption>

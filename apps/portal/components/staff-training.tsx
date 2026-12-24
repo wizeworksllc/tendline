@@ -15,7 +15,7 @@ export function StaffTraining({ training, lang, today, t }: { training: PortalHo
   const courses = training.courses;
   const headingId = "staff-training";
   return (
-    <Card id="staff" className="card-table scroll-mt-20 lg:scroll-mt-8">
+    <Card id="staff" className="scroll-mt-20 lg:scroll-mt-8">
       <CardBody className="gap-3">
         <div className="flex flex-col gap-0.5">
           <Heading level={2} size={6} id={headingId}>{t.yourStaff}</Heading>

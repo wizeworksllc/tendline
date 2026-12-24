@@ -152,7 +152,7 @@ export function LogsTable({ list, service }: { list: MyServiceLogs; service: str
                     <Next row={n} today={list.today} />
                   </div>
                 </td>
-                <td className="w-8 @max-xl:absolute @max-xl:end-3 @max-xl:top-1/2 @max-xl:-translate-y-1/2">
+                <td className="w-8 @max-xl:absolute @max-xl:end-4 @max-xl:top-1/2 @max-xl:-translate-y-1/2">
                   <ChevronRight aria-hidden className="size-4 text-secondary" />
                 </td>
               </tr>
@@ -160,7 +160,7 @@ export function LogsTable({ list, service }: { list: MyServiceLogs; service: str
           })}
         </tbody>
       </Table>
-      {searching && found?.list && found.list.total > shown.length && <p className="p-4 text-sm text-secondary">{w.firstMatches(shown.length, found.list.total)}</p>}
+      {searching && found?.list && found.list.total > shown.length && <p className="px-(--card-edge) py-4 text-sm text-secondary">{w.firstMatches(shown.length, found.list.total)}</p>}
     </Card>
   );
 }

@@ -173,11 +173,19 @@ describe("layout standard (D-65)", () => {
     }
   });
 
-  it("PLAT-08 a card with a title over a table lines the title up with the first column (card-table)", () => {
-    expect(read("packages/ui/src/tokens/tendline.css")).toContain(".card-table .table tr {");
-    const titled = cardsWithTables().filter((c) => /<CardBody[\s>]/.test(c.head) && /<Heading|<h2|<h3/.test(c.head));
-    expect(titled.length).toBeGreaterThan(15);
-    expect(titled.filter((c) => !c.open.includes("card-table")).map((c) => c.at)).toEqual([]);
+  it("PLAT-08 D-149 every table in a card starts and ends at the card's padding, with nothing to add on the page", () => {
+    const css = read("packages/ui/src/tokens/tendline.css");
+    expect(css).toContain(".card .table tr {");
+    for (const size of ["", "-sm", "-md", "-lg", "-xl", "-2xl", "-3xl"]) {
+      expect(css, size).toContain(`.card .table-stack${size} tr > :first-child {`);
+      expect(css, size).toContain(`.card .table-stack${size} tr::after {`);
+    }
+    expect(cardsWithTables().length).toBeGreaterThan(15);
+    // The class a page once had to remember.
+    expect(hits(/\bcard-table\b/g)).toEqual([]);
+    // The toolbar over the rows and the pager under them share the edge.
+    const list = read("packages/ui/src/components/index-filters/index-parts.tsx");
+    expect(list.match(/px-\(--card-edge\)/g)).toHaveLength(2);
   });
 
   it("PLAT-08 a page header's actions are real buttons: no bare link text, ghost, outline or red button", () => {

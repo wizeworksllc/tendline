@@ -587,92 +587,161 @@
   white-space: nowrap;
 }
 
-/* D-65: a card with a title over a table (`card-table` on the Card). The
-   title and the table's first column share one left edge, and the last column
-   ends where the title row does. A table straight under the title's CardBody
-   moves its edge cells in to the card's padding; a table inside the CardBody
-   already sits there, so its edge cells lose their own. A stacked table pads
-   its block rows instead, so each rule below holds only while the table is a
-   table: the same container widths Silica stacks at (plain `table-stack` is
-   the -xl width). */
+/* D-65, D-149: every table in a card starts and ends at the card's own padding,
+   so a title, a toolbar, the rows and the pager share one left and one right
+   edge. Nothing to add on the page: `.card` holds the padding as --card-edge.
+   A table inside a CardBody already sits there, so its edge cells lose their
+   own. The space at the end is a cell of the row's own (`tr::after`), not
+   padding on the last column: a last column that hides in a narrow space would
+   take its padding with it. Its width is fixed, so it never takes a share of
+   the room left over. A stacked table pads its block rows instead, so
+   each rule holds only while the table is a table: the same container widths
+   Silica stacks at (plain `table-stack` is the -xl width). A `table-fixed`
+   grid shares its width between its columns, so it gets no cell of ours. */
 @layer base {
-  .card-table {
+  .card {
     --card-edge: 1.5rem;
   }
-  .app-compact .card-table {
+  .app-compact .card {
     --card-edge: 1rem;
   }
   @media (width >= 48rem) {
-    .app-compact .card-table {
+    .app-compact .card {
       --card-edge: 1.25rem;
     }
   }
-  .card-table .card-body {
+  @media (width < 40rem) {
+    [data-index-list] .card {
+      --card-edge: 1rem;
+    }
+  }
+  .card .card-body {
     --card-edge: 0px;
   }
-  .card-table .table tr {
+  .card .table tr {
     padding-inline: var(--card-edge);
   }
-  .card-table .table:not([class*="table-stack"]) tr > :first-child {
+  /* A row of one cell spans every column, also the hidden ones: its end cell
+     adds no width, and carries the row's colour to the end. */
+  .card .table:not(.table-fixed) tr:has(> :only-child)::after {
+    width: 0;
+    padding: 0;
+  }
+  /* The line under the column names runs to the end too. */
+  .card .table thead tr::after {
+    border-bottom: var(--border, 1px) solid var(--color-base-300);
+  }
+  .card .table:not([class*="table-stack"]) tr > :first-child {
     padding-inline-start: var(--card-edge);
   }
-  .card-table .table:not([class*="table-stack"]) tr > :last-child {
+  .card .table.table-fixed tr > :last-child {
     padding-inline-end: var(--card-edge);
   }
+  .card .table:not([class*="table-stack"], .table-fixed) tr > :is(:last-child, :nth-last-child(1 of :not(.hidden))) {
+    padding-inline-end: min(var(--table-pad-x), var(--card-edge));
+  }
+  .card .table:not([class*="table-stack"], .table-fixed) tr::after {
+    content: "";
+    display: table-cell;
+    width: 1px;
+    padding-inline-start: max(0px, var(--card-edge) - var(--table-pad-x));
+  }
   @container (width >= 36rem) {
-    .card-table .table-stack tr > :first-child {
+    .card .table-stack tr > :first-child {
       padding-inline-start: var(--card-edge);
     }
-    .card-table .table-stack tr > :last-child {
-      padding-inline-end: var(--card-edge);
+    .card .table-stack tr > :is(:last-child, :nth-last-child(1 of :not(.hidden))) {
+      padding-inline-end: min(var(--table-pad-x), var(--card-edge));
+    }
+    .card .table-stack tr::after {
+      content: "";
+      display: table-cell;
+      width: 1px;
+      padding-inline-start: max(0px, var(--card-edge) - var(--table-pad-x));
     }
   }
   @container (width >= 24rem) {
-    .card-table .table-stack-sm tr > :first-child {
+    .card .table-stack-sm tr > :first-child {
       padding-inline-start: var(--card-edge);
     }
-    .card-table .table-stack-sm tr > :last-child {
-      padding-inline-end: var(--card-edge);
+    .card .table-stack-sm tr > :is(:last-child, :nth-last-child(1 of :not(.hidden))) {
+      padding-inline-end: min(var(--table-pad-x), var(--card-edge));
+    }
+    .card .table-stack-sm tr::after {
+      content: "";
+      display: table-cell;
+      width: 1px;
+      padding-inline-start: max(0px, var(--card-edge) - var(--table-pad-x));
     }
   }
   @container (width >= 28rem) {
-    .card-table .table-stack-md tr > :first-child {
+    .card .table-stack-md tr > :first-child {
       padding-inline-start: var(--card-edge);
     }
-    .card-table .table-stack-md tr > :last-child {
-      padding-inline-end: var(--card-edge);
+    .card .table-stack-md tr > :is(:last-child, :nth-last-child(1 of :not(.hidden))) {
+      padding-inline-end: min(var(--table-pad-x), var(--card-edge));
+    }
+    .card .table-stack-md tr::after {
+      content: "";
+      display: table-cell;
+      width: 1px;
+      padding-inline-start: max(0px, var(--card-edge) - var(--table-pad-x));
     }
   }
   @container (width >= 32rem) {
-    .card-table .table-stack-lg tr > :first-child {
+    .card .table-stack-lg tr > :first-child {
       padding-inline-start: var(--card-edge);
     }
-    .card-table .table-stack-lg tr > :last-child {
-      padding-inline-end: var(--card-edge);
+    .card .table-stack-lg tr > :is(:last-child, :nth-last-child(1 of :not(.hidden))) {
+      padding-inline-end: min(var(--table-pad-x), var(--card-edge));
+    }
+    .card .table-stack-lg tr::after {
+      content: "";
+      display: table-cell;
+      width: 1px;
+      padding-inline-start: max(0px, var(--card-edge) - var(--table-pad-x));
     }
   }
   @container (width >= 36rem) {
-    .card-table .table-stack-xl tr > :first-child {
+    .card .table-stack-xl tr > :first-child {
       padding-inline-start: var(--card-edge);
     }
-    .card-table .table-stack-xl tr > :last-child {
-      padding-inline-end: var(--card-edge);
+    .card .table-stack-xl tr > :is(:last-child, :nth-last-child(1 of :not(.hidden))) {
+      padding-inline-end: min(var(--table-pad-x), var(--card-edge));
+    }
+    .card .table-stack-xl tr::after {
+      content: "";
+      display: table-cell;
+      width: 1px;
+      padding-inline-start: max(0px, var(--card-edge) - var(--table-pad-x));
     }
   }
   @container (width >= 42rem) {
-    .card-table .table-stack-2xl tr > :first-child {
+    .card .table-stack-2xl tr > :first-child {
       padding-inline-start: var(--card-edge);
     }
-    .card-table .table-stack-2xl tr > :last-child {
-      padding-inline-end: var(--card-edge);
+    .card .table-stack-2xl tr > :is(:last-child, :nth-last-child(1 of :not(.hidden))) {
+      padding-inline-end: min(var(--table-pad-x), var(--card-edge));
+    }
+    .card .table-stack-2xl tr::after {
+      content: "";
+      display: table-cell;
+      width: 1px;
+      padding-inline-start: max(0px, var(--card-edge) - var(--table-pad-x));
     }
   }
   @container (width >= 48rem) {
-    .card-table .table-stack-3xl tr > :first-child {
+    .card .table-stack-3xl tr > :first-child {
       padding-inline-start: var(--card-edge);
     }
-    .card-table .table-stack-3xl tr > :last-child {
-      padding-inline-end: var(--card-edge);
+    .card .table-stack-3xl tr > :is(:last-child, :nth-last-child(1 of :not(.hidden))) {
+      padding-inline-end: min(var(--table-pad-x), var(--card-edge));
+    }
+    .card .table-stack-3xl tr::after {
+      content: "";
+      display: table-cell;
+      width: 1px;
+      padding-inline-start: max(0px, var(--card-edge) - var(--table-pad-x));
     }
   }
 }

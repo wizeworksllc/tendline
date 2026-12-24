@@ -122,7 +122,7 @@ async function Agencies({ course, canSend, all, page }: { course: PlatformCourse
       all={count > SHORT ? { href: all ? `/training/${course.id}` : `/training/${course.id}?all=1`, label: all ? t.seeFewer : t.seeAll(count) } : null}
       card={false}
     >
-      <Card className="card-table @container min-w-0">
+      <Card className="@container min-w-0">
         <CardBody className="pb-3">
           <p className="text-sm text-secondary">{t.haveIt(course.agencies.filter((a) => a.sent).length, count, course.reach.allAgencies && course.published)}</p>
         </CardBody>

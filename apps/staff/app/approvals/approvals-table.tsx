@@ -179,7 +179,7 @@ export function ApprovalsTable({ items, view, staff, service, today }: { items: 
           })}
         </tbody>
       </Table>
-      {searching && found?.list && found.list.total > shown.length && <p className="p-4 text-sm text-secondary">{t.firstMatches(shown.length, found.list.total)}</p>}
+      {searching && found?.list && found.list.total > shown.length && <p className="px-(--card-edge) py-4 text-sm text-secondary">{t.firstMatches(shown.length, found.list.total)}</p>}
     </Card>
   );
 }

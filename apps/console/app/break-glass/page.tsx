@@ -107,7 +107,7 @@ export default async function BreakGlassView({ searchParams }: { searchParams: P
             </CardBody>
           </Card>
 
-          <Card className="card-table order-4 min-w-0 overflow-hidden md:col-span-2 lg:order-none">
+          <Card className="order-4 min-w-0 overflow-hidden md:col-span-2 lg:order-none">
             <CardBody className="gap-2">
               <Heading level={2} size={5}>Last 30 days</Heading>
               {!page.recent.length && <p className="text-secondary">No support access ended, declined, withdrawn or expired in the last 30 days.</p>}
