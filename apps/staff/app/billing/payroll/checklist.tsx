@@ -25,7 +25,7 @@ interface Item {
 export function checkItems(p: PayChecks & Pick<PayPeriodSummary, "miles" | "unratedMiles"> & { late: number }, t: StaffWords): Item[] {
   const w = t.office.period;
   const c = w.checks;
-  const items: Item[] = [{ key: "visits", done: p.waiting === 0, title: c.visits(p.waiting), text: c.visitsText(p.waiting), link: p.waiting ? { href: "/approvals", label: w.goApprovals } : undefined }];
+  const items: Item[] = [{ key: "visits", done: p.waiting === 0, title: c.visits(p.waiting), text: c.visitsText(p.waiting), link: p.waiting ? { href: "/approvals?view=review", label: w.goApprovals } : undefined }];
   if (p.openSessions) items.push({ key: "sessions", done: false, title: c.sessions(p.openSessions), text: c.sessionsText });
   items.push({ key: "time", done: p.waitingTime === 0, title: c.time(p.waitingTime), text: c.timeText(p.waitingTime), link: p.waitingTime ? { href: "/time", label: w.goTime } : undefined });
   if (p.waitingTimeOff) items.push({ key: "time-off", done: false, title: c.timeOff(p.waitingTimeOff), text: c.timeOffText, link: { href: "/time-off", label: w.goTimeOff } });

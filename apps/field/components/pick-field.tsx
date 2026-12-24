@@ -10,7 +10,7 @@ export interface PickItem {
 }
 
 /** A long list, staff or individuals, typed to find (components.md: Combobox). */
-export function PickField({ label, items, value, onPick, placeholder, empty, optional = false, error }: { label: string; items: PickItem[]; value: string; onPick: (value: string) => void; placeholder: string; empty: string; optional?: boolean; error?: string | undefined }) {
+export function PickField({ label, items, value, onPick, placeholder, empty, optional = false, error, size = "lg" }: { label: string; items: PickItem[]; value: string; onPick: (value: string) => void; placeholder: string; empty: string; optional?: boolean; error?: string | undefined; size?: "md" | "lg" }) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5">
@@ -24,7 +24,7 @@ export function PickField({ label, items, value, onPick, placeholder, empty, opt
         placeholder={placeholder}
         emptyMessage={empty}
         clearable={optional}
-        size="lg"
+        size={size}
         aria-labelledby={id}
       />
       {error && <FieldStatus status="error" attached={false}>{error}</FieldStatus>}

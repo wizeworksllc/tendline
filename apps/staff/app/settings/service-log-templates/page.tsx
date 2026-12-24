@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Badge, Card, CardBody, List, ListRow, Table } from "@wizeworks/silicaui-react";
 import { LOG_KEYS } from "@tendline/contracts";
 import { logFieldLabel } from "@tendline/i18n";
-import { Lock } from "@tendline/ui/icons";
+import { ChevronRight, Lock } from "@tendline/ui/icons";
 import { SettingsSection } from "@/components/settings/section";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { getWords } from "@/lib/lang";
@@ -30,6 +30,7 @@ export default async function ServiceLogTemplatesPage({ searchParams }: { search
               <th scope="col" className="text-right">{n.fields}</th>
               <th scope="col">{n.version}</th>
               <th scope="col">{n.saved}</th>
+              <th className="@max-xl:hidden"><span className="sr-only">{words.serviceLogs.open}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -41,6 +42,7 @@ export default async function ServiceLogTemplatesPage({ searchParams }: { search
                 <td data-label={n.fields} className="text-right tabular-nums">{t.fields.length}</td>
                 <td>{t.version ? <Badge variant="outline" className="font-mono">v{t.version}</Badge> : w.standard}</td>
                 <td className="whitespace-nowrap">{t.savedOn ? format.date(t.savedOn) : <span className="text-secondary">{w.notChanged}</span>}</td>
+                <td className="w-8 @max-xl:hidden"><ChevronRight aria-hidden className="size-4 text-secondary" /></td>
               </tr>
             ))}
           </tbody>

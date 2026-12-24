@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Card, Table } from "@wizeworks/silicaui-react";
 import type { VisitSummary } from "@tendline/contracts";
 import { PhoneCall } from "@tendline/ui/icons";
+import { ServiceDone } from "@/components/service-done";
 import { StateLabel } from "@/components/state-label";
 import { clientInitials, listName } from "@/lib/clients";
 import { visitState } from "@/lib/visits";
@@ -25,11 +26,10 @@ export async function VisitsTable({ visits, header, footer, className, withDate 
           <tr>
             <th scope="col">{withDate ? t.when : t.time}</th>
             <th scope="col">{t.client}</th>
-            <th scope="col" className="hidden @3xl:table-cell">{t.consultant}</th>
-            <th scope="col" className="hidden @4xl:table-cell">{t.service}</th>
+            <th scope="col" className="hidden @4xl:table-cell">{t.consultant}</th>
+            <th scope="col">{words.serviceLogs.serviceDone}</th>
             <th scope="col" className="hidden @5xl:table-cell">{t.checkedIn}</th>
             <th scope="col">{t.verification}</th>
-            <th scope="col" className="hidden @4xl:table-cell text-right">{t.units}</th>
           </tr>
         </thead>
         <tbody>
@@ -43,22 +43,20 @@ export async function VisitsTable({ visits, header, footer, className, withDate 
                   <Link href={`/visits/${v.id}`} className="link link-hover font-semibold row-link">
                     {f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)}
                   </Link>
-                  <span className="text-secondary @3xl:hidden"> · {v.staff.name}</span>
+                  <span className="text-secondary @4xl:hidden"> · {v.staff.name}</span>
                 </td>
-                <th scope="row">
+                <th scope="row" className="whitespace-nowrap">
                   <Link href={`/individuals/${v.client.id}`} className="link link-hover row-link-over">{fullNames ? listName(v.client) : clientInitials(v.client)}</Link>
+                  <div className="text-sm font-normal text-secondary">{terms.visitLocation[v.location]}</div>
                 </th>
-                <td className="hidden @3xl:table-cell">
+                <td className="hidden whitespace-nowrap @4xl:table-cell">
                   <div className="flex flex-col gap-0.5">
                     <span>{v.staff.name}</span>
                     {v.staff.region && <span className="text-secondary">{v.staff.region}</span>}
                   </div>
                 </td>
-                <td className="hidden @4xl:table-cell">
-                  <div className="flex flex-col gap-0.5">
-                    <span>{v.service.kind ? terms.service[v.service.kind] : v.service.name}</span>
-                    <span className="text-secondary">{terms.visitLocation[v.location]}</span>
-                  </div>
+                <td className="w-full max-w-0 min-w-56 @max-3xl:basis-full @max-3xl:max-w-none">
+                  <ServiceDone visit={v} words={words} f={f} />
                 </td>
                 <td className="hidden whitespace-nowrap tabular-nums @5xl:table-cell">
                   {v.checkIn ? (
@@ -84,9 +82,6 @@ export async function VisitsTable({ visits, header, footer, className, withDate 
                       </a>
                     )}
                   </div>
-                </td>
-                <td className="hidden whitespace-nowrap text-right tabular-nums @4xl:table-cell">
-                  {v.units !== null ? f.units(v.units, v.service.unit) : <span className="text-secondary">{t.noneYet}</span>}
                 </td>
               </tr>
             );

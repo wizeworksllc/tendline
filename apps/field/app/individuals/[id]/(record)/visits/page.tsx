@@ -97,12 +97,22 @@ function PastVisit({ visit: v, from, words: { t, f, terms } }: { visit: MyClient
   const href = !v.mine && v.noteId ? `/notes/${v.noteId}?from=${from}` : noNote ? `/visits/${v.id}` : `/visits/${v.id}/service-log`;
   return (
     <ListRow className="row-link-host items-start gap-3 px-2 py-3">
-      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 @xl:grid @xl:grid-cols-[14rem_minmax(0,1fr)_auto] @xl:items-start @xl:gap-x-4 @xl:gap-y-0">
-        <Link href={href} className="row-link w-full font-semibold text-base-content no-underline">{f.label(f.longDay(v.start.day))}</Link>
-        <span className="text-sm text-secondary @xl:col-start-1 @xl:row-start-2">{v.minutes === null ? by : w.by(by, f.duration(v.minutes))}</span>
+      <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1 @xl:grid @xl:grid-cols-[14rem_minmax(0,1fr)_auto] @xl:items-start @xl:gap-x-4">
+        <span className="flex w-full flex-col @xl:w-auto">
+          <Link href={href} className="row-link font-semibold text-base-content no-underline">{f.label(f.longDay(v.start.day))}</Link>
+          <span className="text-sm text-secondary">{v.minutes === null ? by : w.by(by, f.duration(v.minutes))}</span>
+        </span>
         <StateLabel text={owed ? t.visit.notSubmitted : terms.visitStatus[v.status]} tone={owed ? "warning" : statusTone(v.status)} size="sm" />
-        {/* What the reviewer asks for when the note came back, else the start of the note. */}
-        <span className="line-clamp-3 w-full text-sm @xl:col-start-2 @xl:row-span-2 @xl:row-start-1 @xl:line-clamp-2">{v.sentBack ? reviewerSaid(v.sentBack, t) : v.words && `“${v.words}”`}</span>
+        <span className="flex w-full min-w-0 flex-col text-sm @xl:col-start-2 @xl:row-start-1">
+          {/* D-146: the service in full and its units, then what was done, one line, whole on hover. */}
+          <span className="flex min-w-0 whitespace-pre">
+            <span className="truncate font-medium">{v.service.name}</span>
+            {v.units !== null && <span className="flex-none text-secondary"> · {f.units(v.units, v.service.unit)}</span>}
+          </span>
+          {!noNote && <span className="truncate text-secondary" title={v.servicesPerformed ?? undefined}>{v.servicesPerformed ?? t.serviceLogs.notWritten}</span>}
+          {/* What the reviewer asks for when the note came back, else the start of the note. */}
+          {(v.sentBack || v.words) && <span className="line-clamp-2">{v.sentBack ? reviewerSaid(v.sentBack, t) : `“${v.words}”`}</span>}
+        </span>
       </span>
       <ChevronRight aria-hidden className="mt-1 size-4 shrink-0 text-secondary" />
     </ListRow>

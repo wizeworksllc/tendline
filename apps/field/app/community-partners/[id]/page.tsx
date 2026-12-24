@@ -9,6 +9,7 @@ import { ContactLines, MineHere, OthersHere, WhyHere } from "@/components/place-
 import { RecordColumns, RecordHeader, RecordPage } from "@/components/record-parts";
 import { StateLabel } from "@/components/state-label";
 import { NotesCard } from "@/components/team-notes";
+import { AddLogLink } from "@/components/service-logs/add-log-link";
 import { getWords } from "@/lib/lang";
 import { readOne } from "@/lib/read";
 import { teamNotes } from "@/lib/team-notes";
@@ -74,7 +75,7 @@ export default async function CommunityPartnerPage({ params }: { params: Promise
   );
   return (
     <RecordPage titleId="place-name" crumbs={[{ label: w.partnersTitle, href: "/community-partners" }, { label: place.name }]}>
-      <RecordHeader titleId="place-name" title={place.name} photo={<PersonAvatar name={place.name} size="lg" shape="rounded" label={false} />} facts={facts || undefined} />
+      <RecordHeader titleId="place-name" title={place.name} photo={<PersonAvatar name={place.name} size="lg" shape="rounded" label={false} />} facts={facts || undefined} actions={place.type && <AddLogLink start={{ facility: place.id }} label={t.serviceLogs.add} />} />
       <WhyHere place={place} words={words} />
       {place.type ? (
         <RecordColumns

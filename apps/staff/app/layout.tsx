@@ -40,7 +40,8 @@ export async function generateViewport(): Promise<Viewport> {
   return { themeColor: agencyThemeColor(await getBranding()) };
 }
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
+/** `panel`: a service log open over the page (D-148), from `app/@panel`. */
+export default async function RootLayout({ children, panel }: { children: React.ReactNode; panel: React.ReactNode }) {
   const branding = await getBranding();
   // Sign-in pages have no sidebar even for someone signed in (PLAT-01).
   const bare = (await headers()).get(BARE_HEADER) === "1";
@@ -103,6 +104,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <main className="app-canvas min-w-0 flex-1 px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-7 lg:pb-12">
               {user.support && <SupportBanner support={user.support} />}
               {children}
+              {panel}
             </main>
           </div>
         ) : (

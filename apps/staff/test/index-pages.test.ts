@@ -77,11 +77,11 @@ describe("list pages follow the index page standard (D-131)", () => {
     expect(table).toContain("<SearchInput aria-label={w.search}");
   });
 
-  it("APPR-02 D-131 D-146 Service logs: a reviewer starts on To review, anyone else on All; status, service and consultant are filters, and a log opens on its own page", () => {
+  it("APPR-02 D-131 D-146 Service logs: everyone starts on All; status, service and consultant are filters, and a log opens on its own page", () => {
     const page = read("app/approvals/page.tsx");
     expect(page).not.toContain("StatusTabs");
     expect(page).not.toContain("<ListAndPanel");
-    expect(page).toContain('const start = can.approve ? "review" : "all";');
+    expect(page).toContain('const start = "all";');
     expect(page).toContain("<ApprovalFilters");
     const table = read("app/approvals/approvals-table.tsx");
     expect(table).toContain('{ key: "view", label: t.status, place: "row", start, resets: ["page"], options: statuses }');

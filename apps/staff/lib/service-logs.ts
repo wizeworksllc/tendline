@@ -22,12 +22,13 @@ export function addLogHref(start: AddLogStart = {}): string {
   return `${LOGS}/new${p.size ? `?${p}` : ""}`;
 }
 
-/** Where Cancel goes: the page the form was opened on. */
-export function addLogBack(s: AddLogStart): string {
-  if (s.visit) return `/visits/${s.visit}`;
-  if (s.client) return `/individuals/${s.client}`;
-  if (s.center) return `/regional-centers/${s.center}`;
-  return s.facility ? `/community-partners/${s.facility}` : LOGS;
+/**
+ * One log's address. `listed` (D-148): over the list, which keeps its own address behind it. Else over whichever page
+ * the link is on. `view` is the list it was opened from, so a decision goes on to the next one waiting.
+ */
+export function openLogHref(id: string, { view, listed = false }: { view?: string; listed?: boolean } = {}): string {
+  const q = new URLSearchParams({ ...(view ? { view } : {}), ...(listed ? { open: id } : {}) });
+  return `${LOGS}${listed ? "" : `/${id}`}${q.size ? `?${q}` : ""}`;
 }
 
 export const logTemplateHref = (kind: ClientService | null) => `/settings/service-log-templates${kind ? `/${kind}/edit` : ""}`;

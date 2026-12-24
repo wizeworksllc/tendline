@@ -89,7 +89,8 @@ export function unansweredFields(fields: NoteField[], answers: NoteAnswers, plan
 
 /** The sentences in a text: pieces that end in . ! or ? (or the text's end) and hold a letter. */
 export function sentenceCount(text: string): number {
-  return text.split(/[.!?…]+(?=\s|$)/u).filter((x) => /\p{L}/u.test(x)).length;
+  // One mark, not a run of them: the rest of a run holds no letter, and a long run stays fast.
+  return text.split(/[.!?…](?=\s|$)/u).filter((x) => /\p{L}/u.test(x)).length;
 }
 
 /** True when a long text answer has fewer sentences than its field asks for. An empty answer is not short. */

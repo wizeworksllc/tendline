@@ -12,7 +12,7 @@ import type { RoutingAdapter } from "@tendline/adapter-routing";
 import { audit } from "./audit.ts";
 import { agencyRules } from "./holidays.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
-import { dayOf, viewerToday } from "./time.ts";
+import { dayOf, local, split, viewerToday } from "./time.ts";
 import { Invalid, parseCheckIn, parseCheckOut, parseMileageClaim } from "./parse.ts";
 import { recordTrip } from "./trips.ts";
 import { visitDetail } from "./visits.ts";
@@ -75,8 +75,15 @@ async function myVisit(tx: Tx, l: Loaded, now: Date, roles: readonly StaffRole[]
   const behaviors = await behaviorsFor(tx, l.detail.id, l.detail.client.id);
   const goals = await visitGoalsFor(tx, l.detail.id, l.detail.client.id, l.detail.service.kind);
   const minutesSoFar = l.v.checkInAt ? minutesBetween(l.v.checkInAt, l.v.checkOutAt ?? now) : null;
+  const [log] = await tx
+    .select({ submitted: local(sql`${visits.submittedAt}`), id: staff.id, name: staff.name })
+    .from(visits)
+    .leftJoin(staff, sql`${staff.id} = (select s.supervisor_id from app.staff s where s.id = ${l.detail.staff.id})`)
+    .where(eq(visits.id, l.detail.id));
   return {
     visit: l.detail,
+    submittedAt: split(log?.submitted ?? null),
+    reviewer: log?.id && log.name ? { id: log.id, name: log.name } : null,
     limits: {
       gpsAccuracyMeters: l.limits.gpsAccuracyMeters,
       scheduleWindowMinutes: l.limits.scheduleWindowMinutes,

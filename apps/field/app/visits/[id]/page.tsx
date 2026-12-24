@@ -21,6 +21,8 @@ import { progress } from "@/lib/note";
 import { dayStops } from "@/lib/today";
 import { myVisit } from "@/lib/visit";
 import { readerToday } from "@/lib/zone";
+import { AddLogLink } from "@/components/service-logs/add-log-link";
+import { serviceLogsHref } from "@/lib/service-logs";
 import { NoteForm } from "./note/note-form";
 
 export async function generateMetadata() {
@@ -36,7 +38,7 @@ export default async function VisitPage({ params, searchParams }: { params: Prom
   const mine = await myVisit(id);
   const v = mine.visit;
   const running = v.status === "in_progress" && !v.checkOut;
-  if (v.status !== "scheduled" && !running) redirect(`/visits/${id}/service-log`);
+  if (v.status !== "scheduled" && !running) redirect(serviceLogsHref("all", { open: id }));
   const [branding, words, today] = await Promise.all([getBranding(), getWords(), readerToday()]);
   const { t } = words;
   const crisisLine = branding!.crisisLineNumber;
@@ -110,10 +112,14 @@ export default async function VisitPage({ params, searchParams }: { params: Prom
             className="max-md:order-1"
             change={
               // SCHED-06: the person moves or cancels their own visit before it starts.
-              <Link href={`/visits/${id}/change`} className="btn max-sm:min-h-11">
-                <Pencil aria-hidden />
-                {t.change.open}
-              </Link>
+              <>
+                {/* VISIT-30: its time passed and nobody checked in. */}
+                {(mine.minutesFromStart ?? 0) >= v.scheduledMinutes && <AddLogLink start={{ visit: id }} label={t.serviceLogs.add} primary={false} />}
+                <Link href={`/visits/${id}/change`} className="btn max-sm:min-h-11">
+                  <Pencil aria-hidden />
+                  {t.change.open}
+                </Link>
+              </>
             }
           />
           <CrisisPlanButton mine={mine} words={words} className="order-2" />

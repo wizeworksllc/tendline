@@ -1,9 +1,10 @@
 "use client";
 
-import { CheckboxGroup, CheckboxOption, Field, FieldControl, FieldDescription, FieldLabel, FieldStatus, Fieldset, FieldsetLegend, RadioGroup, RadioOption, Textarea } from "@wizeworks/silicaui-react";
+import { CheckboxGroup, CheckboxOption, Field, FieldControl, FieldDescription, FieldLabel, FieldStatus, Fieldset, FieldsetLegend, Textarea } from "@wizeworks/silicaui-react";
 import { LOG_KEYS, NOTE_ANSWER_LIMITS as L, SERVICE_LOG_TEXT_MAX, type NoteAnswer, type NoteField } from "@tendline/contracts";
 import { sentenceCount, tooShort } from "@tendline/domain";
 import { logFieldLabel } from "@tendline/i18n";
+import { ChoicePills } from "@tendline/ui/choice-pills";
 import { useWords } from "@/components/lang";
 
 /** VISIT-28: one field of a service log form, by its kind. A field that may stay empty says so. */
@@ -26,11 +27,7 @@ export function LogField({ field: x, value, missing, onChange }: { field: NoteFi
     return (
       <Fieldset id={id} className="gap-2">
         <FieldsetLegend>{label}</FieldsetLegend>
-        <RadioGroup value={current} onValueChange={(v) => onChange(x.kind === "yes_no" ? v === t.common.yes : String(v))} orientation="horizontal" color="primary" className="flex-wrap gap-x-5 gap-y-2">
-          {options.map((o) => (
-            <RadioOption key={o} value={o}>{o}</RadioOption>
-          ))}
-        </RadioGroup>
+        <ChoicePills options={options} value={current} onChange={(v) => onChange(x.kind === "yes_no" ? v === t.common.yes : v)} />
         {x.hint && <p className="field-description">{x.hint}</p>}
         {error}
       </Fieldset>
@@ -57,7 +54,7 @@ export function LogField({ field: x, value, missing, onChange }: { field: NoteFi
     <Field id={id} className={x.kind === "number" ? "max-w-xs" : undefined}>
       <FieldLabel>{label}</FieldLabel>
       <FieldControl
-        render={long ? <Textarea rows={x.key === LOG_KEYS.performed ? 4 : 3} /> : undefined}
+        render={long ? <Textarea rows={2} className="field-sizing-content min-h-16" /> : undefined}
         type={x.kind === "number" ? "number" : undefined}
         step={x.kind === "number" ? "any" : undefined}
         value={value === undefined ? "" : String(value)}

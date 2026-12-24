@@ -20,15 +20,16 @@ describe("consultant work lists on the index page standard (D-131)", () => {
     expect(screen).toContain("<Pager");
   });
 
-  it("VISIT-19 D-131 shows Service logs by a Status filter, with Approved's individual beside it and no name in the address", () => {
-    const screen = read("components/service-logs/service-logs-screen.tsx");
+  it("VISIT-19 D-131 shows Service logs by a Status and a service filter, D-148 on All, and no name in the address", () => {
+    const screen = read("components/service-logs/logs-table.tsx");
     expect(screen).not.toContain("LinkTabs");
     expect(screen).not.toContain("ClientFilter");
     expect(screen).toContain('path="/service-logs"');
-    expect(screen).toContain('{ key: "view", label: w.views, place: "row", start: "todo", resets: ["client", "open"]');
-    // The individual is chosen by id; the select shows the first name and initial.
-    expect(screen).toContain('{ key: "client", label: w.individual, place: "wide" as const, resets: ["open"]');
-    expect(screen).toContain("label: clientName(x)");
+    expect(screen).toContain('{ key: "view", label: w.views, place: "row", start: "all", resets: ["page"]');
+    expect(screen).toContain('{ key: "service", label: w.service, place: "wide", resets: ["page"], options: [{ value: "", label: w.allServices }');
+    // The words typed go to the API in a body, never into the address.
+    expect(screen).toContain("findMyLogs({ q: words");
+    expect(screen).toContain("const name = clientName(v.client)");
     for (const lang of LANGS) expect(fieldWords(lang).serviceLogs.filtersTitle.length).toBeGreaterThan(0);
   });
 

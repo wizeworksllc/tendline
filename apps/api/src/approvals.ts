@@ -103,7 +103,7 @@ export function approvalRoutes(db: Db) {
       const counts = { review: 0, todo: 0, sent_back: 0, auto: 0, all: all.total } satisfies Record<ApprovalView, number>;
       for (const p of placed) if (p.view) counts[p.view] += 1;
       const decided = view === "all" ? await latestOf(tx, all.rows.map((x) => x.v.id)) : latest;
-      const items: ApprovalItem[] = (view === "all" ? all.rows : placed.filter((p) => p.view === view).map((p) => p.x)).map((x) => ({ ...summaryOut(x), last: decided.get(x.v.id) ?? null, servicesPerformed: x.v.servicesPerformed }));
+      const items: ApprovalItem[] = (view === "all" ? all.rows : placed.filter((p) => p.view === view).map((p) => p.x)).map((x) => ({ ...summaryOut(x), last: decided.get(x.v.id) ?? null }));
       if (view === "auto") items.reverse();
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: "approvals", view, count: items.length }));
       return { items, counts, page: view === "all" ? all.page : 1, total: view === "all" ? all.total : items.length, ownWaiting };

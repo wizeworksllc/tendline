@@ -101,11 +101,11 @@ describe("D-131 the visit's steps keep their main job in reach", () => {
   it("VISIT-21 Check in, End visit and Submit visit stay in the footer", () => {
     expect(read("app/visits/[id]/page.tsx")).toMatch(/<ActionFooter>[\s\S]*\/check-in/);
     expect(read("components/visit/running-visit.tsx")).toMatch(/<ActionFooter>[\s\S]*<EndVisit/);
-    expect(read("app/visits/[id]/service-log/page.tsx")).toContain("<SubmitVisit visit={v} />");
+    expect(read("components/service-logs/open-log.tsx")).toContain("<SubmitVisit visit={v} />");
+    expect(read("components/visit/submit-visit.tsx")).toContain("<SidePanelFoot");
   });
 
-  it("VISIT-21 the service log and the note are the record's columns, the note first", () => {
-    expect(read("app/visits/[id]/service-log/page.tsx")).toContain("<RecordColumns");
+  it("VISIT-21 the note is the record's first column", () => {
     expect(read("app/visits/[id]/note/page.tsx")).toContain("main={<NoteForm");
   });
 

@@ -77,7 +77,7 @@ async function checkOutAndSubmit(page: Page, visitId: string): Promise<void> {
   await expect(page.getByRole("heading", { name: "Miles and expenses" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Change the miles" })).toBeVisible();
   await page.getByRole("button", { name: "Check out" }).click();
-  await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/service-log$`));
+  await expect(page).toHaveURL(new RegExp(`/service-logs\\?open=${visitId}$`));
 
   // D-128: the note is its own record on its own page. The service log only has its card.
   await page.getByRole("link", { name: "Write note" }).click();
@@ -104,7 +104,7 @@ async function checkOutAndSubmit(page: Page, visitId: string): Promise<void> {
   await expect(confirm.getByText("The visit goes to the office for review")).toBeVisible();
   await confirm.getByRole("button", { name: "Submit visit" }).click();
   await expect(confirm).toBeHidden();
-  await expect(page.getByRole("heading", { name: "Services performed" })).toBeVisible();
+  await expect(page.getByRole("dialog").getByText("Submitted for review")).toBeVisible();
   await expect(page.getByText("Practised asking for a break at snack time.")).toBeVisible();
   await expect(page.getByText("The afternoon session starts later next week.")).toBeVisible();
 }
@@ -113,7 +113,7 @@ async function checkOutAndSubmit(page: Page, visitId: string): Promise<void> {
 async function inReview(browser: Browser, visitId: string, why: RegExp): Promise<void> {
   const context = await atDesk(browser, "bcba");
   const page = await context.newPage();
-  await page.goto(`${ORIGINS.staff}/approvals`);
+  await page.goto(`${ORIGINS.staff}/approvals?view=review`);
   const row = page.getByRole("row").filter({ has: page.locator(`a[href^="/approvals/${visitId}"]`) });
   await expect(row).toContainText(why);
   await context.close();
@@ -225,7 +225,7 @@ test.describe("flow 2: a field visit", () => {
     await page.getByRole("link", { name: "End visit" }).click();
     await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/check-out$`));
     await page.getByRole("button", { name: "Check out" }).click();
-    await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/service-log$`));
+    await expect(page).toHaveURL(new RegExp(`/service-logs\\?open=${visitId}$`));
     await page.getByRole("link", { name: "Write note" }).click();
 
     // T&K's FBS note asks which target behaviors happened, from the same plan. Fields by their labels.

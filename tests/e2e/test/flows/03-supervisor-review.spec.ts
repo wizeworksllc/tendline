@@ -33,7 +33,7 @@ test.describe("flow 3: supervisor review", () => {
     const review = await bcba.newPage();
 
     // APPR-02: the queue lists only visits that need a person, each with its reason.
-    await review.goto(`${ORIGINS.staff}/approvals`);
+    await review.goto(`${ORIGINS.staff}/approvals?view=review`);
     const link = review.locator(`a[href^="/approvals/${visitId}"]`);
     const row = review.getByRole("row").filter({ has: link });
     await expect(row).toContainText("Code not scanned: manual check-in");
@@ -55,7 +55,7 @@ test.describe("flow 3: supervisor review", () => {
     await fix.goto(`${ORIGINS.field}/`);
     await fix.locator(`a[href="/visits/${visitId}/service-log"]`).first().click();
     await expect(fix).toHaveURL(new RegExp(`/visits/${visitId}/service-log$`));
-    await expect(fix.getByText(comment)).toBeVisible();
+    await expect(fix.getByRole("dialog").getByText(comment)).toBeVisible();
     // The note's card says it is submitted; the note itself is on its own page.
     await expect(fix.getByText(/^Submitted /)).toBeVisible();
     await fix.getByRole("button", { name: "Submit visit" }).click();
@@ -67,7 +67,7 @@ test.describe("flow 3: supervisor review", () => {
     // Back in the queue: the BCBA approves it, and the history keeps the send-back.
     await review.goto(`${ORIGINS.staff}/approvals/${visitId}`);
     await expect(review.getByRole("listitem").filter({ hasText: comment })).toBeVisible();
-    await review.getByRole("button", { name: "Approve visit" }).click();
+    await review.getByRole("button", { name: "Approve", exact: true }).click();
     // Approving opens the next visit in the queue.
     await expect(review).not.toHaveURL(new RegExp(`/approvals/${visitId}`));
     await review.goto(`${ORIGINS.staff}/visits/${visitId}`);

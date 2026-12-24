@@ -1,8 +1,7 @@
 "use client";
 
-import Link from "next/link";
 import { startTransition, useActionState, useId, useMemo, useState } from "react";
-import { Alert, Button, Card, CardBody, Combobox, EmptyState, Field, FieldControl, FieldLabel, FieldStatus, Fieldset, FieldsetLegend, Label, NativeSelect, SelectableCard } from "@wizeworks/silicaui-react";
+import { Alert, Button, Combobox, EmptyState, Field, FieldControl, FieldLabel, FieldStatus, Label, NativeSelect } from "@wizeworks/silicaui-react";
 import {
   SERVICE_LOG_PLACE_DETAIL_MAX,
   SERVICE_LOG_PLACES,
@@ -17,14 +16,15 @@ import {
 } from "@tendline/contracts";
 import { logDetails, placeNeedsWords, unfinishedLogFields } from "@tendline/domain";
 import { guardAction } from "@tendline/ui/app-updated";
-import { Circle, CircleCheck } from "@tendline/ui/icons";
+import { SidePanelBody, SidePanelFoot, SidePanelSection, useSidePanel } from "@tendline/ui/side-panel";
 import { DateField } from "@tendline/ui/date-field";
-import { FieldPair, FormActions, FormColumn, FormSection } from "@/components/record-parts";
+import { useMoveOn } from "@/components/log-panel";
+import { FieldPair } from "@/components/record-parts";
 import { TemplateLink } from "@/components/template-link";
 import { useWords } from "@/components/lang";
 import { initialFormState } from "@/lib/form-state";
-import { logTemplateHref, type AddLogStart } from "@/lib/service-logs";
-import { addServiceLog } from "../actions";
+import { logTemplateHref, openLogHref, type AddLogStart } from "@/lib/service-logs";
+import { addServiceLog, type AddedLog } from "../actions";
 import { LogField } from "./log-field";
 
 type FixedPlace = Exclude<ServiceLogPlace, "facility">;
@@ -40,9 +40,10 @@ interface Service {
 }
 
 /**
- * VISIT-30 (D-146): a service log for a visit that has none. First which visit: a booked one nobody checked into,
- * which brings its service, day and times, or one nobody booked. Then when and where, then the service's own
- * form. Everything typed stays on the page until the save works. Saved without submitting, its consultant finishes it.
+ * VISIT-30 (D-146, D-148): a service log for a visit that has none, in the panel. A booked visit nobody checked into
+ * brings its service, day and times; else the person gives them. Under the line, the service's own form.
+ * Everything typed stays until the save works, and closing asks first. Saved, the panel shows the log; saved without
+ * submitting, its consultant finishes it.
  */
 export function AddLogForm({
   options,
@@ -50,7 +51,7 @@ export function AddLogForm({
   templates,
   start,
   today,
-  back,
+  listed,
   canEditTemplate,
 }: {
   options: VisitOptions;
@@ -58,13 +59,20 @@ export function AddLogForm({
   templates: ServiceLogTemplate[];
   start: AddLogStart;
   today: string;
-  back: string;
+  /** Over the list by its own address, not over another page. */
+  listed: boolean;
   canEditTemplate: boolean;
 }) {
   const { lang, t, terms, f } = useWords();
   const w = t.serviceLogs.form;
   const id = useId();
-  const [state, run, pending] = useActionState(guardAction(addServiceLog), initialFormState);
+  const moveOn = useMoveOn();
+  const add = async (prev: AddedLog, form: FormData): Promise<AddedLog> => {
+    const next = await addServiceLog(prev, form);
+    if (next.made && next.saved > prev.saved) moveOn(openLogHref(next.made, { listed }));
+    return next;
+  };
+  const [state, run, pending] = useActionState(guardAction(add), initialFormState as AddedLog);
   const first = unlogged.find((v) => v.id === start.visit);
   const [client, setClient] = useState(first?.client.id ?? start.client ?? "");
   const [staff, setStaff] = useState(first?.staff.id ?? start.staff ?? "");
@@ -78,6 +86,8 @@ export function AddLogForm({
   const [answers, setAnswers] = useState<NoteAnswers>({});
   /** Submit was pressed: what is still empty is marked. */
   const [tried, setTried] = useState(false);
+  const typed = Object.keys(answers).length > 0 || where !== "" || (!first && (from !== "" || to !== ""));
+  const { leave } = useSidePanel(typed && !state.made);
 
   // The individuals with an open authorization, and those with a booked visit that has no log.
   const people = useMemo(() => {
@@ -144,149 +154,122 @@ export function AddLogForm({
 
   if (!people.length) {
     return (
-      <Card>
-        <CardBody>
-          <EmptyState title={w.noOne} description={w.noOneText} actions={<Link href={back} className="btn">{t.common.back}</Link>} />
-        </CardBody>
-      </Card>
+      <SidePanelBody>
+        <EmptyState title={w.noOne} description={w.noOneText} />
+      </SidePanelBody>
     );
   }
   const minutes = from && to && to > from ? (Number(to.slice(0, 2)) - Number(from.slice(0, 2))) * 60 + Number(to.slice(3)) - Number(from.slice(3)) : null;
+  const length = [minutes ? `${f.duration(minutes)}.` : "", service?.left ? `${w.left(f.units(service.left.units, service.left.unit))}.` : ""].filter(Boolean).join(" ");
   return (
-    <FormColumn>
-      <Card>
-        <CardBody>
-          <form onSubmit={send} className="flex flex-col gap-page">
-            <FormSection id={`${id}-which`} title={w.which}>
-              <FieldPair>
-                <div className="flex flex-col gap-1.5">
-                  <Label id={`${id}-client`}>{t.visits.dialogs.client}</Label>
-                  <Combobox
-                    items={people}
-                    value={people.find((p) => p.value === client) ?? null}
-                    onValueChange={(next) => {
-                      setClient((next as { value: string } | null)?.value ?? "");
-                      setVisit(NOT_BOOKED);
-                      setAuth("");
-                    }}
-                    placeholder={t.visits.dialogs.clientPlaceholder}
-                    emptyMessage={t.visits.dialogs.clientEmpty}
-                    aria-labelledby={`${id}-client`}
-                    required
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor={`${id}-staff`}>{t.visits.dialogs.consultant}</Label>
-                  <NativeSelect id={`${id}-staff`} value={staff} onChange={(e) => { setStaff(e.target.value); if (picked && picked.staff.id !== e.target.value) setVisit(NOT_BOOKED); }} required>
-                    <option value="">{w.chooseConsultant}</option>
-                    {picked && !options.staff.some((s) => s.id === picked.staff.id) && <option value={picked.staff.id}>{picked.staff.name}</option>}
-                    {options.staff.map((s) => (
-                      <option key={s.id} value={s.id}>{s.name}, {s.title}</option>
-                    ))}
-                  </NativeSelect>
-                </div>
-              </FieldPair>
-              {booked.length > 0 && (
-                <Fieldset className="gap-2">
-                  <FieldsetLegend>{w.visit}</FieldsetLegend>
-                  <div className="flex flex-col gap-2">
-                    {[...booked.map((v) => ({ value: v.id, title: `${f.shortDay(v.start.day)}, ${f.clockRange(v.start.time, v.end.time)}`, text: w.booked(v.serviceName) })), { value: NOT_BOOKED, title: w.notBooked, text: w.notBookedText }].map((o) => (
-                      <SelectableCard key={o.value} name="visit" value={o.value} checked={visit === o.value} onChange={() => pickVisit(o.value)}>
-                        <CardBody className="flex-row items-center gap-3 p-1">
-                          {visit === o.value ? <CircleCheck aria-hidden className="ml-2 size-5 shrink-0 text-primary" /> : <Circle aria-hidden className="ml-2 size-5 shrink-0 text-secondary" />}
-                          <span className="flex flex-col">
-                            <span className="font-semibold">{o.title}</span>
-                            <span className="text-sm text-secondary">{o.text}</span>
-                          </span>
-                        </CardBody>
-                      </SelectableCard>
-                    ))}
-                  </div>
-                </Fieldset>
+    <form onSubmit={send} className="flex min-h-0 flex-auto flex-col">
+      <SidePanelBody>
+        <FieldPair>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Label id={`${id}-client`}>{t.visits.dialogs.client}</Label>
+            <Combobox
+              items={people}
+              value={people.find((p) => p.value === client) ?? null}
+              onValueChange={(next) => {
+                setClient((next as { value: string } | null)?.value ?? "");
+                setVisit(NOT_BOOKED);
+                setAuth("");
+              }}
+              placeholder={t.visits.dialogs.clientPlaceholder}
+              emptyMessage={t.visits.dialogs.clientEmpty}
+              aria-labelledby={`${id}-client`}
+              required
+            />
+          </div>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Label htmlFor={`${id}-staff`}>{t.visits.dialogs.consultant}</Label>
+            <NativeSelect id={`${id}-staff`} value={staff} onChange={(e) => { setStaff(e.target.value); if (picked && picked.staff.id !== e.target.value) setVisit(NOT_BOOKED); }} required>
+              <option value="">{w.chooseConsultant}</option>
+              {picked && !options.staff.some((s) => s.id === picked.staff.id) && <option value={picked.staff.id}>{picked.staff.name}</option>}
+              {options.staff.map((s) => (
+                <option key={s.id} value={s.id}>{s.name}, {s.title}</option>
+              ))}
+            </NativeSelect>
+          </div>
+        </FieldPair>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor={`${id}-visit`}>{w.visit}</Label>
+          <NativeSelect id={`${id}-visit`} value={picked ? visit : NOT_BOOKED} onChange={(e) => pickVisit(e.target.value)} disabled={!client}>
+            <option value={NOT_BOOKED}>{w.notBooked}</option>
+            {booked.map((v) => (
+              <option key={v.id} value={v.id}>{`${f.label(f.shortDay(v.start.day))}, ${f.clockRange(v.start.time, v.end.time)}, ${v.serviceName}`}</option>
+            ))}
+          </NativeSelect>
+          {booked[0] && !picked && <p className="field-description">{w.bookedLeft(booked.length, `${f.shortDay(booked[0].start.day)}, ${f.clock(booked[0].start.time)}`)}</p>}
+        </div>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-[1.4fr_1fr_1fr]">
+          <Field className="max-sm:col-span-2">
+            <FieldLabel id={`${id}-day`}>{w.day}</FieldLabel>
+            <DateField key={visit} mode="pick" lang={lang} name="day" labelledBy={`${id}-day`} defaultValue={day} max={today} onValueChange={setDay} required />
+          </Field>
+          <Field>
+            <FieldLabel>{w.timeIn}</FieldLabel>
+            <FieldControl type="time" value={from} onChange={(e) => setFrom(e.target.value)} required />
+          </Field>
+          <Field>
+            <FieldLabel>{w.timeOut}</FieldLabel>
+            <FieldControl type="time" value={to} onChange={(e) => setTo(e.target.value)} required />
+          </Field>
+        </div>
+        <FieldPair>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Label htmlFor={`${id}-place`}>{w.location}</Label>
+            <NativeSelect id={`${id}-place`} value={place} onChange={(e) => setPlace(e.target.value)} required>
+              <option value="" disabled>{w.chooseLocation}</option>
+              {options.facilities.length > 0 && (
+                <optgroup label={w.facilities}>
+                  {options.facilities.map((x) => (
+                    <option key={x.id} value={x.id}>{x.name}</option>
+                  ))}
+                </optgroup>
               )}
-            </FormSection>
-
-            <FormSection id={`${id}-when`} title={w.whenWhere}>
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-[2fr_1fr_1fr]">
-                <Field className="max-sm:col-span-2">
-                  <FieldLabel id={`${id}-day`}>{w.day}</FieldLabel>
-                  <DateField key={visit} mode="pick" lang={lang} name="day" labelledBy={`${id}-day`} defaultValue={day} max={today} onValueChange={setDay} required />
-                </Field>
-                <Field>
-                  <FieldLabel>{w.timeIn}</FieldLabel>
-                  <FieldControl type="time" value={from} onChange={(e) => setFrom(e.target.value)} required />
-                </Field>
-                <Field>
-                  <FieldLabel>{w.timeOut}</FieldLabel>
-                  <FieldControl type="time" value={to} onChange={(e) => setTo(e.target.value)} required />
-                </Field>
-              </div>
-              <FieldPair>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor={`${id}-place`}>{w.location}</Label>
-                  <NativeSelect id={`${id}-place`} value={place} onChange={(e) => setPlace(e.target.value)} required>
-                    <option value="" disabled>{w.chooseLocation}</option>
-                    {options.facilities.length > 0 && (
-                      <optgroup label={w.facilities}>
-                        {options.facilities.map((x) => (
-                          <option key={x.id} value={x.id}>{x.name}</option>
-                        ))}
-                      </optgroup>
-                    )}
-                    <optgroup label={w.otherPlaces}>
-                      {FIXED.map((p) => (
-                        <option key={p} value={p}>{terms.serviceLogPlace[p]}</option>
-                      ))}
-                    </optgroup>
-                  </NativeSelect>
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor={`${id}-service`}>{w.service}</Label>
-                  <NativeSelect id={`${id}-service`} value={service?.id ?? ""} onChange={(e) => setAuth(e.target.value)} disabled={!client || !!picked} required>
-                    {!service && <option value="">{client ? w.chooseService : w.chooseIndividual}</option>}
-                    {services.map((s) => (
-                      <option key={s.id} value={s.id}>{s.name}</option>
-                    ))}
-                  </NativeSelect>
-                  {service?.left && <p className="field-description">{w.left(f.units(service.left.units, service.left.unit))}</p>}
-                </div>
-              </FieldPair>
-              {needsWords && (
-                <Field id={`${id}-where`} className="max-w-sm">
-                  <FieldLabel>{place === "other" ? w.whereOther : w.whereCommunity}</FieldLabel>
-                  <FieldControl value={where} maxLength={SERVICE_LOG_PLACE_DETAIL_MAX} autoComplete="off" aria-invalid={(tried && !where.trim()) || undefined} onChange={(e) => setWhere(e.target.value)} />
-                  {tried && !where.trim() && <FieldStatus status="error" attached={false}>{w.whereNeeded}</FieldStatus>}
-                </Field>
-              )}
-              <p className="text-sm text-secondary">{minutes ? `${f.duration(minutes)}. ` : ""}{w.typed}</p>
-            </FormSection>
-
-            {service && (
-              <FormSection
-                id={`${id}-done`}
-                title={
-                  <span className="flex flex-wrap items-center justify-between gap-2">
-                    {t.serviceLogs.whatWasDone}
-                    {canEditTemplate && <TemplateLink href={logTemplateHref(service.kind)} label={t.serviceLogs.editTemplate} />}
-                  </span>
-                }
-                lede={w.template(service.kind ? terms.serviceLong[service.kind] : service.name)}
-              >
-                {fields.map((x) => (
-                  <LogField key={x.key} field={x} value={answers[x.key]} missing={unfinished.has(x.key)} onChange={(v) => answer(x.key, v)} />
+              <optgroup label={w.otherPlaces}>
+                {FIXED.map((p) => (
+                  <option key={p} value={p}>{terms.serviceLogPlace[p]}</option>
                 ))}
-              </FormSection>
-            )}
+              </optgroup>
+            </NativeSelect>
+          </div>
+          <div className="flex min-w-0 flex-col gap-1.5">
+            <Label htmlFor={`${id}-service`}>{w.service}</Label>
+            <NativeSelect id={`${id}-service`} value={service?.id ?? ""} onChange={(e) => setAuth(e.target.value)} disabled={!client || !!picked} required>
+              {!service && <option value="">{client ? w.chooseService : w.chooseIndividual}</option>}
+              {services.map((s) => (
+                <option key={s.id} value={s.id}>{s.name}</option>
+              ))}
+            </NativeSelect>
+          </div>
+          {needsWords && (
+            <Field id={`${id}-where`}>
+              <FieldLabel>{place === "other" ? w.whereOther : w.whereCommunity}</FieldLabel>
+              <FieldControl value={where} maxLength={SERVICE_LOG_PLACE_DETAIL_MAX} autoComplete="off" aria-invalid={(tried && !where.trim()) || undefined} onChange={(e) => setWhere(e.target.value)} />
+              {tried && !where.trim() && <FieldStatus status="error" attached={false}>{w.whereNeeded}</FieldStatus>}
+            </Field>
+          )}
+          {length && <p className={`self-end pb-2 text-sm text-secondary ${needsWords ? "" : "@lg:col-span-2 @lg:pb-0"}`}>{length}</p>}
+        </FieldPair>
 
-            {state.error && <Alert role="alert" color="error" variant="soft">{state.error}</Alert>}
-            <FormActions>
-              <Link href={back} className="btn">{t.common.cancel}</Link>
-              <Button type="submit" value="save" disabled={pending}>{w.save}</Button>
-              <Button type="submit" value="send" color="primary" loading={pending}>{w.submit}</Button>
-            </FormActions>
-          </form>
-        </CardBody>
-      </Card>
-    </FormColumn>
+        {service && (
+          <SidePanelSection title={t.serviceLogs.whatWasDone} action={canEditTemplate && <TemplateLink href={logTemplateHref(service.kind)} label={t.serviceLogs.editTemplate} newTab />}>
+            <div className="flex flex-col gap-4">
+              {fields.map((x) => (
+                <LogField key={x.key} field={x} value={answers[x.key]} missing={unfinished.has(x.key)} onChange={(v) => answer(x.key, v)} />
+              ))}
+            </div>
+          </SidePanelSection>
+        )}
+        <p className="text-sm text-secondary">{w.typed}</p>
+      </SidePanelBody>
+      {state.error && <Alert role="alert" color="error" variant="soft" className="mx-4 mb-3 shrink-0 sm:mx-6">{state.error}</Alert>}
+      <SidePanelFoot start={<Button type="button" className="max-sm:hidden" onClick={leave}>{t.common.cancel}</Button>}>
+        <Button type="submit" value="save" disabled={pending}>{w.save}</Button>
+        <Button type="submit" value="send" color="primary" loading={pending}>{w.submit}</Button>
+      </SidePanelFoot>
+    </form>
   );
 }

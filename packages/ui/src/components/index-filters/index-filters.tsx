@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useId } from "react";
 import {
   Badge,
   Button,
@@ -17,6 +17,7 @@ import {
 import { ListToolbar } from "../list-toolbar/list-toolbar";
 import type { IndexToolbarWords } from "@tendline/i18n";
 import { Download, SlidersHorizontal, X } from "../../icons";
+import { useSide } from "../../use-side";
 
 /** The toolbar's words: `indexToolbar[lang]` from `@tendline/i18n` (staff `shared.index`). */
 export type IndexWords = Pick<IndexToolbarWords, "filters" | "filtersOn" | "clear" | "done" | "exportList" | "withCount">;
@@ -218,17 +219,4 @@ function FilterSelect({
       {select}
     </>
   );
-}
-
-/** The Drawer's side: from the right on a laptop, a sheet from the bottom on a phone (under 640 px). */
-function useSide(): "right" | "bottom" {
-  const [side, setSide] = useState<"right" | "bottom">("bottom");
-  useEffect(() => {
-    const wide = window.matchMedia("(min-width: 40rem)");
-    const pick = () => setSide(wide.matches ? "right" : "bottom");
-    pick();
-    wide.addEventListener("change", pick);
-    return () => wide.removeEventListener("change", pick);
-  }, []);
-  return side;
 }

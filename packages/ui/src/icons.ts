@@ -35,6 +35,7 @@ export {
   Circle,
   CircleCheck,
   CircleDashed,
+  CircleDot,
   CircleStop,
   CircleX,
   CloudCheck,

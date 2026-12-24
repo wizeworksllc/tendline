@@ -4,13 +4,13 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Pagination } from "@wizeworks/silicaui-react";
 import { useWords } from "./lang";
 
-/** "Showing 51–64 of 64" with page controls. The page lives in the URL. Hidden when everything fits on one page. drops: what a new page leaves behind (a row chosen on the old one). */
-export function Pager({ page, pageSize, total, drops = [] }: { page: number; pageSize: number; total: number; drops?: string[] }) {
+/** "Showing 51–64 of 64" with page controls. The page lives in the URL. Hidden when everything fits on one page, or only the count when `always`. drops: what a new page leaves behind (a row chosen on the old one). */
+export function Pager({ page, pageSize, total, drops = [], always = false }: { page: number; pageSize: number; total: number; drops?: string[]; always?: boolean }) {
   const { t } = useWords();
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  if (total <= pageSize) return null;
+  if (total <= pageSize && !(always && total > 0)) return null;
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(total, page * pageSize);
   const go = (next: number) => {
@@ -26,7 +26,7 @@ export function Pager({ page, pageSize, total, drops = [] }: { page: number; pag
       <p className="text-secondary tabular-nums" aria-live="polite">
         {t.shared.pager.showing(`${from}–${to}`, total)}
       </p>
-      <Pagination page={page} count={Math.ceil(total / pageSize)} onValueChange={go} color="primary" aria-label={t.shared.pager.pages} />
+      {total > pageSize && <Pagination page={page} count={Math.ceil(total / pageSize)} onValueChange={go} color="primary" aria-label={t.shared.pager.pages} />}
     </div>
   );
 }
