@@ -87,7 +87,13 @@ for (const { app, login } of APPS)
         for (const width of WIDTHS) {
           await page.setViewportSize({ width, height: 900 });
           await page.waitForTimeout(60);
-          const m = await measure(page).catch(() => page.waitForLoadState("load").then(() => measure(page)));
+          const read = () => measure(page).catch(() => page.waitForLoadState("load").then(() => measure(page)));
+          let m = await read();
+          // Something may still be sliding to its new place: a page that sticks out is measured again at rest.
+          if (m && m.over > 0) {
+            await page.waitForTimeout(600);
+            m = await read();
+          }
           if (m && m.over > 0) wrong.push(`${route} scrolls sideways by ${m.over}px at ${width}px`);
           if (m && m.used !== null && width >= WIDE && !m.form && !NARROW.test(route) && m.used < REACH[app]) wrong.push(`${route} fills ${m.used}% at ${width}px`);
           sizes.push(m ? `${width}:${m.used ?? "-"}${m.over > 0 ? `!${m.over}` : ""}` : `${width}:nomain`);
