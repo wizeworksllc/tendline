@@ -70,6 +70,8 @@ describe("individual notes (VISIT-07, VISIT-09)", () => {
     expect(sentenceCount("Calm start. Used the visual schedule! Any questions?")).toBe(3);
     expect(sentenceCount("No full stop at the end")).toBe(1);
     expect(sentenceCount("... !")).toBe(0);
+    expect(sentenceCount("Really?! Yes... he did.")).toBe(3);
+    expect(sentenceCount(`${"!".repeat(100_000)}x`)).toBe(1);
     const f: NoteField[] = [
       { key: "narrative", label: "Narrative", kind: "long_text", required: true, minSentences: 2 },
       { key: "extra", label: "Extra", kind: "long_text", required: false, minSentences: 2 },
