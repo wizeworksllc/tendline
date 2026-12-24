@@ -7,6 +7,7 @@ import { BackLink } from "@/components/back-link";
 import { DoneBar } from "@/components/done-bar";
 import { IndexFilters } from "@/components/index-filters";
 import { Pager } from "@/components/pager";
+import { PageCrumbs } from "@/components/record-parts";
 import { api } from "@/lib/api";
 import { clientName } from "@/lib/format";
 import { incidentsHref } from "@/lib/incidents";
@@ -28,13 +29,13 @@ async function openIncident(id: string): Promise<Incident | null> {
 
 /**
  * QA-01 to QA-03 (D-100): Incidents in the consultant app. Waiting for
- * review, Reviewed, or All (D-139); Report incident. From 1280 px the open incident, or
- * the report form, is beside the list; under 1280 px each is its own screen.
+ * review, Reviewed, or All (D-139); Report incident. The list is a table, as in the
+ * office (D-151). An open incident, or the report form, is a page of its own at every
+ * width, with the way back to the list.
  * `open`: the incident asked for. `report`: "new", or an incident to change.
  * `client`: the list narrowed to one individual. `about`: who a new report is about.
  * D-131, the index page standard: the line of what waits and Report incident, then the filters (Status first,
- * kept as `?view=`; the individual beside it from 1280 px and in the Filters panel under that), the list. A
- * list, not a table: the open incident sits beside it.
+ * kept as `?view=`, and the individual), then the table.
  */
 export async function IncidentsScreen({ view: asked, open, client, report, about, page }: { page: number; view?: FieldIncidentTab; open?: string; client?: string; report?: string; about?: string }) {
   const words = await getWords();
@@ -47,95 +48,77 @@ export async function IncidentsScreen({ view: asked, open, client, report, about
   const named = client ? options.clients.find((c) => c.id === client) : undefined;
   const filter = named ? client! : null;
   const forming = report === "new" || (!!changing && changing.can.edit && changing.mine);
-  const id = forming ? null : (opened?.id ?? (open ? null : (list.items[0]?.id ?? null)));
-  const shown = forming ? null : open ? opened : id ? await openIncident(id) : null;
   const alone = forming || open !== undefined;
   const back = incidentsHref(view, { client: filter });
-  // Under 1280 px an incident's own screen, or the form, leaves the list out.
-  const listOnly = alone ? "max-xl:hidden" : "";
   const line = [list.counts.waiting && w.waitingN(list.counts.waiting), list.myActions && w.actionsN(list.myActions)].filter(Boolean).join(" · ") || w.nothingWaiting;
   const reportHref = incidentsHref(view, { client: filter, report: "new", ...(filter ? { about: filter } : {}) });
-  const reportButton = (
-    <Link href={reportHref} className="btn btn-primary max-sm:w-full">
-      <Plus aria-hidden />
-      {w.report}
-    </Link>
-  );
-  const barTitle = forming ? (changing ? w.changeTitle : w.reportTitle) : w.one;
+  if (alone) {
+    const leave = forming && changing ? incidentsHref(view, { open: changing.id, client: filter }) : back;
+    const title = forming ? (changing ? w.changeTitle : w.reportTitle) : w.one;
+    return (
+      <>
+        <AppBar
+          start={<BackLink href={leave} label={forming ? w.cancelReport : w.back} className="lg:hidden" />}
+          crumb={<PageCrumbs items={[{ label: w.title, href: back }, { label: title }]} />}
+          title={title}
+          sync
+        />
+        <main className={`${PAGE} flex flex-1 flex-col gap-page pb-36 lg:pb-12`}>
+          {forming ? (
+            <ReportForm options={options} was={changing} about={about ?? filter} cancelHref={leave} />
+          ) : opened ? (
+            <IncidentPanel x={opened} view={view} client={filter} today={today} words={words} />
+          ) : (
+            <Card>
+              <CardBody>
+                <EmptyState icon={<ShieldAlert aria-hidden />} title={w.notFound} description={w.notFoundText} />
+              </CardBody>
+            </Card>
+          )}
+        </main>
+      </>
+    );
+  }
   return (
     <>
-      <AppBar
-        {...(alone
-          ? { start: <span className="xl:hidden"><BackLink href={forming && changing ? incidentsHref(view, { open: changing.id, client: filter }) : back} label={forming ? w.cancelReport : w.back} /></span> }
-          : filter
-            ? { start: <BackLink href={`/individuals/${filter}`} label={w.backToPerson} /> }
-            : {})}
-        title={
-          alone ? (
-            <>
-              <span className="xl:hidden">{barTitle}</span>
-              <span className="max-xl:hidden">{w.title}</span>
-            </>
-          ) : (
-            w.title
-          )
-        }
-        sync
-      />
-      <main className={`${PAGE} flex flex-1 flex-col gap-page lg:pb-12 ${alone ? "pb-36" : "pb-28"}`}>
-        <PageLede className={listOnly} actions={reportButton}>{named ? `${clientName(named)} · ${line}` : line}</PageLede>
-        <div className={`contents ${listOnly}`}>
-          <DoneBar label={w.open} />
-        </div>
-        <div className="grid items-start gap-5 xl:grid-cols-[minmax(22rem,1fr)_minmax(0,1.6fr)]">
-          <div className={`flex min-w-0 flex-col gap-4 ${listOnly}`}>
-            {/* D-143: the filters are the top of the list's card, as on Tasks. */}
-            <IndexList
-              toolbar={
-                <IndexFilters
-                    path="/incidents"
-                    title={w.filtersTitle}
-                    filters={[
-                      // A change closes the open incident or the report form, as the tabs did. With no view asked
-                      // (a notice's link), the select shows the one the open incident is on.
-                      {
-                        key: "view",
-                        label: w.views,
-                        place: "row",
-                        start: asked ? "waiting" : view,
-                        resets: ["open", "report", "about"],
-                        options: FIELD_INCIDENT_TABS.map((x) => ({ value: x, label: w.view[x], ...(x === "waiting" ? { count: list.counts.waiting } : {}) })),
-                      },
-                      // One individual, once there are two to choose from.
-                      ...(options.clients.length > 1 || filter
-                        ? [{ key: "client", label: w.individual, place: "wide" as const, resets: ["open", "report", "about"], options: [{ value: "", label: w.everyone }, ...options.clients.map((c) => ({ value: c.id, label: clientName(c) }))] }]
-                        : []),
-                    ]}
-                  />
-              }
-            >
-              <IncidentList list={list} view={view} client={filter} shown={shown?.id ?? null} today={today} words={words} />
-              <Pager page={list.page} pageSize={INCIDENT_PAGE_SIZE} total={list.counts[view]} drops={["open"]} />
-            </IndexList>
-          </div>
-          {forming ? (
-            <section aria-label={changing ? w.changeTitle : w.reportTitle} className="min-w-0">
-              <ReportForm options={options} was={changing} about={about ?? filter} cancelHref={changing ? incidentsHref(view, { open: changing.id, client: filter }) : back} />
-            </section>
-          ) : shown ? (
-            <section aria-label={w.one} className={`min-w-0 ${alone ? "" : "max-xl:hidden"}`}>
-              <IncidentPanel x={shown} view={view} client={filter} today={today} words={words} />
-            </section>
-          ) : (
-            alone && (
-              <Card>
-                <CardBody>
-                  <EmptyState icon={<ShieldAlert aria-hidden />} title={w.notFound} description={w.notFoundText} />
-                </CardBody>
-              </Card>
-            )
-          )}
-        </div>
+      <AppBar {...(filter ? { start: <BackLink href={`/individuals/${filter}`} label={w.backToPerson} /> } : {})} title={w.title} sync />
+      <main className={`${PAGE} flex flex-1 flex-col gap-page pb-28 lg:pb-12`}>
+        <PageLede
+          actions={
+            <Link href={reportHref} className="btn btn-primary">
+              <Plus aria-hidden />
+              {w.report}
+            </Link>
+          }
+        >
+          {named ? `${clientName(named)} · ${line}` : line}
+        </PageLede>
+        <DoneBar label={w.open} />
+        <IndexList
+          toolbar={
+            <IndexFilters
+              path="/incidents"
+              title={w.filtersTitle}
+              filters={[
+                {
+                  key: "view",
+                  label: w.views,
+                  place: "row",
+                  start: "waiting",
+                  resets: ["open", "report", "about", "page"],
+                  options: FIELD_INCIDENT_TABS.map((x) => ({ value: x, label: w.view[x], count: list.counts[x] })),
+                },
+                // One individual, once there are two to choose from.
+                ...(options.clients.length > 1 || filter
+                  ? [{ key: "client", label: w.individual, place: "wide" as const, resets: ["open", "report", "about", "page"], options: [{ value: "", label: w.everyone }, ...options.clients.map((c) => ({ value: c.id, label: clientName(c) }))] }]
+                  : []),
+              ]}
+            />
+          }
+        >
+          <IncidentList list={list} view={view} client={filter} today={today} words={words} />
+          <Pager page={list.page} pageSize={INCIDENT_PAGE_SIZE} total={list.counts[view]} drops={["open"]} />
+        </IndexList>
       </main>
     </>
   );

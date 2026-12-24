@@ -57,7 +57,7 @@ export async function SettingsPage({ current, title, lede, children }: { current
               ))}
             </Menu>
           </nav>
-          <div className="flex min-w-0 max-w-3xl flex-1 flex-col gap-7">{children}</div>
+          <div className="flex min-w-0 flex-1 flex-col gap-7">{children}</div>
         </div>
       </main>
     </>

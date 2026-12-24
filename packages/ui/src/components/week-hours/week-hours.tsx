@@ -43,7 +43,7 @@ export function WeekHoursFields({
     setRows((all) => [...all, { key: next, weekday, starts: last?.starts ?? "09:00", ends: last?.ends ?? "17:00", ...(withKind ? { kind: "suits" as const } : {}) }]);
     setNext((n) => n + 1);
   };
-  const grid = withKind ? "@xl:grid-cols-[minmax(7rem,1fr)_9rem_9rem_minmax(7rem,1fr)_auto]" : "@xl:grid-cols-[minmax(8rem,1fr)_9rem_9rem_auto]";
+  const grid = withKind ? "@xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]" : "@xl:grid-cols-[repeat(3,minmax(0,1fr))_auto]";
 
   return (
     <fieldset className="@container flex flex-col gap-3">

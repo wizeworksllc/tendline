@@ -3,6 +3,7 @@ import { Button, Card, CardBody, Heading, List, ListRow, MetadataItem, MetadataL
 import type { FieldIncidentTab, Incident } from "@tendline/contracts";
 import { CircleCheck, Clock, Pencil } from "@tendline/ui/icons";
 import { clientText, kindName } from "@/app/incidents/kind";
+import { RecordColumns } from "@/components/record-parts";
 import { StateLabel } from "@/components/state-label";
 import type { Words } from "@/components/today/top-card";
 import { incidentsHref } from "@/lib/incidents";
@@ -11,7 +12,7 @@ const dim = (text: string) => <span className="text-secondary">{text}</span>;
 const block = (text: string) => <span className="whitespace-pre-line">{text}</span>;
 
 /**
- * QA-01 to QA-03 (D-100): one incident, beside the list from 1280 px or alone.
+ * QA-01 to QA-03 (D-100, D-151): one incident on its own page: what was reported in the main column, the rest beside it.
  * What was reported, who reviews it or what they said, and the corrective
  * actions, with "Open task" on the reader's own. Change is the reporter's,
  * until it is reviewed.
@@ -22,7 +23,7 @@ export function IncidentPanel({ x, view, client, today, words }: { x: Incident; 
   const when = f.dayTime(x.reportedAt, today);
   const there = [x.mine ? w.you : x.reportedBy.name, ...x.staff.filter((s) => s.id !== x.reportedBy.id).map((s) => s.name)].join(", ");
   return (
-    <div className="flex flex-col gap-page">
+    <RecordColumns main={
       <Card>
         <CardBody className="gap-4">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -51,7 +52,7 @@ export function IncidentPanel({ x, view, client, today, words }: { x: Incident; 
           </MetadataList>
         </CardBody>
       </Card>
-
+    } side={<>
       <Card>
         <CardBody className="gap-2.5">
           <Heading level={2} size={5}>{w.review}</Heading>
@@ -98,6 +99,6 @@ export function IncidentPanel({ x, view, client, today, words }: { x: Incident; 
           </List>
         </Card>
       )}
-    </div>
+    </>} />
   );
 }

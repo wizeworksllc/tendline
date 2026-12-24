@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Card, CardBody, EmptyState, List, ListRow } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import { ChevronRight, MessageCircleQuestion } from "@tendline/ui/icons";
 import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
@@ -19,24 +19,34 @@ export default async function MyQuestionsPage() {
   return (
     <>
       <AppBar start={<BackLink href="/library" label={w.backToLibrary} />} title={w.title} />
-      <main className={`${PAGE} flex flex-col gap-page pb-28 md:max-w-3xl lg:pb-12`}>
+      <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
         <PageLede actions={<Link href="/library/questions/new" className="btn btn-primary">{w.ask}</Link>}>{w.lede}</PageLede>
         {list.items.length ? (
-          <Card className="overflow-hidden">
-            <CardBody className="p-0">
-              <List aria-label={w.title}>
+          <Card>
+            <Table size="sm" stack="xl">
+              <thead>
+                <tr>
+                  <th scope="col">{w.question}</th>
+                  <th scope="col">{w.askedHead}</th>
+                  <th scope="col">{w.state}</th>
+                  <th className="@max-xl:hidden"><span className="sr-only">{w.question}</span></th>
+                </tr>
+              </thead>
+              <tbody>
                 {list.items.map((q) => (
-                  <ListRow key={q.id} className="row-link-host min-h-16 items-center gap-3 px-4 py-3 md:px-5">
-                    <span className="flex min-w-0 flex-1 flex-col gap-1">
-                      <Link href={`/library/questions/${q.id}`} className="row-link line-clamp-2 font-semibold text-base-content no-underline">{q.question}</Link>
-                      <span className="text-sm text-secondary">{w.asked(f.dayTime(q.askedAt, today))}</span>
-                    </span>
-                    {q.answeredAt ? <StateLabel text={w.answered} tone="ok" /> : <StateLabel text={w.waiting} tone="muted" />}
-                    <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
-                  </ListRow>
+                  <tr key={q.id} className="row-link-host @max-xl:pe-10">
+                    <th scope="row" className="w-full font-normal">
+                      <Link href={`/library/questions/${q.id}`} className="row-link line-clamp-2 font-semibold">{q.question}</Link>
+                    </th>
+                    <td className="whitespace-nowrap">{f.label(f.dayTime(q.askedAt, today))}</td>
+                    <td>{q.answeredAt ? <StateLabel text={w.answered} tone="ok" /> : <StateLabel text={w.waiting} tone="muted" />}</td>
+                    <td className="w-8 @max-xl:absolute @max-xl:end-4 @max-xl:top-1/2 @max-xl:-translate-y-1/2">
+                      <ChevronRight aria-hidden className="size-4 text-secondary" />
+                    </td>
+                  </tr>
                 ))}
-              </List>
-            </CardBody>
+              </tbody>
+            </Table>
           </Card>
         ) : (
           <Card>

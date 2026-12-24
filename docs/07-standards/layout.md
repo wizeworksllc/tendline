@@ -13,6 +13,17 @@ Why: Brandon, page review, Dec 14, 2026: "tables, padding, margin, font size, et
 
 A page never sets its own side padding. Bars and fixed footers use the same side padding as `PAGE` (`px-4`, `md:px-8`, `lg:px-10`).
 
+## Every page, every screen
+
+A signed-in page uses the whole width it is given, at every size, in every app (D-151). A page or its content column never has a width limit (`max-w-3xl` and the like): more room goes to a table's columns or to a side column (`RecordColumns`), not to empty space.
+
+- A list of records is a table, and in a narrow space each row is a card (`stack="xl"`). An open record is a page of its own, or the split of Tasks and Team messages. Never a narrow list with a panel beside it that only one app has.
+- A short form that adds one thing to a list opens over the page from a button in its header (`FormSheet` in the consultant app), not on top of the list.
+- Text to read keeps `max-w-prose` on the text itself, inside a card that is as wide as its column.
+- Narrow on purpose, and nothing else: a form page's column (`FormColumn`, below), the portal's reading width (80rem), the signed-out pages, and a sheet to print.
+
+`tests/e2e/test/every-size.spec.ts` opens every page of the four apps at 390, 768, 1024, 1440 and 1920 px. It fails on a page that scrolls sideways at any of them, or that leaves the right of the screen empty from 1440 px. The pages come from the app's folders, so a new one is checked with no list to change.
+
 ## Page stack
 
 The space between a page's parts is one theme token, `--spacing-page` (1.5rem), in `packages/ui/src/tokens/tendline.css`, used as `gap-page` (D-135). No page writes the number itself. Spacing is in rem, never px, so it grows with the person's text size. Silica has no spacing token yet; when it has one, `--spacing-page` points at it and no page changes.

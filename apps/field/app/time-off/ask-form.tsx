@@ -1,24 +1,58 @@
 "use client";
 
-import { useActionState, useId, useState } from "react";
+import { useActionState, useEffect, useId, useState } from "react";
 import { Alert, AlertDescription, Button, Field, FieldControl, FieldDescription, FieldLabel, Input, Label, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
 import { TIME_NOTE_MAX, type TimeOffKind } from "@tendline/contracts";
 import { hoursWords, timeOffKindName } from "@tendline/i18n";
 import { guardAction } from "@tendline/ui/app-updated";
 import { DateField } from "@tendline/ui/date-field";
+import { Plus } from "@tendline/ui/icons";
+import { FormSheet } from "@/components/form-sheet";
 import { useWords } from "@/components/lang";
 import { askTimeOff } from "./actions";
 
-/** PTO-01: ask for whole days, or part of one day, on the agency's clock. The form clears once sent. */
-export function AskForm({ kinds, today, zone }: { kinds: TimeOffKind[]; today: string; zone: string }) {
+/** PTO-01, D-151: Ask for time off, in the page's header. The form opens over the page: a dialog, or a sheet on a phone. It closes once sent. */
+export function AskForTimeOff(props: { kinds: TimeOffKind[]; today: string; zone: string }) {
+  const { lang } = useWords();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button color="primary" onClick={() => setOpen(true)}>
+        <Plus aria-hidden />
+        {hoursWords(lang).off.ask}
+      </Button>
+      {open && <AskForm {...props} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/** Whole days, or part of one day, on the agency's clock. */
+function AskForm({ kinds, today, zone, onClose }: { kinds: TimeOffKind[]; today: string; zone: string; onClose: () => void }) {
   const { lang } = useWords();
   const w = hoursWords(lang).off;
   const id = useId();
   const [state, send, pending] = useActionState(guardAction(askTimeOff), null);
   const v = state?.values;
   const [part, setPart] = useState(v?.part === "part");
+  const [typed, setTyped] = useState(false);
+  const sent = !!state && !state.error;
+  useEffect(() => {
+    if (sent) onClose();
+  }, [sent, onClose]);
   return (
-    <form key={state?.sent ?? 0} action={send} className="flex flex-col gap-4">
+    <FormSheet
+      open
+      onClose={onClose}
+      title={w.askTitle}
+      typed={typed}
+      busy={pending}
+      save={
+        <Button type="submit" form={`${id}-form`} color="primary" size="lg" disabled={pending} className="px-3 text-base max-md:flex-auto">
+          {w.send}
+        </Button>
+      }
+    >
+    <form id={`${id}-form`} action={send} onChange={() => setTyped(true)} className="flex flex-col gap-4">
       <div className="flex flex-col gap-1.5">
         <Label htmlFor={`${id}-kind`}>{w.kind}</Label>
         <NativeSelect id={`${id}-kind`} name="kindId" defaultValue={v?.kindId ?? kinds[0]?.id} required>
@@ -68,9 +102,7 @@ export function AskForm({ kinds, today, zone }: { kinds: TimeOffKind[]; today: s
           <AlertDescription>{state.error}</AlertDescription>
         </Alert>
       )}
-      <Button type="submit" color="primary" size="lg" disabled={pending} className="w-full md:w-auto md:self-start md:px-8">
-        {w.send}
-      </Button>
     </form>
+    </FormSheet>
   );
 }

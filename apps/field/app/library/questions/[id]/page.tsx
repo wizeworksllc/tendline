@@ -22,7 +22,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
     return (
       <>
         <AppBar start={<BackLink href="/library/questions" label={w.backToQuestions} className="lg:hidden" />} crumb={<PageCrumbs items={crumbs} />} title={w.title} />
-        <main className={`${PAGE} flex flex-col gap-page pb-28 md:max-w-3xl lg:pb-12`}>
+        <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
           <Card>
             <CardBody>
               <EmptyState icon={<MessageCircleQuestion aria-hidden />} title={w.notFound} description={w.notFoundText} />
@@ -40,17 +40,17 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
         badge={q.answeredAt ? <StateLabel text={w.answered} tone="ok" /> : <StateLabel text={w.waiting} tone="muted" />}
         facts={w.asked(f.dayTime(q.askedAt, today))}
       />
-      <div className="flex min-w-0 flex-col gap-page md:max-w-3xl">
+      <div className="flex min-w-0 flex-col gap-page">
         <Card>
           <CardBody>
-            <p className="whitespace-pre-line">{q.question}</p>
+            <p className="max-w-prose whitespace-pre-line">{q.question}</p>
           </CardBody>
         </Card>
         <RecordSection id="answer" title={w.answer}>
           <CardBody className="gap-2">
             {q.answeredAt ? (
               <>
-                <p className="whitespace-pre-line">{q.answer}</p>
+                <p className="max-w-prose whitespace-pre-line">{q.answer}</p>
                 <span className="text-sm text-secondary">{w.answeredBy(f.dayTime(q.answeredAt, today), q.answeredBy)}</span>
               </>
             ) : (

@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import type { IndividualNoteDraft, TeamNote } from "@tendline/contracts";
 import { Addenda } from "@/components/note/addenda";
 import { ReadOnlyNote } from "@/components/read-only-note";
-import { RecordHeader, RecordPage } from "@/components/record-parts";
+import { RecordColumns, RecordHeader, RecordPage } from "@/components/record-parts";
 import { StateLabel } from "@/components/state-label";
 import { noteAbout, noteState } from "@/components/team-notes";
 import { api } from "@/lib/api";
@@ -27,7 +27,7 @@ async function ownDraft(id: string): Promise<IndividualNoteDraft | null> {
  * VISIT-20, VISIT-24, VISIT-25: one note. A submitted one reads the same for
  * everyone who works with the individual, with its addenda; its writer adds one.
  * A draft of the reader's with no visit opens to write. D-131: a record's frame,
- * the note in one reading column.
+ * the note in the main column and its addenda beside it.
  */
 export default async function NotePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ from?: string }> }) {
   const { id } = await params;
@@ -38,7 +38,7 @@ export default async function NotePage({ params, searchParams }: { params: Promi
   const frame = (title: string, header: React.ReactNode, body: React.ReactNode) => (
     <RecordPage titleId="note-title" crumbs={[{ label: t.notes.title, href: "/notes" }, { label: title }]} back={{ href: back, label: t.teamNotes.title }}>
       {header}
-      <div className="flex min-w-0 flex-col gap-page lg:max-w-4xl">{body}</div>
+      {body}
     </RecordPage>
   );
 
@@ -56,10 +56,10 @@ export default async function NotePage({ params, searchParams }: { params: Promi
         badge={<StateLabel {...noteState(n.status, { t, terms })} />}
         facts={facts}
       />,
-      <>
-        <ReadOnlyNote fields={n.fields} answers={n.answers} />
-        <Addenda noteId={n.noteId} initial={n.addenda} canAdd={n.mine} today={n.today} />
-      </>,
+      <RecordColumns
+        main={<ReadOnlyNote fields={n.fields} answers={n.answers} />}
+        side={(n.mine || n.addenda.length > 0) && <Addenda noteId={n.noteId} initial={n.addenda} canAdd={n.mine} today={n.today} />}
+      />,
     );
   }
   if (res.status !== 404 && res.status !== 403) throw new Error(`GET /me/team-notes/:id failed with ${res.status}`);

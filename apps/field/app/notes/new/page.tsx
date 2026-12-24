@@ -1,10 +1,11 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Card, List, ListRow } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, List, ListRow } from "@wizeworks/silicaui-react";
 import type { IndividualNoteDraft } from "@tendline/contracts";
-import { ChevronRight, Lock } from "@tendline/ui/icons";
-import { myClient } from "@/app/individuals/data";
+import { ChevronRight, Lock, Users } from "@tendline/ui/icons";
+import { myClient, myClients } from "@/app/individuals/data";
 import { FormColumn, FormPage, type Crumb } from "@/components/record-parts";
+import { PersonAvatar } from "@/components/person-avatar";
 import { api } from "@/lib/api";
 import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
@@ -26,9 +27,36 @@ export async function generateMetadata() {
  */
 export default async function NewNotePage({ searchParams }: { searchParams: Promise<{ about?: string; template?: string }> }) {
   const { about, template } = await searchParams;
-  if (!about || !UUID.test(about) || (template && !UUID.test(template))) notFound();
+  if ((about && !UUID.test(about)) || (template && !UUID.test(template))) notFound();
   const { t } = await getWords();
   const w = t.notes;
+  if (!about) {
+    const mine = await myClients();
+    return (
+      <FormPage crumbs={[{ label: w.title, href: "/notes" }, { label: w.pickTitle }]} title={w.pickTitle} lede={w.whoText}>
+        <Card className="overflow-hidden">
+          {mine.items.length ? (
+            <List aria-label={w.whoText}>
+              {mine.items.map((x) => (
+                <ListRow key={x.id} className="row-link-host min-h-14 items-center gap-3 px-4 py-3 md:px-5">
+                  <PersonAvatar name={clientName(x)} size="sm" label={false} />
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <Link href={`/notes/new?about=${x.id}`} className="row-link font-semibold text-base-content no-underline">{clientName(x)}</Link>
+                    {(x.facility ?? x.city) && <span className="text-sm text-secondary">{x.facility ?? x.city}</span>}
+                  </span>
+                  <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
+                </ListRow>
+              ))}
+            </List>
+          ) : (
+            <CardBody>
+              <EmptyState icon={<Users aria-hidden />} title={w.noOne} description={w.noOneText} />
+            </CardBody>
+          )}
+        </Card>
+      </FormPage>
+    );
+  }
   const back = { href: `/individuals/${about}/notes`, label: w.back };
   // The breadcrumb: the list, the individual's notes, this note.
   const crumbs = (name: string | null): Crumb[] => [{ label: t.clients.title, href: "/individuals" }, ...(name ? [{ label: name, href: back.href }] : []), { label: w.pickTitle }];
