@@ -10,7 +10,7 @@ import { PersonAvatar } from "@/components/person-avatar";
 import { ServiceDone } from "@/components/service-done";
 import { StateLabel } from "@/components/state-label";
 import { clientInitials, fullName } from "@/lib/clients";
-import { LOGS, logState } from "@/lib/service-logs";
+import { logState, openLogHref } from "@/lib/service-logs";
 import { flagReason } from "@/lib/visits";
 import { useWords } from "@/components/lang";
 import { findServiceLogs } from "./actions";
@@ -143,7 +143,7 @@ export function ApprovalsTable({ items, view, staff, service, today }: { items: 
                   <div className="flex min-w-0 items-center gap-3">
                     <PersonAvatar name={name} photoId={null} size="sm" label={false} className="flex-none" />
                     <div className="flex min-w-0 flex-col">
-                    <Link href={`${LOGS}/${v.id}?view=${view}`} className="row-link min-w-0 truncate font-semibold" aria-label={t.row(name, f.shortDay(v.scheduledStart.day), v.staff.name)}>
+                    <Link href={openLogHref(v.id, { view })} scroll={false} className="row-link min-w-0 truncate font-semibold" aria-label={t.row(name, f.shortDay(v.scheduledStart.day), v.staff.name)}>
                       {name}
                     </Link>
                     {v.client.uci && <span className="text-sm text-secondary">UCI {v.client.uci}</span>}

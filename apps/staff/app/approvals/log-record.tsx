@@ -1,18 +1,16 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, CardBody } from "@wizeworks/silicaui-react";
-import type { ApprovalView, IndividualNotePage, VisitDetail, VisitFlag } from "@tendline/contracts";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Badge } from "@wizeworks/silicaui-react";
+import { VISIT_CHECK_FLAGS, VISIT_CHECKS, type ApprovalView, type IndividualNotePage, type VisitDetail, type VisitFlag } from "@tendline/contracts";
 import { logAnswers } from "@tendline/domain";
 import { logFieldLabel, logPlaceText, type StaffWords } from "@tendline/i18n";
-import { Download, Plus } from "@tendline/ui/icons";
+import { AlertTriangle, Download, Plus } from "@tendline/ui/icons";
+import { SidePanelAnswers, SidePanelBody, SidePanelFoot, SidePanelRows, SidePanelSection } from "@tendline/ui/side-panel";
 import { answerText, NoteAnswers } from "@/app/visits/individual-note";
 import { VisitChecks } from "@/app/visits/visit-checks";
-import { VisitCosts } from "@/app/visits/visit-costs";
-import { Definitions, Muted } from "@/components/definitions";
-import { PageCrumbs, RecordColumns, RecordHeader, RecordSection } from "@/components/record-parts";
+import { LogPanel } from "@/components/log-panel";
 import { StateLabel } from "@/components/state-label";
 import { TemplateLink } from "@/components/template-link";
-import { UnitsBar } from "@/components/units-bar";
 import { fullName } from "@/lib/clients";
 import { getWords } from "@/lib/lang";
 import { addLogHref, canAddLog, logState, logTemplateHref, noteTemplateHref } from "@/lib/service-logs";
@@ -23,9 +21,9 @@ import { NoteGaps } from "./note-gaps";
 import { daysWaiting, waitingSince } from "./waiting";
 
 /**
- * D-146, APPR-02: one service log on its own page. What was done comes first, on the form it was submitted on,
- * then the time and place, every check and what it cost; beside them where it stands, the note, which never
- * holds it back (D-128), and the authorization. What failed is said at the top, and the decision is in the header.
+ * D-146, D-148, APPR-02: one service log in the panel. A check that failed is said at the top. Then what was done, on
+ * the form it was submitted on, the time and place, and the note, which never holds it back (D-128). The miles, the
+ * checks and the history follow when there are any. The decision is at the foot, always in reach.
  */
 export async function LogRecord({
   visit: v,
@@ -42,9 +40,9 @@ export async function LogRecord({
   note: IndividualNotePage | null;
   /** The queue the visit stands in now: what may be decided. */
   queue: ApprovalView;
-  /** Where a decision goes: the next log waiting, or the list. */
-  next: string;
-  back: string;
+  /** Where a decision goes: the next log waiting, or the list; null goes back to the page behind. */
+  next: string | null;
+  back: string | null;
   today: string;
   can: { approve: boolean; schedule: boolean; settings: boolean };
   ai?: boolean;
@@ -58,19 +56,40 @@ export async function LogRecord({
   const state = logState(v.status, lang);
   const answers = logAnswers(v.serviceLogDetails);
   const written = !["scheduled", "cancelled", "missed"].includes(v.status);
+  const typed = v.checkInMethod === "typed";
   // The latest time someone sent it back or reopened it: the reviewer should see that comment first.
   const asked = [...v.history].reverse().find((h) => h.decision === "sent_back" || h.decision === "reopened");
   const approved = [...v.history].reverse().find((h) => h.decision === "approved" || h.decision === "auto_approved");
   const flagged = queue !== "auto" && queue !== "all";
+  const failed = VISIT_CHECKS.filter((c) => v.flags.some((x) => VISIT_CHECK_FLAGS[c].includes(x.code))).length;
+  const away = flagged ? v.flags.find((x) => x.code === "OUTSIDE_RADIUS" && x.meters) : undefined;
+  const range = f.clockRange(from.time, to.time);
+  const day = f.label(f.shortDay(from.day));
+  const left = v.authorization.unitsAuthorized - v.authorization.unitsUsed;
+  const mainJob = queue === "review" && can.approve && !mine;
+  const reopens = queue === "auto" && can.approve;
+  const adds = can.schedule && canAddLog(v, await readerNow());
+  const pdf = ["submitted", "approved", "billed", "locked"].includes(v.status);
 
-  const main = (
-    <>
-      {flagged && v.flags.length > 0 && (
-        <div className="flex flex-col gap-3">
-          {v.flags.map((flag) => {
-            const more = [flagNote(flag, lang), context(flag, v, t)].filter(Boolean).join(" ");
+  return (
+    <LogPanel
+      back={back}
+      title={fullName(v.client)}
+      badge={<StateLabel text={state.text} tone={state.tone} />}
+      sub={
+        <>
+          {w.logFor(f.shortDay(v.scheduledStart.day), v.staff.name)}{" · "}
+          <Link href={`/visits/${v.id}`} className="link link-primary font-semibold">{w.openVisit}</Link>
+        </>
+      }
+    >
+      <SidePanelBody>
+        {flagged &&
+          v.flags.map((flag, i) => {
+            const more = [flagNote(flag, lang), context(flag, v, t), i === 0 && failed === 1 && v.flags.length === 1 && !typed ? w.othersPassed(VISIT_CHECKS.length - 1) : null].filter(Boolean).join(" ");
             return (
               <Alert key={flag.code} color="warning" variant="soft">
+                <AlertTriangle aria-hidden />
                 <AlertContent>
                   <AlertTitle>{flagReason(flag, lang)}</AlertTitle>
                   {more && <AlertDescription>{more}</AlertDescription>}
@@ -78,99 +97,70 @@ export async function LogRecord({
               </Alert>
             );
           })}
-          {v.flags.map((flag) => (flag.code === "OUTSIDE_RADIUS" && flag.meters ? <RadiusDrawing key="radius" flag={flag} t={t} /> : null))}
-          {/* VISIT-03: a visit away from home may be at a place the client goes often. A facility visit is checked at the facility. */}
-          {can.approve && !v.facility && v.flags.some((flag) => flag.code === "OUTSIDE_RADIUS") && <SavePlaceDialog id={v.id} />}
-        </div>
-      )}
+        {flagged && asked && (
+          <Alert variant="soft">
+            <AlertContent>
+              <AlertTitle>{words.visits.record.decided(terms.approvalDecision[asked.decision], f.dateShort(asked.at.day), asked.by?.name ?? null)}</AlertTitle>
+              <AlertDescription>{asked.comment}</AlertDescription>
+            </AlertContent>
+          </Alert>
+        )}
+        {queue === "todo" && written && <p className="text-secondary">{w.waitingToSubmit(v.staff.name)}</p>}
+        {queue === "sent_back" && <p className="text-secondary">{t.waitingFor(v.staff.name)}</p>}
+        {queue === "review" && mine && can.approve && <p>{t.ownVisit}</p>}
 
-      {flagged && asked && (
-        <Alert variant="soft">
-          <AlertContent>
-            <AlertTitle>{words.visits.record.decided(terms.approvalDecision[asked.decision], f.dateShort(asked.at.day), asked.by?.name ?? null)}</AlertTitle>
-            <AlertDescription>{asked.comment}</AlertDescription>
-          </AlertContent>
-        </Alert>
-      )}
+        {written && (
+          <SidePanelSection first title={w.whatWasDone} action={can.settings && <TemplateLink href={logTemplateHref(v.service.kind)} label={w.editTemplate} />}>
+            <SidePanelAnswers empty={w.nothingWritten} rows={v.serviceLogForm.fields.map((x) => ({ label: logFieldLabel(x, lang), text: answerText(answers[x.key], words.common, x.kind) }))} />
+          </SidePanelSection>
+        )}
 
-      {written && (
-        <RecordSection id="log-done" title={w.whatWasDone} card={false} action={can.settings && <TemplateLink href={logTemplateHref(v.service.kind)} label={w.editTemplate} />}>
-          <Definitions
-            layout="stack"
-            rows={v.serviceLogForm.fields.map((x): [string, ReactNode] => {
-              const said = answerText(answers[x.key], words.common, x.kind);
-              return [logFieldLabel(x, lang), said ? <span key={x.key} className="whitespace-pre-line break-words">{said}</span> : <Muted key={x.key}>{w.nothingWritten}</Muted>];
-            })}
+        <SidePanelSection first={!written} title={w.timePlace}>
+          <SidePanelRows
+            rows={[
+              { label: t.service, value: `${v.service.name}${v.units !== null ? ` · ${f.units(v.units, v.service.unit)}` : ""}` },
+              { label: w.times, value: written ? `${day}, ${range}` : <span className="text-secondary">{words.visits.record.scheduledFor(`${day}, ${range}`)}</span> },
+              ...(v.serviceLogLocation ? [{ label: w.form.location, value: logPlaceText(v.serviceLogLocation, lang) }] : []),
+              ...(v.checkInMethod ? [{ label: w.checkedInWith, value: typed ? w.typedTimes : terms.checkInMethod[v.checkInMethod] }] : []),
+              ...(written && !v.flags.length && !typed ? [{ label: t.checks, value: t.passed }] : []),
+              { label: words.visits.record.authorization, value: <span className={left < 0 ? "font-semibold text-error" : undefined}>{w.authLeft(left, f.units(v.authorization.unitsAuthorized, v.service.unit))}</span> },
+              ...(queue === "review" ? [{ label: t.waitingHead, value: t.waited(daysWaiting(waitingSince(v, v.history.at(-1)), today)) }] : []),
+              ...(approved && queue !== "review" && queue !== "sent_back" ? [{ label: terms.approvalDecision[approved.decision], value: [f.dateShort(approved.at.day), approved.by?.name].filter(Boolean).join(", ") }] : []),
+              ...costs(v, words, terms, f),
+            ]}
           />
-        </RecordSection>
-      )}
+        </SidePanelSection>
 
-      <RecordSection id="log-time" title={w.timePlace} card={false}>
-        <Definitions
-          rows={[
-            [t.service, v.service.name],
-            [w.times, written ? f.clockRange(from.time, to.time) : <Muted key="t">{words.visits.record.scheduledFor(f.clockRange(from.time, to.time))}</Muted>],
-            ...(v.units !== null ? ([[w.units, f.units(v.units, v.service.unit)]] as [string, ReactNode][]) : []),
-            ...(v.serviceLogLocation ? ([[words.visits.record.serviceLogLocation, logPlaceText(v.serviceLogLocation, lang)]] as [string, ReactNode][]) : []),
-            ...(v.checkInMethod ? ([[w.checkedInWith, v.checkInMethod === "typed" ? w.typedTimes : terms.checkInMethod[v.checkInMethod]]] as [string, ReactNode][]) : []),
-          ]}
-        />
-      </RecordSection>
-
-      {v.verification === "flagged" && v.checkInMethod !== "typed" && (
-        <RecordSection id="log-explanation" title={t.explanation}>
-          <CardBody>
-            {v.explanation ? <p>{v.explanation}</p> : <p className="text-secondary">{(v.manualReasonCode || v.trip?.editReason ? words.visits.record.reasonsUnderChecks : words.visits.record.noExplanation)(v.staff.name)}</p>}
-          </CardBody>
-        </RecordSection>
-      )}
-
-      {written && (
-        <RecordSection id="log-checks" title={t.checks}>
-          <VisitChecks visit={v} brief />
-        </RecordSection>
-      )}
-      <VisitCosts visit={v} />
-    </>
-  );
-
-  const side = (
-    <>
-      <RecordSection id="log-status" title={w.statusHead} card={false}>
-        <Definitions
-          rows={[
-            [w.now, <StateLabel key="s" text={state.text} tone={state.tone} />],
-            ...(queue === "review" ? ([[t.waitingHead, t.waited(daysWaiting(waitingSince(v, v.history.at(-1)), today))]] as [string, ReactNode][]) : []),
-            ...(approved && queue !== "review" && queue !== "sent_back" ? ([[terms.approvalDecision[approved.decision], [f.dateShort(approved.at.day), approved.by?.name].filter(Boolean).join(", ")]] as [string, ReactNode][]) : []),
-          ]}
-        />
-        {queue === "todo" && written && <p className="text-sm text-secondary">{w.waitingToSubmit(v.staff.name)}</p>}
-        {queue === "sent_back" && <p className="text-sm text-secondary">{t.waitingFor(v.staff.name)}</p>}
-        {queue === "review" && mine && can.approve && <p className="text-sm">{t.ownVisit}</p>}
-      </RecordSection>
-
-      {written && (
-        <RecordSection id="log-note" title={t.note} action={can.settings && <TemplateLink href={noteTemplateHref(v.service.kind)} label={w.noteTemplates} />}>
-          <CardBody className="gap-3">
-            <Badge variant="soft" className="self-start">{w.optional}</Badge>
-            {individualNote?.note ? <NoteAnswers page={individualNote} /> : <p>{w.noNote}</p>}
+        {written && (
+          <SidePanelSection title={t.note} action={can.settings && <TemplateLink href={noteTemplateHref(v.service.kind)} label={w.noteTemplates} />}>
+            <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <Badge variant="soft">{w.optional}</Badge>
+              {!individualNote?.note && w.noNote}
+            </p>
+            {individualNote?.note && <NoteAnswers page={individualNote} />}
             {ai && queue === "review" && individualNote?.note && individualNote.template && (
               <NoteGaps key={`${v.id}-${individualNote.note.version}`} id={v.id} fields={individualNote.template.fields.map((x) => ({ key: x.key, label: x.label }))} />
             )}
-          </CardBody>
-        </RecordSection>
-      )}
+          </SidePanelSection>
+        )}
 
-      <RecordSection id="log-auth" title={words.visits.record.authorization}>
-        <CardBody className="gap-2">
-          <p className="text-sm text-secondary">{t.authEnds(v.authorization.number, f.dateShort(v.authorization.endDate))}</p>
-          <UnitsBar used={v.authorization.unitsUsed} authorized={v.authorization.unitsAuthorized} unit={v.service.unit} sayUsed />
-        </CardBody>
-      </RecordSection>
+        {written && v.flags.length > 0 && (
+          <SidePanelSection title={t.checks}>
+            {v.verification === "flagged" && !typed && (
+              <p>
+                <span className="font-semibold">{t.explanation}: </span>
+                {v.explanation ?? (v.manualReasonCode || v.trip?.editReason ? words.visits.record.reasonsUnderChecks : words.visits.record.noExplanation)(v.staff.name)}
+              </p>
+            )}
+            <VisitChecks visit={v} brief />
+            {away && <RadiusDrawing flag={away} t={t} />}
+            {/* VISIT-03: a visit away from home may be at a place the client goes often. A facility visit is checked at the facility. */}
+            {can.approve && !v.facility && away && <SavePlaceDialog id={v.id} />}
+          </SidePanelSection>
+        )}
 
-      {v.history.length > 0 && (
-        <RecordSection id="log-history" title={t.history}>
-          <CardBody>
+        {v.history.length > 0 && (
+          <SidePanelSection title={t.history}>
             <ol className="flex flex-col gap-2 text-sm">
               {v.history.map((h, i) => (
                 <li key={i}>
@@ -180,54 +170,78 @@ export async function LogRecord({
                 </li>
               ))}
             </ol>
-          </CardBody>
-        </RecordSection>
-      )}
-    </>
-  );
+          </SidePanelSection>
+        )}
+      </SidePanelBody>
 
-  const day = v.scheduledStart.day;
-  return (
-    <article aria-labelledby="log-title" className="flex flex-col gap-page">
-      <PageCrumbs items={[{ label: t.title, href: back }, { label: `${fullName(v.client)}, ${f.dateShort(day)}` }]} />
-      <RecordHeader
-        titleId="log-title"
-        title={fullName(v.client)}
-        facts={
-          <>
-            {w.logFor(f.shortDay(day), v.staff.name)}{" · "}
-            <Link href={`/visits/${v.id}`} className="link link-primary font-semibold">{t.openRecord}</Link>
-          </>
-        }
-        actions={
-          <>
-            {["submitted", "approved", "billed", "locked"].includes(v.status) && (
+      {(pdf || mainJob || reopens || adds) && (
+        <SidePanelFoot
+          start={
+            pdf && (
               <a href={`/visits/${v.id}/service-log`} target="_blank" rel="noopener" className="btn">
                 <Download aria-hidden />
                 {w.pdf}
               </a>
-            )}
-            {queue === "review" && can.approve && !mine && (
-              <>
-                <SendBackDialog id={v.id} next={next} consultant={v.staff.name} />
-                <ApproveButton id={v.id} next={next} />
-              </>
-            )}
-            {queue === "auto" && can.approve && <ReopenDialog id={v.id} />}
-            {can.schedule && canAddLog(v, await readerNow()) && (
-              <Link href={addLogHref({ visit: v.id })} className="btn btn-primary">
-                <Plus aria-hidden />
-                {w.add}
-              </Link>
-            )}
-          </>
-        }
-      />
-      <RecordColumns main={main} side={side} />
-    </article>
+            )
+          }
+        >
+          {mainJob && (
+            <>
+              <SendBackDialog id={v.id} next={next} consultant={v.staff.name} />
+              <ApproveButton id={v.id} next={next} />
+            </>
+          )}
+          {reopens && <ReopenDialog id={v.id} />}
+          {adds && (
+            <Link href={addLogHref({ visit: v.id })} replace className="btn btn-primary">
+              <Plus aria-hidden />
+              {w.add}
+            </Link>
+          )}
+        </SidePanelFoot>
+      )}
+    </LogPanel>
   );
 }
 
+/** EXP-01, EXP-02, EXP-03: the miles and expenses that approving pays, each a line, with the reason for typed miles and the receipt. */
+function costs(v: VisitDetail, words: StaffWords, terms: Terms, f: StaffFormat): { label: string; value: ReactNode }[] {
+  const t = words.visits.record;
+  const trip = v.trip;
+  // Miles typed where no road distance was known are the whole drive; the usual commute came off after.
+  const typed = trip && trip.roadMiles === null && trip.commuteMiles > 0 ? Math.round((trip.claimedMiles + trip.commuteMiles) * 10) / 10 : null;
+  return [
+    ...(trip && trip.from !== "none"
+      ? [
+          {
+            label: t.milesClaimed,
+            value: (
+              <>
+                <span className="tabular-nums">{f.miles(trip.claimedMiles)}{trip.amountCents !== null && ` · ${f.money(trip.amountCents)}`}</span>
+                {trip.commuteMiles > 0 && <span className="block text-sm text-secondary">{t.lessCommute(typed === null ? null : f.miles(typed), f.miles(trip.commuteMiles))}</span>}
+                {trip.editReason && <span className="block text-sm text-secondary">{t.changedFrom(trip.calculatedMiles === null ? t.noDistance : f.miles(trip.calculatedMiles), trip.editReason)}</span>}
+              </>
+            ),
+          },
+        ]
+      : []),
+    ...v.expenses.map((e) => ({
+      label: terms.expenseCategory[e.category],
+      value: (
+        <>
+          <span className="tabular-nums">{f.money(e.amountCents)}</span>
+          {" · "}
+          {e.receipt ? <a href={`/expenses/${e.id}/receipt`} target="_blank" rel="noopener" className="link link-primary">{t.receipt}</a> : <span className="text-secondary">{t.noReceipt}</span>}
+          {e.note && <span className="block text-sm text-secondary">{e.note}</span>}
+        </>
+      ),
+    })),
+  ];
+}
+
+type Words = Awaited<ReturnType<typeof getWords>>;
+type Terms = Words["terms"];
+type StaffFormat = Words["f"];
 type Approvals = StaffWords["visits"]["approvals"];
 
 /** What else the reviewer needs for a location flag: was it the right card, and how sure was the phone. */

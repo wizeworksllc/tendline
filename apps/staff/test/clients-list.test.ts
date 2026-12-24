@@ -79,7 +79,7 @@ describe("clients list (page review S08)", () => {
     const filters = read("../../packages/ui/src/components/index-filters/index-filters.tsx");
     // A sheet from the bottom on a phone, a panel from the right on a laptop (D-131).
     expect(filters).toContain("<DrawerContent side={side}>");
-    expect(filters).toContain('setSide(wide.matches ? "right" : "bottom")');
+    expect(read("../../packages/ui/src/use-side.ts")).toContain('setSide(wide.matches ? "right" : "bottom")');
     expect(filters).toContain("sm:hidden");
     expect(filters).toContain("{w.exportList}");
     expect(read("app/individuals/filters.tsx")).toContain("exportHref={exportHref}");

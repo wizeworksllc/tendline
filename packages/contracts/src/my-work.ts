@@ -85,21 +85,28 @@ export interface MyServiceLogRow {
 /** All comes this many at a time, the newest visit first, in both apps. */
 export const SERVICE_LOG_PAGE = 50;
 
-/** GET /api/v1/me/service-logs?view&client&page: the person's own visits by where the service log stands. Owed ones come oldest first in their groups; approved, the newest. */
+/**
+ * GET /api/v1/me/service-logs?view&service&page: the person's own visits by where the service log stands. Owed ones
+ * come oldest first in their groups; approved, the newest; All has the owed ones on top, then the newest.
+ * POST /api/v1/me/service-logs/search (`MyServiceLogSearch`) gives All by the words typed.
+ */
 export interface MyServiceLogs {
   view: ServiceLogView;
-  /** How many in each group, whichever tab is open. */
-  counts: Record<ServiceLogGroup, number>;
+  /** How many in each group and in all, for the service asked. */
+  counts: Record<ServiceLogGroup | "all", number>;
+  /** What the person owes, whichever service is asked. */
+  owed: Record<(typeof SERVICE_LOG_OWED_GROUPS)[number], number>;
   items: MyServiceLogRow[];
   /** All only: the page shown, and how many there are in all. The other views come whole, on page 1. */
   page: number;
   total: number;
   today: string;
-  /** Who reviews the person's visits: their supervisor, when they have one. */
-  reviewer: { id: string; name: string } | null;
-  /** Approved and All: the individuals the visits are with, to narrow the list by one (`client`). */
-  clients: { id: string; firstName: string; lastName: string }[];
-  client: string | null;
+}
+
+/** The individual's name or UCI. The words go in the body, never a URL. */
+export interface MyServiceLogSearch {
+  q: string;
+  service?: string;
 }
 
 /** One visit or session's mileage and expenses. */

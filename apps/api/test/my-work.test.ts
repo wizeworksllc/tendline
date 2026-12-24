@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
-import type { ClientDetail, FacilityList, MyDay, MyServiceLogs, MySchedule, MyStatus, MyTravel, RegionalCenterDetail, RegionalCenterSummary, StaffDetail } from "@tendline/contracts";
+import { CLIENT_SERVICES, type ClientDetail, type FacilityList, type MyDay, type MyServiceLogs, type MySchedule, type MyStatus, type MyTravel, type MyVisit, type RegionalCenterDetail, type RegionalCenterSummary, type StaffDetail } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
 let t: TestDatabase;
@@ -92,8 +92,8 @@ describe("NAV-15 the consultant app's own lists (D-91)", () => {
   });
 
   it("VISIT-19 puts every service log the person owes in one To do list: sent back, then late, then to submit (D-99, D-128)", async () => {
-    const list = await mine<MyServiceLogs>("/me/service-logs", cam);
-    expect(list).toMatchObject({ view: "todo", counts: { sent_back: 1, late: 0, to_submit: 1, review: 1, approved: 0 }, reviewer: null, clients: [], client: null });
+    const list = await mine<MyServiceLogs>("/me/service-logs?view=todo", cam);
+    expect(list).toMatchObject({ view: "todo", counts: { all: 3, sent_back: 1, late: 0, to_submit: 1, review: 1, approved: 0 }, owed: { sent_back: 1, late: 0, to_submit: 1 } });
     expect(list.items.map((x) => [x.visit.id, x.group])).toEqual([
       [visit.back, "sent_back"],
       [visit.unfinished, "to_submit"],
@@ -103,40 +103,48 @@ describe("NAV-15 the consultant app's own lists (D-91)", () => {
     expect(unfinished.dueAt).not.toBeNull();
     expect(unfinished.submittedAt).toBeNull();
     expect((await mine<MyServiceLogs>("/me/service-logs?view=review", cam)).items.map((x) => [x.visit.id, x.group])).toEqual([[visit.sent, "review"]]);
-    expect((await mine<MyServiceLogs>("/me/service-logs", noa)).counts).toEqual({ sent_back: 0, late: 0, to_submit: 0, review: 0, approved: 0 });
+    expect((await mine<MyServiceLogs>("/me/service-logs", noa)).counts).toEqual({ all: 0, sent_back: 0, late: 0, to_submit: 0, review: 0, approved: 0 });
   });
 
   it("VISIT-19 marks a service log late the agency's hours after check-out (D-42)", async () => {
     await addVisit("old", cam, -40, "in_progress", { in: true, out: true });
-    const list = await mine<MyServiceLogs>("/me/service-logs", cam);
+    const list = await mine<MyServiceLogs>("/me/service-logs?view=todo", cam);
     expect(list.counts).toMatchObject({ sent_back: 1, late: 1, to_submit: 1 });
     expect(list.items.map((x) => x.group)).toEqual(["sent_back", "late", "to_submit"]);
     expect(list.items[1]!.visit.id).toBe(visit.old);
     await run(sql`update app.visits set status = 'cancelled', cancel_reason = 'Test' where id = ${visit.old}`);
   });
 
-  it("VISIT-19 names who reviews the service logs, and narrows Approved to one individual", async () => {
+  it("VISIT-19 names who reviews the service logs, D-148 lists All with the owed ones on top, and finds one by name", async () => {
     await run(sql`update app.staff set supervisor_id = ${noa} where id = ${cam}`);
     await addVisit("done", cam, -80, "approved", { in: true, out: true });
     const approved = await mine<MyServiceLogs>("/me/service-logs?view=approved", cam);
-    expect(approved.reviewer?.id).toBe(noa);
+    expect((await mine<MyVisit>(`/me/visits/${visit.done}`, cam)).reviewer?.id).toBe(noa);
     expect(approved.items.map((x) => [x.visit.id, x.group])).toEqual([[visit.done, "approved"]]);
-    expect(approved.clients).toEqual([{ id: clientId, firstName: "Ana", lastName: "Fixture" }]);
-    expect((await mine<MyServiceLogs>(`/me/service-logs?view=approved&client=${clientId}`, cam)).client).toBe(clientId);
-    // D-139: All is every service log, however old, the newest visit first, and never a visit still to happen.
+    // D-139: All is every service log, however old, and never a visit still to happen.
     await addVisit("ancient", cam, -24 * 200, "billed", { in: true, out: true });
     expect((await mine<MyServiceLogs>("/me/service-logs?view=approved", cam)).items.map((x) => x.visit.id)).not.toContain(visit.ancient);
-    const all = await mine<MyServiceLogs>("/me/service-logs?view=all&page=99", cam);
+    const all = await mine<MyServiceLogs>("/me/service-logs?page=99", cam);
     expect(all.items.map((x) => [x.visit.id, x.group])).toEqual([
-      [visit.unfinished, "to_submit"],
       [visit.back, "sent_back"],
+      [visit.unfinished, "to_submit"],
       [visit.sent, "review"],
       [visit.done, "approved"],
       [visit.ancient, "approved"],
     ]);
-    expect(all).toMatchObject({ view: "all", page: 1, total: 5, clients: [{ id: clientId }] });
-    // An individual not on the list narrows nothing.
-    expect((await mine<MyServiceLogs>(`/me/service-logs?view=approved&client=${noa}`, cam)).client).toBeNull();
+    expect(all).toMatchObject({ view: "all", page: 1, total: 5, counts: { all: 5 } });
+    const find = async (body: object) => {
+      const res = await send("/me/service-logs/search", "POST", body, cam);
+      expect(res.status).toBe(200);
+      return (await res.json()) as MyServiceLogs;
+    };
+    expect((await find({ q: "ana fix" })).total).toBe(5);
+    expect((await find({ q: "nobody" })).items).toEqual([]);
+    // One service narrows the list and its counts, never what is owed in all.
+    const kind = all.items[0]!.visit.service.kind!;
+    const other = CLIENT_SERVICES.find((k) => k !== kind)!;
+    expect((await mine<MyServiceLogs>(`/me/service-logs?service=${kind}`, cam)).total).toBe(5);
+    expect(await mine<MyServiceLogs>(`/me/service-logs?service=${other}`, cam)).toMatchObject({ items: [], counts: { all: 0 }, owed: { sent_back: 1, to_submit: 1 } });
     await run(sql`update app.staff set supervisor_id = null where id = ${cam}`);
   });
 

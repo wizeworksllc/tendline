@@ -15,7 +15,7 @@ import { logAnswers } from "@tendline/domain";
 import { logFieldLabel, logPlaceText } from "@tendline/i18n";
 import { SetUp } from "@/components/settings/set-up";
 import { TemplateLink } from "@/components/template-link";
-import { addLogHref, canAddLog, LOGS, logTemplateHref } from "@/lib/service-logs";
+import { addLogHref, canAddLog, logTemplateHref, openLogHref } from "@/lib/service-logs";
 import { readerNow } from "@/lib/zone";
 import { ApproveButton, SendBackDialog } from "../approvals/decisions";
 import { MarkMissedDialog, VisitMoreMenu } from "./dialogs";
@@ -312,13 +312,13 @@ export async function VisitRecord({
                 {/* D-131: seven fields or more, so moving a visit is a page of its own. */}
                 {canSchedule && !over && <Link href={`/visits/${v.id}/move`} className="btn">{words.visits.dialogs.move}</Link>}
                 {/* D-146: a visit that passed with no check-in can still get its log. */}
-                {over && canSchedule && <Link href={addLogHref({ visit: v.id })} className="btn btn-primary">{words.serviceLogs.add}</Link>}
+                {over && canSchedule && <Link href={addLogHref({ visit: v.id })} scroll={false} className="btn btn-primary">{words.serviceLogs.add}</Link>}
                 <VisitMoreMenu visit={v} move={over && canSchedule} />
               </>
             )}
             {/* D-146: each visit has one service log, so the button opens it. */}
             {canServiceLog && v.checkOut && canSettings && <SetUp page="visits" />}
-            {canServiceLog && v.checkOut && <Link href={`${LOGS}/${v.id}`} className="btn btn-primary">{words.serviceLogs.open}</Link>}
+            {canServiceLog && v.checkOut && <Link href={openLogHref(v.id)} scroll={false} className="btn btn-primary">{words.serviceLogs.open}</Link>}
           </>
         }
       />

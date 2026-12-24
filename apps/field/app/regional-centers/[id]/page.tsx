@@ -3,6 +3,7 @@ import type { MyCenter } from "@tendline/contracts";
 import { PersonAvatar } from "@/components/person-avatar";
 import { ContactLines, MineHere, OthersHere, WhyHere } from "@/components/place-parts";
 import { RecordColumns, RecordHeader, RecordPage } from "@/components/record-parts";
+import { AddLogLink } from "@/components/service-logs/add-log-link";
 import { getWords } from "@/lib/lang";
 import { readOne } from "@/lib/read";
 
@@ -17,7 +18,7 @@ export default async function RegionalCenterPage({ params }: { params: Promise<{
   const w = words.t.places;
   return (
     <RecordPage titleId="center-name" crumbs={[{ label: w.centersTitle, href: "/regional-centers" }, { label: center.name }]}>
-      <RecordHeader titleId="center-name" title={center.name} photo={<PersonAvatar name={center.name} size="lg" shape="rounded" label={false} />} />
+      <RecordHeader titleId="center-name" title={center.name} photo={<PersonAvatar name={center.name} size="lg" shape="rounded" label={false} />} actions={<AddLogLink start={{ center: center.id }} label={words.t.serviceLogs.add} />} />
       <WhyHere place={center} words={words} />
       <RecordColumns
         sideFirst

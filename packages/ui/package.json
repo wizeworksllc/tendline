@@ -60,6 +60,8 @@
     "./icons": "./src/icons.ts",
     "./open-notice": "./src/components/notice-link/open-notice.ts",
     "./qr-image": "./src/components/qr-image/qr-image.tsx",
+    "./side-panel": "./src/components/side-panel/side-panel.tsx",
+    "./choice-pills": "./src/components/choice-pills/choice-pills.tsx",
     "./sync-card": "./src/components/sync-card/sync-card.tsx",
     "./stat-strip": "./src/components/stat-strip/stat-strip.tsx",
     "./matches": "./src/components/search-palette/matches.ts",

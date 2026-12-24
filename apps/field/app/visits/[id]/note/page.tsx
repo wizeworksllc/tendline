@@ -14,6 +14,7 @@ import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { myVisit } from "@/lib/visit";
 import { readerToday } from "@/lib/zone";
+import { openLogHref, serviceLogsHref } from "@/lib/service-logs";
 import { NoteForm } from "./note-form";
 
 export async function generateMetadata() {
@@ -38,7 +39,7 @@ export default async function VisitNotePage({ params }: { params: Promise<{ id: 
   if (!res.ok) throw new Error(`GET /visits/:id/note failed with ${res.status}`);
   const page = (await res.json()) as IndividualNotePage;
   // A service with no note template has no note to write.
-  if (!page.template) redirect(`/visits/${id}/service-log`);
+  if (!page.template) redirect(serviceLogsHref("all", { open: id }));
   const [today, ai, branding, words] = await Promise.all([readerToday(), page.lock ? false : getAiAvailable(), getBranding(), getWords()]);
   const { t, f } = words;
   const w = t.notes;
@@ -81,7 +82,7 @@ export default async function VisitNotePage({ params }: { params: Promise<{ id: 
                   </dl>
                   <p className="text-sm text-secondary">{w.aboutText}</p>
                   <div>
-                    <Button render={<Link href={`/visits/${id}/service-log`} />}>
+                    <Button render={<Link href={openLogHref(id)} scroll={false} />}>
                       <ClipboardList aria-hidden />
                       {w.openLog}
                     </Button>

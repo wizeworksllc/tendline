@@ -90,8 +90,8 @@ export type Row = Awaited<ReturnType<typeof rowsQuery>>[number];
 /** D-139: a visit has a service log from check-out on, wherever that log stands. */
 export const HAS_SERVICE_LOG = or(inArray(visits.status, ["submitted", "sent_back", "approved", "billed", "locked"]), and(eq(visits.status, "in_progress"), isNotNull(visits.checkOutAt)))!;
 
-/** Every service log that fits, a page at a time, the newest visit first. A page past the last one gives the last. */
-export async function serviceLogPage(tx: Tx, where: SQL | undefined, asked: number): Promise<{ rows: Row[]; page: number; total: number }> {
+/** Every service log that fits, a page at a time, the newest visit first; `first` puts some on top. A page past the last one gives the last. */
+export async function serviceLogPage(tx: Tx, where: SQL | undefined, asked: number, first?: SQL): Promise<{ rows: Row[]; page: number; total: number }> {
   const fits = and(HAS_SERVICE_LOG, where);
   const [n] = await tx
     .select({ total: sql<number>`count(*)::int` })
@@ -108,7 +108,7 @@ export async function serviceLogPage(tx: Tx, where: SQL | undefined, asked: numb
       .innerJoin(clients, eq(clients.id, visits.clientId))
       .innerJoin(staff, eq(staff.id, visits.staffId))
       .where(fits)
-      .orderBy(desc(visits.scheduledStart), asc(visits.id))
+      .orderBy(...(first ? [first] : []), desc(visits.scheduledStart), asc(visits.id))
       .limit(SERVICE_LOG_PAGE)
       .offset((page - 1) * SERVICE_LOG_PAGE)
   ).map((x) => x.id);

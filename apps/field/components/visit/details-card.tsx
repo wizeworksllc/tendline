@@ -2,19 +2,20 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Card, CardBody, FieldStatus, Heading } from "@wizeworks/silicaui-react";
+import { FieldStatus } from "@wizeworks/silicaui-react";
 import { LOG_KEYS, SERVICE_LOG_TEXT_MAX, type NoteAnswer, type NoteAnswers, type ServiceLogDetails, type ServiceLogForm } from "@tendline/contracts";
 import { logAnswers, logDetails, unfinishedLogFields } from "@tendline/domain";
 import { logFieldLabel } from "@tendline/i18n";
 import { saveDetails } from "@/app/visits/[id]/note/actions";
 import { useWords } from "@/components/lang";
 import { NoteControl } from "@/components/note/note-control";
+import { clockNow, useLogSaving } from "@/components/service-logs/log-panel";
+import { SidePanelAnswers, SidePanelSection } from "@tendline/ui/side-panel";
 import { onLogFlush, type FlushState } from "@/lib/log-flush";
 import { failedWords, withDeadline } from "@/lib/settle";
 
 /** How long typing has to pause before the words are saved. */
 const SAVE_AFTER_MS = 1200;
-type Saving = { state: "idle" | "saving" | "saved" } | { state: "failed"; error: string };
 
 /**
  * VISIT-27, VISIT-28 (D-146): what was done, on the service's own form. Services
@@ -28,20 +29,11 @@ export function DetailsCard({ visitId, details, form, open }: { visitId: string;
 function DetailsRead({ details, form }: { details: ServiceLogDetails; form: ServiceLogForm }) {
   const { lang, t } = useWords();
   const answers = logAnswers(details);
-  const said = (a: NoteAnswer) => (Array.isArray(a) ? a.join(", ") : typeof a === "boolean" ? (a ? t.note.yes : t.note.no) : String(a));
-  const rows = form.fields.flatMap((x) => (answers[x.key] === undefined ? [] : [{ key: x.key, title: logFieldLabel(x, lang), text: said(answers[x.key]!) }]));
-  if (!rows.length) return null;
+  const said = (a: NoteAnswer | undefined) => a === undefined ? null : (Array.isArray(a) ? a.join(", ") : typeof a === "boolean" ? (a ? t.note.yes : t.note.no) : String(a));
   return (
-    <Card>
-      <CardBody className="gap-4">
-        {rows.map((r) => (
-          <section key={r.key} className="flex flex-col gap-1">
-            <Heading level={2} size={6}>{r.title}</Heading>
-            <p className="max-w-prose whitespace-pre-line break-words">{r.text}</p>
-          </section>
-        ))}
-      </CardBody>
-    </Card>
+    <SidePanelSection title={t.submit.whatWasDone}>
+      <SidePanelAnswers empty={t.submit.nothingWritten} rows={form.fields.map((x) => ({ label: logFieldLabel(x, lang), text: said(answers[x.key]) }))} />
+    </SidePanelSection>
   );
 }
 
@@ -49,7 +41,7 @@ function DetailsForm({ visitId, details, form }: { visitId: string; details: Ser
   const router = useRouter();
   const { lang, t } = useWords();
   const [answers, setAnswers] = useState<NoteAnswers>(() => logAnswers(details));
-  const [saving, setSaving] = useState<Saving>({ state: "idle" });
+  const [saving, setSaving] = useLogSaving();
   /** Submit visit was pressed with something empty: it is marked until it is answered. */
   const [tried, setTried] = useState(false);
   const latest = useRef(answers);
@@ -71,13 +63,13 @@ function DetailsForm({ visitId, details, form }: { visitId: string; details: Ser
         return false;
       }
       kept.current = sent;
-      if (latest.current === sent) setSaving({ state: "saved" });
+      if (latest.current === sent) setSaving({ state: "saved", at: clockNow() });
       // Coming back to this page must show the new words, not the ones it opened with.
       router.refresh();
       return true;
     });
     return last.current;
-  }, [visitId, router, t.outbox]);
+  }, [visitId, router, t.outbox, setSaving]);
 
   const flush = useCallback(async (): Promise<FlushState> => {
     if (!(await save())) return "failed";
@@ -116,14 +108,14 @@ function DetailsForm({ visitId, details, form }: { visitId: string; details: Ser
 
   const missing = tried ? new Set(unfinishedLogFields(form.fields, logDetails(answers)).map((x) => x.key)) : new Set<string>();
   return (
-    <Card>
-      <CardBody className="@container gap-4">
-        <Heading level={2} size={5}>{t.submit.whatWasDone}</Heading>
+    <SidePanelSection title={t.submit.whatWasDone}>
+      <div className="@container flex flex-col gap-4">
         {form.fields.map((x) => (
           <NoteControl
             key={x.key}
             field={{ ...x, label: logFieldLabel(x, lang) }}
             value={answers[x.key]}
+            pills
             behaviors={[]}
             steps={[]}
             disabled={false}
@@ -133,14 +125,8 @@ function DetailsForm({ visitId, details, form }: { visitId: string; details: Ser
             onChange={(v) => change(x.key, v)}
           />
         ))}
-        {saving.state === "failed" ? (
-          <FieldStatus status="error" attached={false} role="alert">{saving.error}</FieldStatus>
-        ) : (
-          <span role="status" className="min-h-5 text-sm text-secondary">
-            {saving.state === "saving" ? t.note.saving : saving.state === "saved" ? t.submit.detailsSaved : null}
-          </span>
-        )}
-      </CardBody>
-    </Card>
+        {saving.state === "failed" && <FieldStatus status="error" attached={false} role="alert">{saving.error}</FieldStatus>}
+      </div>
+    </SidePanelSection>
   );
 }

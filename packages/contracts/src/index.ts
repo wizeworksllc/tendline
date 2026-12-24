@@ -1913,6 +1913,10 @@ export interface CheckInRequest {
  */
 export interface MyVisit extends MyVisitContext {
   visit: VisitDetail;
+  /** When the person last submitted its service log; null until then. */
+  submittedAt: LocalTime | null;
+  /** Who reviews the person's visits: their supervisor, when they have one. */
+  reviewer: { id: string; name: string } | null;
   /** The agency's limits the screens explain against. */
   limits: { gpsAccuracyMeters: number; scheduleWindowMinutes: number; mileageFlagPercent: number };
   /** Minutes from the scheduled start to now: negative is early. */

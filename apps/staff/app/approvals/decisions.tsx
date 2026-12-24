@@ -5,17 +5,35 @@ import { Alert, Button } from "@wizeworks/silicaui-react";
 import { CLIENT_PLACE_NAME_MAX } from "@tendline/contracts";
 import { FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
-import { initialFormState } from "@/lib/form-state";
+import { useMoveOn } from "@/components/log-panel";
+import { initialFormState, type FormState } from "@/lib/form-state";
 import { approveVisit, reopenVisit, savePlace, sendBackVisit } from "./actions";
 import { guardAction } from "@tendline/ui/app-updated";
+import { Check } from "@tendline/ui/icons";
+
+type Action = (prev: FormState, form: FormData) => Promise<FormState>;
+
+/** Once a decision is saved: the next log in the queue, the same page, or with null back to the page behind (D-148). */
+function useThen(action: Action, next: string | null): Action {
+  const moveOn = useMoveOn();
+  return async (prev, form) => {
+    const state = await action(prev, form);
+    if (state.saved > prev.saved) moveOn(next);
+    return state;
+  };
+}
 
 /** APPR-02: one press approves the visit and opens the next one in the queue. */
-export function ApproveButton({ id, next }: { id: string; next: string }) {
+export function ApproveButton({ id, next }: { id: string; next: string | null }) {
   const t = useWords().t.visits.approvals;
-  const [state, action, pending] = useActionState(guardAction(approveVisit.bind(null, id, next)), initialFormState);
+  const approve = useThen(approveVisit.bind(null, id), next);
+  const [state, action, pending] = useActionState(guardAction(approve), initialFormState);
   return (
     <form action={action} className="contents">
-      <Button type="submit" color="primary" loading={pending}>{t.approve}</Button>
+      <Button type="submit" color="primary" loading={pending}>
+        <Check aria-hidden />
+        {t.approve}
+      </Button>
       {state.error && (
         <Alert role="alert" color="error" variant="soft" className="basis-full">{state.error}</Alert>
       )}
@@ -24,19 +42,17 @@ export function ApproveButton({ id, next }: { id: string; next: string }) {
 }
 
 /** APPR-03: the consultant sees the comment, fixes the visit and sends it again. */
-/** fit "container": the button says "to consultant" only where its @container has room (the review panel); else only from sm. */
-export function SendBackDialog({ id, next, consultant, fit = "screen" }: { id: string; next: string; consultant: string; fit?: "screen" | "container" }) {
+export function SendBackDialog({ id, next, consultant }: { id: string; next: string | null; consultant: string }) {
   const t = useWords().t.visits.approvals;
+  const action = useThen(sendBackVisit.bind(null, id), next);
   return (
     <FormDialog
       trigger={
-        <Button>
-          {t.sendBack}<span className={fit === "container" ? "hidden @sm:inline" : "max-sm:hidden"}>{t.toConsultant}</span>
-        </Button>
+        <Button>{t.sendBack}</Button>
       }
       title={t.sendBackTitle}
       description={t.sendBackText(consultant)}
-      action={sendBackVisit.bind(null, id, next)}
+      action={action}
       submitLabel={t.sendBack}
     >
       {(v) => <TextAreaField label={t.whatNeedsFixing} name="comment" defaultValue={v?.comment} maxLength={1000} />}

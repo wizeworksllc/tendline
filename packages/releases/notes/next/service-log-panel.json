@@ -1,0 +1,25 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "place": "visits"
+    },
+    "field": {
+      "place": "visits"
+    }
+  },
+  "requirements": [
+    "VISIT-19",
+    "VISIT-21",
+    "VISIT-30",
+    "APPR-02"
+  ],
+  "en": {
+    "title": "Service logs open beside your page",
+    "text": "Add, open or change a service log without leaving the page you are on. Both apps now show the same list, with what was done under each service."
+  },
+  "es": {
+    "title": "Los registros se abren junto a su página",
+    "text": "Agregue, abra o cambie un registro de servicio sin salir de la página. Las dos aplicaciones muestran la misma lista, con lo que se hizo en cada servicio."
+  }
+}

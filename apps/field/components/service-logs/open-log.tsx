@@ -1,0 +1,130 @@
+import { redirect } from "next/navigation";
+import { Alert, AlertContent, AlertDescription, AlertTitle, EmptyState } from "@wizeworks/silicaui-react";
+import { VISIT_OPEN_STATUSES, type IndividualNotePage, type MyVisit } from "@tendline/contracts";
+import { logPlaceText } from "@tendline/i18n";
+import { AlertTriangle, CircleAlert, ClipboardList } from "@tendline/ui/icons";
+import { SidePanelBody, SidePanelRows, SidePanelSection } from "@tendline/ui/side-panel";
+import { NoteCard } from "@/components/note/note-card";
+import { StateLabel, statusTone } from "@/components/state-label";
+import { CostsCard } from "@/components/visit/costs-card";
+import { DetailsCard } from "@/components/visit/details-card";
+import { UnitsFact } from "@/components/visit/facts";
+import { LocationCard } from "@/components/visit/location-card";
+import { RecordedCard } from "@/components/visit/recorded-card";
+import { SubmitVisit } from "@/components/visit/submit-visit";
+import { api, getServiceLogLocation } from "@/lib/api";
+import { clientName } from "@/lib/format";
+import { getWords } from "@/lib/lang";
+import { flagLine } from "@/lib/visit-flag";
+import { readerToday } from "@/lib/zone";
+import { LogPanel } from "./log-panel";
+import { MessageButton } from "./message-button";
+
+/** The person's own visit and its note; null when it is not theirs to open. */
+async function readLog(id: string): Promise<{ page: IndividualNotePage; mine: MyVisit } | null> {
+  const [note, visit] = await Promise.all([api(`/visits/${id}/note`), api(`/me/visits/${id}`)]);
+  if (note.status === 404 || visit.status === 404) return null;
+  if (!note.ok) throw new Error(`GET /visits/:id/note failed with ${note.status}`);
+  if (!visit.ok) throw new Error(`GET /me/visits/:id failed with ${visit.status}`);
+  return { page: (await note.json()) as IndividualNotePage, mine: (await visit.json()) as MyVisit };
+}
+
+/**
+ * VISIT-19, VISIT-21 (D-128, D-148): one service log in its panel, from the
+ * list, from Today, right after check-out, or from any page that names the
+ * visit. While it is owed: where it was, what was done, the note, which never
+ * holds it back, and the miles and expenses, with Submit visit at the foot.
+ * Submitted, it only reads, with who reviews it or who approved it.
+ */
+export async function OpenLog({ id, back }: { id: string; back: string | null }) {
+  const [log, words, today] = await Promise.all([readLog(id), getWords(), readerToday()]);
+  const { t, f, terms, lang } = words;
+  const w = t.serviceLogs;
+  if (!log) {
+    return (
+      <LogPanel back={back} title={w.notFound}>
+        <SidePanelBody>
+          <EmptyState icon={<ClipboardList aria-hidden />} title={w.notFound} description={w.notFoundText} />
+        </SidePanelBody>
+      </LogPanel>
+    );
+  }
+  const { page, mine } = log;
+  const v = mine.visit;
+  // Before check-out there is no log yet: the visit is its own screen.
+  if (v.status === "scheduled" || (v.status === "in_progress" && !v.checkOut)) redirect(`/visits/${id}`);
+  const open = (VISIT_OPEN_STATUSES as readonly string[]).includes(v.status);
+  const place = open && v.checkIn ? await getServiceLogLocation(id) : null;
+  const range = v.checkIn && v.checkOut ? f.clockRange(v.checkIn.time, v.checkOut.time) : f.clockRange(v.scheduledStart.time, v.scheduledEnd.time);
+  const day = f.label(f.shortDay((v.checkIn ?? v.scheduledStart).day));
+  const service = `${v.service.name}${v.units !== null ? ` · ${f.units(v.units, v.service.unit)}` : ""}`;
+  const approved = v.status === "approved" || v.status === "billed" || v.status === "locked";
+  const approval = v.history.findLast((h) => h.decision === "approved" || h.decision === "auto_approved");
+  const when = (x: { day: string; time: string }) => f.dayTime(x, today);
+  const asked = v.status === "sent_back" ? page.sentBack : null;
+  return (
+    <LogPanel
+      key={id}
+      back={back}
+      title={clientName(v.client)}
+      badge={v.status === "in_progress" ? <StateLabel text={t.visit.notSubmitted} tone="warning" /> : <StateLabel text={terms.visitStatus[v.status]} tone={statusTone(v.status)} />}
+      sub={`${day}, ${range} · ${service}`}
+    >
+      <SidePanelBody>
+        {asked && (
+          <Alert color="warning" variant="soft">
+            <CircleAlert aria-hidden />
+            <AlertContent>
+              <AlertTitle>{`${asked.by ? t.submit.sentBackBy(asked.by.name) : t.submit.sentBackOffice}, ${f.shortDay(asked.at.day)}`}</AlertTitle>
+              <AlertDescription>
+                {asked.comment && <span className="block whitespace-pre-line font-semibold">“{asked.comment}”</span>}
+                {t.submit.sentBackText}
+              </AlertDescription>
+            </AlertContent>
+            {asked.by && <MessageButton staffId={asked.by.id} />}
+          </Alert>
+        )}
+        {open &&
+          v.flags.map((flag) => (
+            <Alert key={flag.code} color="warning" variant="soft">
+              <AlertTriangle aria-hidden />
+              <AlertContent>
+                <AlertDescription>{flagLine(flag, v.scheduledStart, words)}</AlertDescription>
+              </AlertContent>
+            </Alert>
+          ))}
+        {/* The flag already says the visit goes past the units. */}
+        {open && mine.unitsLeft <= 0 && !v.flags.some((x) => x.code === "UNITS_EXCEEDED") && <UnitsFact mine={mine} words={words} />}
+        {!open && (
+          <SidePanelSection first title={t.submit.timePlace}>
+            <SidePanelRows
+              rows={[
+                ...(v.serviceLogLocation ? [{ label: t.submit.location, value: logPlaceText(v.serviceLogLocation, lang) }] : []),
+                ...(mine.submittedAt ? [{ label: w.submittedLabel, value: w.youSubmitted(when(mine.submittedAt)) }] : []),
+                {
+                  label: w.status,
+                  value: !approved ? w.reviewsNext(mine.reviewer?.name ?? null) : v.approvedBy ? w.approvedBy(v.approvedBy.name, approval ? when(approval.at) : null) : w.approvedAuto(approval ? when(approval.at) : null),
+                },
+              ]}
+            />
+            {!approved && (
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="min-w-0 flex-1 basis-56 text-sm text-secondary">{w.locked(mine.reviewer?.name ?? null)}</p>
+                {mine.reviewer && <MessageButton staffId={mine.reviewer.id} />}
+              </div>
+            )}
+          </SidePanelSection>
+        )}
+
+        {place && <LocationCard key={`location-${id}`} visitId={id} location={place.location} facilities={place.facilities} />}
+        {v.checkIn && <DetailsCard key={`details-${id}`} visitId={id} details={v.serviceLogDetails} form={v.serviceLogForm} open={open} />}
+        <NoteCard page={page} today={today} words={words} open={open} />
+        {/* D-140: what was recorded goes with the note. Only a visit with no note to write keeps it here. */}
+        {v.checkIn && !page.template && <RecordedCard visitId={id} client={clientName(v.client)} goals={mine.goals} behaviors={mine.behaviors} last={mine.lastTime} open={open} />}
+        {/* Miles and expenses close with the first submit; a visit sent back opens only what was recorded. */}
+        {v.checkIn && <CostsCard panel visit={v} flagPercent={mine.limits.mileageFlagPercent} open={v.status === "in_progress"} />}
+      </SidePanelBody>
+      <SubmitVisit visit={v} />
+    </LogPanel>
+  );
+}

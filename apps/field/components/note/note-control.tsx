@@ -4,6 +4,7 @@ import { useState } from "react";
 import { CheckboxGroup, CheckboxOption, Field, FieldControl, FieldDescription, FieldLabel, FieldStatus, Fieldset, FieldsetLegend, Filter, FilterItem, Textarea } from "@wizeworks/silicaui-react";
 import { NOTE_ANSWER_LIMITS, type NoteAnswer, type NoteField } from "@tendline/contracts";
 import { sentenceCount, tooShort } from "@tendline/domain";
+import { ChoicePills } from "@tendline/ui/choice-pills";
 import { useWords } from "@/components/lang";
 import { OptionalMark } from "@/components/optional-mark";
 
@@ -19,6 +20,8 @@ interface ControlProps {
   missingText?: string | undefined;
   /** The most letters, when it is not the note's own limit. */
   max?: number | undefined;
+  /** A service log's one-of-a-few choices: boxes side by side, two-line text boxes and plain labels (D-148). */
+  pills?: boolean;
   onChange: (v: NoteAnswer | undefined) => void;
 }
 
@@ -26,7 +29,7 @@ interface ControlProps {
 const labelOf = (f: NoteField) => (f.required ? f.label : <>{f.label} <OptionalMark /></>);
 
 /** One field of a note or a service log, by its kind. */
-export function NoteControl({ field: f, value, behaviors, steps, disabled, missing, missingText: say, max, onChange }: ControlProps) {
+export function NoteControl({ field: f, value, behaviors, steps, disabled, missing, missingText: say, max, pills = false, onChange }: ControlProps) {
   const { t } = useWords();
   const missingText = tooShort(f, value) && f.minSentences && typeof value === "string" ? t.note.moreSentences(f.minSentences - sentenceCount(value)) : (say ?? t.note.answerThis);
   const id = `field-${f.key}`;
@@ -36,12 +39,12 @@ export function NoteControl({ field: f, value, behaviors, steps, disabled, missi
     const long = f.kind === "long_text";
     return (
       <Field id={id} disabled={disabled} className="scroll-mt-20">
-        <FieldLabel className="font-semibold">{labelOf(f)}</FieldLabel>
+        <FieldLabel className={pills ? undefined : "font-semibold"}>{labelOf(f)}</FieldLabel>
         {f.kind === "number" ? (
           <NumberControl value={typeof value === "number" ? value : undefined} invalid={missing} onChange={onChange} />
         ) : (
           <FieldControl
-            render={long ? <Textarea rows={4} /> : undefined}
+            render={long ? <Textarea rows={pills ? 2 : 4} className="field-sizing-content" /> : undefined}
             value={typeof value === "string" ? value : ""}
             maxLength={max ?? (long ? L.longText : L.shortText)}
             autoComplete="off"
@@ -62,6 +65,9 @@ export function NoteControl({ field: f, value, behaviors, steps, disabled, missi
     return (
       <Fieldset id={id} className="scroll-mt-20 gap-2">
         <FieldsetLegend>{labelOf(f)}</FieldsetLegend>
+        {pills ? (
+          <ChoicePills options={options} value={current} onChange={(v) => onChange(f.kind === "yes_no" ? v === t.note.yes : v)} />
+        ) : (
         <Filter
           color="primary"
           value={current}
@@ -76,6 +82,7 @@ export function NoteControl({ field: f, value, behaviors, steps, disabled, missi
             </FilterItem>
           ))}
         </Filter>
+        )}
         {f.hint && <p className="text-sm text-secondary">{f.hint}</p>}
         {missing && <FieldStatus status="error" attached={false}>{missingText}</FieldStatus>}
       </Fieldset>

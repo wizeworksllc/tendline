@@ -45,7 +45,8 @@ export async function generateViewport(): Promise<Viewport> {
   return { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: agencyThemeColor(await getBranding()) };
 }
 
-export default async function RootLayout({ children }: { children: React.ReactNode }) {
+/** `panel`: a service log open over the page (D-148), from `app/@panel`. */
+export default async function RootLayout({ children, panel }: { children: React.ReactNode; panel: React.ReactNode }) {
   const branding = await getBranding();
   // Sign-in and its pages: no dock, and no outbox sending before anyone is signed in.
   const bare = (await headers()).get(BARE_HEADER) === "1";
@@ -105,6 +106,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <div className="app-canvas app-compact flex min-h-dvh min-w-0 flex-1 flex-col lg:min-h-0">
                   {me && <RunningCall me={me.id} />}
                   {children}
+                  {panel}
                 </div>
               </div>
               <OutboxSync />

@@ -48,6 +48,11 @@ test.describe("flow 11: add a service log", () => {
     await page.getByRole("combobox", { name: "Location" }).selectOption({ label: "Community Outing" });
     await page.getByRole("textbox", { name: "Where in the community" }).fill("Roeding Park");
     await expect(page.getByText(QUESTION)).toBeVisible();
+    // D-148: it is a panel over the individual's page, and closing asks before typed words are lost.
+    await expect(page.getByRole("dialog", { name: "Add service log" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Keep editing" }).click();
+    await expect(page.getByRole("textbox", { name: "Where in the community" })).toHaveValue("Roeding Park");
     // VISIT-27: Submit without the words marks the field and stays.
     await page.getByRole("button", { name: "Submit log" }).click();
     await expect(page.getByRole("textbox", { name: /^Services performed/ })).toHaveAttribute("aria-invalid", "true");
@@ -80,7 +85,7 @@ test.describe("flow 11: add a service log", () => {
     await page.goto(`${ORIGINS.staff}/approvals/${visitId}`);
     await expect(page.getByText("A cousin.")).toBeVisible();
     await expect(page.getByRole("link", { name: "Edit template" })).toHaveAttribute("href", /\/settings\/service-log-templates\/fbs\/edit/);
-    await page.getByRole("button", { name: "Approve visit" }).click();
+    await page.getByRole("button", { name: "Approve", exact: true }).click();
     await expect(page).not.toHaveURL(new RegExp(visitId));
     await desk.close();
   });

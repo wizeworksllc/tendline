@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, useTransition } from "react";
-import { Card, CardBody, Field, FieldControl, FieldLabel, FieldStatus, Input, Label, NativeSelect } from "@wizeworks/silicaui-react";
+import { Field, FieldControl, FieldLabel, FieldStatus, Label, NativeSelect } from "@wizeworks/silicaui-react";
 import { SERVICE_LOG_PLACE_DETAIL_MAX, SERVICE_LOG_PLACES, type FacilityName, type ServiceLogLocation, type ServiceLogLocationInput, type ServiceLogPlace } from "@tendline/contracts";
 import { saveLocation } from "@/app/visits/[id]/note/actions";
 import { placeNeedsWords } from "@tendline/domain";
@@ -35,6 +35,11 @@ export function LocationCard({ visitId, location, facilities }: { visitId: strin
   const asks = isFixed(value) && placeNeedsWords({ place: value, detail: null }) ? value : null;
 
   const saveWhere = useCallback(async (): Promise<FlushState> => {
+    if (!value) {
+      setTried(true);
+      document.getElementById(id)?.focus();
+      return "missing";
+    }
     if (!asks) return "saved";
     const detail = where.trim();
     if (detail !== kept.current) {
@@ -51,7 +56,7 @@ export function LocationCard({ visitId, location, facilities }: { visitId: strin
     setTried(true);
     document.getElementById(`${id}-where`)?.focus();
     return "missing";
-  }, [asks, where, visitId, id, router, t.outbox]);
+  }, [value, asks, where, visitId, id, router, t.outbox]);
   useEffect(() => onLogFlush(visitId, saveWhere), [visitId, saveWhere]);
 
   function choose(next: string) {
@@ -74,10 +79,10 @@ export function LocationCard({ visitId, location, facilities }: { visitId: strin
   }
 
   return (
-    <Card>
-      <CardBody className="gap-1.5">
-        <Label htmlFor={id} className="font-semibold">{w.location}</Label>
-        <NativeSelect id={id} size="lg" value={value} disabled={saving} onChange={(e) => choose(e.target.value)} aria-describedby={error ? `${id}-error` : undefined}>
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1.5">
+        <Label htmlFor={id}>{w.location}</Label>
+        <NativeSelect id={id} value={value} disabled={saving} onChange={(e) => choose(e.target.value)} aria-invalid={(tried && !value) || undefined} aria-describedby={error ? `${id}-error` : undefined}>
           <option value="" disabled>{w.chooseLocation}</option>
           {facilities.length > 0 && (
             <optgroup label={w.facilities}>
@@ -92,12 +97,13 @@ export function LocationCard({ visitId, location, facilities }: { visitId: strin
             ))}
           </optgroup>
         </NativeSelect>
+        {tried && !value && <FieldStatus status="error" attached={false}>{w.needsLocation}</FieldStatus>}
+      </div>
         {asks && (
-          <Field className="mt-3">
-            <FieldLabel className="font-semibold">{asks === "other" ? w.whereOther : w.whereCommunity}</FieldLabel>
+          <Field>
+            <FieldLabel>{asks === "other" ? w.whereOther : w.whereCommunity}</FieldLabel>
             <FieldControl
               id={`${id}-where`}
-              render={<Input size="lg" />}
               value={where}
               maxLength={SERVICE_LOG_PLACE_DETAIL_MAX}
               autoComplete="off"
@@ -109,7 +115,6 @@ export function LocationCard({ visitId, location, facilities }: { visitId: strin
           </Field>
         )}
         {error && <FieldStatus id={`${id}-error`} status="error" attached={false} role="alert">{error}</FieldStatus>}
-      </CardBody>
-    </Card>
+    </div>
   );
 }

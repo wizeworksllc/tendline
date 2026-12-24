@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Card, CardBody, FieldStatus, List, ListRow } from "@wizeworks/silicaui-react";
 import type { VisitDetail, VisitExpense } from "@tendline/contracts";
+import { SidePanelSection } from "@tendline/ui/side-panel";
 import { guardAppUpdated } from "@tendline/ui/app-updated";
 import { AlertTriangle, Trash2 } from "@tendline/ui/icons";
 import { removeExpense } from "@/app/visits/[id]/actions";
@@ -21,8 +22,9 @@ const SHOWN = 3;
  * EXP-01 to EXP-03: the miles claimed for the trip to this visit and the money
  * spent on it, at check-out and after it until the note is signed (`open`).
  * Change and Add open a sheet over the screen, so nothing typed under it is lost.
+ * `panel`: on the service log it is one line until Change is pressed (D-148).
  */
-export function CostsCard({ visit: v, flagPercent, open }: { visit: VisitDetail; flagPercent: number; open: boolean }) {
+export function CostsCard({ visit: v, flagPercent, open, panel = false }: { visit: VisitDetail; flagPercent: number; open: boolean; panel?: boolean }) {
   const { t, f } = useWords();
   const w = t.visit.costs;
   const m = t.checkout.trip;
@@ -31,16 +33,15 @@ export function CostsCard({ visit: v, flagPercent, open }: { visit: VisitDetail;
   const show = (kind: "miles" | "expense") => setSheet((s) => ({ kind, n: s.n + 1, open: true }));
   const hide = () => setSheet((s) => ({ ...s, open: false }));
   const [all, setAll] = useState(false);
+  const [whole, setWhole] = useState(false);
 
   const trip = v.trip;
   const route = trip && (trip.from === "none" ? m.firstVisit : tripRoute(trip, clientName(v.client), m));
   const noRoad = trip && trip.from !== "none" && trip.roadMiles === null && trip.claimedMiles === 0;
   const spent = v.expenses.reduce((sum, e) => sum + e.amountCents, 0);
   const flagged = v.flags.some((x) => x.code === "MILEAGE_EDITED");
-  return (
-    <Card>
-      <CardBody className="gap-1">
-        <CardHead title={w.title} />
+  const rows = (
+    <>
         <List>
           {trip && (
             <ListRow className="items-center gap-4 px-0 py-2.5">
@@ -74,9 +75,32 @@ export function CostsCard({ visit: v, flagPercent, open }: { visit: VisitDetail;
             {t.checkout.expenses.showAll}
           </Button>
         )}
-      </CardBody>
+    </>
+  );
+  const sheets = (
+    <>
       {trip && <MilesSheet key={`miles-${sheet.kind === "miles" ? sheet.n : 0}`} visitId={v.id} trip={trip} flagPercent={flagPercent} open={sheet.open && sheet.kind === "miles"} onClose={hide} />}
       <ExpenseSheet key={`expense-${sheet.kind === "expense" ? sheet.n : 0}`} visitId={v.id} open={sheet.open && sheet.kind === "expense"} onClose={hide} />
+    </>
+  );
+  if (panel) {
+    // What needs a look, or an expense with its receipt, is never folded away.
+    const folded = !whole && !flagged && !trip?.editReason && !v.expenses.length;
+    const none = w.noExpenses.charAt(0).toLowerCase() + w.noExpenses.slice(1);
+    return (
+      <SidePanelSection title={w.title} action={folded && open && <Button size="sm" className="max-sm:min-h-11" aria-label={`${m.change}: ${w.title}`} onClick={() => setWhole(true)}>{m.change}</Button>}>
+        {folded ? <p>{`${trip && trip.claimedMiles > 0 ? f.miles(trip.claimedMiles) : w.noMiles}, ${none}`}</p> : <div className="-my-2.5">{rows}</div>}
+        {sheets}
+      </SidePanelSection>
+    );
+  }
+  return (
+    <Card>
+      <CardBody className="gap-1">
+        <CardHead title={w.title} />
+        {rows}
+      </CardBody>
+      {sheets}
     </Card>
   );
 }
