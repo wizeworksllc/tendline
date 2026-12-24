@@ -98,7 +98,7 @@ function PlaceTable({ rows, title, detail }: { rows: PlaceRow[]; title: string; 
   const { t } = useWords();
   const w = t.places;
   return (
-    <Card className="card-table @container">
+    <Card className="@container">
       <Table size="sm" stack="xl">
         <caption className="sr-only">{title}</caption>
         <thead>

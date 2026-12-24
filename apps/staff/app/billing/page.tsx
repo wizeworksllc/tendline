@@ -227,7 +227,7 @@ async function MonthsGrid({ home, lang, phoneMonth, hrefFor }: { home: BillingHo
   };
 
   return (
-    <Card id="months" className="card-table @container scroll-mt-6" aria-labelledby="billing-months">
+    <Card id="months" className="@container scroll-mt-6" aria-labelledby="billing-months">
       <CardBody className="gap-1 pb-3">
         <Heading level={2} size={5} id="billing-months">{g.title}</Heading>
         <p className="text-sm text-secondary">{g.lede}</p>

@@ -55,7 +55,7 @@ Exceptions: the title of a record open beside a list (`ListAndPanel`: Referrals,
 ## Cards
 
 - `Card` with `CardBody` at its default padding. A card that holds a table puts the heading in a `CardBody className="… pb-0"` and the `Table` straight under it, full width.
-- **A card with a title over a table takes `card-table`** (`<Card className="card-table @container">`). `tendline.css` moves the table's first and last columns to the card's padding, so the title and the first column share one left edge, in table and stacked layouts, in every app. A table inside the title's `CardBody` works too.
+- **Every table in a card starts and ends at the card's padding (D-149)**: 24 px in the office and console, 20 px in the consultant app and portal (16 px on a phone). `tendline.css` does it for every `.card`, so a page adds nothing and never sets its own edge padding. A title, the toolbar, the rows and the pager share one left and one right edge (`--card-edge`), also when the last column hides. A table inside the title's `CardBody` works too.
 - Field and portal cards: one padding, 14 by 16 px on a phone and 16 by 20 px from 768 px. The shells are marked `app-compact` and `tendline.css` pads every `card-body` inside, so a `CardBody` never sets its own `px-*`/`py-*`. It may trim one side (`pb-2` above a list) or take `p-0` for a list that fills the card.
 - Field and portal: a client's name at the top of a screen or a card is `text-xl font-semibold`.
 - No coloured card backgrounds. A card that needs attention gets a `StateLabel` or an `Alert` inside it.

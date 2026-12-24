@@ -128,7 +128,7 @@ async function Ending({ c }: { c: CenterPage }) {
     >
     <p className="-mt-2 text-sm text-secondary">{c.ending.length ? w.endingText : w.noEnding}</p>
     {c.ending.length > 0 && (
-    <Card className="card-table @container">
+    <Card className="@container">
         <Table size="sm" stack="xl">
           <caption className="sr-only">{w.endingTitle}</caption>
           <thead>
@@ -189,7 +189,7 @@ async function Services({ c, canEdit, all }: { c: CenterPage; canEdit: boolean; 
       action={canEdit && c.active && <Link href={centerForm.newService(c.id)} className="btn btn-sm max-sm:min-h-11">{t.office.centers.form.addService}</Link>}
     >
     <p className="-mt-2 text-sm text-secondary">{w.servicesText}</p>
-    <Card className="card-table @container">
+    <Card className="@container">
       {shown.length > 0 ? (
         <Table size="sm" stack="xl">
           <caption className="sr-only">{w.services}</caption>
@@ -265,7 +265,7 @@ async function Invoices({ c }: { c: CenterPage }) {
   return (
     <RecordSection id="center-invoices" title={w.invoices} card={false} all={{ href: "/billing", label: w.seeBilling }}>
     <p className="-mt-2 text-sm text-secondary">{w.invoicesText}</p>
-    <Card className="card-table @container">
+    <Card className="@container">
       <Table size="sm" stack="xl">
         <caption className="sr-only">{w.invoices}</caption>
         <thead>

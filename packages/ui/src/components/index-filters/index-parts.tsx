@@ -79,19 +79,19 @@ export function IndexViews({
  */
 const LOOSE_ON_PHONE = "max-sm:gap-3 max-sm:overflow-visible max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none";
 const INNER_FLAT = "sm:overflow-clip sm:[&_.card]:rounded-none sm:[&_.card]:border-0 sm:[&_.card]:bg-transparent sm:[&_.card]:shadow-none";
-const PAGER_FOOT = "sm:[&_[data-pager]]:border-t sm:[&_[data-pager]]:border-base-300 sm:[&_[data-pager]]:px-5 sm:[&_[data-pager]]:py-3";
+const PAGER_FOOT = "sm:[&_[data-pager]]:border-t sm:[&_[data-pager]]:border-base-300 sm:[&_[data-pager]]:px-(--card-edge) sm:[&_[data-pager]]:py-3";
 export function IndexList({ toolbar, cards = false, children }: { toolbar: React.ReactNode; cards?: boolean; children: React.ReactNode }) {
-  const bar = <Card className="px-4 py-3 sm:px-5 sm:py-4">{toolbar}</Card>;
+  const bar = <Card className="px-(--card-edge) py-3 sm:py-4">{toolbar}</Card>;
   if (cards) {
     return (
-      <div className="flex flex-col gap-3">
+      <div data-index-list className="flex flex-col gap-3">
         {bar}
         {children}
       </div>
     );
   }
   return (
-    <Card className={`${LOOSE_ON_PHONE} ${INNER_FLAT} ${PAGER_FOOT}`}>
+    <Card data-index-list className={`${LOOSE_ON_PHONE} ${INNER_FLAT} ${PAGER_FOOT}`}>
       <div className="sm:border-b sm:border-base-300">{bar}</div>
       {children}
     </Card>

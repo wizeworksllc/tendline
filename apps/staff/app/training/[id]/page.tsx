@@ -145,7 +145,7 @@ function People({ course, canEnd, all, page, say }: { course: CourseDetail; canE
           : t.nobody}
         {canEnd && !course.assignable.length && !course.assignableStaff.length && t.inviteFirst}
       </p>
-      <Card className="card-table @container min-w-0">
+      <Card className="@container min-w-0">
         {course.enrollments.length ? (
           <Table size="sm" stack="xl">
             <caption className="sr-only">{t.peopleWith(localize(course.title, lang))}</caption>

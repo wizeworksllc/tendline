@@ -85,7 +85,7 @@ export default async function MyNotesPage({ searchParams }: { searchParams: Prom
               {status !== "drafts" && (
                 <section aria-labelledby="submitted" className="flex flex-col gap-3">
                   <Heading level={2} size={5} id="submitted">{w.submitted}</Heading>
-                  <Card className="card-table @container">
+                  <Card className="@container">
                     {notes.submitted.length === 0 ? (
                       <CardBody>
                         <p className="text-sm text-secondary">{t.teamNotes.noneText}</p>

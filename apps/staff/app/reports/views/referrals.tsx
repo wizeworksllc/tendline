@@ -81,7 +81,7 @@ export async function ReferralsView({ r, query }: { r: ReferralsReport; query: R
 
       {/* D-117: what stops the agency from taking people: hours, staff near them, a language. */}
       {r.reasons.length > 0 && (
-        <Card className="card-table @container">
+        <Card className="@container">
           <CardBody className="gap-0.5 pb-3">
             <Heading level={3} size={5}>{w.reasons}</Heading>
             <p className="text-sm text-secondary">{w.reasonsText}</p>
@@ -109,7 +109,7 @@ export async function ReferralsView({ r, query }: { r: ReferralsReport; query: R
       )}
 
       {r.month && (
-        <Card className="card-table @container">
+        <Card className="@container">
           <CardBody className="pb-0">
             <Heading level={3} size={5}>{w.receivedIn(f.month(r.month), r.referrals.length)}</Heading>
           </CardBody>

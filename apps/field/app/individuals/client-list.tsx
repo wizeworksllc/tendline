@@ -104,7 +104,7 @@ function ClientsTable({ clients }: { clients: ClientListRow[] }) {
   const { t } = useWords();
   const w = t.clients;
   return (
-    <Card className="card-table @container">
+    <Card className="@container">
       <Table size="sm" stack="xl">
         <caption className="sr-only">{w.title}</caption>
         <thead>

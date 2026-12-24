@@ -52,7 +52,7 @@ export function PartnersTable({ partners }: { partners: Partner[] }) {
   // Billing sees neither who is assigned nor the schedule: those columns are left out, not shown empty.
   const assigned = partners.some((p) => p.place?.assigned);
   const schedule = partners.some((p) => p.place?.schedule);
-  const columns = 4 + Number(assigned) + Number(schedule);
+  const columns = 3 + Number(assigned) + Number(schedule);
   return (
     <Card className="@container">
       <Table size="sm" stack="xl">

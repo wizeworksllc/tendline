@@ -142,7 +142,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
         </HomePanels>
       )}
 
-      <Card className="card-table @container">
+      <Card className="@container">
         <CardBody className="gap-1 pb-0">
           <Heading level={2} size={5}>{h.exported}</Heading>
           <p className="text-sm text-secondary">{exported.length ? h.exportedText : h.noneExported}</p>
