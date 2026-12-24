@@ -243,6 +243,8 @@ test.describe("flow 2: a field visit", () => {
     await page.getByRole("link", { name: "Open service log" }).click();
     // VISIT-26: the log says where the service took place before it is submitted.
     await page.getByRole("combobox", { name: "Location", exact: true }).selectOption({ label: "On-Site" });
+    // VISIT-27: a service log is never submitted without what was done.
+    await page.getByRole("textbox", { name: "Services performed" }).fill("Worked on the plan's replacement behaviors at home.");
     await page.getByRole("button", { name: "Submit visit" }).click();
     await page.getByRole("alertdialog", { name: /^Submit the visit with / }).getByRole("button", { name: "Submit visit" }).click();
     await expect(page.getByRole("status").filter({ hasText: /Submitted (for review|and approved)/ })).toBeVisible();
