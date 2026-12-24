@@ -6,6 +6,7 @@ import { PageCrumbs } from "@/components/record-parts";
 import type { Words } from "@/components/today/top-card";
 import { clientName } from "@/lib/format";
 import { CrisisLine, visitLine } from "./visit-bar";
+import { PAGE_TITLE } from "@/lib/title";
 
 /**
  * VISIT-22: the top of check-in and check-out. The step is the title, with
@@ -29,7 +30,7 @@ export function StepBar({ mine, title, short, back, crisisLine, words }: { mine:
         <span className="max-lg:hidden">
           <PageCrumbs items={crumbs} />
         </span>
-        <Heading level={1} size={5} className="min-w-0 truncate leading-tight lg:text-3xl lg:whitespace-normal">
+        <Heading level={1} size={5} className={`min-w-0 truncate leading-tight lg:whitespace-normal ${PAGE_TITLE}`}>
           <span className="md:hidden">{short}</span>
           <span className="max-md:hidden">{title}</span>
         </Heading>

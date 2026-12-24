@@ -1,7 +1,7 @@
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import type { Directory } from "@tendline/contracts";
 import { Contact } from "@tendline/ui/icons";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { IndexViews } from "@/components/index-parts";
 import { listHref } from "@/lib/index-list";
 import { getWords } from "@/lib/lang";
@@ -30,7 +30,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
     <>
       <AppBar title={w.title} />
       <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
-        <p className="max-w-prose text-sm text-secondary md:text-base">{`${w.lede} ${w.count(shown.length)}.`}</p>
+        <PageLede>{`${w.lede} ${w.count(shown.length)}.`}</PageLede>
         {items.length ? (
           <PeopleList
             people={shown.map((p) => ({ ...p, shownPhone: p.phone ? f.phone(p.phone) : null }))}

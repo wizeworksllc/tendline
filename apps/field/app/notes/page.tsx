@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wizeworks/silicaui-react";
 import { MY_NOTE_FILTERS, MY_NOTES_PAGE, type MyNoteRow, type MyNotes } from "@tendline/contracts";
 import { ChevronRight, NotebookPen } from "@tendline/ui/icons";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { IndexFilters } from "@/components/index-filters";
 import { Pager } from "@/components/pager";
 import { clientName } from "@/lib/format";
@@ -38,7 +38,7 @@ export default async function MyNotesPage({ searchParams }: { searchParams: Prom
     <>
       <AppBar title={w.title} sync />
       <main className={`${PAGE} flex flex-col gap-page pb-28 lg:max-w-5xl lg:pb-12`}>
-        <p className="max-w-prose text-secondary">{w.lede}</p>
+        <PageLede>{w.lede}</PageLede>
         {nothing ? (
           <Card>
             <CardBody>

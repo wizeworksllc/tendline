@@ -1,7 +1,7 @@
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { PLACE_WHYS, type MyPlaces } from "@tendline/contracts";
 import { Landmark } from "@tendline/ui/icons";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { IndexViews } from "@/components/index-parts";
 import { PlaceList } from "@/components/place-list";
 import { listHref } from "@/lib/index-list";
@@ -29,7 +29,7 @@ export default async function RegionalCentersPage({ searchParams }: { searchPara
     <>
       <AppBar title={w.centersTitle} />
       <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
-        <p className="max-w-prose text-sm text-secondary md:text-base">{w.centersLede}</p>
+        <PageLede>{w.centersLede}</PageLede>
         {centers.length ? (
           <PlaceList
             path="/regional-centers"

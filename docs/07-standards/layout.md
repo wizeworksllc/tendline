@@ -25,7 +25,7 @@ The space between a page's parts is one theme token, `--spacing-page` (1.5rem), 
 
 - Staff and console: `PageHeader` from `@tendline/ui/page-header` (one copy for both apps; never a local copy), or `SettingsPage` for a settings page, or the record's own header (client, staff member, visit, plan, sheet). One `h1` per page.
 - Field and portal: the title is in `AppBar` / `TopBar`. A record page is the exception (D-131): under 1024 px its bar holds only the way back, named for the place it goes ("‹ Documents"), and what the app adds there (the portal's other language, the consultant app's sync state, and on an individual the crisis line); the record's `RecordHeader` in the page is the one `h1`, and from 1024 px the breadcrumb sits above it. Each app has it as `RecordPage` in `components/record-parts.tsx`. A form page keeps the task as the bar's title.
-- The line under a title (the lede) is `max-w-prose text-secondary`. In field and portal it is `max-w-prose text-sm text-secondary md:text-base`.
+- The line under a title (the lede) is `max-w-prose text-secondary`. In field and portal it is `max-w-prose text-sm text-secondary md:text-base`. In the consultant app the line and the page's buttons are `PageLede` (`components/app-bar.tsx`), first in `main` (D-150): from 1024 px it sits 4 px under the title with the buttons at the right, as `PageHeader` does. Never a bare `p` or a row of your own there.
 
 ### Header actions
 

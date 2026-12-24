@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { MessagesSquare, Plus } from "@tendline/ui/icons";
 import { conversationRows, MessagesEmpty, MessagesFrame, OpenConversation } from "@tendline/ui/messages";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { getWords } from "@/lib/lang";
 import { readerToday } from "@/lib/zone";
 import { leaveGroup, sendMessage, takeBack, takeOut } from "./actions";
@@ -28,13 +28,17 @@ export async function ConversationsScreen({ chosenId, before, people: showPeople
     <>
       <AppBar title={w.title} />
       <main data-fill-screen="" className={`${PAGE} flex min-h-0 flex-1 flex-col gap-page pb-28 lg:pb-0`}>
-        <div className={`flex flex-wrap items-center justify-between gap-3 ${chosen ? "max-lg:hidden" : ""}`}>
-          <p className="max-w-prose text-sm text-secondary md:text-base">{w.lede}</p>
-          <Link href="/conversations/new" className="btn btn-primary max-sm:w-full">
-            <Plus aria-hidden />
-            {w.start}
-          </Link>
-        </div>
+        <PageLede
+          className={chosen ? "max-lg:hidden" : ""}
+          actions={
+            <Link href="/conversations/new" className="btn btn-primary">
+              <Plus aria-hidden />
+              {w.start}
+            </Link>
+          }
+        >
+          {w.lede}
+        </PageLede>
         <MessagesFrame
           chosen={!!chosen}
           list={!chosen && !rows.length ? null : <List rows={rows} chosenId={chosen?.id ?? null} words={{ conversations: w.conversations, find: w.find, noMatch: w.noMatch, clearSearch: w.clearSearch }} />}

@@ -2,7 +2,7 @@ import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { MY_CLIENT_LIST_QUERY, MY_CLIENT_SHOWS } from "@tendline/contracts";
 import { Users } from "@tendline/ui/icons";
 import { StatStrip } from "@tendline/ui/stat-strip";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { IndexNumber, IndexViews } from "@/components/index-parts";
 import { clientRows, showCounts, showOf } from "@/lib/client-list";
 import { listHref } from "@/lib/index-list";
@@ -35,7 +35,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     <>
       <AppBar title={w.title} />
       <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
-        <p className="max-w-prose text-sm text-secondary md:text-base">{w.lede}</p>
+        <PageLede>{w.lede}</PageLede>
         {items.length === 0 ? (
           <Card>
             <CardBody>

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Button, Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wizeworks/silicaui-react";
 import { TEAM_NOTES_PAGE, type TeamNoteRow, type TeamNotes } from "@tendline/contracts";
 import { ChevronRight, NotebookPen, Plus } from "@tendline/ui/icons";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { Pager } from "@/components/pager";
 import { PageCrumbs, type Crumb } from "@/components/record-parts";
@@ -76,19 +76,20 @@ export function NotesList({ notes, base, list, about, text, who = false, newNote
     <>
       <AppBar start={<BackLink href={base} label={w.back} className="lg:hidden" />} crumb={<PageCrumbs items={crumbs} />} title={w.title} />
       <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <div className="flex flex-col gap-0.5">
-            <span className="text-xl font-semibold">{about}</span>
-            <p className="max-w-prose text-sm text-secondary md:text-base">{text}</p>
-          </div>
-          {/* VISIT-24: a note about this individual with no visit, for someone on their team. */}
-          {newNote && (
-            <Button render={<Link href={newNote} />} className="shrink-0 max-sm:min-h-11 max-sm:w-full">
-              <Plus aria-hidden />
-              {t.notes.newNote}
-            </Button>
-          )}
-        </div>
+        {/* VISIT-24: New note is about this individual with no visit, for someone on their team. */}
+        <PageLede
+          name={about}
+          actions={
+            newNote && (
+              <Button render={<Link href={newNote} />}>
+                <Plus aria-hidden />
+                {t.notes.newNote}
+              </Button>
+            )
+          }
+        >
+          {text}
+        </PageLede>
         <Card className="@container">
           {notes.items.length === 0 ? (
             <CardBody>

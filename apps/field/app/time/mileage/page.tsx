@@ -3,7 +3,7 @@ import { Card, CardBody, EmptyState, Heading, List, ListRow, Stat, StatTitle, St
 import type { MyTravel, TravelRow } from "@tendline/contracts";
 import { Car, ChevronLeft, ChevronRight, Receipt } from "@tendline/ui/icons";
 import { StatStrip } from "@tendline/ui/stat-strip";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { monthStep } from "@/lib/days";
 import { shortName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
@@ -37,7 +37,7 @@ export default async function MileagePage({ searchParams }: { searchParams: Prom
     <>
       <AppBar title={w.tabs} />
       <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
-        <p className="text-secondary">{w.lede}</p>
+        <PageLede>{w.lede}</PageLede>
         <TimeTabs current="travel" t={t} />
         <nav aria-label={w.travel} className="flex items-center gap-2">
           <Link href={href(step(-1))} className="btn btn-square max-sm:size-11" aria-label={w.earlier}>

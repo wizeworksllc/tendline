@@ -4,7 +4,7 @@ import { LayoutGrid } from "@tendline/ui/icons";
 import { getMyCalendar } from "@/app/settings/calendar/data";
 import { getWords } from "@/lib/lang";
 import { settingsPages, type SettingsGroupId, type SettingsPageId } from "@/lib/settings-pages";
-import { AppBar, PAGE } from "./app-bar";
+import { AppBar, PAGE, PageLede } from "./app-bar";
 import { BackLink } from "./back-link";
 
 /**
@@ -36,7 +36,7 @@ export async function SettingsPage({ current, title, lede, children }: { current
         title={title}
       />
       <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
-        {lede && <p className="max-w-prose text-sm text-secondary md:text-base">{lede}</p>}
+        {lede && <PageLede>{lede}</PageLede>}
         <div className="flex flex-col gap-page lg:flex-row lg:items-start lg:gap-8">
           <nav aria-label={w.pages} className="hidden flex-col gap-2 lg:sticky lg:top-6 lg:flex lg:w-[220px] lg:shrink-0">
             <Link href="/settings" className="link link-hover inline-flex min-h-9 items-center gap-2 px-3 text-sm font-semibold">

@@ -5,7 +5,7 @@ import { MY_TRAINING_FILTERS, type MyTrainingFilter, type PortalCourse } from "@
 import { portalWords } from "@tendline/i18n";
 import { CourseCard } from "@tendline/ui/course-parts";
 import { GraduationCap } from "@tendline/ui/icons";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { IndexFilters } from "@/components/index-filters";
 import { getWords } from "@/lib/lang";
 import { getMyTraining } from "./data";
@@ -35,7 +35,7 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
       <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
         {training.items.length ? (
           <>
-            <p className="max-w-prose text-sm text-secondary md:text-base">{w.lede}</p>
+            <PageLede>{w.lede}</PageLede>
             <IndexList cards={true}
               toolbar={
                 <IndexFilters

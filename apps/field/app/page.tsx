@@ -4,7 +4,7 @@ import { Button, Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import type { MyDay, MySession } from "@tendline/contracts";
 import { Clock, ShieldAlert } from "@tendline/ui/icons";
 import { StatStrip } from "@tendline/ui/stat-strip";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { HomeNumber, HomePanelLoading, HomePanels, PANEL_ROWS } from "@/components/home-parts";
 import { OutboxNotice } from "@/components/outbox-sync";
 import { TenantTile } from "@/components/tenant-tile";
@@ -23,6 +23,7 @@ import { getNotifications } from "./notifications/data";
 import { getDays } from "./schedule/data";
 import { getMyTasks } from "./tasks/data";
 import { getMyTraining } from "./training/data";
+import { BAR_ACTIONS } from "@/lib/title";
 
 export async function generateMetadata() {
   const [w, branding] = await Promise.all([getWords(), getBranding()]);
@@ -84,7 +85,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         mark={<TenantTile branding={branding!} />}
         title={w.title}
         end={
-          <span className="hidden gap-2.5 lg:flex">
+          <span className={`hidden gap-2.5 lg:flex ${BAR_ACTIONS}`}>
             <Button render={<Link href="/incidents?report=new" />}>
               <ShieldAlert aria-hidden />
               {w.reportIncident}
@@ -99,7 +100,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         sync
       />
       <main className={`${PAGE} @container flex flex-col gap-page pb-28 lg:pb-12`}>
-        <p className="-mt-1 max-w-prose text-sm text-secondary md:text-base lg:-mt-5">{w.dated(f.label(f.longDay(day.today)), lede)}</p>
+        <PageLede>{w.dated(f.label(f.longDay(day.today)), lede)}</PageLede>
         <OutboxNotice />
 
         <Suspense fallback={<HomePanelLoading rows={2} label={t.homeParts.todo} />}>

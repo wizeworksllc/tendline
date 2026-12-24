@@ -3,7 +3,7 @@ import { Alert, AlertContent, AlertTitle, Badge, Card, Heading, List, ListColGro
 import type { CalendarConnection, StaffChecklists, StaffDocuments } from "@tendline/contracts";
 import { authWords, calendarSyncWords, hoursWords } from "@tendline/i18n";
 import { ChevronRight, Smartphone, UserRound, type LucideIcon } from "@tendline/ui/icons";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { getWords } from "@/lib/lang";
 import { read } from "@/lib/read";
 import { signedIn } from "@/lib/session";
@@ -57,7 +57,7 @@ export default async function SettingsPage() {
     <>
       <AppBar title={w.title} />
       <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
-        <p className="max-w-prose text-sm text-secondary md:text-base">{w.lede}</p>
+        <PageLede>{w.lede}</PageLede>
 
         {attention.length > 0 && (
           <Alert color="warning" variant="soft">

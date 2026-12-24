@@ -1,7 +1,7 @@
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { CRISIS_CALLS_PAGE } from "@tendline/contracts";
 import { PhoneCall } from "@tendline/ui/icons";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { Pager } from "@/components/pager";
 import { getWords } from "@/lib/lang";
@@ -21,7 +21,7 @@ export default async function MyCallsPage({ searchParams }: { searchParams: Prom
     <>
       <AppBar start={<BackLink href="/crisis" label={w.backToLine} />} title={w.allYourCalls} />
       <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
-        <p className="max-w-prose text-sm text-secondary md:text-base">{w.yourCallsText}</p>
+        <PageLede>{w.yourCallsText}</PageLede>
         <Card>
           <CardBody>
             {list.items.length ? (

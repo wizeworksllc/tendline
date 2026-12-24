@@ -2,7 +2,7 @@ import { MY_TASK_TABS, TASK_PAGE_SIZE, type MyTaskTab } from "@tendline/contract
 import { ListTodo } from "@tendline/ui/icons";
 import { TasksEmpty, TasksFrame, taskRows } from "@tendline/ui/tasks";
 import { getMyTasks, getMyTaskTabs, getTask } from "@/app/tasks/data";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { IndexFilters } from "@/components/index-filters";
 import { Pager } from "@/components/pager";
@@ -14,6 +14,7 @@ import { readerToday } from "@/lib/zone";
 import { TaskRows } from "./task-list";
 import { TaskPanel } from "./task-panel";
 import { NewTask } from "./task-sheet";
+import { BAR_ACTIONS } from "@/lib/title";
 
 /** The page of a long list, from the address. */
 export const pageOf = (page: string | undefined) => Math.max(1, Number.parseInt(page ?? "1", 10) || 1);
@@ -50,11 +51,11 @@ export async function TasksScreen({ id, tab: asked, page }: { id?: string; tab?:
             w.title
           )
         }
-        end={<span className={alone ? "max-lg:hidden" : ""}><NewTask me={me.id} today={today} /></span>}
+        end={<span className={`${BAR_ACTIONS} ${alone ? "max-lg:hidden" : ""}`}><NewTask me={me.id} today={today} /></span>}
         sync
       />
       <main data-fill-screen="" className={`${PAGE} flex min-h-0 flex-1 flex-col gap-page pb-28 lg:pb-0`}>
-        <p className={`text-secondary ${alone ? "max-lg:hidden" : ""}`}>{lede}</p>
+        <PageLede className={alone ? "max-lg:hidden" : ""}>{lede}</PageLede>
         <TasksFrame
           chosen={alone}
           list={
