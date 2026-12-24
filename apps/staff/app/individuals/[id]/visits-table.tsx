@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Card, Table } from "@wizeworks/silicaui-react";
 import type { VisitStatus, VisitSummary } from "@tendline/contracts";
+import { ServiceDone } from "@/components/service-done";
 import { StateLabel, type Tone } from "@/components/state-label";
 import { flagReason } from "@/lib/visits";
 import { staffWords, type Lang, type Terms } from "@tendline/i18n";
@@ -65,10 +66,9 @@ export async function ClientVisitsTable({ visits, today, compact = false }: { vi
           <tr>
             <th scope="col">{w.date}</th>
             <th scope="col">{w.consultant}</th>
-            {!compact && <th scope="col" className="hidden @4xl:table-cell">{t.clients.field.service}</th>}
-            <th scope="col">{w.length}</th>
-            <th scope="col">{w.checks}</th>
-            {!compact && <th scope="col" className="hidden @5xl:table-cell text-right">{w.units}</th>}
+            <th scope="col">{t.serviceLogs.serviceDone}</th>
+            <th scope="col" className={compact ? "hidden @4xl:table-cell" : "hidden @3xl:table-cell"}>{w.length}</th>
+            <th scope="col" className="hidden @5xl:table-cell">{w.checks}</th>
             <th scope="col">{t.clients.field.status}</th>
           </tr>
         </thead>
@@ -86,23 +86,17 @@ export async function ClientVisitsTable({ visits, today, compact = false }: { vi
                     {v.checkOut ? f.clockRange(from.time, v.checkOut.time) : f.clock(from.time)}
                   </div>
                 </th>
-                <td className="whitespace-nowrap">{v.staff.name}</td>
-                {!compact && (
-                  <td className="hidden whitespace-nowrap @4xl:table-cell">
-                    {/* The short service name and where, on one line: "Crisis · Home". */}
-                    {v.service.kind ? terms.service[v.service.kind] : v.service.name}
-                    <span className="text-secondary"> · {terms.visitLocation[v.location]}</span>
-                  </td>
-                )}
-                <td data-label={w.length} className="whitespace-nowrap tabular-nums">
+                <td className="whitespace-nowrap">
+                  {v.staff.name}
+                  {!compact && <div className="text-sm text-secondary">{terms.visitLocation[v.location]}</div>}
+                </td>
+                <td className="w-full max-w-0 min-w-56 @max-2xl:basis-full @max-2xl:max-w-none">
+                  <ServiceDone visit={v} words={t} f={f} />
+                </td>
+                <td className={`hidden whitespace-nowrap tabular-nums ${compact ? "@4xl:table-cell" : "@3xl:table-cell"}`}>
                   {length !== null ? f.duration(length) : v.status === "in_progress" ? w.underWay : <NoValue label={w.noValue} />}
                 </td>
-                <td className={v.verification === "flagged" ? "" : "text-secondary"}>{checkText(v, lang)}</td>
-                {!compact && (
-                  <td className="hidden whitespace-nowrap text-right tabular-nums @5xl:table-cell">
-                    {v.units !== null ? f.units(v.units, v.service.unit) : <NoValue label={w.noValue} />}
-                  </td>
-                )}
+                <td className={`hidden @5xl:table-cell ${v.verification === "flagged" ? "min-w-40" : "whitespace-nowrap text-secondary"}`}>{checkText(v, lang)}</td>
                 <td>
                   <div className="flex flex-col items-start gap-1">
                     {/* APPR-01: one status, never a badge and a line that say the same: an approved visit nobody approved is "Auto-approved". */}

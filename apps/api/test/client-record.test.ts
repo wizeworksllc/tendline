@@ -269,6 +269,7 @@ describe("visits list and export (VISIT-01, PAY)", () => {
       staff: { id: "s", name: "Lee, Pat", region: null, phone: null },
       approvedBy: null,
       missed: null,
+      servicesPerformed: null,
       client: { id: "c", firstName: "=HYPERLINK(\"x\")", lastName: "O\"Neil", uci: null },
       service: { name: "Behavior", unit: "hour", kind: null },
       status: "approved",

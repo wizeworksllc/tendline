@@ -33,7 +33,7 @@ test.describe("flow 3: supervisor review", () => {
     const review = await bcba.newPage();
 
     // APPR-02: the queue lists only visits that need a person, each with its reason.
-    await review.goto(`${ORIGINS.staff}/approvals`);
+    await review.goto(`${ORIGINS.staff}/approvals?view=review`);
     const link = review.locator(`a[href^="/approvals/${visitId}"]`);
     const row = review.getByRole("row").filter({ has: link });
     await expect(row).toContainText("Code not scanned: manual check-in");

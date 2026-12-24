@@ -25,8 +25,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * D-146, APPR-02, APPR-04: every visit's service log. A person who approves starts on what waits for their
- * review, anyone else on all of them. Each log opens on a page of its own (`/approvals/[id]`). The bar at the
+ * D-146, APPR-02, APPR-04: every visit's service log. Everyone starts on all of them, the newest first;
+ * To review is what waits for the reader, the longest wait first. Each log opens on a page of its own (`/approvals/[id]`). The bar at the
  * top counts the visits that happened and have no submitted log, since nothing of theirs can be billed.
  */
 export default async function ServiceLogsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -35,7 +35,7 @@ export default async function ServiceLogsPage({ searchParams }: { searchParams: 
   const f: Filters = Object.fromEntries(APPROVAL_LIST_QUERY.map((k) => [k, raw[k] || undefined]));
   // Links from before each log had its own page.
   if (raw.visit && UUID.test(raw.visit)) redirect(`${LOGS}/${raw.visit}${f.view ? `?view=${encodeURIComponent(f.view)}` : ""}`);
-  const start = can.approve ? "review" : "all";
+  const start = "all";
   const view = APPROVAL_VIEWS.find((v) => v === f.view) ?? start;
   const [{ items, counts, ownWaiting, page, total }, options, { t: words, terms }, today] = await Promise.all([listApprovals({ ...f, view }), visitOptions(), getWords(), readerToday()]);
   const t = words.visits.approvals;
@@ -85,7 +85,7 @@ export default async function ServiceLogsPage({ searchParams }: { searchParams: 
           {items.length ? (
             <>
               <ApprovalsTable items={items} view={view} staff={f.staff} service={f.service} today={today} />
-              {view === "all" && <Pager page={page} pageSize={SERVICE_LOG_PAGE} total={total} />}
+              {view === "all" && <Pager page={page} pageSize={SERVICE_LOG_PAGE} total={total} always />}
             </>
           ) : (
             <Card>

@@ -39,7 +39,7 @@ function Meter({ value, max, label, missing }: { value: number; max: number | nu
  * says what tomorrow holds.
  */
 export async function TodayVisits({ visits, total, tomorrow }: { visits: VisitSummary[]; total: number; tomorrow: string | null }) {
-  const { lang, t: words, terms, f } = await getWords();
+  const { lang, t: words, f } = await getWords();
   const t = words.visits.today;
   const v = words.visits.table;
   return (
@@ -52,7 +52,7 @@ export async function TodayVisits({ visits, total, tomorrow }: { visits: VisitSu
               href={`/visits/${x.id}`}
               lead={<span className="w-16 shrink-0 text-sm font-semibold tabular-nums">{f.clock(x.scheduledStart.time)}</span>}
               title={listName(x.client)}
-              line={`${x.staff.name} · ${x.service.kind ? terms.service[x.service.kind] : x.service.name}`}
+              line={`${x.staff.name} · ${x.service.name}`}
               end={<StateLabel {...visitState(x, lang)} />}
               action={
                 x.late && x.staff.phone ? (
@@ -215,7 +215,7 @@ export async function WaitingReview({ items, count }: { items: ApprovalItem[]; c
   const { lang, t: words, f } = await getWords();
   const t = words.visits.today;
   return (
-    <HomePanel title={t.waitingLongest} icon={<ClipboardCheck />} count={count} all={allOf(count, "/approvals", words.shared.home.seeAll)}>
+    <HomePanel title={t.waitingLongest} icon={<ClipboardCheck />} count={count} all={allOf(count, "/approvals?view=review", words.shared.home.seeAll)}>
       <HomeRows>
         {items.slice(0, PANEL_ROWS).map((v) => (
           <HomeRow

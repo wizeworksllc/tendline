@@ -113,7 +113,7 @@ async function checkOutAndSubmit(page: Page, visitId: string): Promise<void> {
 async function inReview(browser: Browser, visitId: string, why: RegExp): Promise<void> {
   const context = await atDesk(browser, "bcba");
   const page = await context.newPage();
-  await page.goto(`${ORIGINS.staff}/approvals`);
+  await page.goto(`${ORIGINS.staff}/approvals?view=review`);
   const row = page.getByRole("row").filter({ has: page.locator(`a[href^="/approvals/${visitId}"]`) });
   await expect(row).toContainText(why);
   await context.close();

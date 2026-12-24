@@ -152,6 +152,7 @@ export function summaryOut(r: Row): VisitSummary {
     units: r.v.units,
     late: r.late,
     missed: r.v.missedReason ? { reason: r.v.missedReason, note: r.v.missedNote } : null,
+    servicesPerformed: r.v.servicesPerformed,
   };
 }
 

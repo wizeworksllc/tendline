@@ -4,11 +4,13 @@ import Link from "next/link";
 import { createContext, use, useEffect, useState } from "react";
 import { Card, EmptyState, SearchInput, Table } from "@wizeworks/silicaui-react";
 import type { ApprovalItem, ApprovalList, ApprovalView } from "@tendline/contracts";
-import { ArrowDown } from "@tendline/ui/icons";
+import { ArrowDown, ChevronRight } from "@tendline/ui/icons";
 import { IndexFilters } from "@/components/index-filters";
+import { PersonAvatar } from "@/components/person-avatar";
+import { ServiceDone } from "@/components/service-done";
 import { StateLabel } from "@/components/state-label";
-import { clientInitials, fullName, listName } from "@/lib/clients";
-import { doneLine, LOGS, logState } from "@/lib/service-logs";
+import { clientInitials, fullName } from "@/lib/clients";
+import { LOGS, logState } from "@/lib/service-logs";
 import { flagReason } from "@/lib/visits";
 import { useWords } from "@/components/lang";
 import { findServiceLogs } from "./actions";
@@ -80,7 +82,8 @@ function useFound(q: string, staff: string | undefined, service: string | undefi
 
 /**
  * D-146: the service logs. The service and its units on one line, what was done under them in one grey line,
- * whole on hover. What waits for review is the longest waiting first and says why. The row opens the log (D-64):
+ * whole on hover. To review and Sent back also say why; To review says for how
+ * long, the longest first. The row opens the log (D-64):
  * one link, stretched over the whole row, so keyboard and screen reader meet it once with the row's name.
  */
 export function ApprovalsTable({ items, view, staff, service, today }: { items: ApprovalItem[]; view: ApprovalView; staff: string | undefined; service: string | undefined; today: string }) {
@@ -125,23 +128,26 @@ export function ApprovalsTable({ items, view, staff, service, today }: { items: 
                 </span>
               </th>
             )}
+            <th className="@max-xl:hidden"><span className="sr-only">{w.open}</span></th>
           </tr>
         </thead>
         <tbody>
           {shown.map((v) => {
             const from = v.checkIn ?? v.scheduledStart;
             const to = v.checkOut ?? v.scheduledEnd;
-            const name = listName(v.client);
-            const done = doneLine(v);
+            const name = fullName(v.client);
             const state = logState(v.status, lang);
             return (
               <tr key={v.id} className="row-link-host">
                 <th scope="row" className="max-w-56 font-normal @max-xl:max-w-none">
-                  <div className="flex min-w-0 flex-col">
+                  <div className="flex min-w-0 items-center gap-3">
+                    <PersonAvatar name={name} photoId={null} size="sm" label={false} className="flex-none" />
+                    <div className="flex min-w-0 flex-col">
                     <Link href={`${LOGS}/${v.id}?view=${view}`} className="row-link min-w-0 truncate font-semibold" aria-label={t.row(name, f.shortDay(v.scheduledStart.day), v.staff.name)}>
                       {name}
                     </Link>
                     {v.client.uci && <span className="text-sm text-secondary">UCI {v.client.uci}</span>}
+                    </div>
                   </div>
                 </th>
                 <td className="whitespace-nowrap tabular-nums">
@@ -151,13 +157,7 @@ export function ApprovalsTable({ items, view, staff, service, today }: { items: 
                   </div>
                 </td>
                 <td className="w-full max-w-0 min-w-56 @max-xl:basis-full @max-xl:max-w-none">
-                  <div className="flex min-w-0 flex-col">
-                    <span className="truncate">
-                      <span className="font-medium">{v.service.name}</span>
-                      {v.units !== null && <span className="text-secondary"> · {f.units(v.units, v.service.unit)}</span>}
-                    </span>
-                    <span className="truncate text-sm text-secondary" title={done ?? undefined}>{done ?? w.notWritten}</span>
-                  </div>
+                  <ServiceDone visit={v} words={words} f={f} />
                 </td>
                 <td className="whitespace-nowrap">{v.staff.name}</td>
                 <td>
@@ -171,6 +171,9 @@ export function ApprovalsTable({ items, view, staff, service, today }: { items: 
                     {t.waited(daysWaiting(waitingSince(v, v.last), today))}
                   </td>
                 )}
+                <td className="w-8 @max-xl:hidden">
+                  <ChevronRight aria-hidden className="size-4 text-secondary" />
+                </td>
               </tr>
             );
           })}
@@ -187,5 +190,5 @@ function Why({ v, view }: { v: ApprovalItem; view: ApprovalView }) {
   if (view !== "review" && view !== "sent_back") return null;
   const [first, ...rest] = v.flags;
   const text = v.last && v.last.decision !== "auto_approved" && v.last.comment ? v.last.comment : first ? flagReason(first, lang) + (rest.length ? words.visits.approvals.andMore(rest.length) : "") : null;
-  return text ? <span className="line-clamp-2 max-w-64 text-sm text-secondary">{text}</span> : null;
+  return text ? <span className="line-clamp-2 w-48 text-sm @max-xl:w-auto text-secondary">{text}</span> : null;
 }

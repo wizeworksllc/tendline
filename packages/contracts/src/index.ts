@@ -1691,6 +1691,8 @@ export interface VisitSummary {
   late: boolean;
   /** VISIT-01: why it was missed, when it was (D-55). */
   missed: { reason: MissedReason; note: string | null } | null;
+  /** D-146: what was done, from its service log: one line in every table of visits. Null until it is written. */
+  servicesPerformed: string | null;
 }
 
 export interface VisitCounts {
@@ -2017,8 +2019,6 @@ export const AUTO_APPROVED_DAYS = 7;
 export interface ApprovalItem extends VisitSummary {
   /** The latest decision, if any: the send-back comment, or when it was approved automatically. */
   last: ApprovalEntry | null;
-  /** D-146: what was done, one line in the table; null until it is written. */
-  servicesPerformed: string | null;
 }
 
 /** GET /api/v1/approvals. Every read is audited (PLAT-03). */

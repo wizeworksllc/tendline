@@ -130,6 +130,10 @@ export interface MyClientPastVisit {
   minutes: number | null;
   staff: string;
   mine: boolean;
+  /** D-146: its service in full, the billable units and what was done, from its service log. */
+  service: { name: string; unit: ServiceUnit };
+  units: number | null;
+  servicesPerformed: string | null;
   /** Its submitted note, which anyone on the team opens; null when there is none. */
   noteId: string | null;
   /** The start of the submitted note's longest answer. */
