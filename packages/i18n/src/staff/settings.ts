@@ -717,6 +717,16 @@ const en = {
     narrative: "Narrative",
     narrativeHint: "What happened in the session",
     addField: "Add field",
+    /** VISIT-07 (D-145): the line under the field list on the template page. */
+    fieldsLede: "In the order consultants see them. Drag a field to move it.",
+    addOption: "Add option",
+    /** An option with no words yet, in a button's name. */
+    optionN: (n: number) => `option ${n}`,
+    /** An option box's name, read with it. */
+    optionLabel: (n: number) => `Option ${n}`,
+    removeFieldButton: "Remove field",
+    /** On a phone: from one field back to the list. */
+    backToFields: "Back to fields",
     fieldN: (n: number) => `Field ${n}`,
     /** A field with no label yet, in a button's name. */
     unnamedField: (n: number) => `field ${n}`,
@@ -727,9 +737,9 @@ const en = {
     minSentencesHint: "Signing waits until the answer has this many. Leave blank for no rule.",
     atLeast: (n: number) => (n === 1 ? "At least 1 sentence" : `At least ${n} sentences`),
     options: "Options",
-    optionsHint: "One a line, at least 2",
+    optionsHint: "At least 2",
     requiredBefore: "Required before the note can be submitted",
-    unreadable: "The fields could not be read. Close the dialog and try again",
+    unreadable: "The fields could not be read. Reload the page and try again",
   },
 
   /** CLIENT-03, PLAT-07: Settings: Plan templates. */
@@ -1720,6 +1730,12 @@ const es: Words = {
     narrative: "Narrativa",
     narrativeHint: "Lo que pasó en la sesión",
     addField: "Agregar campo",
+    fieldsLede: "En el orden en que los ven los consultores. Arrastre un campo para moverlo.",
+    addOption: "Agregar opción",
+    optionN: (n) => `la opción ${n}`,
+    optionLabel: (n) => `Opción ${n}`,
+    removeFieldButton: "Quitar campo",
+    backToFields: "Volver a los campos",
     fieldN: (n) => `Campo ${n}`,
     unnamedField: (n) => `el campo ${n}`,
     label: "Etiqueta",
@@ -1729,9 +1745,9 @@ const es: Words = {
     minSentencesHint: "No se puede firmar hasta que la respuesta tenga esta cantidad. Déjelo en blanco si no hay regla.",
     atLeast: (n) => (n === 1 ? "Al menos 1 oración" : `Al menos ${n} oraciones`),
     options: "Opciones",
-    optionsHint: "Una por línea, al menos 2",
+    optionsHint: "Al menos 2",
     requiredBefore: "Obligatorio antes de poder enviar la nota",
-    unreadable: "No se pudieron leer los campos. Cierre el cuadro y vuelva a intentarlo",
+    unreadable: "No se pudieron leer los campos. Vuelva a cargar la página e inténtelo de nuevo",
   },
 
   planTemplates: {

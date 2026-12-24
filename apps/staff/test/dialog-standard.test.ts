@@ -72,8 +72,6 @@ describe("the office's FormDialog (PLAT-08, D-131)", () => {
       "app/plans/dialogs.tsx w.signersTitle": ROOM.rows,
       "app/settings/branding/dialogs.tsx w.editSignIn": ROOM.preview,
       "app/settings/holidays/dialogs.tsx w.copyTitle(from, page.year)": ROOM.table,
-      "app/settings/note-templates/dialogs.tsx t.settings.editNamed(template.name)": ROOM.rows,
-      "app/settings/note-templates/dialogs.tsx w.newTitle": ROOM.rows,
       "app/settings/plan-templates/dialogs.tsx t.settings.editNamed(template.name)": ROOM.rows,
       "app/settings/plan-templates/dialogs.tsx w.newTitle": ROOM.rows,
       "components/week-hours.tsx w.editTitle": ROOM.grid,

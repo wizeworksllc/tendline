@@ -8,7 +8,7 @@ import { SettingsPage } from "@/components/settings/settings-page";
 import type { Terms } from "@tendline/i18n";
 import { getWords } from "@/lib/lang";
 import { getNoteTemplates } from "./data";
-import { EditTemplateDialog, NewTemplateDialog } from "./dialogs";
+import { NewTemplateDialog } from "./dialogs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getWords();
@@ -94,7 +94,7 @@ export default async function NoteTemplatesPage({ searchParams }: { searchParams
               </>
             }
             lede={w.savedLine(terms.serviceLong[open.service], format.date(open.savedOn), open.savedBy?.name ?? null)}
-            actions={<EditTemplateDialog key={`${open.id}`} template={open} />}
+            actions={<Link href={`/settings/note-templates/${open.service}/edit`} className="btn btn-sm max-sm:min-h-11">{w.editTemplate}</Link>}
           >
             <Card>
               <CardBody className="py-2">

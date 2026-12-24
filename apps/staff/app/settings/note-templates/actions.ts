@@ -19,14 +19,14 @@ function body(form: FormData): { name: string; fields: unknown } | null {
   }
 }
 
-/** VISIT-07: a service's first note template. On success the page opens it. */
+/** VISIT-07 (D-145): a service's first note template. On success its page opens, to add the other fields. */
 export async function createNoteTemplate(prev: FormState, form: FormData): Promise<FormState> {
   const b = body(form);
   if (!b) return refused(prev, form, staffWords(await staffLang()).settings.noteTemplates.unreadable);
   const service = String(form.get("service") ?? "");
   const { state } = await submit(prev, form, { path: PAGE, method: "POST", body: { ...b, service }, refresh: PAGE });
   if (state.error || state.warning) return state;
-  redirect(`${PAGE}?service=${service}`);
+  redirect(`${PAGE}/${service}/edit`);
 }
 
 /** VISIT-07: a new version of a service's note template. */
