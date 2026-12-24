@@ -39,8 +39,11 @@ describe("consultant work lists on the index page standard (D-131)", () => {
     expect(screen).not.toContain("ClientFilter");
     expect(screen).toContain('path="/incidents"');
     expect(screen).toContain('key: "view"');
-    expect(screen).toContain('start: asked ? "waiting" : view');
-    expect(screen).toContain('resets: ["open", "report", "about"]');
+    expect(screen).toContain('start: "waiting"');
+    expect(screen).toContain('resets: ["open", "report", "about", "page"]');
+    // D-151: the list is a table, and an open incident is a page of its own at every width.
+    expect(read("components/incidents/incident-list.tsx")).toContain("<Table");
+    expect(screen).not.toContain("xl:hidden");
     expect(screen).toContain('{ key: "client", label: w.individual, place: "wide" as const');
     for (const lang of LANGS) expect(fieldWords(lang).incidents.filtersTitle.length).toBeGreaterThan(0);
   });
@@ -56,8 +59,10 @@ describe("consultant work lists on the index page standard (D-131)", () => {
   });
 
   it("VISIT-24 D-131 shows Individual notes by a Which notes filter, kept as ?status=", () => {
-    const page = read("app/notes/page.tsx");
+    const page = read("app/notes/notes-table.tsx");
     expect(page).toContain('path="/notes"');
+    // The words typed go to the API in a body, never into the address.
+    expect(page).toContain("findMyNotes({ q: words");
     expect(page).toContain('{ key: "status", label: w.shown, place: "row", start: "all"');
     for (const lang of LANGS) {
       const w = fieldWords(lang).notes;

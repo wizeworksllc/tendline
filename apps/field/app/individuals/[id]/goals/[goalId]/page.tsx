@@ -6,7 +6,7 @@ import { ChevronRight } from "@tendline/ui/icons";
 import { person, personGoals } from "@/app/individuals/data";
 import { CardHead } from "@/components/card-head";
 import { GoalCard } from "@/components/individual/goal-card";
-import { RecordHeader, RecordPage } from "@/components/record-parts";
+import { RecordColumns, RecordHeader, RecordPage } from "@/components/record-parts";
 import { StateLabel } from "@/components/state-label";
 import { clientName } from "@/lib/format";
 import { goalHow } from "@/lib/individual";
@@ -35,9 +35,9 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
         badge={g.metOn && <StateLabel text={w.metOn(f.date(g.metOn))} tone="ok" />}
         facts={[name, goalHow(g, { t, f })].join(" · ")}
       />
-      <div className="flex min-w-0 flex-col gap-page lg:max-w-4xl">
-        <GoalCard goal={g} named={false} />
-        {g.points.length > 0 && (
+      <RecordColumns
+        main={<GoalCard goal={g} named={false} />}
+        side={g.points.length > 0 && (
           <Card>
             <CardBody className="gap-0.5 pb-1">
               <CardHead title={w.values} />
@@ -67,7 +67,7 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
             </Table>
           </Card>
         )}
-      </div>
+      />
     </RecordPage>
   );
 }

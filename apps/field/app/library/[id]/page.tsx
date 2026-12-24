@@ -1,14 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cache } from "react";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, Heading, List, ListRow } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, List, ListRow } from "@wizeworks/silicaui-react";
 import type { ContentDetail } from "@tendline/contracts";
 import { LOCALES, type Lang } from "@tendline/i18n";
 import { ContentBody } from "@tendline/ui/content-body";
 import { AlertTriangle, ChevronRight, CircleAlert, CircleCheck, Languages, Newspaper } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
-import { PageCrumbs, RecordHeader, RecordPage } from "@/components/record-parts";
+import { PageCrumbs, RecordColumns, RecordHeader, RecordPage, RecordSection } from "@/components/record-parts";
 import { api } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 import { SavedCopy } from "../saved-copy";
@@ -40,7 +40,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
  * CONTENT-03 to CONTENT-06: one announcement or library article. The reader's
  * language, or the other one when the author wrote it; English with a note when
  * Spanish is missing. A confirmation, when the office asks for one, is the screen's one action.
- * D-131: a record's frame over one reading column. The phone keeps this page to
+ * D-131: a record's frame, the text in the main column and more like it beside it. The phone keeps this page to
  * read with no signal (CONTENT-05), so it draws on the server alone.
  */
 export default async function ArticlePage({ params, searchParams }: Props) {
@@ -90,7 +90,7 @@ export default async function ArticlePage({ params, searchParams }: Props) {
             )
           }
         />
-        <div className="flex max-w-prose flex-col gap-4">
+        <RecordColumns main={<>
           {item.fallback && (
             <Alert color="info" variant="soft">
               <Languages aria-hidden />
@@ -114,9 +114,13 @@ export default async function ArticlePage({ params, searchParams }: Props) {
             )
           )}
 
-          <article lang={item.lang}>
-            <ContentBody blocks={item.body} media={{ href: (m) => `/library/${item.id}/media/${m}`, locale: LOCALES[item.lang] }} />
-          </article>
+          <Card>
+            <CardBody>
+              <article lang={item.lang} className="max-w-prose">
+                <ContentBody blocks={item.body} media={{ href: (m) => `/library/${item.id}/media/${m}`, locale: LOCALES[item.lang] }} />
+              </article>
+            </CardBody>
+          </Card>
 
           {item.requireConfirm && !owed && item.confirmedAt && (
             <Alert color="success" variant="soft" role="status">
@@ -129,11 +133,11 @@ export default async function ArticlePage({ params, searchParams }: Props) {
           )}
           {owed && !again && <p className="text-sm text-secondary">{t.library.confirmText}</p>}
 
-          {/* CONTENT-01: up to 3 other live items of the same kind this person can open. */}
-          {item.related.length > 0 && (
-            <section className="flex flex-col gap-1 border-t border-base-300 pt-4">
-              <Heading level={2} size={6}>{t.library.related}</Heading>
-              <List>
+        </>}
+          /* CONTENT-01: up to 3 other live items of the same kind this person can open. */
+          side={item.related.length > 0 && (
+            <RecordSection id="related" title={t.library.related}>
+              <List aria-labelledby="related">
                 {item.related.map((r) => (
                   <ListRow key={r.id} className="p-0">
                     <Link href={`/library/${r.id}`} className="flex min-h-12 w-full items-center gap-3 rounded-field px-4 py-2 font-semibold text-base-content no-underline hover:bg-base-200">
@@ -143,9 +147,9 @@ export default async function ArticlePage({ params, searchParams }: Props) {
                   </ListRow>
                 ))}
               </List>
-            </section>
+            </RecordSection>
           )}
-        </div>
+        />
       </RecordPage>
       {owed && <ConfirmFooter id={item.id} again={again} />}
     </>

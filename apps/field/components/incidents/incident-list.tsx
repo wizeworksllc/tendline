@@ -1,38 +1,15 @@
 import Link from "next/link";
-import { Card, CardBody, EmptyState, Heading, List, ListRow } from "@wizeworks/silicaui-react";
-import type { FieldIncidentTab, IncidentList as List_, IncidentRow } from "@tendline/contracts";
+import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
+import type { FieldIncidentTab, IncidentList as List_ } from "@tendline/contracts";
 import { ChevronRight, ListTodo, ShieldCheck } from "@tendline/ui/icons";
 import { clientText, kindName } from "@/app/incidents/kind";
+import { StateLabel } from "@/components/state-label";
 import type { Words } from "@/components/today/top-card";
-import { groupIncidents, incidentsHref, type IncidentHeading } from "@/lib/incidents";
+import { incidentsHref } from "@/lib/incidents";
 
-/** One incident: the whole row opens it (D-64). */
-function Row({ x, view, client, shown, today, words }: { x: IncidentRow; view: FieldIncidentTab; client: string | null; shown: boolean; today: string; words: Words }) {
+/** QA-02 (D-100, D-151): the incidents in one table, as in the office. A row opens the incident on its own page (D-64); in a narrow space each row is a card. */
+export function IncidentList({ list, view, client, today, words }: { list: List_; view: FieldIncidentTab; client: string | null; today: string; words: Words }) {
   const { lang, t, terms, f } = words;
-  const w = t.incidents;
-  return (
-    <ListRow className={`row-link-host min-h-16 items-center gap-3 border-t border-base-300 px-4 py-2.5 md:px-5 ${shown ? "xl:bg-primary/10" : ""}`}>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <Link href={incidentsHref(view, { open: x.id, client })} className="row-link font-semibold text-base-content no-underline">
-          {kindName(x.kind, lang, terms)}
-        </Link>
-        <span className="text-sm text-secondary">{f.label(f.dayTime(x.occurredAt, today))}</span>
-        <span className="text-sm text-secondary">{[clientText(x, w) ?? w.noClient, x.mine ? w.youReportedIt : w.reportedBy(x.reportedBy.name), view === "all" && (x.reviewed ? w.view.reviewed : w.view.waiting)].filter(Boolean).join(" · ")}</span>
-        {x.myAction && (
-          <span className={`flex items-center gap-1.5 text-sm font-semibold ${x.myAction.state === "overdue" ? "text-error" : "text-warning"}`}>
-            <ListTodo aria-hidden className="size-4 shrink-0" />
-            {w.actionFor(f.shortDay(x.myAction.dueOn))}
-          </span>
-        )}
-      </span>
-      <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
-    </ListRow>
-  );
-}
-
-/** QA-02 (D-100): one tab's incidents under their headings. `shown`: the one beside the list from 1280 px. */
-export function IncidentList({ list, view, client, shown, today, words }: { list: List_; view: FieldIncidentTab; client: string | null; shown: string | null; today: string; words: Words }) {
-  const { t, f } = words;
   const w = t.incidents;
   if (!list.items.length) {
     const none = list.counts.all === 0;
@@ -48,19 +25,48 @@ export function IncidentList({ list, view, client, shown, today, words }: { list
       </Card>
     );
   }
-  const title = (h: IncidentHeading) => (h === "byYou" ? w.byYou : h === "aboutYours" ? w.aboutYours : f.month(h));
   return (
-    <Card className="overflow-hidden">
-      {groupIncidents(list.items, view).map(({ heading, rows }) => (
-        <section key={heading} aria-labelledby={`incidents-${heading}`}>
-          <Heading id={`incidents-${heading}`} level={2} size={6} className="px-4 pt-4 pb-2 text-sm text-secondary md:px-5">
-            {title(heading)}
-          </Heading>
-          <List>
-            {rows.map((x) => <Row key={x.id} x={x} view={view} client={client} shown={x.id === shown} today={today} words={words} />)}
-          </List>
-        </section>
-      ))}
+    <Card>
+      <Table size="sm" stack="xl">
+        <thead>
+          <tr>
+            <th scope="col">{w.colKind}</th>
+            <th scope="col">{w.colWhen}</th>
+            <th scope="col">{w.individual}</th>
+            <th scope="col">{w.colReporter}</th>
+            <th scope="col">{w.colState}</th>
+            <th className="@max-xl:hidden"><span className="sr-only">{w.one}</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {list.items.map((x) => {
+            const kind = kindName(x.kind, lang, terms);
+            const when = f.label(f.dayTime(x.occurredAt, today));
+            return (
+              <tr key={x.id} className="row-link-host @max-xl:pe-10">
+                <th scope="row" className="font-normal @max-xl:flex-1 @max-xl:basis-0">
+                  <span className="flex flex-col gap-0.5">
+                    <Link href={incidentsHref(view, { open: x.id, client })} className="row-link font-semibold" aria-label={w.openOne(kind, when)}>{kind}</Link>
+                    {x.myAction && (
+                      <span className={`flex items-center gap-1.5 text-sm font-semibold ${x.myAction.state === "overdue" ? "text-error" : "text-warning"}`}>
+                        <ListTodo aria-hidden className="size-4 shrink-0" />
+                        {w.actionFor(f.shortDay(x.myAction.dueOn))}
+                      </span>
+                    )}
+                  </span>
+                </th>
+                <td data-label={w.colWhen} className="whitespace-nowrap @max-xl:order-2">{when}</td>
+                <td data-label={w.individual} className="@max-xl:order-2">{clientText(x, w) ?? <span className="text-secondary">{w.noClient}</span>}</td>
+                <td data-label={w.colReporter} className="@max-xl:order-2">{x.mine ? w.you : x.reportedBy.name}</td>
+                <td className="@max-xl:order-1">{x.reviewed ? <StateLabel text={w.reviewed} tone="ok" /> : <StateLabel text={w.waiting} tone="muted" />}</td>
+                <td className="w-8 @max-xl:absolute @max-xl:end-4 @max-xl:top-1/2 @max-xl:-translate-y-1/2">
+                  <ChevronRight aria-hidden className="size-4 text-secondary" />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </Table>
     </Card>
   );
 }

@@ -5126,14 +5126,23 @@ export interface MyNoteRow {
   addenda: number;
 }
 
-/** GET /api/v1/me/notes?page: the reader's drafts, all of them, then their submitted notes, newest first, a page at a time. */
+/**
+ * GET /api/v1/me/notes?status&page: the reader's own notes in one list (D-151), the drafts they can still finish
+ * first, then the submitted ones, newest first, a page at a time. POST /api/v1/me/notes/search (`MyNoteSearch`)
+ * gives the same by the words typed.
+ */
 export interface MyNotes {
   today: string;
-  drafts: MyNoteRow[];
-  submitted: MyNoteRow[];
-  /** How many submitted notes there are. */
+  items: MyNoteRow[];
+  counts: Record<"all" | "drafts" | "submitted", number>;
+  /** How many the status, or the words, leave. */
   total: number;
   page: number;
+}
+/** The individual's name or UCI. It goes in the body, never a URL. */
+export interface MyNoteSearch {
+  q: string;
+  status?: string;
 }
 export const MY_NOTES_PAGE = 25;
 

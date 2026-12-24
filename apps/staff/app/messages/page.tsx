@@ -34,7 +34,7 @@ export default async function MessagesPage({ searchParams }: { searchParams: Pro
   const when = (iso: string) => f.stamp(iso, zone ?? undefined);
 
   return (
-    <div className="flex max-w-4xl flex-col gap-page">
+    <div className="flex flex-col gap-page">
       <PageHeader title={w.title} description={w.lede} />
       <StatusTabs
         label={w.tabs}

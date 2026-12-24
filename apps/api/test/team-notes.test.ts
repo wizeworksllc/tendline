@@ -196,7 +196,7 @@ describe("VISIT-24 VISIT-25 a note with no visit, and addenda (D-128)", () => {
     for (const who of [writer, outsider, owner]) expect((await as(who, `/notes/${draft}`)).status).toBe(404);
     expect((await as(writer, `/me/team-notes/${draft}`)).status).toBe(404);
     expect((await json<TeamNotes>(as(writer, `/me/clients/${ana}/notes`))).total).toBe(1);
-    expect((await json<MyNotes>(as(teammate, "/me/notes"))).drafts.map((n) => n.id)).toEqual([draft]);
+    expect((await json<MyNotes>(as(teammate, "/me/notes?status=drafts"))).items.map((n) => n.id)).toEqual([draft]);
 
     expect((await send(`/notes/${draft}`, "PUT", { answers: {} }, teammate)).status).toBe(200);
     expect((await send(`/notes/${draft}/submit`, "POST", undefined, teammate)).status).toBe(400);
@@ -212,14 +212,24 @@ describe("VISIT-24 VISIT-25 a note with no visit, and addenda (D-128)", () => {
     expect(list.items).toContainEqual(expect.objectContaining({ noteId: draft, visitId: null, status: null, service: "Test note", staff: expect.objectContaining({ name: "Tia Teammate" }) }));
     expect(await json<TeamNote>(as(writer, `/me/team-notes/${draft}`))).toMatchObject({ visitId: null, answers: { what: "Talked with the day program about breaks." }, mine: false });
     const mine = await json<MyNotes>(as(teammate, "/me/notes"));
-    expect(mine).toMatchObject({ drafts: [], total: 1, submitted: [{ id: draft, visitId: null, client: { id: ana }, service: "Test note", addenda: 0 }] });
+    expect(mine).toMatchObject({ counts: { all: 1, drafts: 0, submitted: 1 }, total: 1, items: [{ id: draft, visitId: null, client: { id: ana }, service: "Test note", addenda: 0 }] });
   });
 
   it("VISIT-24 lists a person's own drafts and submitted notes, visits' notes too", async () => {
     const mine = await json<MyNotes>(as(writer, "/me/notes"));
-    expect(mine.drafts.map((n) => n.visitId).sort()).toEqual([visit.bea, visit.draft].sort());
-    expect(mine.submitted.map((n) => n.id).sort()).toEqual([note.ana, note.bea].sort());
-    expect(mine.total).toBe(2);
+    // One list: the drafts to finish first, then the submitted ones.
+    expect(mine.items.slice(0, 2).map((n) => n.visitId).sort()).toEqual([visit.bea, visit.draft].sort());
+    expect(mine.items.slice(2).map((n) => n.id).sort()).toEqual([note.ana, note.bea].sort());
+    expect(mine).toMatchObject({ counts: { all: 4, drafts: 2, submitted: 2 }, total: 4, page: 1 });
+    expect((await json<MyNotes>(as(writer, "/me/notes?status=submitted"))).items.map((n) => n.id).sort()).toEqual([note.ana, note.bea].sort());
+  });
+
+  it("VISIT-24 finds a person's own notes by the individual's name, in the body and never the address", async () => {
+    const found = await json<MyNotes>(send("/me/notes/search", "POST", { q: "ana" }, writer));
+    expect(found.items.length).toBeGreaterThan(0);
+    expect(found.items.every((n) => n.client.id === ana)).toBe(true);
+    expect(found.total).toBe(found.items.length);
+    expect((await json<MyNotes>(send("/me/notes/search", "POST", { q: "nobody by this name" }, writer))).items).toEqual([]);
   });
 
   it("VISIT-25 lets only the writer of a submitted note add an addendum, and the note stays as it is", async () => {
@@ -236,7 +246,7 @@ describe("VISIT-24 VISIT-25 a note with no visit, and addenda (D-128)", () => {
     // A visit's note takes one from its writer too, and the visit screen shows it.
     expect((await send(`/notes/${note.ana}/addenda`, "POST", { body: "Ana also asked for water." }, writer)).status).toBe(201);
     expect(await json<IndividualNotePage>(as(writer, `/visits/${visit.ana}/note`))).toMatchObject({ mine: true, addenda: [{ body: "Ana also asked for water." }] });
-    expect((await json<MyNotes>(as(writer, "/me/notes"))).submitted.find((n) => n.id === note.ana)?.addenda).toBe(1);
+    expect((await json<MyNotes>(as(writer, "/me/notes"))).items.find((n) => n.id === note.ana)?.addenda).toBe(1);
 
     // An addendum is kept for good.
     await expect(run(sql`update app.note_addenda set body = 'Changed'`)).rejects.toThrow();

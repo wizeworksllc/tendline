@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition, type FormEvent, type ReactNode } from "react";
-import { Alert, AlertDescription, Button, Card, CardBody, Field, FieldControl, FieldDescription, FieldLabel, Fieldset, FieldsetLegend, Heading, Input, Label, MultiSelect, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
+import { Alert, AlertDescription, Button, Card, CardBody, Field, FieldControl, FieldDescription, FieldLabel, Fieldset, FieldsetLegend, Input, Label, MultiSelect, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
 import { INCIDENT_MAX, SIR_ANSWERS, type Incident, type IncidentAnswer, type IncidentInput, type IncidentOptions, type SirAnswer } from "@tendline/contracts";
 import { DateField } from "@tendline/ui/date-field";
 import { AlertTriangle, CircleAlert, PhoneCall, Send } from "@tendline/ui/icons";
@@ -115,9 +115,8 @@ export function ReportForm({ options, was, about, cancelHref }: { options: Incid
       }
       const open = incidentsHref("waiting", { open: r.id });
       bar?.show({ title: was ? w.savedTitle : w.sentTitle, text: w.sentText(r.supervisor), href: open });
-      // From 1280 px the report opens beside the list; on a smaller screen the list comes back with the bar.
-      const wide = window.matchMedia("(min-width: 80rem)").matches;
-      router.push(wide || was ? open : incidentsHref("waiting"));
+      // A new report goes back to the list, with the bar that opens it; a change goes back to the incident.
+      router.push(was ? open : incidentsHref("waiting"));
     });
   }
 
@@ -149,10 +148,6 @@ export function ReportForm({ options, was, about, cancelHref }: { options: Incid
     <form onSubmit={send} noValidate className="flex flex-col">
       <Card className="@container">
         <CardBody className="gap-5">
-          <div className="flex items-center justify-between gap-3 max-xl:hidden">
-            <Heading level={2} size={4}>{was ? w.changeTitle : w.reportTitle}</Heading>
-            <Button onClick={() => router.push(cancelHref)}>{w.cancel}</Button>
-          </div>
           <Alert color="error" variant="soft">
             <PhoneCall aria-hidden />
             <AlertDescription>{w.danger}</AlertDescription>
@@ -181,7 +176,7 @@ export function ReportForm({ options, was, about, cancelHref }: { options: Incid
             </Field>
           </div>
           <Fieldset className="flex flex-col gap-2">
-            <FieldsetLegend className="font-semibold">{w.kind}</FieldsetLegend>
+            <FieldsetLegend className="mb-2 font-semibold">{w.kind}</FieldsetLegend>
             <OnePick label={w.kind} value={kind} choices={kinds.map((k) => ({ value: k.id, text: kindName(k, lang, terms) }))} onPick={setKind} />
             <Miss id="incident-kind-miss" show={miss("kind")}>{w.chooseOne}</Miss>
           </Fieldset>
@@ -191,7 +186,7 @@ export function ReportForm({ options, was, about, cancelHref }: { options: Incid
             <Miss id="incident-what-miss" show={miss("what")}>{w.sayWhat}</Miss>
           </Field>
           <Fieldset className="flex flex-col gap-2">
-            <FieldsetLegend className="font-semibold">{w.hurt}</FieldsetLegend>
+            <FieldsetLegend className="mb-2 font-semibold">{w.hurt}</FieldsetLegend>
             <OnePick label={w.hurt} value={hurt} choices={[{ value: "no", text: w.no }, { value: "yes", text: w.yes }]} onPick={setHurt} />
             <Miss id="incident-hurt-miss" show={miss("hurt")}>{w.chooseOne}</Miss>
           </Fieldset>
@@ -203,7 +198,7 @@ export function ReportForm({ options, was, about, cancelHref }: { options: Incid
             </Field>
           )}
           <Fieldset className="flex flex-col gap-2">
-            <FieldsetLegend className="font-semibold">{w.sirQuestion}</FieldsetLegend>
+            <FieldsetLegend className="mb-2 font-semibold">{w.sirQuestion}</FieldsetLegend>
             <span className="-mt-1 text-sm text-secondary">{w.sirHint}</span>
             <ManyPick label={w.sirQuestion} value={sir} choices={[...SIR_ANSWERS.map((a) => ({ value: a, text: terms.sirAnswer[a] })), { value: "none" as const, text: w.sirNone }]} onPick={pickSir} />
             <Miss id="incident-sir-miss" show={miss("sir")}>{w.chooseSir}</Miss>
@@ -223,7 +218,10 @@ export function ReportForm({ options, was, about, cancelHref }: { options: Incid
             <MultiSelect id="incident-staff" name="staffIds" items={people} defaultValue={was?.staff.map((s) => s.id) ?? []} color="primary" emptyMessage={w.noMatch} placeholder={w.staffPick} />
           </div>
         </CardBody>
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-base-300 px-6 py-3.5 max-lg:hidden [&>p]:mr-auto">{row}</div>
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-base-300 px-6 py-3.5 max-lg:hidden [&>p]:mr-auto">
+          {row}
+          <Button size="lg" className="order-first" onClick={() => router.push(cancelHref)}>{w.cancel}</Button>
+        </div>
       </Card>
       <div className="lg:hidden">
         <ActionFooter>{row}</ActionFooter>

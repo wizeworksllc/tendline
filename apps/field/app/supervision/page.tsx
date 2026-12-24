@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Card, CardBody, EmptyState, Heading, List, ListRow, Stat, StatDesc, StatTitle, StatValue } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState, Heading, List, ListRow, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
 import type { MySupervisionMonth, MySupervisionState } from "@tendline/contracts";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import { ChevronRight, ClipboardCheck } from "@tendline/ui/icons";
@@ -20,9 +20,8 @@ const TONE: Record<MySupervisionState, Tone> = { met: "ok", on_track: "muted", b
  * numbers against the agency's target, the supervision they were in, then the
  * other months. Who else was in a group is left out; the client observed and
  * the notes show only for a client the person sees (the API's row-level
- * security). Phone and tablet: one column, the numbers two by two. From
- * 1024 px the page widens; once it has 56rem (a laptop with the sidebar open)
- * the numbers share one row and the other months sit beside the log.
+ * security). It fills the page at every width (D-151): one column on a phone,
+ * and from 56rem the numbers share one row and the other months sit beside the log.
  * Not kept for use with no signal: it can name a client.
  */
 export default async function MySupervisionPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
@@ -39,7 +38,7 @@ export default async function MySupervisionPage({ searchParams }: { searchParams
   return (
     <>
       <AppBar title={w.title} />
-      <main className={`${PAGE} @container flex flex-col gap-page pb-28 md:max-w-3xl lg:max-w-5xl lg:pb-12`}>
+      <main className={`${PAGE} @container flex flex-col gap-page pb-28 lg:pb-12`}>
         {!s.needed ? (
           <Card>
             <CardBody>
@@ -86,19 +85,34 @@ export default async function MySupervisionPage({ searchParams }: { searchParams
                 <Heading level={2} size={5} id="sup-log">{`${w.logged} (${s.entries.length})`}</Heading>
                 <Card className="overflow-hidden">
                   {s.entries.length ? (
-                    <List aria-labelledby="sup-log">
-                      {s.entries.map((e) => (
-                        <ListRow key={e.id} className="flex-col items-start gap-1 px-4 py-3 md:px-5">
-                          <span className="flex w-full flex-wrap items-center justify-between gap-2">
-                            <span className="font-semibold">{f.label(f.shortDay(e.day))}</span>
-                            <span className="tabular-nums">{w.minutes(e.minutes)}</span>
-                          </span>
-                          <span className="text-sm text-secondary">{[terms.supervisionKind[e.kind], terms.supervisionMode[e.mode], w.ledBy(e.supervisor.name)].join(" · ")}</span>
-                          {e.client && <span className="text-sm">{w.observed(`${e.client.firstName} ${e.client.lastName}`)}</span>}
-                          {e.notes && <span className="text-sm whitespace-pre-line">{e.notes}</span>}
-                        </ListRow>
-                      ))}
-                    </List>
+                    <Table size="sm" stack="xl" aria-labelledby="sup-log">
+                      <thead>
+                        <tr>
+                          <th scope="col">{w.day}</th>
+                          <th scope="col">{w.how}</th>
+                          <th scope="col">{w.ledByHead}</th>
+                          <th scope="col">{w.notes}</th>
+                          <th scope="col" className="text-end">{w.time}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {s.entries.map((e) => (
+                          <tr key={e.id}>
+                            <th scope="row" className="font-semibold whitespace-nowrap @max-xl:flex-1 @max-xl:basis-0">{f.label(f.shortDay(e.day))}</th>
+                            <td data-label={w.how} className="whitespace-nowrap @max-xl:order-2 @max-xl:basis-full">{[terms.supervisionKind[e.kind], terms.supervisionMode[e.mode]].join(" · ")}</td>
+                            <td data-label={w.ledByHead} className="whitespace-nowrap @max-xl:order-2 @max-xl:basis-full">{e.supervisor.name}</td>
+                            <td className={`w-full @max-xl:order-2 @max-xl:basis-full ${e.client || e.notes ? "" : "@max-xl:hidden"}`}>
+                              <span className="flex flex-col gap-0.5">
+                                {e.client && <span>{w.observed(`${e.client.firstName} ${e.client.lastName}`)}</span>}
+                                {e.notes && <span className="whitespace-pre-line">{e.notes}</span>}
+                                {!e.client && !e.notes && <span className="text-secondary">{w.nothing}</span>}
+                              </span>
+                            </td>
+                            <td className="text-end @max-xl:order-1 whitespace-nowrap tabular-nums">{w.minutes(e.minutes)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </Table>
                   ) : (
                     <CardBody>
                       <EmptyState icon={<ClipboardCheck aria-hidden />} title={w.none(f.month(shown.month))} description={w.noneText} />

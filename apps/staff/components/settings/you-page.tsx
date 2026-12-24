@@ -32,7 +32,7 @@ export async function YouPage({
         {actions && <div className="flex max-w-full shrink-0 flex-wrap gap-2 max-sm:w-full max-sm:*:min-h-11 max-sm:*:flex-1 sm:ms-auto">{actions}</div>}
       </header>
       <YouNav label={t.shared.you.nav} pages={pages} />
-      <div className="flex min-w-0 max-w-4xl flex-col gap-7">{children}</div>
+      <div className="flex min-w-0 flex-col gap-7">{children}</div>
     </div>
   );
 }

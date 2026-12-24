@@ -1,6 +1,6 @@
 "use server";
 
-import type { ApiError, IndividualNoteDraft, NoteAddendum, NoteAnswers } from "@tendline/contracts";
+import type { ApiError, IndividualNoteDraft, NoteAddendum, NoteAnswers, MyNotes, MyNoteSearch } from "@tendline/contracts";
 import { api } from "@/lib/api";
 import type { NoteResult } from "@/lib/note";
 
@@ -38,4 +38,11 @@ export async function addAddendum(noteId: string, body: string): Promise<Addenda
   if (res.status === 400 || res.status === 403) return { addenda: null, error: ((await res.json()) as ApiError).error.message };
   if (!res.ok) throw new Error(`POST /notes/:id/addenda failed with ${res.status}`);
   return { addenda: (await res.json()) as NoteAddendum[], error: null };
+}
+
+/** VISIT-24, D-139: the person's own notes by the words typed. They go in the body, never an address or a log. */
+export async function findMyNotes(input: MyNoteSearch): Promise<MyNotes> {
+  const res = await api("/me/notes/search", { method: "POST", body: JSON.stringify(input) });
+  if (!res.ok) throw new Error(`POST /me/notes/search failed with ${res.status}`);
+  return (await res.json()) as MyNotes;
 }
