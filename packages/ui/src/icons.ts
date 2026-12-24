@@ -54,6 +54,7 @@ export {
   FileType,
   Files,
   GraduationCap,
+  GripVertical,
   Heading2,
   Hourglass,
   House,

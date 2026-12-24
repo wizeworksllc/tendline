@@ -1,0 +1,20 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "place": "settings"
+    }
+  },
+  "requirements": [
+    "VISIT-07",
+    "PLAT-07"
+  ],
+  "en": {
+    "title": "Note templates have their own page",
+    "text": "Edit template opens a page: the fields on the left, the one you pick on the right. Drag a field to move it. Each option has its own line."
+  },
+  "es": {
+    "title": "Las plantillas de notas tienen su propia página",
+    "text": "Editar plantilla abre una página: los campos a la izquierda y el que elija a la derecha. Arrastre un campo para moverlo. Cada opción tiene su propia línea."
+  }
+}
