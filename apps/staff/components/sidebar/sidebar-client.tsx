@@ -5,7 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppSidebar, type SidebarProps } from "@tendline/ui/app-sidebar";
 import { signOut } from "@tendline/ui/auth";
-import { CalendarCheck, IdCard, Languages, Megaphone, PanelLeft, Settings2, type LucideIcon } from "@tendline/ui/icons";
+import { CalendarCheck, IdCard, Languages, Megaphone, PanelLeft, Plus, Settings2, type LucideIcon } from "@tendline/ui/icons";
 import { WhatsNewToast } from "@tendline/ui/whats-new";
 import type { WhatsNewCount } from "@tendline/contracts";
 import type { Lang } from "@tendline/i18n";
@@ -28,6 +28,10 @@ export interface SidebarData {
   pinned: NonNullable<SidebarProps["pinned"]> | null;
   labels: SidebarProps["labels"];
   palette: SearchPaletteProps["labels"];
+  /** D-147: what the palette can do, such as "Add service". */
+  actions: { label: string; items: Array<Omit<PalettePage, "icon">> };
+  /** D-147: a second line and more words for a place, by its id. */
+  places: Record<string, { text: string; find: string }>;
   /** D-104: the settings pages the palette finds by typing. */
   pages: { label: string; items: Array<Omit<PalettePage, "icon">> };
 }
@@ -75,7 +79,8 @@ export function SidebarClient({ data }: { data: SidebarData }) {
       ...data.sections.flatMap((s) =>
         s.items.flatMap(({ id, label, href }) => {
           const entry = navEntry(id);
-          return entry ? [{ id, label, href, icon: entry.icon }] : [];
+          const more = data.places[id];
+          return entry ? [{ id, label, href, icon: entry.icon, ...(more ? { description: more.text, keywords: [more.find] } : {}) }] : [];
         }),
       ),
       ...(data.user.settingsHref ? [{ id: "settings", label: data.labels.settings, href: data.user.settingsHref, icon: Settings2 }] : []),
@@ -84,6 +89,7 @@ export function SidebarClient({ data }: { data: SidebarData }) {
   );
   const go = useCallback((href: string) => router.push(href), [router]);
   const pages = useMemo(() => ({ label: data.pages.label, items: data.pages.items.map((p) => ({ ...p, icon: YOU_ICONS[p.id] ?? Settings2 })) }), [data.pages]);
+  const actions = useMemo(() => ({ label: data.actions.label, items: data.actions.items.map((a) => ({ ...a, icon: Plus })) }), [data.actions]);
   const menu = data.user.menu.map((m) => ({ ...m, icon: YOU_ICONS[m.id] ?? Settings2, current: pathname === m.href }));
   const seeChanges = useCallback(() => go("/whats-new"), [go]);
   const mineOpen = data.user.menu.some((m) => pathname === m.href);
@@ -96,6 +102,7 @@ export function SidebarClient({ data }: { data: SidebarData }) {
         open={searching}
         onOpenChange={setSearching}
         places={places}
+        actions={actions}
         pages={pages}
         loadRecords={searchRecords}
         onGo={go}

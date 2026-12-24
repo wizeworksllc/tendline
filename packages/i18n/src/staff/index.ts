@@ -14,6 +14,7 @@ import { settings } from "./settings.ts";
 import { shared } from "./shared.ts";
 import { visits } from "./visits.ts";
 import { work } from "./work.ts";
+import { serviceLogs } from "./service-logs.ts";
 import { quality } from "./quality.ts";
 import { chat } from "./chat.ts";
 import { tasks as taskView } from "../field/tasks.ts";
@@ -32,6 +33,8 @@ const pick = (lang: Lang) => ({
   office: office[lang],
   /** Staff documents, onboarding and offboarding, and the directory (STAFF-05 to STAFF-07). */
   people: people[lang],
+  /** Service logs and their templates (D-146). */
+  serviceLogs: serviceLogs[lang],
   /** Tasks between staff. */
   work: work[lang],
   /** Clinical work from the scope brief (D-68): report deadlines, goals, supervision. */

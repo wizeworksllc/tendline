@@ -1,14 +1,24 @@
-// VISIT-27: Submit visit locks the service log, so what was just typed on it is
-// saved first. The details card registers its save here; Submit visit calls it.
-const savers = new Map<string, () => Promise<boolean>>();
+// VISIT-27, VISIT-29: Submit visit locks the service log, so what was just typed
+// on it is saved first. The details and the location cards register their save
+// here; Submit visit calls them all.
 
-/** Register a visit's save. Returns the call that takes it away again. */
-export function onLogFlush(visitId: string, save: () => Promise<boolean>): () => void {
-  savers.set(visitId, save);
+/** missing: saved, but the log can't be submitted yet, and the card has marked what is empty. */
+export type FlushState = "saved" | "failed" | "missing";
+type Save = () => Promise<FlushState>;
+const savers = new Map<string, Set<Save>>();
+
+/** Register one of a visit's saves. Returns the call that takes it away again. */
+export function onLogFlush(visitId: string, save: Save): () => void {
+  const all = savers.get(visitId) ?? new Set();
+  savers.set(visitId, all.add(save));
   return () => {
-    if (savers.get(visitId) === save) savers.delete(visitId);
+    all.delete(save);
+    if (!all.size && savers.get(visitId) === all) savers.delete(visitId);
   };
 }
 
-/** Save what is still unsaved on the visit's service log. False when it could not be saved. */
-export const flushLog = async (visitId: string): Promise<boolean> => (await savers.get(visitId)?.()) ?? true;
+/** Save what is still unsaved on the visit's service log. The worst answer wins. */
+export async function flushLog(visitId: string): Promise<FlushState> {
+  const said = await Promise.all([...(savers.get(visitId) ?? [])].map((save) => save()));
+  return said.includes("failed") ? "failed" : said.includes("missing") ? "missing" : "saved";
+}

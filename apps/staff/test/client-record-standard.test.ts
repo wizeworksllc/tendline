@@ -16,11 +16,12 @@ describe("the individual's record (CLIENT-01, D-131)", () => {
     expect(layout).not.toMatch(/<header\b/);
   });
 
-  it("CLIENT-01 the header is Edit, the main job, then More; the status and the pin wait behind More", () => {
+  it("CLIENT-01 VISIT-30 the header is Set up, Add service log, then More; Edit, Schedule visit, the status and the pin wait behind More", () => {
     const actions = layout.slice(layout.indexOf("actions={"), layout.indexOf("<ClientTabs"));
-    const order = ["/profile/edit", "<ScheduleVisitLink", "<ClientRecordMenu"].map((x) => actions.indexOf(x));
+    const order = ["<SetUp", "<AddLogLink", "<ClientRecordMenu"].map((x) => actions.indexOf(x));
     expect(order.every((i) => i >= 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
+    expect(actions).toMatch(/links=\{\[\.\.\.\(editInMenu \? \[\{ label: t\.common\.edit, href: editHref \}\] : \[\]\), .*scheduleHref\(\{ client: client\.id \}\)/);
     expect(layout).not.toContain("<StatusMenu");
     const menu = read("[id]/record-menu.tsx");
     expect(menu).toMatch(/label: w\.discharge, onSelect: \(\) => setDischarging\(true\), danger: true/);

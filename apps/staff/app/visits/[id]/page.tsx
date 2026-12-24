@@ -25,5 +25,5 @@ export default async function VisitPage({ params }: Props) {
     rights(),
     visit.checkIn ? getVisitGoals(visit.id) : null,
   ]);
-  return <VisitRecord visit={visit} note={note} goals={goals?.items ?? []} me={user?.id ?? null} canApprove={can.approve} canSchedule={can.schedule} canServiceLog={can.see.serviceLog} />;
+  return <VisitRecord visit={visit} note={note} goals={goals?.items ?? []} me={user?.id ?? null} canApprove={can.approve} canSchedule={can.schedule} canServiceLog={can.see.serviceLog} canSettings={can.settings} />;
 }

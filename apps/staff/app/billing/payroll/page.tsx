@@ -7,6 +7,7 @@ import { StatStrip } from "@tendline/ui/stat-strip";
 import { HomeNumber, HomePanel, HomePanels, HomeRow, HomeRows, HomeTodo, TODO_ICON, TodoLink, todoAll, type TodoItem } from "@/components/home-parts";
 import { StateLabel } from "@/components/state-label";
 import { dollars } from "@/lib/format";
+import { SetUp } from "@/components/settings/set-up";
 import { getWords } from "@/lib/lang";
 import { hasEnded, hoursText, milesText, periodLabel, periodState } from "@/lib/payroll";
 import { rights } from "@/lib/rights";
@@ -41,7 +42,7 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
           <li><Link href="/billing">{t.office.billing.title}</Link></li>
           <li><span aria-current="page">{w.title}</span></li>
         </Breadcrumb>
-        <PageHeader title={w.title} description={h.lede} />
+        <PageHeader title={w.title} description={h.lede} actions={<SetUp page="payroll" />} />
         <Card>
           <CardBody>
             <EmptyState
@@ -98,14 +99,13 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
         title={w.title}
         description={h.lede}
         actions={
-          x ? (
             <>
-              <Link href={periodHref} className="btn">{h.openPeriod}</Link>
-              {can.payroll && x.staff > 0 && x.unratedMiles === 0 && (
+              <SetUp page="payroll" />
+              {x && <Link href={periodHref} className="btn">{h.openPeriod}</Link>}
+              {x && can.payroll && x.staff > 0 && x.unratedMiles === 0 && (
                 <ExportButton id={x.id} label={label} people={pw.people(x.staff)} visits={`${pw.visits(x.visits)}${x.sessions ? `, ${pw.sessions(x.sessions)}` : ""}`} hours={pw.hours(hoursText(x.hours))} waiting={x.waiting} />
               )}
             </>
-          ) : undefined
         }
       />
 

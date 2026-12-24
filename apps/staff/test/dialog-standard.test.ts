@@ -218,7 +218,7 @@ describe("the last long office dialogs are form pages (BILL-07, VISIT-10, REF-03
     expect(read("app/community-partners/new/page.tsx")).toContain("if (!can.settings) notFound();");
     expect(read("app/community-partners/page.tsx")).toContain('<Link href="/community-partners/new" className="btn btn-primary">');
     const record = read("app/community-partners/[id]/page.tsx");
-    expect(record).toContain("<Link href={`${partnerPage(f.id)}/sessions/new`} className=\"btn btn-primary\">");
+    expect(record).toContain("href: `${partnerPage(f.id)}/sessions/new`");
     expect(record).toContain('href={sessionForm(s.facility.id, s.id, "fix")}');
     expect(record).toContain('href={sessionForm(s.facility.id, s.id, "edit")}');
     expect(record).not.toContain("FixSessionDialog");
@@ -256,9 +256,9 @@ describe("the last long office dialogs are form pages (BILL-07, VISIT-10, REF-03
     expect(page).toContain("options.clients.find((c) => c.id === raw.client)");
     expect(page).toContain("options.staff.some((s) => s.id === raw.staff)");
     expect(read("app/visits/[id]/move/page.tsx")).toContain('if (!visit || visit.status !== "scheduled") notFound();');
-    expect(read("app/visits/visit-record.tsx")).toContain("{canSchedule && <Link href={`/visits/${v.id}/move`} className=\"btn\">");
+    expect(read("app/visits/visit-record.tsx")).toContain("{canSchedule && !over && <Link href={`/visits/${v.id}/move`} className=\"btn\">");
     const ways = {
-      "app/individuals/[id]/(record)/layout.tsx": "<ScheduleVisitLink start={{ client: client.id }} />",
+      "app/individuals/[id]/(record)/layout.tsx": "scheduleHref({ client: client.id })",
       "app/today/page.tsx": '<ScheduleVisitLink start={{ from: "today" }} />',
       "app/visits/page.tsx": '<ScheduleVisitLink start={{ day, staff: f.staff, from: "day" }} />',
       "app/visits/list/page.tsx": '<ScheduleVisitLink start={{ staff: f.staff, from: "list" }} />',

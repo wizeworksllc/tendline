@@ -7,6 +7,7 @@ import { VisitsBar } from "./visits-bar";
 import { VISIT_LIST_QUERY, VISIT_VIEWS } from "@tendline/contracts";
 import { PageHeader } from "@tendline/ui/page-header";
 import { StatusTabs } from "@/components/status-tabs";
+import { SetUp } from "@/components/settings/set-up";
 import { getWords } from "@/lib/lang";
 import { seesAllNames } from "@/lib/clients";
 import { currentUser } from "@/lib/session";
@@ -59,7 +60,12 @@ export default async function VisitsPage({ searchParams }: { searchParams: Promi
       <PageHeader
         title={t.title}
         description={summary}
-        actions={<ScheduleVisitLink start={{ day, staff: f.staff, from: "day" }} />}
+        actions={
+          <>
+            <SetUp page="visits" />
+            <ScheduleVisitLink start={{ day, staff: f.staff, from: "day" }} />
+          </>
+        }
       />
 
       <VisitsBar

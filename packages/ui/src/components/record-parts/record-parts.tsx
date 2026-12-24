@@ -168,5 +168,5 @@ export function FieldPair({ children }: { children: ReactNode }) {
 
 /** Cancel, then the main job, at the bottom right of a form page. */
 export function FormActions({ children }: { children: ReactNode }) {
-  return <div className="flex justify-end gap-2 border-t border-base-200 pt-6 max-sm:*:min-h-11 max-sm:*:flex-1">{children}</div>;
+  return <div className="flex justify-end gap-2 border-t border-base-200 pt-6 max-sm:flex-wrap max-sm:*:min-h-11 max-sm:*:flex-1">{children}</div>;
 }

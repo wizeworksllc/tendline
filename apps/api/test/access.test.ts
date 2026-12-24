@@ -41,6 +41,9 @@ describe("route access (PLAT-01)", () => {
     for (const role of ["bcba", "consultant", "crisis"] as const) expect(allowed("GET", "/centers", role)).toBe(false);
     expect(allowed("PATCH", "/settings/vendor-services/x", "operations")).toBe(true);
     expect(allowed("PATCH", "/settings/vendor-services/x", "billing")).toBe(false);
+    // D-147: the Services page. The readers of Regional Centers.
+    for (const role of ["owner", "operations", "billing"] as const) expect(allowed("GET", "/settings/vendor-services", role)).toBe(true);
+    for (const role of ["bcba", "consultant", "crisis"] as const) expect(allowed("GET", "/settings/vendor-services", role)).toBe(false);
   });
 
   it("PLAT-01 CLIENT-01 keeps opening a client record to intake, while a BCBA still edits their own", () => {
@@ -58,7 +61,11 @@ describe("route access (PLAT-01)", () => {
     expect(allowed("POST", "/visits/x/approve", "bcba")).toBe(true);
     expect(allowed("POST", "/visits/x/approve", "owner")).toBe(true);
     expect(allowed("POST", "/visits/x/approve", "consultant")).toBe(false);
-    expect(allowed("GET", "/approvals", "operations")).toBe(false);
+    // D-146: Operations reads the service logs and adds one; approving stays with the reviewers.
+    expect(allowed("GET", "/approvals", "operations")).toBe(true);
+    expect(allowed("POST", "/service-logs", "operations")).toBe(true);
+    expect(allowed("POST", "/visits/x/approve", "operations")).toBe(false);
+    expect(allowed("PUT", "/settings/service-log-templates/fbs", "consultant")).toBe(false);
   });
 
   it("PLAT-01 D-128 keeps notes from billing, and from crisis staff writing them; only the visit's people submit it", () => {

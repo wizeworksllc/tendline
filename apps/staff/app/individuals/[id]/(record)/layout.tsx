@@ -4,7 +4,9 @@ import { Badge } from "@wizeworks/silicaui-react";
 import { CLIENT_TABS, MAX_PINS, type ClientTab } from "@tendline/contracts";
 import { PhoneCall, Siren } from "@tendline/ui/icons";
 import { visitOptions } from "@/app/visits/data";
-import { ScheduleVisitLink } from "@/app/visits/schedule-button";
+import { scheduleHref } from "@/app/visits/schedule-link";
+import { AddLogLink } from "@/components/add-log-link";
+import { SetUp } from "@/components/settings/set-up";
 import { fullName, STATUS_COLOR } from "@/lib/clients";
 import { ageOn } from "@/lib/format";
 import { getPins } from "@/lib/api";
@@ -57,7 +59,8 @@ export default async function ClientLayout({ params, children }: { params: Promi
     ...client.services.map((s) => terms.serviceLong[s]),
   ];
 
-  // D-131: Edit, the main job, then More. Booking a visit is the main job; a
+  // D-131, D-146: Set up, the main job, then More. Adding a service log is the
+  // main job; Edit and Schedule visit are first behind More. A
   // record seen from the crisis line has a crisis call instead, and the crisis
   // plan takes Edit's place. Everything else waits behind More.
   const canLog = client.status !== "discharged" && can.crisisLog;
@@ -66,6 +69,9 @@ export default async function ClientLayout({ params, children }: { params: Promi
   const editable = can.clientEdit && !client.crisisOnly;
   const planInHeader = !editable && crisisPlan !== null;
   const callInHeader = !bookable && canLog;
+  const logging = bookable !== null;
+  const editInMenu = editable && logging && can.settings;
+  const editHref = `/individuals/${client.id}/profile/edit`;
 
   return (
     <article aria-labelledby="client-name" className="flex flex-col gap-page">
@@ -85,14 +91,15 @@ export default async function ClientLayout({ params, children }: { params: Promi
         }
         actions={
           <>
-            {editable && <Link href={`/individuals/${client.id}/profile/edit`} className="btn">{t.common.edit}</Link>}
+            {logging && can.settings && <SetUp page="individuals" />}
+            {editable && !editInMenu && <Link href={editHref} className="btn">{t.common.edit}</Link>}
             {planInHeader && crisisPlan && (
               <Link href={crisisPlan} className="btn">
                 <Siren aria-hidden />
                 {w.openCrisisPlan}
               </Link>
             )}
-            {bookable && <ScheduleVisitLink start={{ client: client.id }} />}
+            {logging && <AddLogLink start={{ client: client.id }} />}
             {callInHeader && (
               <Link href={logHref} className="btn btn-primary">
                 <PhoneCall aria-hidden />
@@ -101,6 +108,7 @@ export default async function ClientLayout({ params, children }: { params: Promi
             )}
             <ClientRecordMenu
               client={{ id: client.id, name, status: client.status }}
+              links={[...(editInMenu ? [{ label: t.common.edit, href: editHref }] : []), ...(logging ? [{ label: t.visits.dialogs.schedule, href: scheduleHref({ client: client.id }) }] : [])]}
               crisisPlan={planInHeader ? null : crisisPlan}
               logCall={canLog && !callInHeader ? logHref : null}
               canStatus={can.clientEdit}

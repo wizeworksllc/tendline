@@ -171,7 +171,9 @@ export function myWorkRoutes(db: Db) {
       const client = clients.some((x) => x.id === asked) ? asked! : null;
       const narrowed = and(mine, client ? eq(visits.clientId, client) : undefined);
       const paged = view === "all" ? await serviceLogPage(tx, narrowed, pageAsked(c.req.query("page"))) : null;
-      const rows = (paged?.rows ?? (await rowsQuery(tx, narrowed))).map(summaryOut);
+      const found = paged?.rows ?? (await rowsQuery(tx, narrowed));
+      const said = new Map(found.map((x) => [x.v.id, x.v.servicesPerformed]));
+      const rows = found.map(summaryOut);
       const ids = rows.map((v) => v.id);
       // What each row says: its group, when it falls due, when it was submitted and approved.
       const facts = ids.length
@@ -199,6 +201,7 @@ export function myWorkRoutes(db: Db) {
           visit: v,
           group,
           note: notes.get(v.id) ?? null,
+          servicesPerformed: said.get(v.id) ?? null,
           dueAt: owed && group !== "sent_back" ? split(f.due) : null,
           sentBack: group === "sent_back" ? ((await historyOf(tx, v.id)).findLast((e) => e.decision === "sent_back") ?? null) : null,
           submittedAt: owed ? null : split(f.submitted),

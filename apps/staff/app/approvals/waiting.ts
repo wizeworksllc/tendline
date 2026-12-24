@@ -15,6 +15,7 @@ export function waitingSince(v: { checkOut: LocalTime | null; scheduledEnd: Loca
 export function queueOf(status: VisitStatus, last: Pick<ApprovalEntry, "decision"> | null | undefined): ApprovalView {
   if (status === "submitted") return "review";
   if (status === "sent_back") return "sent_back";
+  if (status === "in_progress" || status === "scheduled") return "todo";
   return status === "approved" && last?.decision === "auto_approved" ? "auto" : "all";
 }
 

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Button, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import { VISIT_OPEN_STATUSES, type MyServiceLogRow, type MyServiceLogs, type MyVisit, type IndividualNotePage } from "@tendline/contracts";
+import { logPlaceText } from "@tendline/i18n";
 import { CalendarDays, CircleCheck, Clock, Download } from "@tendline/ui/icons";
 import { NoteCard } from "@/components/note/note-card";
 import { StateLabel, statusTone } from "@/components/state-label";
@@ -65,7 +66,7 @@ export async function LogPanel({ page, mine, row, reviewer, next, today, words }
               <span>{`${f.label(f.longDay(day))}, ${range}`}</span>
               <span className="text-sm text-secondary">{v.service.name}</span>
               {!owed && v.serviceLogLocation && (
-                <span className="text-sm text-secondary">{v.serviceLogLocation.facility?.name ?? terms.serviceLogPlace[v.serviceLogLocation.place]}</span>
+                <span className="text-sm text-secondary">{logPlaceText(v.serviceLogLocation, words.lang)}</span>
               )}
             </div>
             <Button render={<Link href={`/visits/${v.id}/service-log`} />}>
@@ -120,7 +121,7 @@ export async function LogPanel({ page, mine, row, reviewer, next, today, words }
 
       {place && <LocationCard key={`location-${v.id}`} visitId={v.id} location={place.location} facilities={place.facilities} />}
 
-      {v.checkIn && <DetailsCard key={`details-${v.id}`} visitId={v.id} details={mine.visit.serviceLogDetails} open={owed} />}
+      {v.checkIn && <DetailsCard key={`details-${v.id}`} visitId={v.id} details={mine.visit.serviceLogDetails} form={mine.visit.serviceLogForm} open={owed} />}
 
       {/* D-140: what was recorded goes with the note. Only a visit with no note to write keeps it here. */}
       {v.checkIn && !page.template && (

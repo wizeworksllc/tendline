@@ -6,6 +6,7 @@ import { MapPin } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { IndexList } from "@/components/index-parts";
 import { Pager } from "@/components/pager";
+import { SetUp } from "@/components/settings/set-up";
 import { getWords } from "@/lib/lang";
 import { seesAllNames } from "@/lib/clients";
 import { currentUser } from "@/lib/session";
@@ -73,7 +74,12 @@ export default async function VisitsListPage({ searchParams }: { searchParams: P
 
   return (
     <div className="flex flex-col gap-5">
-      <PageHeader title={day.title} description={summary} actions={<ScheduleVisitLink start={{ staff: f.staff, from: "list" }} />} />
+      <PageHeader title={day.title} description={summary} actions={
+        <>
+          <SetUp page="visits" />
+          <ScheduleVisitLink start={{ staff: f.staff, from: "list" }} />
+        </>
+      } />
 
       <VisitsBar
         filters={<RangeToolbar from={from} to={to} today={today} />}

@@ -44,12 +44,13 @@ import { recordedBehaviors } from "./behavior.ts";
 import { availabilityWarnings, facilityWarning } from "./availability.ts";
 import { hoursOf } from "./facilities.ts";
 import { timeOffWarning, whoIsOff } from "./time-off.ts";
+import { logFormOf } from "./service-log-templates.ts";
 
 /** A visit that has not been checked into this long after its start needs a look. */
 export const LATE_AFTER = sql`interval '15 minutes'`;
 
 
-const UNIT_WORD = { "15min": "units", hour: "hours", day: "days", visit: "visits" } as const;
+export const UNIT_WORD = { "15min": "units", hour: "hours", day: "days", visit: "visits" } as const;
 
 const shortDate = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -123,9 +124,9 @@ export const pageAsked = (v: string | undefined): number => Math.max(1, Number.p
  * booked at a facility starts with that facility, so nobody chooses it twice.
  */
 function serviceLogLocation(r: Row): ServiceLogLocation | null {
-  const facility = (id: string): ServiceLogLocation => ({ place: "facility", facility: { id, name: r.serviceLogFacility ?? "" } });
+  const facility = (id: string): ServiceLogLocation => ({ place: "facility", facility: { id, name: r.serviceLogFacility ?? "" }, detail: null });
   if (r.v.serviceLogFacilityId) return facility(r.v.serviceLogFacilityId);
-  if (r.v.serviceLogPlace) return { place: r.v.serviceLogPlace, facility: null };
+  if (r.v.serviceLogPlace) return { place: r.v.serviceLogPlace, facility: null, detail: r.v.serviceLogPlaceDetail };
   const open = (VISIT_OPEN_STATUSES as readonly string[]).includes(r.v.status);
   return open && r.v.facilityId ? facility(r.v.facilityId) : null;
 }
@@ -267,7 +268,8 @@ export async function visitDetail(tx: Tx, id: string): Promise<VisitDetail | nul
     points.length && lat !== null && lng !== null ? Math.min(...points.map((p) => metersBetween({ lat, lng }, p))) : null;
   return {
     ...summaryOut(row),
-    serviceLogDetails: { servicesPerformed: row.v.servicesPerformed, additionalDetails: row.v.additionalDetails },
+    serviceLogDetails: { servicesPerformed: row.v.servicesPerformed, additionalDetails: row.v.additionalDetails, answers: row.v.serviceLogAnswers },
+    serviceLogForm: await logFormOf(tx, row),
     facility: place ? { id: place.id, name: place.name, mapped: place.lat !== null } : null,
     authorization: {
       id: auth!.id,
@@ -614,7 +616,8 @@ export function visitRoutes(db: Db) {
           auth: authorizations,
           serviceName: vendorServices.name,
           unit: vendorServices.unit,
-          noteForm: sql<boolean>`exists (select 1 from app.note_templates nt where nt.service = ${vendorServices.kind})`,
+          kind: vendorServices.kind,
+          regionalCenterId: vendorServices.regionalCenterId,
         })
         .from(authorizations)
         .innerJoin(clients, eq(clients.id, authorizations.clientId))
@@ -632,7 +635,8 @@ export function visitRoutes(db: Db) {
           startDate: x.auth.startDate,
           endDate: x.auth.endDate,
           unitsLeft: Math.max(0, x.auth.unitsAuthorized - x.auth.unitsUsed),
-          noteForm: x.noteForm,
+          kind: x.kind,
+          regionalCenterId: x.regionalCenterId,
         });
         byClient.set(x.client.id, entry);
       }

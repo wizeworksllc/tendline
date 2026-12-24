@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { PageCrumbs } from "@/components/record-parts";
 import { getWords } from "@/lib/lang";
 import { getNoteTemplates } from "../../data";
+import { NOTE_FIELD_KINDS } from "@tendline/contracts";
+import { saveNoteTemplate } from "../../actions";
 import { TemplateEditor } from "../../template-editor";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -14,11 +16,18 @@ export default async function EditNoteTemplatePage({ params }: { params: Promise
   const [{ service }, { templates }, { t }] = await Promise.all([params, getNoteTemplates(), getWords()]);
   const template = templates.find((x) => x.service === service);
   if (!template) notFound();
+  const w = t.settings.noteTemplates;
+  const done = `/settings/note-templates?service=${template.service}`;
   const label = t.shared.settingsNav.pages["note-templates"].label;
   return (
     <TemplateEditor
-      template={template}
-      crumbs={<PageCrumbs items={[{ label: t.shared.settingsNav.title, href: "/settings" }, { label, href: `/settings/note-templates?service=${service}` }, { label: template.name }]} />}
+      name={template.name}
+      fields={template.fields}
+      kinds={NOTE_FIELD_KINDS}
+      words={{ title: t.settings.editNamed(template.name), description: w.editText(template.version + 1, template.version), requiredBefore: w.requiredBefore, minSentencesHint: w.minSentencesHint }}
+      save={saveNoteTemplate.bind(null, template.service)}
+      done={done}
+      crumbs={<PageCrumbs items={[{ label: t.shared.settingsNav.title, href: "/settings" }, { label, href: done }, { label: template.name }]} />}
     />
   );
 }

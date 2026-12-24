@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { tilesFromEnv } from "@tendline/adapter-map";
 import { VISIT_MAP_QUERY, type VisitMapQuery } from "@tendline/contracts";
 import { PageHeader } from "@tendline/ui/page-header";
+import { SetUp } from "@/components/settings/set-up";
 import { getWords } from "@/lib/lang";
 import { mapVisits, visitOptions } from "../data";
 import { ScheduleVisitLink } from "../schedule-button";
@@ -40,7 +41,12 @@ export default async function VisitsMapPage({ searchParams }: { searchParams: Pr
       <PageHeader
         title={words.visits.visits.title}
         description={summary}
-        actions={<ScheduleVisitLink start={{ day, staff: f.staff, from: "map" }} />}
+        actions={
+          <>
+            <SetUp page="visits" />
+            <ScheduleVisitLink start={{ day, staff: f.staff, from: "map" }} />
+          </>
+        }
       />
 
       <VisitsBar

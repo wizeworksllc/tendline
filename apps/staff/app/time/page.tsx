@@ -4,6 +4,7 @@ import { hoursWords } from "@tendline/i18n";
 import { PageHeader } from "@tendline/ui/page-header";
 import { pageOf } from "@/lib/page-of";
 import { StatusTabs } from "@/components/status-tabs";
+import { SetUp } from "@/components/settings/set-up";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
 import { ApproveTab } from "./approve-tab";
@@ -49,7 +50,12 @@ export default async function TimePage({ searchParams }: { searchParams: Promise
         <PageHeader
           title={o.title}
           description={description}
-          actions={mine.kinds.length ? <LogTimeDialog kinds={mine.kinds} clients={mine.clients} today={mine.today} label={o.logMine} /> : undefined}
+          actions={
+            <>
+              <SetUp page="time" />
+              {mine.kinds.length > 0 && <LogTimeDialog kinds={mine.kinds} clients={mine.clients} today={mine.today} label={o.logMine} />}
+            </>
+          }
         />
         {review && (
           <StatusTabs

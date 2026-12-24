@@ -6,6 +6,7 @@ import type { Tx } from "../client.ts";
 import { approvals, authorizations, cards, clientContacts, clients, goals, vendorServices, visitGoalData, visits } from "../schema.ts";
 import { goalDataFor } from "./clinical.ts";
 import { writeNotes } from "./notes.ts";
+import { servicesPerformed } from "./log-words.ts";
 import { random, type Random } from "./random.ts";
 import { pointNear, SLOTS } from "./visits.ts";
 
@@ -152,6 +153,7 @@ export async function fillFamilyCharts(tx: Tx, slug: string, email: string): Pro
           submittedAt: at(day, slot + late + minutes + 5),
           submittedBy: model.staff_id,
           serviceLogPlace: "on_site",
+          servicesPerformed: servicesPerformed(made.length),
         })
         .returning({ id: visits.id });
       made.push({ id: v!.id, day, minutes });

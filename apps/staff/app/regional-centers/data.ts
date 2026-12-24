@@ -1,5 +1,5 @@
 import { cache } from "react";
-import type { CenterPage, CenterWorkList, RegionalCenterDetail, RegionalCenterSummary } from "@tendline/contracts";
+import type { CenterPage, CenterWorkList, RegionalCenterDetail, RegionalCenterSummary, VendorServiceList, VendorServiceRow } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
 /** Every Regional Center of this agency. Fetched once per request. */
@@ -16,6 +16,13 @@ export const getRegionalCenter = cache(async (id: string): Promise<RegionalCente
   if (!res.ok) throw new Error(`GET /settings/regional-centers/:id failed with ${res.status}`);
   return (await res.json()) as RegionalCenterDetail;
 });
+
+/** D-147: every service at every Regional Center, for the Services page. */
+export async function listServices(): Promise<VendorServiceRow[]> {
+  const res = await api("/settings/vendor-services");
+  if (!res.ok) throw new Error(`GET /settings/vendor-services failed with ${res.status}`);
+  return ((await res.json()) as VendorServiceList).items;
+}
 
 /** D-114: the centers with what each still needs, for the Regional Centers page. */
 export async function getCenters(): Promise<CenterWorkList> {

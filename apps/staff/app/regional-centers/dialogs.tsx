@@ -54,11 +54,11 @@ export function AddCenterForm() {
 }
 
 /** D-131: the header's Edit: the center's name and counties, three fields, in a dialog. */
-export function CenterEdit({ center: c }: { center: CenterPage }) {
+export function CenterEdit({ center: c, ...control }: { center: CenterPage; open?: boolean; onOpenChange?: (open: boolean) => void }) {
   const { t } = useWords();
   const w = t.office.centers;
   return (
-    <FormDialog trigger={<Button>{t.common.edit}</Button>} title={w.editDetails} description={c.name} action={saveDetails.bind(null, c.id)} submitLabel={w.form.saveDetails}>
+    <FormDialog {...(control.onOpenChange ? control : { trigger: <Button>{t.common.edit}</Button> })} title={w.editDetails} description={c.name} action={saveDetails.bind(null, c.id)} submitLabel={w.form.saveDetails}>
       {(v) => (
         <>
           <NameFields v={v} c={c} />
@@ -69,11 +69,12 @@ export function CenterEdit({ center: c }: { center: CenterPage }) {
   );
 }
 
-/** The header's More: whether the center is used at all, a rare change. Stopping asks first, in red. */
-export function CenterMenu({ center: c }: { center: CenterPage }) {
+/** The header's More: Edit and the worksheet when the header has no room (`worksheet`), then whether the center is used at all, a rare change. Stopping asks first, in red. */
+export function CenterMenu({ center: c, worksheet = null }: { center: CenterPage; worksheet?: string | null }) {
   const { t } = useWords();
   const w = t.office.centers;
   const [stopping, setStopping] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [, start] = useTransition();
   const router = useRouter();
   return (
@@ -81,11 +82,13 @@ export function CenterMenu({ center: c }: { center: CenterPage }) {
       <MoreMenu
         label={t.common.more}
         items={[
+          ...(worksheet ? [{ label: t.common.edit, onSelect: () => setEditing(true) }, { label: w.openWorksheet, onSelect: () => router.push(worksheet) }] : []),
           c.active
             ? { label: w.stop.item, onSelect: () => setStopping(true), danger: true }
             : { label: w.stop.again, onSelect: () => start(async () => { await setCenterActive(c.id, true); router.refresh(); }) },
         ]}
       />
+      {worksheet && <CenterEdit center={c} open={editing} onOpenChange={setEditing} />}
       <ConfirmButton
         open={stopping}
         onOpenChange={setStopping}

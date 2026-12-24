@@ -1,6 +1,6 @@
 // Regional Centers, their vendored services and rates (PLAT-07).
 import { Hono, type Context } from "hono";
-import { and, desc, eq, getTableColumns, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, inArray, sql, type SQL } from "drizzle-orm";
 import {
   auditEvents,
   regionalCenters,
@@ -10,7 +10,7 @@ import {
   type Db,
   type Tx,
 } from "@tendline/db";
-import { worksheetFits, type ClientService, type RegionalCenter, type RegionalCenterDetail, type RegionalCenterSummary, type VendorRate, type VendorService } from "@tendline/contracts";
+import { worksheetFits, type ClientService, type RegionalCenter, type RegionalCenterDetail, type RegionalCenterSummary, type VendorRate, type VendorService, type VendorServiceList, type VendorServiceRow } from "@tendline/contracts";
 import { changedFields } from "./audit.ts";
 import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
 import { Invalid, parseCenter, parseRate, parseService, parseServiceChange } from "./parse.ts";
@@ -94,35 +94,37 @@ const uses = {
   openFor: sql<number>`(select count(distinct a.client_id)::int from app.authorizations a where a.vendor_service_id = vendor_services.id and a.status <> 'ended')`,
 };
 
-export async function loadDetail(tx: Tx, id: string): Promise<RegionalCenterDetail | null> {
-  const [center] = await tx.select().from(regionalCenters).where(eq(regionalCenters.id, id));
-  if (!center) return null;
+/** Services with every rate, those in use first and then by name: one center's, or with no filter the whole agency's. */
+async function loadServices(tx: Tx, of?: SQL): Promise<VendorService[]> {
   const services = await tx
     .select({ ...getTableColumns(vendorServices), ...uses })
     .from(vendorServices)
-    .where(eq(vendorServices.regionalCenterId, id))
+    .where(of)
     .orderBy(desc(vendorServices.active), vendorServices.name);
-  const rates = services.length
-    ? await tx
-        .select({
-          ...getTableColumns(vendorServiceRates),
-          invoiced: sql<boolean>`app.rate_invoiced(${vendorServiceRates.vendorServiceId}, ${vendorServiceRates.effectiveFrom})`,
-        })
-        .from(vendorServiceRates)
-        .where(inArray(vendorServiceRates.vendorServiceId, services.map((s) => s.id)))
-    : [];
-  const [facts] = await tx.execute<{ today: string; active_clients: number }>(sql`
-    select current_date::text as today,
-      (select count(*)::int from app.clients k where k.regional_center_id = ${id} and k.status = 'active') as active_clients`);
-  const today = facts!.today;
+  if (!services.length) return [];
+  const rates = await tx
+    .select({
+      ...getTableColumns(vendorServiceRates),
+      invoiced: sql<boolean>`app.rate_invoiced(${vendorServiceRates.vendorServiceId}, ${vendorServiceRates.effectiveFrom})`,
+    })
+    .from(vendorServiceRates)
+    .where(inArray(vendorServiceRates.vendorServiceId, services.map((s) => s.id)));
+  const [day] = await tx.execute<{ today: string }>(sql`select current_date::text as today`);
+  return services.map((s) => serviceOut(s, rates.filter((r) => r.vendorServiceId === s.id).map(rateOut), day!.today));
+}
+
+export async function loadDetail(tx: Tx, id: string): Promise<RegionalCenterDetail | null> {
+  const [center] = await tx.select().from(regionalCenters).where(eq(regionalCenters.id, id));
+  if (!center) return null;
+  const services = await loadServices(tx, eq(vendorServices.regionalCenterId, id));
+  const [facts] = await tx.execute<{ active_clients: number }>(sql`
+    select count(*)::int as active_clients from app.clients k where k.regional_center_id = ${id} and k.status = 'active'`);
   return {
     ...centerOut(center),
     serviceCount: services.filter((s) => s.active).length,
     serviceKinds: [...new Set(services.filter((s) => s.active && s.kind).map((s) => s.kind!))].sort(),
     activeClients: facts!.active_clients,
-    services: services.map((s) =>
-      serviceOut(s, rates.filter((r) => r.vendorServiceId === s.id).map(rateOut), today),
-    ),
+    services,
   };
 }
 
@@ -259,6 +261,18 @@ export function settingsRoutes(db: Db) {
       return loadDetail(tx, id);
     });
     return created ? c.json(created, 201) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // D-147: every service at every center, for the Services page. The same readers as one center's services.
+  r.get("/vendor-services", async (c) => {
+    const items = await inTenant(c, async (tx): Promise<VendorServiceRow[]> => {
+      const centers = await tx
+        .select({ id: regionalCenters.id, name: regionalCenters.name, shortName: regionalCenters.shortName, active: regionalCenters.active })
+        .from(regionalCenters);
+      const byId = new Map(centers.map((x) => [x.id, x]));
+      return (await loadServices(tx)).map((s) => ({ ...s, center: byId.get(s.regionalCenterId)! }));
+    });
+    return c.json({ items } satisfies VendorServiceList);
   });
 
   // D-114: fix a service, end it or use it again, and give it a new rate. Only the fields sent change.

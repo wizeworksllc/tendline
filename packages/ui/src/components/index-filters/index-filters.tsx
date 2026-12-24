@@ -119,7 +119,7 @@ export function IndexFilters({
           {hasPanel && (
             <Drawer>
               <DrawerTrigger>
-                <Button className={`flex-none ${filters.some((f) => f.place !== "row") ? "" : "sm:hidden"}`} aria-label={inPanel ? `${w.filters}, ${w.filtersOn(inPanel)}` : undefined}>
+                <Button className={`flex-none ${filters.some((f) => f.place === "panel") ? "" : filters.some((f) => f.place === "wide") ? "xl:hidden" : "sm:hidden"}`} aria-label={inPanel ? `${w.filters}, ${w.filtersOn(inPanel)}` : undefined}>
                   <SlidersHorizontal aria-hidden />
                   {w.filters}
                   {inPanel > 0 && (

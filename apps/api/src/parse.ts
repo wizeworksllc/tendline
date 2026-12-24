@@ -84,6 +84,11 @@ import {
   STAFF_ROLES,
   UNIT_ROUNDINGS,
   SERVICE_LOG_PLACES,
+  SERVICE_LOG_PLACES_WITH_WORDS,
+  SERVICE_LOG_PLACE_DETAIL_MAX,
+  type NoteField,
+  type ServiceLogTemplateInput,
+  type TypedServiceLogInput,
   VISIT_LOCATIONS,
   VISIT_CHANGE_SCOPES,
   type VisitChangeScope,
@@ -175,7 +180,7 @@ import {
   type MissedInput,
 } from "@tendline/contracts";
 import { navStrings, TERM_KEYS, TERM_MAX } from "@tendline/i18n";
-import { cleanNoteFields, cleanPlanSections, cleanSignerRoles } from "@tendline/domain";
+import { cleanLogAnswers, cleanLogFields, cleanNoteFields, cleanPlanSections, cleanSignerRoles } from "@tendline/domain";
 
 export class Invalid extends Error {}
 
@@ -509,6 +514,15 @@ export function parseCredential(raw: unknown) {
   };
 }
 
+/** A domain rule's refusal, said to the person as it is. */
+function orInvalid<T>(fn: () => T): T {
+  try {
+    return fn();
+  } catch (e) {
+    throw new Invalid((e as Error).message);
+  }
+}
+
 const CLOCK = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 export function clock(v: unknown, label: string): string {
@@ -624,7 +638,10 @@ export function parseMileageClaim(raw: unknown, calculated: number | null): { cl
 export function parseServiceLogLocation(raw: unknown): ServiceLogLocationInput {
   const b = asBody(raw);
   const place = oneOf(b.place, SERVICE_LOG_PLACES, "Location");
-  if (place !== "facility") return { place };
+  if (place !== "facility") {
+    const where = (SERVICE_LOG_PLACES_WITH_WORDS as readonly string[]).includes(place);
+    return { place, detail: where ? optionalText(b.detail, "Where", SERVICE_LOG_PLACE_DETAIL_MAX) : null };
+  }
   if (typeof b.facilityId !== "string" || !UUID_RE.test(b.facilityId)) throw new Invalid("Choose the facility");
   return { place, facilityId: b.facilityId };
 }
@@ -632,15 +649,44 @@ export function parseServiceLogLocation(raw: unknown): ServiceLogLocationInput {
 /** D-139: POST /approvals/search. */
 export function parseApprovalSearch(raw: unknown): ApprovalSearch {
   const b = asBody(raw);
-  return { q: requiredText(b.q, "Search", 1, 100), ...(typeof b.staff === "string" ? { staff: b.staff } : {}) };
+  return { q: requiredText(b.q, "Search", 1, 100), ...(typeof b.staff === "string" ? { staff: b.staff } : {}), ...(typeof b.service === "string" ? { service: b.service } : {}) };
 }
 
-/** VISIT-27: PUT /visits/:id/service-log/details. Both as they stand; an empty one is taken away. */
-export function parseServiceLogDetails(raw: unknown): ServiceLogDetails {
+/** VISIT-27, VISIT-28: PUT /visits/:id/service-log/details, on the log's form. All as they stand; an empty one is taken away. */
+export function parseServiceLogDetails(raw: unknown, fields: readonly NoteField[]): ServiceLogDetails {
   const b = asBody(raw);
   return {
     servicesPerformed: optionalText(b.servicesPerformed, "Services performed", SERVICE_LOG_TEXT_MAX),
     additionalDetails: optionalText(b.additionalDetails, "Additional details", SERVICE_LOG_TEXT_MAX),
+    answers: orInvalid(() => cleanLogAnswers(fields, b.answers)),
+  };
+}
+
+/** VISIT-30: POST /service-logs. The details are read apart, once the service's form is known. */
+export function parseTypedServiceLog(raw: unknown): Omit<TypedServiceLogInput, "details"> & { details: unknown } {
+  const b = asBody(raw);
+  const id = (v: unknown, say: string) => {
+    if (typeof v !== "string" || !UUID_RE.test(v)) throw new Invalid(say);
+    return v;
+  };
+  const time = (v: unknown, name: string) => {
+    if (typeof v !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) throw new Invalid(`${name} must be a time`);
+    return v;
+  };
+  const start = time(b.start, "Time in");
+  const end = time(b.end, "Time out");
+  if (end <= start) throw new Invalid("Time out must be after time in");
+  return {
+    visitId: b.visitId ? id(b.visitId, "Choose the visit") : null,
+    clientId: id(b.clientId, "Choose the individual"),
+    authorizationId: id(b.authorizationId, "Choose the service"),
+    staffId: id(b.staffId, "Choose the consultant"),
+    day: isoDate(b.day, "Date"),
+    start,
+    end,
+    location: parseServiceLogLocation(b.location),
+    details: b.details,
+    submit: b.submit === true,
   };
 }
 
@@ -1318,6 +1364,9 @@ export function parseNoteTemplate(raw: unknown, creating: boolean): NoteTemplate
   }
   return out;
 }
+
+/** VISIT-28: PUT /settings/service-log-templates/:service. */
+export const parseServiceLogTemplate = (raw: unknown): ServiceLogTemplateInput => ({ fields: orInvalid(() => cleanLogFields(asBody(raw).fields)) });
 
 /**
  * CLIENT-03: a plan template's name, Spanish name, sections, signers and review

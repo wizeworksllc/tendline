@@ -53,7 +53,8 @@ const en = {
   /** D-128: the note's card on the visit's service log. */
   cardTitle: "Individual note",
   noNoteYet: "No note yet",
-  cardText: "The note is its own record. Nobody reviews it, and it never goes on the bill. You can submit the visit first.",
+  optional: "Optional",
+  cardText: "You can submit the visit without a note.",
   writeVisitNote: "Write note",
   openShort: "Open note",
   /** `when` is a time today, or a day. */
@@ -108,7 +109,8 @@ const es: typeof en = {
   back: "Volver",
   cardTitle: "Nota individual",
   noNoteYet: "Aún no hay nota",
-  cardText: "La nota es un registro aparte. Nadie la revisa y nunca va en la factura. Puede enviar la visita antes.",
+  optional: "Opcional",
+  cardText: "Puede enviar la visita sin una nota.",
   writeVisitNote: "Escribir nota",
   openShort: "Abrir nota",
   submittedWhen: (when) => `Enviada ${when}`,

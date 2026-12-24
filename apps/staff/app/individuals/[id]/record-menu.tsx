@@ -20,6 +20,7 @@ import { updateClient } from "../actions";
  */
 export function ClientRecordMenu({
   client,
+  links,
   crisisPlan,
   logCall,
   canStatus,
@@ -27,6 +28,8 @@ export function ClientRecordMenu({
   photo,
 }: {
   client: { id: string; name: string; status: ClientStatus };
+  /** Pages the header has no room for, first in the menu: Edit, Schedule visit. */
+  links: { label: string; href: string }[];
   /** Where the crisis plan opens; null when it is not in this menu. */
   crisisPlan: string | null;
   /** Where a crisis call is logged; null when it is not in this menu. */
@@ -54,6 +57,7 @@ export function ClientRecordMenu({
   const togglePin = (pinned: boolean) => start(async () => void (await (pinned ? unpinClient : pinClient)(client.id, initialFormState, new FormData())));
 
   const items: MoreItem[] = [
+    ...links.map((l) => ({ label: l.label, onSelect: () => router.push(l.href) })),
     ...(crisisPlan ? [{ label: r.openCrisisPlan, onSelect: () => router.push(crisisPlan) }] : []),
     ...(logCall ? [{ label: r.logCrisisCall, onSelect: () => router.push(logCall) }] : []),
     ...(pin ? [{ label: pin.pinned ? t.shared.pin.unpin : t.shared.pin.pin, onSelect: () => togglePin(pin.pinned) }] : []),

@@ -180,6 +180,20 @@ export interface VendorService {
   openFor: number;
 }
 
+/** A service on the Services page, with the Regional Center that pays for it. */
+export interface VendorServiceRow extends VendorService {
+  center: Pick<RegionalCenter, "id" | "name" | "shortName" | "active">;
+}
+
+/** GET /api/v1/settings/vendor-services: every service of every Regional Center, by name (D-147). */
+export interface VendorServiceList {
+  items: VendorServiceRow[];
+}
+
+/** PLAT-07, D-147: the Services page's Status filter: services in use, or those that ended. */
+export const SERVICE_LIST_STATUSES = ["all", "active", "ended"] as const;
+export type ServiceListStatus = (typeof SERVICE_LIST_STATUSES)[number];
+
 /** GET /api/v1/settings/regional-centers/:id */
 export interface RegionalCenterDetail extends RegionalCenterSummary {
   services: VendorService[];
@@ -1515,9 +1529,14 @@ export interface ServiceLogLocation {
   place: ServiceLogPlace;
   /** The facility, when the place is one; else null. */
   facility: FacilityName | null;
+  /** VISIT-29: where in the community, or where else; null for the other places and until it is written. */
+  detail: string | null;
 }
+/** VISIT-29: the places that ask where. */
+export const SERVICE_LOG_PLACES_WITH_WORDS = ["community_outing", "other"] as const satisfies readonly ServiceLogPlace[];
+export const SERVICE_LOG_PLACE_DETAIL_MAX = 120;
 /** PUT /api/v1/visits/:id/service-log/location. A facility is named with `facilityId`. */
-export type ServiceLogLocationInput = { place: Exclude<ServiceLogPlace, "facility"> } | { place: "facility"; facilityId: string };
+export type ServiceLogLocationInput = { place: Exclude<ServiceLogPlace, "facility">; detail?: string | null } | { place: "facility"; facilityId: string };
 /** GET /api/v1/visits/:id/service-log/location: what is chosen, and the facilities to choose from. */
 export interface ServiceLogLocationChoice {
   location: ServiceLogLocation | null;
@@ -1527,10 +1546,13 @@ export interface ServiceLogLocationChoice {
 export interface ServiceLogDetails {
   servicesPerformed: string | null;
   additionalDetails: string | null;
+  /** VISIT-28: the answers to the template's own fields, by key. */
+  answers: NoteAnswers;
 }
 export const SERVICE_LOG_TEXT_MAX = 4000;
 /** `site`: at a facility with no card, by the phone's location only (VISIT-10). */
-export const CHECK_IN_METHODS = ["qr", "manual", "nfc", "site"] as const;
+/** `typed`: nobody checked in; a person typed the times on the service log (VISIT-30). */
+export const CHECK_IN_METHODS = ["qr", "manual", "nfc", "site", "typed"] as const;
 export type CheckInMethod = (typeof CHECK_IN_METHODS)[number];
 /** Why a consultant checked in by hand (VISIT-05). The words live in i18n. */
 export const MANUAL_REASONS = ["card_missing", "code_unreadable", "camera_broken", "other"] as const;
@@ -1550,6 +1572,7 @@ export const VISIT_FLAG_CODES = [
   "MILEAGE_EDITED",
   "NO_LOCATION",
   "NO_ADDRESS_POINT",
+  "TIMES_TYPED",
 ] as const;
 export type VisitFlagCode = (typeof VISIT_FLAG_CODES)[number];
 /** The checks a visit record lists, and the flags that fail each one. Mileage shows only as a flag. */
@@ -1558,7 +1581,7 @@ export type VisitCheck = (typeof VISIT_CHECKS)[number];
 export const VISIT_CHECK_FLAGS: Record<VisitCheck, readonly VisitFlagCode[]> = {
   card: ["CARD_MISMATCH", "CARD_INACTIVE", "MANUAL_CHECKIN"],
   location: ["OUTSIDE_RADIUS", "LOW_GPS_ACCURACY", "NO_LOCATION", "NO_ADDRESS_POINT"],
-  time: ["OFF_SCHEDULE", "DURATION_UNUSUAL", "CLOCK_SKEW"],
+  time: ["TIMES_TYPED", "OFF_SCHEDULE", "DURATION_UNUSUAL", "CLOCK_SKEW"],
   authorization: ["OUTSIDE_AUTH_DATES", "UNITS_EXCEEDED"],
 };
 /** The views of the visits page: which visits a day shows. */
@@ -1777,6 +1800,8 @@ export interface VisitRange {
 export interface VisitDetail extends VisitSummary {
   /** VISIT-27: what was done, and anything else to say. On the visit only, never in a list. */
   serviceLogDetails: ServiceLogDetails;
+  /** VISIT-28: the form the log is written on: the version it was submitted on, or its service's current one while it is open. */
+  serviceLogForm: ServiceLogForm;
   /** VISIT-10: where a visit at a facility is. `mapped` is false until its address has a map point. */
   facility: { id: string; name: string; mapped: boolean } | null;
   authorization: Pick<Authorization, "id" | "number" | "startDate" | "endDate" | "unitsAuthorized" | "unitsUsed" | "status">;
@@ -1974,14 +1999,16 @@ export interface ApprovalEntry {
 }
 
 /** The views of the approvals page. `all` is every service log: not submitted, in review, sent back, approved and billed, however old (D-139). */
-export const APPROVAL_VIEWS = ["all", "review", "sent_back", "auto"] as const;
+/** `todo`: the visit happened and has no submitted log, so it can't be billed (D-146). */
+export const APPROVAL_VIEWS = ["all", "review", "todo", "sent_back", "auto"] as const;
 export type ApprovalView = (typeof APPROVAL_VIEWS)[number];
 /** The query keys GET /api/v1/approvals reads, also the approvals page's URL. Never a client name. */
-export const APPROVAL_LIST_QUERY = ["view", "staff", "page"] as const;
+export const APPROVAL_LIST_QUERY = ["view", "service", "staff", "page"] as const;
 export type ApprovalListQuery = Partial<Record<(typeof APPROVAL_LIST_QUERY)[number], string>>;
 /** POST /api/v1/approvals/search: every service log by the individual's name or UCI, or the consultant's name. The words go in the body, never a URL. */
 export interface ApprovalSearch {
   q: string;
+  service?: string;
   staff?: string;
 }
 /** How far back the auto-approved view looks. */
@@ -1990,6 +2017,8 @@ export const AUTO_APPROVED_DAYS = 7;
 export interface ApprovalItem extends VisitSummary {
   /** The latest decision, if any: the send-back comment, or when it was approved automatically. */
   last: ApprovalEntry | null;
+  /** D-146: what was done, one line in the table; null until it is written. */
+  servicesPerformed: string | null;
 }
 
 /** GET /api/v1/approvals. Every read is audited (PLAT-03). */
@@ -2496,8 +2525,8 @@ export interface VisitOptions {
     facilityId: string | null;
     /** Whether a home address is on file: without one, a visit at home has nothing to check the phone's location against. */
     homeOnFile: boolean;
-    /** noteForm: whether the service has a note template, so the consultant can write the visit's note (VISIT-04). */
-    authorizations: Array<{ id: string; number: string; serviceName: string; unit: ServiceUnit; startDate: string; endDate: string; unitsLeft: number; noteForm: boolean }>;
+    /** kind: which service log template the visit uses; null until the service has one. */
+    authorizations: Array<{ id: string; number: string; serviceName: string; unit: ServiceUnit; startDate: string; endDate: string; unitsLeft: number; kind: ClientService | null; regionalCenterId: string }>;
     /** SCHED-04: the times that suit the client and the times to avoid, shown while booking. Empty: none set, so nothing is checked. */
     times: ClientAvailabilityWindow[];
   }>;
@@ -4076,6 +4105,72 @@ export interface NoteTemplateInput {
   fields: NoteField[];
 }
 
+/** The kinds a service log field can have. Behaviors and plan steps go on the individual note (D-140). */
+export const LOG_FIELD_KINDS = ["short_text", "long_text", "choice", "multi_choice", "number", "yes_no"] as const satisfies readonly NoteFieldKind[];
+/** The fields every service log knows. `performed` is on every template and always required. */
+export const LOG_KEYS = { performed: "services_performed", details: "additional_details" } as const;
+/** The form a service has until the office changes it. */
+export const STANDARD_LOG_FIELDS = [
+  { key: LOG_KEYS.performed, label: "Services performed", kind: "long_text", required: true },
+  { key: LOG_KEYS.details, label: "Additional details", kind: "long_text", required: false },
+] as const satisfies readonly NoteField[];
+
+/** VISIT-28: the form one service log is written on. Version 0 is the standard form. */
+export interface ServiceLogForm {
+  version: number;
+  fields: NoteField[];
+}
+/** VISIT-28: one service's current service log template. Every service has one: version 0, never saved, is the standard form. */
+export interface ServiceLogTemplate extends ServiceLogForm {
+  service: ClientService;
+  savedOn: string | null;
+  savedBy: { id: string; name: string } | null;
+}
+/** GET /api/v1/settings/service-log-templates, in the services' order. */
+export interface ServiceLogTemplatesPage {
+  templates: ServiceLogTemplate[];
+}
+/** PUT /api/v1/settings/service-log-templates/:service: a new version. */
+export interface ServiceLogTemplateInput {
+  fields: NoteField[];
+}
+
+/** VISIT-30: a booked visit whose time has passed and nobody checked into: it can have its times typed. */
+export interface UnloggedVisit {
+  id: string;
+  client: { id: string; firstName: string; lastName: string; uci: string | null };
+  staff: { id: string; name: string };
+  authorizationId: string;
+  serviceName: string;
+  unit: ServiceUnit;
+  kind: ClientService | null;
+  regionalCenterId: string;
+  start: LocalTime;
+  end: LocalTime;
+  facilityId: string | null;
+}
+/** GET /api/v1/service-logs/unlogged. */
+export interface UnloggedVisits {
+  visits: UnloggedVisit[];
+}
+/**
+ * POST /api/v1/service-logs (VISIT-30): a service log with typed times, for a booked visit nobody checked
+ * into (`visitId`) or for one nobody booked, which this also makes. It always goes to review.
+ */
+export interface TypedServiceLogInput {
+  visitId: string | null;
+  clientId: string;
+  authorizationId: string;
+  staffId: string;
+  day: string;
+  start: string;
+  end: string;
+  location: ServiceLogLocationInput;
+  details: ServiceLogDetails;
+  /** False keeps it open: its consultant finishes and submits it. */
+  submit: boolean;
+}
+
 /** What a web address serves. */
 export const DOMAIN_KINDS = ["app", "field", "portal", "website", "card"] as const;
 export type DomainKind = (typeof DOMAIN_KINDS)[number];
@@ -4678,6 +4773,7 @@ export const AUDIT_ENTITIES = [
   "audit_log",
   "session",
   "note_template",
+  "service_log_template",
   "plan_template",
   "team_member",
   "contact",
@@ -6809,6 +6905,7 @@ export const RELEASE_PLACES = {
   reports: { staff: "/reports" },
   // The key is the old name, kept for the release notes that use it (D-128).
   sessionNotes: { field: "/service-logs" },
+  services: { staff: "/services" },
   settings: { staff: "/settings" },
   tasks: { staff: "/tasks", field: "/tasks" },
   time: { staff: "/time", field: "/time" },

@@ -60,6 +60,8 @@ export const SETTINGS_NAV: readonly SettingsGroup[] = [
   {
     id: "clinical",
     entries: [
+      // VISIT-28 (D-146): what a consultant fills in for each visit comes first.
+      { slug: "service-log-templates", req: "VISIT-28", sprint: "", need: AGENCY },
       { slug: "note-templates", req: "PLAT-07", sprint: "", need: AGENCY },
       { slug: "plan-templates", req: "CLIENT-03", sprint: "", need: AGENCY },
       { slug: "visit-verification", req: "PLAT-07", sprint: "", need: AGENCY },
@@ -96,6 +98,31 @@ export const YOU_PAGES: readonly SettingsEntry[] = [
 /** The person's own pages, with the agency's switches on (D-104). */
 export function youPagesFor(switchedOn: readonly TenantFlag[] = []): SettingsEntry[] {
   return YOU_PAGES.filter((e) => !e.flag || switchedOn.includes(e.flag));
+}
+
+/** D-147: the settings behind each main page, which its Set up menu opens, in this order. */
+export const SET_UP = {
+  serviceLogs: ["service-log-templates", "note-templates"],
+  regionalCenters: ["service-log-templates", "note-templates"],
+  services: ["service-log-templates", "note-templates"],
+  communityPartners: ["service-log-templates", "note-templates"],
+  visits: ["service-log-templates", "note-templates", "visit-verification"],
+  individuals: ["service-log-templates", "note-templates", "plan-templates", "import", "record-retention"],
+  plans: ["plan-templates", "report-deadlines"],
+  incidents: ["incident-kinds"],
+  staff: ["users", "onboarding", "supervision"],
+  calendar: ["holidays", "calendar-sync"],
+  time: ["time-kinds", "mileage"],
+  timeOff: ["time-off-kinds", "holidays"],
+  payroll: ["payroll-file", "mileage", "time-kinds"],
+  reports: ["report-deadlines", "supervision"],
+} as const satisfies Record<string, readonly SettingsSlug[]>;
+export type SetUpPage = keyof typeof SET_UP;
+
+/** The settings behind a page that this reader may open (D-147). None: the page has no Set up button. */
+export function setUpFor(page: SetUpPage, roles: readonly StaffRole[], switchedOn: readonly TenantFlag[] = []): SettingsSlug[] {
+  const open = new Set(settingsFor(roles, switchedOn).flatMap((g) => g.entries.map((e) => e.slug)));
+  return SET_UP[page].filter((s) => open.has(s));
 }
 
 /** The groups and pages these roles may open, with the agency's switches on; a group with none left is dropped. */

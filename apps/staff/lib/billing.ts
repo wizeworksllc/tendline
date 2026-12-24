@@ -73,8 +73,8 @@ export function heldDetail(
     case "not_approved":
       if (!may.approve) return { title, text: h.visitStatus === "sent_back" ? w.sentBack : `${w.waiting} ${w.reviewerFixes}`, href: null, action: null };
       return h.visitStatus === "sent_back"
-        ? { title, text: w.sentBack, href: `/approvals?view=sent_back&visit=${h.visitId}`, action: w.openVisit }
-        : { title, text: w.waiting, href: `/approvals?visit=${h.visitId}`, action: w.reviewVisit };
+        ? { title, text: w.sentBack, href: `/approvals/${h.visitId}`, action: w.openVisit }
+        : { title, text: w.waiting, href: `/approvals/${h.visitId}`, action: w.reviewVisit };
     case "outside_dates":
       return h.day > h.authorization.endDate
         ? { title, text: w.authEnded(h.authorization.number, f.dateShort(h.authorization.endDate)), href: client, action: may.authorizations ? w.fixAuthorization : w.openClient }

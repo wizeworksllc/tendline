@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { staffWords } from "@tendline/i18n";
-import { matches } from "../components/settings/find";
+import { matches } from "@tendline/ui/matches";
 import { settingsEntry, settingsFor, youPagesFor } from "../lib/settings-nav";
 
 describe("settings groups (D-104)", () => {

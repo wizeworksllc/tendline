@@ -81,6 +81,7 @@ const NAV: Partial<Record<ReleasePlace, NavKey>> = {
   regionalCenters: "regionalCenters",
   reports: "reports",
   sessionNotes: "serviceLogs",
+  services: "services",
   settings: "settings",
   tasks: "tasks",
   time: "time",

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Avatar, CommandPalette, type CommandItem } from "@wizeworks/silicaui-react";
 import type { LucideIcon } from "lucide-react";
+import { matches } from "./matches";
 
 // The search palette (PLAT-05, navigation.md §13): Ctrl K, or the search button
 // at the top of the sidebar. It jumps to a page, a client or a staff member.
@@ -13,15 +14,18 @@ export interface PalettePlace {
   label: string;
   href: string;
   icon: LucideIcon;
+  /** The second line, shown once something is typed. */
+  description?: string;
+  /** More words that find it, e.g. "rate" for Services. */
+  keywords?: string[];
 }
 
 /** D-104: a page inside a place, such as a settings page. Found only once something is typed. */
-export interface PalettePage extends PalettePlace {
-  /** The second line, e.g. what the page is for. */
-  description?: string;
-  /** More words that find it, e.g. "miles" for Mileage. */
-  keywords?: string[];
-}
+export type PalettePage = PalettePlace;
+
+/** Every word typed must be in the item's words, in any order: "create service" finds "Add service" (D-147). */
+export const paletteFilter = (item: CommandItem, query: string) =>
+  matches(query, [item.label, item.description ?? "", item.group ?? "", ...(item.keywords ?? [])]);
 
 /** A person the palette can jump to. Built on the server, scoped to the signed-in role. */
 export interface PaletteRecord {
@@ -44,6 +48,8 @@ export interface SearchPaletteProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   places: PalettePlace[];
+  /** D-147: things the reader may do, such as "Add service", found by typing and listed first. */
+  actions?: { label: string; items: PalettePage[] };
   /** D-104: pages found by typing, under their own heading, e.g. the settings pages under "Settings". */
   pages?: { label: string; items: PalettePage[] };
   /** Runs each time the palette opens, so a client added a minute ago is found. Pass a stable function, such as a server action. */
@@ -53,7 +59,7 @@ export interface SearchPaletteProps {
   labels: { placeholder: string; empty: string; places: string };
 }
 
-export function SearchPalette({ open, onOpenChange, places, pages, loadRecords, onGo, labels }: SearchPaletteProps) {
+export function SearchPalette({ open, onOpenChange, places, actions, pages, loadRecords, onGo, labels }: SearchPaletteProps) {
   const [records, setRecords] = useState<PaletteRecord[]>([]);
   // People show only once something is typed, so the palette opens on a short list
   // of pages, not every client in the agency. The words stay in the browser; they
@@ -73,23 +79,23 @@ export function SearchPalette({ open, onOpenChange, places, pages, loadRecords, 
   }, [open, loadRecords]);
 
   const items = useMemo<CommandItem[]>(() => {
-    const placeItems = places.map((p): CommandItem => {
-      const Icon = p.icon;
-      return { id: `place:${p.id}`, label: p.label, group: labels.places, icon: <Icon aria-hidden />, onSelect: () => onGo(p.href) };
-    });
-    if (!query.trim()) return placeItems;
-    const pageItems = (pages?.items ?? []).map((p): CommandItem => {
+    const typing = query.trim() !== "";
+    const row = (kind: string, group: string) => (p: PalettePlace): CommandItem => {
       const Icon = p.icon;
       return {
-        id: `page:${p.id}`,
+        id: `${kind}:${p.id}`,
         label: p.label,
-        group: pages!.label,
-        ...(p.description ? { description: p.description } : {}),
+        group,
+        ...(typing && p.description ? { description: p.description } : {}),
         ...(p.keywords ? { keywords: p.keywords } : {}),
         icon: <Icon aria-hidden />,
         onSelect: () => onGo(p.href),
       };
-    });
+    };
+    const placeItems = places.map(row("place", labels.places));
+    if (!typing) return placeItems;
+    const actionItems = actions ? actions.items.map(row("action", actions.label)) : [];
+    const pageItems = pages ? pages.items.map(row("page", pages.label)) : [];
     const people = records.map(
       (r): CommandItem => ({
         id: `${r.group}:${r.id}`,
@@ -107,8 +113,8 @@ export function SearchPalette({ open, onOpenChange, places, pages, loadRecords, 
         onSelect: () => onGo(r.href),
       }),
     );
-    return [...placeItems, ...pageItems, ...people];
-  }, [places, pages, records, query, labels.places, onGo]);
+    return [...actionItems, ...placeItems, ...pageItems, ...people];
+  }, [places, actions, pages, records, query, labels.places, onGo]);
 
   return (
     <CommandPalette
@@ -117,6 +123,7 @@ export function SearchPalette({ open, onOpenChange, places, pages, loadRecords, 
       onOpenChange={onOpenChange}
       query={query}
       onQueryChange={setQuery}
+      filter={paletteFilter}
       label={labels.placeholder}
       inputLabel={labels.placeholder}
       placeholder={labels.placeholder}

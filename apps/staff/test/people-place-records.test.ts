@@ -28,6 +28,13 @@ function aFormPage(page: string, form: string) {
   expect(form).toContain("<FormSection");
 }
 
+/** Each piece is there, one after the other. */
+function inOrder(source: string, pieces: string[]) {
+  const at = pieces.map((x) => source.indexOf(x));
+  expect(at.every((i) => i >= 0), pieces.join(", ")).toBe(true);
+  expect([...at].sort((a, b) => a - b)).toEqual(at);
+}
+
 describe("people and place records on the record page standard (D-131)", () => {
   it("STAFF-01 STAFF-02 D-131 gives a staff member Edit then More, and moves contact and role onto one form page", () => {
     const record = read("app/staff/staff-record.tsx");
@@ -49,15 +56,14 @@ describe("people and place records on the record page standard (D-131)", () => {
     expect(staffWords("en").office.records.staff.allClients(7)).toBe("All 7 individuals");
   });
 
-  it("VISIT-17 VISIT-10 D-131 gives a partner Edit, Schedule session and More, and its edit form a page", () => {
+  it("VISIT-17 VISIT-10 D-131 gives a partner Set up, Add service log and More with Edit and Schedule session, and its edit form a page", () => {
     const page = read("app/community-partners/[id]/page.tsx");
     const dialogs = read("app/community-partners/dialogs.tsx");
     onTheStandard(page);
     expect(page).toContain("const SHOWN = 3;");
     expect(page).not.toContain("PEOPLE_SHOWN");
     expect(page).not.toContain("SeeAll");
-    expect(page.indexOf("/edit`} className=\"btn\"")).toBeLessThan(page.indexOf("/sessions/new`}"));
-    expect(page.indexOf("/sessions/new`}")).toBeLessThan(page.indexOf("<PhotoMenu"));
+    inOrder(page, ["<SetUp", "<AddLogLink", "<PartnerMenu", "/edit`", "/sessions/new`"]);
     expect(dialogs).not.toContain("export function EditFacilityDialog");
     aFormPage(read("app/community-partners/[id]/edit/page.tsx"), dialogs);
   });
@@ -79,13 +85,12 @@ describe("people and place records on the record page standard (D-131)", () => {
     expect(list).toContain("<PageHeader");
   });
 
-  it("PLAT-07 BILL-01 D-131 gives a center Edit, Open worksheet and More, with its long forms on pages", () => {
+  it("PLAT-07 BILL-01 D-131 gives a center Set up, Add service log and More with Edit and the worksheet, with its long forms on pages", () => {
     const page = read("app/regional-centers/[id]/page.tsx");
     const dialogs = read("app/regional-centers/dialogs.tsx");
     const services = read("app/regional-centers/service-dialogs.tsx");
     onTheStandard(page);
-    expect(page.indexOf("<CenterEdit")).toBeLessThan(page.indexOf('className="btn btn-primary">{w.openWorksheet}'));
-    expect(page.indexOf('className="btn btn-primary">{w.openWorksheet}')).toBeLessThan(page.indexOf("<CenterMenu"));
+    inOrder(page, ["<SetUp", "<AddLogLink", "<CenterMenu", "worksheet={"]);
     expect(dialogs).not.toContain("export function ContactsDialog");
     expect(services).not.toContain("export function AddServiceDialog");
     expect(services).not.toContain("EditServiceLink");

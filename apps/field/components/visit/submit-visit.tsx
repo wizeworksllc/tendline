@@ -46,13 +46,16 @@ export function SubmitVisit({ visit, panel }: { visit: Visit; panel?: { next: st
   async function ask() {
     setImpact(null);
     setConfirmError(null);
+    // VISIT-27: submitting locks what was written, so the last words are saved first.
+    const written = await flushLog(visit.id);
+    // The cards mark what is empty and take the person there.
+    if (written === "missing") return;
     setConfirming(true);
+    if (written === "failed") {
+      setConfirmError(w.detailsNotSaved);
+      return;
+    }
     try {
-      // VISIT-27: submitting locks what was written, so the last words are saved first.
-      if (!(await flushLog(visit.id))) {
-        setConfirmError(w.detailsNotSaved);
-        return;
-      }
       const result = await submitImpact(visit.id);
       if (result.lines) setImpact(result.lines);
       else setConfirmError(result.error);

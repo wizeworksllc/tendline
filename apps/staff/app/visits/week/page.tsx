@@ -12,6 +12,7 @@ import { currentUser } from "@/lib/session";
 import { weekLabel } from "@/lib/crisis";
 import { showsState, shiftDay, visitState, weekdayShort } from "@/lib/visits";
 import { EDGE } from "../day-timeline";
+import { SetUp } from "@/components/settings/set-up";
 import { getWords } from "@/lib/lang";
 import { weekVisits } from "../data";
 import { ScheduleVisitLink } from "../schedule-button";
@@ -109,7 +110,12 @@ export default async function VisitsWeekPage({ searchParams }: { searchParams: P
       <PageHeader
         title={day.title}
         description={summary}
-        actions={<ScheduleVisitLink start={{ day: week, from: "week" }} />}
+        actions={
+          <>
+            <SetUp page="visits" />
+            <ScheduleVisitLink start={{ day: week, from: "week" }} />
+          </>
+        }
       />
 
       <VisitsBar

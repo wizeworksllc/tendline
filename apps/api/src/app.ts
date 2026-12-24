@@ -42,6 +42,8 @@ import { renewalRoutes } from "./renewal-requests.ts";
 import { mileageRoutes } from "./mileage.ts";
 import { verificationRoutes } from "./verification.ts";
 import { noteTemplateRoutes } from "./note-templates.ts";
+import { serviceLogTemplateRoutes } from "./service-log-templates.ts";
+import { typedServiceLogRoutes } from "./typed-service-logs.ts";
 import { planTemplateRoutes } from "./plan-templates.ts";
 import { staffRoutes } from "./staff.ts";
 import { approvalRoutes } from "./approvals.ts";
@@ -373,6 +375,7 @@ export function createApp(opts: AppOptions) {
   app.route("/settings", mileageRoutes(db));
   app.route("/settings", verificationRoutes(db));
   app.route("/settings", noteTemplateRoutes(db));
+  app.route("/settings", serviceLogTemplateRoutes(db));
   app.route("/settings", planTemplateRoutes(db));
   app.route("/settings", facilityRoutes(db, geocoding));
   app.route("/settings", dataExportRoutes(db, storage));
@@ -428,6 +431,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", visitRoutes(db));
   app.route("/", individualNoteRoutes(db, opts.model ?? null));
   app.route("/", visitSubmitRoutes(db));
+  app.route("/", typedServiceLogRoutes(db));
   app.route("/", aiRoutes(db, opts.model ?? null));
   app.route("/", behaviorRoutes(db));
   app.route("/", meRoutes(db, opts.routing ?? straightLineEstimate(), opts.fieldOrigin));

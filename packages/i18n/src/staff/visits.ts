@@ -133,7 +133,6 @@ const en = {
     chooseFacility: "Choose the facility",
     facilityHint: "Checked in by the facility's address. No visit code needed.",
     noHome: "No home address is on file, so the location check cannot run. Add it on the individual's Overview, under Profile.",
-    noNoteForm: (service: string) => `${service} has no note template yet, so the consultant can't write this visit's note. Add one in Settings, under Note templates.`,
     client: "Individual",
     clientPlaceholder: "Last name or UCI",
     clientEmpty: "No active individual with an open authorization matches",
@@ -181,7 +180,6 @@ const en = {
     title: "Visit",
     loading: "Loading visit",
     heading: (name: string) => `Visit with ${name}`,
-    openInApprovals: "Open in approvals",
     repeatsLabel: "Repeats",
     /** SCHED-01: "Repeats every week on Mon, Wed, until Mar 31". */
     repeats: (every: number, days: string, end: string) => `Repeats every ${every === 1 ? "week" : `${every} weeks`} on ${days}, ${end}.`,
@@ -306,7 +304,7 @@ const en = {
     savePlaceButton: "Save place",
     placeName: "Place name",
     placeHint: "Staff see this name on the individual's record.",
-    title: "Approvals",
+    title: "Service logs",
     rules: "Approval rules",
     /** The line under the title: "28 to review · 6 sent back · 44 approved automatically this week." */
     toReview: (n: number) => (n ? `${n} to review` : "Nothing to review"),
@@ -322,7 +320,7 @@ const en = {
     reasonNeeded: "Write why it needs a second look.",
     status: "Approval status",
     /** D-131: the Filters panel's title. */
-    filtersTitle: "Filter approvals",
+    filtersTitle: "Filter service logs",
     autoMore: (n: number) =>
       `${n} ${n === 1 ? "more visit was" : "more visits were"} approved automatically because the visit code, location and time all matched.`,
     viewThem: "View them",
@@ -966,7 +964,6 @@ const es: Words = {
     chooseFacility: "Elija el centro",
     facilityHint: "La llegada se mide con la dirección del centro. No se necesita código de visita.",
     noHome: "No hay dirección de casa registrada, así que no se puede comprobar la ubicación. Agréguela en el Resumen de la persona, en Perfil.",
-    noNoteForm: (service) => `${service} aún no tiene plantilla de nota, así que el consultor no podrá escribir la nota de esta visita. Agréguela en Configuración, en Plantillas de notas.`,
     client: "Persona",
     clientPlaceholder: "Apellido o UCI",
     clientEmpty: "Ninguna persona activa con autorización abierta coincide",
@@ -1011,7 +1008,6 @@ const es: Words = {
     title: "Visita",
     loading: "Cargando la visita",
     heading: (name) => `Visita con ${name}`,
-    openInApprovals: "Abrir en aprobaciones",
     repeatsLabel: "Se repite",
     repeats: (every, days, end) => `Se repite cada ${every === 1 ? "semana" : `${every} semanas`} los ${days}, ${end}.`,
     until: (day) => `hasta el ${day}`,
@@ -1122,7 +1118,7 @@ const es: Words = {
     savePlaceButton: "Guardar lugar",
     placeName: "Nombre del lugar",
     placeHint: "El personal ve este nombre en el expediente de la persona.",
-    title: "Aprobaciones",
+    title: "Registros de servicio",
     rules: "Reglas de aprobación",
     toReview: (n) => (n ? `${n} por revisar` : "Nada por revisar"),
     sentBackCount: (n) => `${n} ${n === 1 ? "devuelta" : "devueltas"}`,
@@ -1134,7 +1130,7 @@ const es: Words = {
     commentNeeded: "Escriba qué hay que corregir.",
     reasonNeeded: "Escriba por qué necesita otra revisión.",
     status: "Estado de aprobación",
-    filtersTitle: "Filtrar aprobaciones",
+    filtersTitle: "Filtrar registros de servicio",
     autoMore: (n) =>
       `${n} ${n === 1 ? "visita más se aprobó" : "visitas más se aprobaron"} automáticamente porque el código de visita, la ubicación y la hora coincidieron.`,
     viewThem: "Verlas",

@@ -7,6 +7,7 @@ import { PageHeader } from "@tendline/ui/page-header";
 import { ActList } from "@/components/act-list";
 import { IndexList } from "@/components/index-parts";
 import { currentUser } from "@/lib/session";
+import { SetUp } from "@/components/settings/set-up";
 import { getWords } from "@/lib/lang";
 import { listStaff } from "@/app/individuals/data";
 import { listPlans, people, planTemplates, type PlanFilters } from "./data";
@@ -33,7 +34,6 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   const type = PLAN_TYPES.find((pt) => pt === f.type);
   const roles = (await currentUser())?.roles ?? [];
   const canWrite = roleCan(roles, "plans", "write");
-  const canTemplates = roleCan(roles, "settings", "read");
   // Someone who sees only their own clients has no BCBA to pick: the list is already theirs.
   const everyone = clientScopeOf(roles) === "all";
   const bcba = everyone ? f.bcba : undefined;
@@ -68,12 +68,10 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
     <PlanSearch>
       <div className="flex flex-col gap-page">
         <PageHeader title={w.title} description={summary} actions={
-            canWrite || canTemplates ? (
               <>
-                {canTemplates && <Link href="/settings/plan-templates" className="btn">{w.templates}</Link>}
+                <SetUp page="plans" />
                 {canWrite && <NewPlanDialog templates={templates} clients={index.clients} />}
               </>
-            ) : undefined
           }
         />
 

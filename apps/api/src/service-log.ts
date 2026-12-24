@@ -5,10 +5,10 @@
 // data for the staff visit page (GOAL-03).
 import { Hono, type Context } from "hono";
 import { agencySettings, auditEvents, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import type { VisitGoalValues } from "@tendline/contracts";
-import { goalValue } from "@tendline/domain";
+import { type NoteAnswer, type VisitGoalValues } from "@tendline/contracts";
+import { goalValue, logAnswers } from "@tendline/domain";
 import { serviceLogPdf, type AgencyArt } from "@tendline/documents";
-import { serviceLogPdfWords, staffFormat, terms, type Lang } from "@tendline/i18n";
+import { logFieldLabel, logPlaceText, serviceLogPdfWords, staffFormat, terms, type Lang } from "@tendline/i18n";
 import { eq, sql } from "drizzle-orm";
 import { audit } from "./audit.ts";
 import { visitGoalsFor } from "./goals.ts";
@@ -63,10 +63,10 @@ export function serviceLogRoutes(db: Db, opts: ServiceLogOptions) {
       const day = (v.checkIn ?? v.scheduledStart).day;
       const approved = v.history.findLast((h) => h.decision === "approved" || h.decision === "auto_approved");
       const submitted = { day: sent.at.slice(0, 10), time: sent.at.slice(11, 16) };
-      const written = [
-        [w.servicesPerformed, v.serviceLogDetails.servicesPerformed],
-        [w.additionalDetails, v.serviceLogDetails.additionalDetails],
-      ].filter((x): x is [string, string] => !!x[1]);
+      // VISIT-28: every field of the form the log was submitted on that has an answer.
+      const answers = logAnswers(v.serviceLogDetails);
+      const said = (a: NoteAnswer): string => (Array.isArray(a) ? a.join(", ") : typeof a === "boolean" ? (a ? w.yes : w.no) : String(a));
+      const written = v.serviceLogForm.fields.flatMap((x): [string, string][] => (answers[x.key] === undefined ? [] : [[logFieldLabel(x, lang), said(answers[x.key]!)]]));
       const flags = v.flags.map((x) => words.visitFlag[x.code]).join("; ");
       const [s] = await tx.select({ legalName: agencySettings.legalName }).from(agencySettings);
       const today = (await tx.execute<{ today: string }>(sql`select app.viewer_today()::text as today`))[0]!.today;
@@ -80,7 +80,7 @@ export function serviceLogRoutes(db: Db, opts: ServiceLogOptions) {
           [w.service, v.service.name],
           [w.day, f.longDay(day)],
           [w.booked, f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)],
-          ...(v.serviceLogLocation ? [[w.location, v.serviceLogLocation.facility?.name ?? words.serviceLogPlace[v.serviceLogLocation.place]] as [string, string]] : []),
+          ...(v.serviceLogLocation ? [[w.location, logPlaceText(v.serviceLogLocation, lang)] as [string, string]] : []),
           ...(v.checkIn
             ? [[w.checkIn, `${f.clock(v.checkIn.time)} · ${w.how(v.checkInMethod ? words.checkInMethod[v.checkInMethod] : "", v.manualReasonCode ? words.manualReason[v.manualReasonCode] : null)}`] as [string, string]]
             : []),

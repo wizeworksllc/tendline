@@ -5,6 +5,8 @@ import { getNavCounts, getPins, getPreferences, getSwitchedOn } from "@/lib/api"
 import { at } from "@/lib/crisis";
 import { initials } from "@tendline/ui";
 import { navFor, SECTION_LABELS } from "@/lib/nav";
+import { actionsFor } from "@/lib/palette-actions";
+import { rights } from "@/lib/rights";
 import type { SessionUser } from "@/lib/session";
 import { getWords } from "@/lib/lang";
 import { settingsFor, youPagesFor } from "@/lib/settings-nav";
@@ -27,11 +29,12 @@ export async function StaffSidebar({ branding, user }: { branding: Branding; use
 
   const entries = navFor(user.roles);
   // Sign-in off in local dev has no person to keep choices or pins for.
-  const [counts, prefs, pins, switchedOn] = await Promise.all([
+  const [counts, prefs, pins, switchedOn, can] = await Promise.all([
     getNavCounts(),
     devNoAuth ? null : getPreferences(),
     devNoAuth ? [] : getPins(),
     getSwitchedOn(),
+    rights(),
   ]);
   // D-104: the agency's settings behind the gear, only for someone who may open one;
   // the pages about the person in the menu on their name, for everyone.
@@ -111,6 +114,15 @@ export async function StaffSidebar({ branding, user }: { branding: Branding; use
       ...(devNoAuth || user.support ? {} : { signOut: authWords(lang).signOut }),
     },
     palette: { placeholder: t("searchPlaceholder"), empty: t("searchEmpty"), places: t("goTo") },
+    // D-147: what this person may do, found by its name and by other words for it.
+    actions: {
+      label: t("doThis"),
+      items: actionsFor(can).map(({ id, href }) => {
+        const a = words.shared.actions[id];
+        return { id, label: a.label, href, description: a.text, keywords: [a.find] };
+      }),
+    },
+    places: words.shared.places,
     // D-104: each settings page, found by its name, what it holds and a few more words.
     pages: {
       label: t("settings"),
