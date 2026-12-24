@@ -4,10 +4,11 @@ import Link from "next/link";
 import { createContext, use, useEffect, useState } from "react";
 import { Card, EmptyState, SearchInput, Table } from "@wizeworks/silicaui-react";
 import type { ApprovalItem, ApprovalList, ApprovalView } from "@tendline/contracts";
-import { AlertTriangle, ArrowDown } from "@tendline/ui/icons";
+import { ArrowDown } from "@tendline/ui/icons";
 import { IndexFilters } from "@/components/index-filters";
-import { StateLabel, type Tone } from "@/components/state-label";
+import { StateLabel } from "@/components/state-label";
 import { clientInitials, fullName, listName } from "@/lib/clients";
+import { doneLine, LOGS, logState } from "@/lib/service-logs";
 import { flagReason } from "@/lib/visits";
 import { useWords } from "@/components/lang";
 import { findServiceLogs } from "./actions";
@@ -26,12 +27,10 @@ export function ApprovalSearch({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * APPR-02, D-131, D-144: the top of the queue's card, set out as on Tasks. Status first (it starts on Needs
- * review, each with its count), then Filters, which holds the consultant, then the search box in the rest of the
- * row. A change of either filter closes the visit in the panel, since it may not be in the new list. The words
- * typed stay in the browser.
+ * APPR-02, D-131, D-146: the top of the list's card: the status with its counts, the service and the consultant,
+ * then the search box. The words typed stay in the browser.
  */
-export function ApprovalFilters({ statuses, staff }: { statuses: { value: string; label: string; count: number }[]; staff: { id: string; name: string }[] }) {
+export function ApprovalFilters({ start, statuses, services, staff }: { start: ApprovalView; statuses: { value: string; label: string; count: number }[]; services: { value: string; label: string }[]; staff: { id: string; name: string }[] }) {
   const { t: words } = useWords();
   const t = words.visits.approvals;
   const [q, setQ] = use(SearchContext);
@@ -39,13 +38,13 @@ export function ApprovalFilters({ statuses, staff }: { statuses: { value: string
     <IndexFilters
       path="/approvals"
       title={t.filtersTitle}
-      fill
       filters={[
-        { key: "view", label: t.status, place: "row", start: "review", resets: ["visit"], options: statuses },
-        { key: "staff", label: t.consultant, place: "panel", resets: ["visit"], options: [{ value: "", label: t.allConsultants }, ...staff.map((s) => ({ value: s.id, label: s.name }))] },
+        { key: "view", label: t.status, place: "row", start, resets: ["page"], options: statuses },
+        { key: "service", label: t.service, place: "wide", resets: ["page"], options: [{ value: "", label: words.serviceLogs.allServices }, ...services] },
+        { key: "staff", label: t.consultant, place: "wide", resets: ["page"], options: [{ value: "", label: t.allConsultants }, ...staff.map((s) => ({ value: s.id, label: s.name }))] },
       ]}
     >
-      <SearchInput aria-label={t.search} placeholder={t.search} value={q} onValueChange={setQ} className="w-full" />
+      <SearchInput aria-label={t.search} placeholder={t.search} value={q} onValueChange={setQ} className="min-w-0 flex-1 sm:w-72 sm:flex-none" />
     </IndexFilters>
   );
 }
@@ -59,14 +58,14 @@ function matches(v: ApprovalItem, q: string) {
 type Found = { q: string; list: ApprovalList | null };
 
 /** D-139: All comes a page at a time, so its search asks the API; a queue is here whole, and is searched here. */
-function useFound(q: string, staff: string | undefined, on: boolean): Found | null {
+function useFound(q: string, staff: string | undefined, service: string | undefined, on: boolean): Found | null {
   const [found, setFound] = useState<Found | null>(null);
   const words = on ? q.trim() : "";
   useEffect(() => {
     if (!words) return;
     let current = true;
     const timer = setTimeout(() => {
-      findServiceLogs({ q: words, ...(staff ? { staff } : {}) }).then(
+      findServiceLogs({ q: words, ...(staff ? { staff } : {}), ...(service ? { service } : {}) }).then(
         (list) => current && setFound({ q: words, list }),
         () => current && setFound({ q: words, list: null }),
       );
@@ -75,24 +74,23 @@ function useFound(q: string, staff: string | undefined, on: boolean): Found | nu
       current = false;
       clearTimeout(timer);
     };
-  }, [words, staff]);
+  }, [words, staff, service]);
   return found?.q === words ? found : null;
 }
 
 /**
- * APPR-02: the queue, longest waiting first. Choosing a row opens it in the panel beside the list.
- * CLIENT-01: the reader sees only visits their role may review, so a client is named in full, as on Today.
- * D-64: each row has one link, stretched over the whole row (row-link), so the row is the target;
- * keyboard and screen reader still meet one link with the row's name.
+ * D-146: the service logs. The service and its units on one line, what was done under them in one grey line,
+ * whole on hover. What waits for review is the longest waiting first and says why. The row opens the log (D-64):
+ * one link, stretched over the whole row, so keyboard and screen reader meet it once with the row's name.
  */
-export function ApprovalsTable({ items, view, selected, query, staff, today }: { items: ApprovalItem[]; view: ApprovalView; selected: string | null; query: string; staff: string | undefined; today: string }) {
-  const { t: words, terms, f } = useWords();
+export function ApprovalsTable({ items, view, staff, service, today }: { items: ApprovalItem[]; view: ApprovalView; staff: string | undefined; service: string | undefined; today: string }) {
+  const { lang, t: words, f } = useWords();
   const t = words.visits.approvals;
+  const w = words.serviceLogs;
   const [q] = use(SearchContext);
   const searching = view === "all" && q.trim() !== "";
-  const found = useFound(q, staff, view === "all");
+  const found = useFound(q, staff, service, view === "all");
   const shown = searching ? (found?.list?.items ?? []) : items.filter((v) => matches(v, q));
-  const href = (id: string) => `/approvals?${new URLSearchParams([...new URLSearchParams(query), ["visit", id]])}`;
   const waiting = view === "review";
 
   if (searching && !found?.list) {
@@ -116,8 +114,9 @@ export function ApprovalsTable({ items, view, selected, query, staff, today }: {
           <tr>
             <th scope="col">{t.client}</th>
             <th scope="col">{t.visit}</th>
-            <th scope="col" className="hidden @3xl:table-cell">{t.service}</th>
-            <th scope="col">{terms.approvalReasonHeading[view]}</th>
+            <th scope="col">{w.serviceDone}</th>
+            <th scope="col">{t.consultant}</th>
+            <th scope="col">{w.statusHead}</th>
             {waiting && (
               <th scope="col" aria-sort="descending" className="text-end">
                 <span className="inline-flex items-center gap-1" title={t.oldestFirst}>
@@ -132,22 +131,17 @@ export function ApprovalsTable({ items, view, selected, query, staff, today }: {
           {shown.map((v) => {
             const from = v.checkIn ?? v.scheduledStart;
             const to = v.checkOut ?? v.scheduledEnd;
-            const current = v.id === selected;
             const name = listName(v.client);
+            const done = doneLine(v);
+            const state = logState(v.status, lang);
             return (
-              <tr key={v.id} aria-current={current ? "true" : undefined} className="row-link-host">
+              <tr key={v.id} className="row-link-host">
                 <th scope="row" className="max-w-56 font-normal @max-xl:max-w-none">
-                  {/* Stacked on a phone, the consultant shares the line with the name, so a row is three short lines. */}
-                  <div className="flex min-w-0 flex-col @max-xl:flex-row @max-xl:items-baseline @max-xl:gap-2">
-                    <Link
-                      href={href(v.id)}
-                      scroll={false}
-                      className="row-link min-w-0 truncate font-semibold"
-                      aria-label={t.row(name, f.shortDay(v.scheduledStart.day), v.staff.name)}
-                    >
+                  <div className="flex min-w-0 flex-col">
+                    <Link href={`${LOGS}/${v.id}?view=${view}`} className="row-link min-w-0 truncate font-semibold" aria-label={t.row(name, f.shortDay(v.scheduledStart.day), v.staff.name)}>
                       {name}
                     </Link>
-                    <span className="min-w-0 truncate text-sm text-secondary">{v.staff.name}</span>
+                    {v.client.uci && <span className="text-sm text-secondary">UCI {v.client.uci}</span>}
                   </div>
                 </th>
                 <td className="whitespace-nowrap tabular-nums">
@@ -156,16 +150,21 @@ export function ApprovalsTable({ items, view, selected, query, staff, today }: {
                     <span className="text-sm text-secondary">{f.clockRange(from.time, to.time)}</span>
                   </div>
                 </td>
-                <td className="hidden @3xl:table-cell">
-                  <div className="flex flex-col">
-                    {/* The short name ("Crisis", "FBS"): a cut-off long name says nothing. */}
-                    <span className="whitespace-nowrap">{v.service.kind ? terms.service[v.service.kind] : v.service.name}</span>
-                    {v.minutes !== null && <span className="whitespace-nowrap text-sm text-secondary">{f.duration(v.minutes)}</span>}
+                <td className="w-full max-w-0 min-w-56 @max-xl:basis-full @max-xl:max-w-none">
+                  <div className="flex min-w-0 flex-col">
+                    <span className="truncate">
+                      <span className="font-medium">{v.service.name}</span>
+                      {v.units !== null && <span className="text-secondary"> · {f.units(v.units, v.service.unit)}</span>}
+                    </span>
+                    <span className="truncate text-sm text-secondary" title={done ?? undefined}>{done ?? w.notWritten}</span>
                   </div>
                 </td>
-                {/* Stacked on a phone, the reason always takes its own line under the day and time (the waiting time stays beside them). */}
-                <td className="w-full max-w-0 min-w-44 @max-xl:order-last @max-xl:basis-full">
-                  <Reason v={v} view={view} />
+                <td className="whitespace-nowrap">{v.staff.name}</td>
+                <td>
+                  <div className="flex flex-col items-start gap-0.5">
+                    <StateLabel text={state.text} tone={state.tone} />
+                    <Why v={v} view={view} />
+                  </div>
                 </td>
                 {waiting && (
                   <td data-label={t.waitingHead} className="whitespace-nowrap text-end tabular-nums text-secondary">
@@ -182,26 +181,11 @@ export function ApprovalsTable({ items, view, selected, query, staff, today }: {
   );
 }
 
-/** All: what still asks for someone is marked; what is approved is done. */
-const STATUS_TONE: Partial<Record<ApprovalItem["status"], Tone>> = { in_progress: "warning", submitted: "warning", sent_back: "warning", approved: "ok", billed: "ok", locked: "ok" };
-
-function Reason({ v, view }: { v: ApprovalItem; view: ApprovalView }) {
-  const { lang, t: words, terms } = useWords();
-  const t = words.visits.approvals;
-  if (view === "all") return <StateLabel text={v.status === "in_progress" ? t.notSubmitted : terms.visitStatus[v.status]} tone={STATUS_TONE[v.status] ?? "muted"} />;
-  if (view === "auto") return <StateLabel text={t.passed} tone="ok" />;
-  if (view === "sent_back") return <span className="line-clamp-2">{v.last?.comment ?? terms.approvalDecision.sent_back}</span>;
+/** APPR-02: under the badge, why it waits: the first check that failed, or what was asked when it was sent back. */
+function Why({ v, view }: { v: ApprovalItem; view: ApprovalView }) {
+  const { lang, t: words } = useWords();
+  if (view !== "review" && view !== "sent_back") return null;
   const [first, ...rest] = v.flags;
-  if (!first) {
-    return v.last?.decision === "reopened" ? <span className="line-clamp-2">{terms.approvalDecision.reopened}: {v.last.comment}</span> : <span className="text-secondary">{t.passed}</span>;
-  }
-  return (
-    <span className="flex items-start gap-2">
-      <AlertTriangle aria-hidden className="mt-0.5 size-4 flex-none text-warning" />
-      <span className="line-clamp-2">
-        {flagReason(first, lang)}
-        {rest.length > 0 && <span className="text-secondary">{t.andMore(rest.length)}</span>}
-      </span>
-    </span>
-  );
+  const text = v.last && v.last.decision !== "auto_approved" && v.last.comment ? v.last.comment : first ? flagReason(first, lang) + (rest.length ? words.visits.approvals.andMore(rest.length) : "") : null;
+  return text ? <span className="line-clamp-2 max-w-64 text-sm text-secondary">{text}</span> : null;
 }

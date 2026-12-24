@@ -31,9 +31,7 @@ export function BookForm({ options, staffId, day, today, clientId, back }: { opt
   const chosen = options.clients.find((c) => c.id === client);
   const auths = chosen?.authorizations ?? [];
   const authValue = auths.some((a) => a.id === auth) ? auth : auths.length === 1 ? auths[0]!.id : "";
-  // VISIT-04: with no note template for the service, the person arrives and can't write the note.
   const picked = auths.find((a) => a.id === authValue);
-  const noForm = picked && !picked.noteForm ? picked : undefined;
   const own = chosen?.facilityId ?? null;
 
   return (
@@ -66,7 +64,6 @@ export function BookForm({ options, staffId, day, today, clientId, back }: { opt
             {picked && (
               <p id={`${id}-auth-facts`} className="text-sm text-secondary">
                 {w.authFacts(f.date(picked.endDate), f.units(picked.unitsLeft, picked.unit))}
-                {noForm && <span className="block text-warning">{w.noNoteForm(noForm.serviceName)}</span>}
               </p>
             )}
           </div>

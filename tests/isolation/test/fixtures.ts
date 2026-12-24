@@ -116,6 +116,7 @@ import {
   vendorServiceRates,
   vendorServices,
   visitBehaviors,
+  serviceLogTemplates,
   visits,
   type Tx,
 } from "@tendline/db";
@@ -575,6 +576,13 @@ export const fixtures: Record<string, Fixture> = {
       .insert(noteTemplates)
       .values({ service: "fbs", version: 99, name: "Fixture note", fields: [], ...withTenantId(tenantId) })
       .returning({ id: noteTemplates.id });
+    return r!.id;
+  },
+  service_log_templates: async (tx, tenantId) => {
+    const [r] = await tx
+      .insert(serviceLogTemplates)
+      .values({ service: "fbs", version: 99, fields: [], ...withTenantId(tenantId) })
+      .returning({ id: serviceLogTemplates.id });
     return r!.id;
   },
   individual_notes: async (tx, tenantId) => {

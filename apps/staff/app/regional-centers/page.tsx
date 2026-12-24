@@ -7,6 +7,7 @@ import { PageHeader } from "@tendline/ui/page-header";
 import { ActList } from "@/components/act-list";
 import { IndexList } from "@/components/index-parts";
 import { RowResults, RowSearchProvider } from "@/components/row-search";
+import { SetUp } from "@/components/settings/set-up";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { listTodo } from "./centers";
@@ -40,12 +41,15 @@ export default async function RegionalCentersPage({ searchParams }: { searchPara
     <div className="flex flex-col gap-page">
       <PageHeader title={w.title} description={w.lede} actions={
           // D-131: nine fields, so Add Regional Center is a page of its own.
-          can.settings && (
-            <Link href="/regional-centers/new" className="btn btn-primary">
-              <Plus aria-hidden />
-              {w.form.add}
-            </Link>
-          )
+          <>
+            <SetUp page="regionalCenters" />
+            {can.settings && (
+              <Link href="/regional-centers/new" className="btn btn-primary">
+                <Plus aria-hidden />
+                {w.form.add}
+              </Link>
+            )}
+          </>
         } />
       <ActList title={t.office.billing.home.todo.title} lines={listTodo(list, can, lang)} />
       {list.items.length ? (

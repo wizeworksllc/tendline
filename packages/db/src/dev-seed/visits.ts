@@ -7,6 +7,7 @@ import type { VisitFlag } from "@tendline/contracts";
 import { metersBetween, minutesBetween, unitsFor } from "@tendline/domain";
 import type { Tx } from "../client.ts";
 import { authorizations, cards, clients, staff, vendorServices, visits } from "../schema.ts";
+import { communityPlace, servicesPerformed } from "./log-words.ts";
 import { random, type Random } from "./random.ts";
 
 const BASE32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -217,6 +218,8 @@ export async function seedVisits(tx: Tx, slug: string): Promise<number> {
               submittedBy: p.consultant.id,
               // VISIT-26: a facility visit gets its facility when facilities are seeded.
               serviceLogPlace: base.locationType === "home" ? "on_site" : base.locationType === "community" ? "community_outing" : null,
+              ...(base.locationType === "community" ? { serviceLogPlaceDetail: communityPlace(rows.length) } : {}),
+              servicesPerformed: servicesPerformed(rows.length),
             }),
         deviceId: `dev-${p.consultant.id.slice(0, 8)}`,
         offline: r.next() < 0.08,

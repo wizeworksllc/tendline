@@ -11,7 +11,7 @@ import { pageOf } from "@/lib/page-of";
 import { CalendarDays, ChevronLeft, ChevronRight } from "@tendline/ui/icons";
 import { zoneName } from "@tendline/ui/week-lines";
 import { StateLabel, type Tone } from "@/components/state-label";
-import { SettingsLinks } from "@/components/settings/settings-links";
+import { SetUp } from "@/components/settings/set-up";
 import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
@@ -93,8 +93,7 @@ export default async function TimeOffPage({ searchParams }: { searchParams: Prom
         title={w.title}
         actions={
           <>
-            {/* D-104: the settings behind the page, for the office. */}
-            <SettingsLinks slugs={["holidays", "time-off-kinds"]} />
+            <SetUp page="timeOff" />
             {mine.kinds.length > 0 && <AskTimeOffDialog kinds={mine.kinds} today={mine.today} zone={zoneName(mine.zone, lang)} />}
           </>
         }

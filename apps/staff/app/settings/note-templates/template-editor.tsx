@@ -4,13 +4,12 @@ import { startTransition, useActionState, useEffect, useId, useState } from "rea
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Alert, Badge, Button, Card, Checkbox, Field, FieldControl, FieldDescription, FieldLabel, Heading, Label, List, ListRow, NativeSelect } from "@wizeworks/silicaui-react";
-import { NOTE_CHOICE_KINDS, NOTE_FIELD_KINDS, NOTE_TEMPLATE_LIMITS as L, type NoteField, type NoteFieldKind, type NoteTemplate } from "@tendline/contracts";
+import { NOTE_CHOICE_KINDS, NOTE_TEMPLATE_LIMITS as L, type NoteField, type NoteFieldKind } from "@tendline/contracts";
 import { guardAction } from "@tendline/ui/app-updated";
-import { ArrowDown, ArrowUp, ChevronLeft, GripVertical, Plus, Trash2, X } from "@tendline/ui/icons";
+import { ArrowDown, ArrowUp, ChevronLeft, GripVertical, Lock, Plus, Trash2, X } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { useWords } from "@/components/lang";
-import { initialFormState } from "@/lib/form-state";
-import { saveNoteTemplate } from "./actions";
+import { initialFormState, type FormState } from "@/lib/form-state";
 
 /** A field being edited. A new field gets its key from its label when the template is saved. */
 interface Draft {
@@ -60,20 +59,49 @@ function toFields(drafts: Draft[]): NoteField[] {
 let next = 0;
 const blank = (): Draft => ({ id: `new-${++next}`, key: null, label: "", kind: "short_text", required: false, hint: "", options: [], minSentences: "" });
 
+/** What differs between a note template and a service log template. */
+export interface TemplateWords {
+  title: string;
+  description: string;
+  requiredBefore: string;
+  minSentencesHint: string;
+  /** The mark and the line on the field the template can't lose. */
+  always?: string;
+  alwaysText?: string;
+}
+
 /**
- * VISIT-07 (D-145): a note template on a page of its own, as two cards. The fields
+ * VISIT-07, VISIT-28 (D-145, D-146): a note or service log template on a page of its own, as two cards. The fields
  * on the left (2 parts), in the order consultants see them; the field picked on
  * the right (3 parts). On a phone the list comes first and a field opens on its
- * own. Saving makes a new version; notes already written keep theirs.
+ * own. Saving makes a new version; what is already written keeps its own.
+ * `name`: null for a service log template, which goes by its service. `locked`: the key of the field that always stays.
  */
-export function TemplateEditor({ template, crumbs }: { template: NoteTemplate; crumbs: React.ReactNode }) {
+export function TemplateEditor({
+  name: named,
+  fields,
+  kinds,
+  locked,
+  words: s,
+  save,
+  done,
+  crumbs,
+}: {
+  name: string | null;
+  fields: readonly NoteField[];
+  kinds: readonly NoteFieldKind[];
+  locked?: string;
+  words: TemplateWords;
+  save: (prev: FormState, form: FormData) => Promise<FormState>;
+  done: string;
+  crumbs: React.ReactNode;
+}) {
   const { t, terms } = useWords();
   const w = t.settings.noteTemplates;
   const router = useRouter();
-  const done = `/settings/note-templates?service=${template.service}`;
-  const [state, run, pending] = useActionState(guardAction(saveNoteTemplate.bind(null, template.service)), initialFormState);
-  const [name, setName] = useState(template.name);
-  const [drafts, setDrafts] = useState<Draft[]>(() => template.fields.map(toDraft));
+  const [state, run, pending] = useActionState(guardAction(save), initialFormState);
+  const [name, setName] = useState(named ?? "");
+  const [drafts, setDrafts] = useState<Draft[]>(() => fields.map(toDraft));
   const [openId, setOpenId] = useState(drafts[0]?.id ?? "");
   /** On a phone: the field is open in place of the list. */
   const [phoneOpen, setPhoneOpen] = useState(false);
@@ -124,8 +152,8 @@ export function TemplateEditor({ template, crumbs }: { template: NoteTemplate; c
       <div className="flex flex-col gap-1.5">
         {crumbs}
         <PageHeader
-          title={t.settings.editNamed(template.name)}
-          description={w.editText(template.version + 1, template.version)}
+          title={s.title}
+          description={s.description}
           actions={
             <>
               <Link href={done} className="btn">{t.common.cancel}</Link>
@@ -141,12 +169,14 @@ export function TemplateEditor({ template, crumbs }: { template: NoteTemplate; c
       )}
       <div className="flex flex-col gap-page lg:flex-row lg:items-start">
         <Card className={`w-full min-w-0 overflow-clip lg:min-w-[20rem] lg:grow-2 lg:basis-0 ${phoneOpen ? "max-lg:hidden" : ""}`}>
-          <div className="border-b border-base-300 p-4">
-            <Field>
-              <FieldLabel required>{w.templateName}</FieldLabel>
-              <FieldControl value={name} maxLength={L.name} required autoComplete="off" onChange={(e) => setName(e.target.value)} />
-            </Field>
-          </div>
+          {named !== null && (
+            <div className="border-b border-base-300 p-4">
+              <Field>
+                <FieldLabel required>{w.templateName}</FieldLabel>
+                <FieldControl value={name} maxLength={L.name} required autoComplete="off" onChange={(e) => setName(e.target.value)} />
+              </Field>
+            </div>
+          )}
           <div className="flex flex-col gap-1 px-4 pb-2 pt-4">
             <div className="flex items-center justify-between gap-3">
               <Heading level={2} size={5}>{w.fields}</Heading>
@@ -189,7 +219,9 @@ export function TemplateEditor({ template, crumbs }: { template: NoteTemplate; c
                     </button>
                     <span className="truncate text-sm text-secondary">{what}</span>
                   </span>
-                  {d.required ? <Badge variant="soft" color="primary">{w.required}</Badge> : <Badge variant="soft">{w.optional}</Badge>}
+                  {d.key !== null && d.key === locked ? (
+                    <Badge variant="soft" color="primary"><Lock aria-hidden />{s.always}</Badge>
+                  ) : d.required ? <Badge variant="soft" color="primary">{w.required}</Badge> : <Badge variant="soft">{w.optional}</Badge>}
                 </ListRow>
               );
             })}
@@ -200,10 +232,13 @@ export function TemplateEditor({ template, crumbs }: { template: NoteTemplate; c
             key={open.id}
             draft={open}
             place={place + 1}
+            kinds={kinds}
+            words={s}
+            locked={open.key !== null && open.key === locked}
             onChange={(patch) => change(open.id, patch)}
             onUp={place > 0 ? () => moveTo(open.id, place - 1) : null}
             onDown={place < drafts.length - 1 ? () => moveTo(open.id, place + 1) : null}
-            onRemove={drafts.length > 1 ? () => remove(open.id) : null}
+            onRemove={drafts.length > 1 && !(open.key !== null && open.key === locked) ? () => remove(open.id) : null}
             onBack={() => setPhoneOpen(false)}
           />
         </Card>
@@ -215,6 +250,9 @@ export function TemplateEditor({ template, crumbs }: { template: NoteTemplate; c
 function FieldCard({
   draft: d,
   place,
+  kinds,
+  words,
+  locked,
   onChange,
   onUp,
   onDown,
@@ -223,6 +261,10 @@ function FieldCard({
 }: {
   draft: Draft;
   place: number;
+  kinds: readonly NoteFieldKind[];
+  words: TemplateWords;
+  /** The field stays, required and with its name. */
+  locked: boolean;
   onChange: (patch: Partial<Draft>) => void;
   onUp: (() => void) | null;
   onDown: (() => void) | null;
@@ -255,15 +297,16 @@ function FieldCard({
         </span>
       </div>
       <div className="flex flex-col gap-5 p-4 lg:p-5">
+        {locked && <p className="flex items-start gap-2 text-sm text-secondary"><Lock aria-hidden className="mt-0.5 size-4 shrink-0" />{words.alwaysText}</p>}
         <div className="grid grid-cols-1 gap-4 @lg:grid-cols-[minmax(0,1fr)_minmax(0,17rem)]">
           <Field>
             <FieldLabel required>{w.label}</FieldLabel>
-            <FieldControl value={d.label} maxLength={L.label} required autoComplete="off" onChange={(e) => onChange({ label: e.target.value })} />
+            <FieldControl value={d.label} maxLength={L.label} disabled={locked} required autoComplete="off" onChange={(e) => onChange({ label: e.target.value })} />
           </Field>
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`${id}-kind`}>{w.kind}</Label>
-            <NativeSelect id={`${id}-kind`} value={d.kind} onChange={(e) => onChange({ kind: e.target.value as NoteFieldKind })}>
-              {NOTE_FIELD_KINDS.map((k) => (
+            <NativeSelect id={`${id}-kind`} value={d.kind} disabled={locked} onChange={(e) => onChange({ kind: e.target.value as NoteFieldKind })}>
+              {kinds.map((k) => (
                 <option key={k} value={k}>{terms.noteFieldKind[k]}</option>
               ))}
             </NativeSelect>
@@ -305,7 +348,7 @@ function FieldCard({
           <Field className="max-w-xs">
             <FieldLabel>{w.minSentences}</FieldLabel>
             <FieldControl type="number" inputMode="numeric" min={1} max={L.minSentences} step={1} value={d.minSentences} onChange={(e) => onChange({ minSentences: e.target.value })} />
-            <FieldDescription>{w.minSentencesHint}</FieldDescription>
+            <FieldDescription>{words.minSentencesHint}</FieldDescription>
           </Field>
         )}
         <Field>
@@ -313,8 +356,8 @@ function FieldCard({
           <FieldControl value={d.hint} maxLength={L.hint} autoComplete="off" onChange={(e) => onChange({ hint: e.target.value })} />
         </Field>
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-base-300 pt-4">
-          <Checkbox checked={d.required} onChange={(e) => onChange({ required: e.target.checked })}>
-            {w.requiredBefore}
+          <Checkbox checked={d.required} disabled={locked} onChange={(e) => onChange({ required: e.target.checked })}>
+            {words.requiredBefore}
           </Checkbox>
           {onRemove && (
             <Button type="button" size="sm" className="max-sm:min-h-11" onClick={onRemove}>

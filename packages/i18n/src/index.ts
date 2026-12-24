@@ -36,7 +36,7 @@ const nav = {
   en: {
     main: "Main",
     today: "Today",
-    approvals: "Approvals",
+    approvals: "Service logs",
     approvalsCount: "need review",
     myTraining: "My training",
     myTrainingCount: "to finish",
@@ -60,6 +60,7 @@ const nav = {
     messagesCount: "waiting",
     clients: "Individuals",
     regionalCenters: "Regional Centers",
+    services: "Services",
     communityPartners: "Community partners",
     visits: "Visits",
     plans: "Plans",
@@ -89,6 +90,8 @@ const nav = {
     close: "Close",
     more: "More",
     goTo: "Go to",
+    /** D-147: the search palette's heading over actions such as "Add service". */
+    doThis: "Do",
     searchPlaceholder: "Search individuals, staff or pages",
     searchEmpty: "No matches. Try a last name or a UCI.",
     inactive: "Inactive",
@@ -111,7 +114,7 @@ const nav = {
   es: {
     main: "Principal",
     today: "Hoy",
-    approvals: "Aprobaciones",
+    approvals: "Registros de servicio",
     approvalsCount: "por revisar",
     myTraining: "Mi capacitación",
     myTrainingCount: "por terminar",
@@ -134,6 +137,7 @@ const nav = {
     messagesCount: "en espera",
     clients: "Personas",
     regionalCenters: "Centros Regionales",
+    services: "Servicios",
     communityPartners: "Socios comunitarios",
     visits: "Visitas",
     plans: "Planes",
@@ -162,6 +166,7 @@ const nav = {
     close: "Cerrar",
     more: "Más",
     goTo: "Ir a",
+    doThis: "Hacer",
     searchPlaceholder: "Buscar personas, personal o páginas",
     searchEmpty: "Sin resultados. Pruebe un apellido o un UCI.",
     inactive: "Inactivo",
@@ -205,6 +210,7 @@ export { portalWords, type PortalWords } from "./portal.ts";
 export { certificateWords, type CertificateWords } from "./certificate.ts";
 export { planPdfWords, type PlanPdfWords } from "./plan-pdf.ts";
 export { goalsPdfWords, type GoalsPdfWords } from "./goals-pdf.ts";
+export { logFieldLabel, logPlaceText } from "./service-log-fields.ts";
 export { serviceLogPdfWords, type ServiceLogPdfWords } from "./service-log-pdf.ts";
 export { fieldWords, fieldFormat, type FieldWords, type FieldFormat } from "./field/index.ts";
 export { staffWords, staffFormat, type StaffWords, type StaffFormat } from "./staff/index.ts";

@@ -5,14 +5,14 @@ const ids = (...roles: Parameters<typeof navFor>[0]) => navFor(roles).map((e) =>
 
 describe("staff navigation registry", () => {
   it("NAV-02 TIME-01 PTO-01 MSG-03 shows only items the role may open", () => {
-    expect(ids("owner")).toEqual(["today", "notices", "conversations", "library", "tasks", "approvals", "myTraining", "referrals", "messages", "clients", "regionalCenters", "communityPartners", "visits", "plans", "training", "incidents", "crisis", "staff", "directory", "calendar", "billing", "time", "timeOff", "reports"]);
-    expect(ids("billing")).toEqual(["today", "notices", "conversations", "library", "tasks", "myTraining", "clients", "regionalCenters", "communityPartners", "incidents", "directory", "calendar", "billing", "time", "timeOff"]);
+    expect(ids("owner")).toEqual(["today", "notices", "conversations", "library", "tasks", "approvals", "myTraining", "referrals", "messages", "clients", "regionalCenters", "services", "communityPartners", "visits", "plans", "training", "incidents", "crisis", "staff", "directory", "calendar", "billing", "time", "timeOff", "reports"]);
+    expect(ids("billing")).toEqual(["today", "notices", "conversations", "library", "tasks", "myTraining", "clients", "regionalCenters", "services", "communityPartners", "incidents", "directory", "calendar", "billing", "time", "timeOff"]);
     expect(ids("bcba")).toEqual(["today", "notices", "conversations", "library", "tasks", "approvals", "myTraining", "clients", "visits", "plans", "training", "incidents", "crisis", "directory", "calendar", "time", "timeOff"]);
     expect(ids("crisis")).toEqual(["today", "notices", "conversations", "library", "tasks", "myTraining", "clients", "incidents", "crisis", "directory", "calendar", "time", "timeOff"]);
     expect(ids("consultant")).toEqual(["today", "notices", "conversations", "library", "tasks", "myTraining", "clients", "training", "incidents", "directory", "calendar", "time", "timeOff"]);
   });
 
   it("NAV-02 a person with two roles sees every place either role may open", () => {
-    expect(ids("billing", "crisis")).toEqual(["today", "notices", "conversations", "library", "tasks", "myTraining", "clients", "regionalCenters", "communityPartners", "incidents", "crisis", "directory", "calendar", "billing", "time", "timeOff"]);
+    expect(ids("billing", "crisis")).toEqual(["today", "notices", "conversations", "library", "tasks", "myTraining", "clients", "regionalCenters", "services", "communityPartners", "incidents", "crisis", "directory", "calendar", "billing", "time", "timeOff"]);
   });
 });

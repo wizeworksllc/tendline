@@ -194,7 +194,7 @@ export function Trips({ travel, all, allHref, words }: { travel: MyTravel | Pers
                       </span>
                       {r.edit.reason && <span>{`“${r.edit.reason}”`}</span>}
                       {r.kind === "visit" && (
-                        <Link href={r.edit.toCheck ? `/approvals?visit=${r.id}` : `/visits/${r.id}`} className="link link-primary w-fit font-semibold">{o.checkOnVisit}</Link>
+                        <Link href={r.edit.toCheck ? `/approvals/${r.id}` : `/visits/${r.id}`} className="link link-primary w-fit font-semibold">{o.checkOnVisit}</Link>
                       )}
                     </span>
                   )}

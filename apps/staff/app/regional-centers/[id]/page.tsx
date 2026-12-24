@@ -6,6 +6,8 @@ import type { CenterPage } from "@tendline/contracts";
 import { ExternalLink, Phone, ShieldAlert, UserRound } from "@tendline/ui/icons";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import { ActList } from "@/components/act-list";
+import { AddLogLink } from "@/components/add-log-link";
+import { SetUp } from "@/components/settings/set-up";
 import { PersonAvatar } from "@/components/person-avatar";
 import { PlacePeopleCard } from "@/components/place-people/place-people";
 import { PageCrumbs, RecordColumns, RecordHeader, RecordSection } from "@/components/record-parts";
@@ -43,6 +45,7 @@ export default async function RegionalCenterPage({ params, searchParams }: Props
   const { lang, t } = await getWords();
   const w = t.office.centers;
   const last = c.months[1]!.month;
+  const logging = can.schedule && c.active;
   return (
     <div className="flex flex-col gap-page">
       <PageCrumbs items={[{ label: w.title, href: "/regional-centers" }, { label: c.name }]} />
@@ -55,9 +58,11 @@ export default async function RegionalCenterPage({ params, searchParams }: Props
         facts={whereLine(c, lang)}
         actions={
           <>
-            {can.settings && <CenterEdit center={c} />}
-            <Link href={`/billing/${c.id}`} className="btn btn-primary">{w.openWorksheet}</Link>
-            {can.settings && <CenterMenu center={c} />}
+            {logging ? <SetUp page="regionalCenters" /> : can.settings && <CenterEdit center={c} />}
+            {!(logging && can.settings) && <Link href={`/billing/${c.id}`} className={logging ? "btn" : "btn btn-primary"}>{w.openWorksheet}</Link>}
+            {/* D-146: the main job; Edit and the worksheet wait behind More. */}
+            {logging && <AddLogLink start={{ center: c.id }} />}
+            {can.settings && <CenterMenu center={c} worksheet={logging ? `/billing/${c.id}` : null} />}
           </>
         }
       />

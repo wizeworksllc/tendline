@@ -19,10 +19,10 @@ export interface ServiceLogPdfWords {
   flagged: (why: string) => string;
   units: string;
   consultant: string;
-  /** VISIT-27: the consultant's own words. */
+  /** VISIT-27, VISIT-28: the heading over the form's answers. */
   details: string;
-  servicesPerformed: string;
-  additionalDetails: string;
+  yes: string;
+  no: string;
   submitted: string;
   /** "Ana Ruiz, Dec 3, 2026 at 4:10 PM". */
   submittedBy: (name: string, day: string, time: string) => string;
@@ -53,8 +53,8 @@ const words: Record<Lang, ServiceLogPdfWords> = {
     units: "Units",
     consultant: "Consultant",
     details: "Service details",
-    servicesPerformed: "Services performed",
-    additionalDetails: "Additional details",
+    yes: "Yes",
+    no: "No",
     submitted: "Submitted",
     submittedBy: (name, day, time) => `${name}, ${day} at ${time}`,
     approved: "Approved",
@@ -81,8 +81,8 @@ const words: Record<Lang, ServiceLogPdfWords> = {
     units: "Unidades",
     consultant: "Consultor",
     details: "Detalles del servicio",
-    servicesPerformed: "Servicios realizados",
-    additionalDetails: "Detalles adicionales",
+    yes: "Sí",
+    no: "No",
     submitted: "Enviado",
     submittedBy: (name, day, time) => `${name}, ${day} a las ${time}`,
     approved: "Aprobada",

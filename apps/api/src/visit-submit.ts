@@ -6,7 +6,7 @@
 import { Hono, type Context } from "hono";
 import { and, asc, eq, inArray, ne, or, sql } from "drizzle-orm";
 import { approvals, auditEvents, authorizations, facilities, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { VISIT_OPEN_STATUSES, type Impact, type ImpactLine, type ServiceLogLocationChoice, type VisitDetail, type VisitSummary } from "@tendline/contracts";
+import { VISIT_OPEN_STATUSES, type Impact, type ImpactLine, type NoteField, type ServiceLogDetails, type ServiceLogLocation, type ServiceLogLocationChoice, type VisitDetail, type VisitSummary } from "@tendline/contracts";
 import { fieldFormat, submitImpactWords, terms } from "@tendline/i18n";
 import { readerLang } from "./ai.ts";
 import { audit } from "./audit.ts";
@@ -15,18 +15,27 @@ import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { noteStateOf } from "./individual-notes.ts";
 import { Invalid, parseServiceLogDetails, parseServiceLogLocation } from "./parse.ts";
 import { tripOf } from "./trips.ts";
+import { logFormOf, openTemplateId } from "./service-log-templates.ts";
+import { placeNeedsWords, unfinishedLogFields } from "@tendline/domain";
 import { placeOf, rowsQuery, summaryOut, visitDetail } from "./visits.ts";
 
+/** VISIT-27 to VISIT-29: a log says where the service was and what was done before it is submitted. Throws naming what is missing. */
+export function mustBeWhole(location: ServiceLogLocation | null, fields: readonly NoteField[], details: ServiceLogDetails): asserts location is ServiceLogLocation {
+  if (!location) throw new Invalid("Choose the location before you submit the visit");
+  if (placeNeedsWords(location)) throw new Invalid(location.place === "other" ? "Write where the visit was before you submit it" : "Write where in the community before you submit the visit");
+  const missing = unfinishedLogFields(fields, details);
+  if (missing.length) throw new Invalid(`Finish ${missing.map((f) => f.label).join(", ")} on the service log before you submit the visit`);
+}
+
 /** The visit, ready to submit, or a refusal naming why not. Only its own consultant submits it. */
-async function submittable(c: Context<Env>, tx: Tx, id: string): Promise<VisitSummary | null> {
-  const [row] = await rowsQuery(tx, eq(visits.id, id));
-  if (!row) return null;
-  const v = summaryOut(row);
+async function submittable(c: Context<Env>, tx: Tx, id: string): Promise<VisitDetail | null> {
+  const v = await visitDetail(tx, id);
+  if (!v) return null;
   if (c.var.userId && c.var.userId !== v.staff.id) throw new Invalid(`Only ${v.staff.name}, who did this visit, can submit it`);
   if (v.status === "submitted") throw new Invalid("This visit is already waiting for review");
   if (v.status !== "in_progress" && v.status !== "sent_back") throw new Invalid(v.status === "scheduled" ? "Check in to the visit first" : v.status === "cancelled" || v.status === "missed" ? "This visit did not take place, so it has nothing to submit" : "This visit is already submitted");
   if (!v.checkOut) throw new Invalid("Check out of the visit before you submit it");
-  if (!v.serviceLogLocation) throw new Invalid("Choose the location before you submit the visit");
+  mustBeWhole(v.serviceLogLocation, v.serviceLogForm.fields, v.serviceLogDetails);
   return v;
 }
 
@@ -90,7 +99,7 @@ export function visitSubmitRoutes(db: Db) {
       const facilityId = input.place === "facility" ? await placeOf(tx, "facility", input.facilityId) : null;
       await tx
         .update(visits)
-        .set({ serviceLogPlace: input.place, serviceLogFacilityId: facilityId, updatedAt: new Date(), updatedBy: c.var.userId })
+        .set({ serviceLogPlace: input.place, serviceLogFacilityId: facilityId, serviceLogPlaceDetail: input.place === "facility" ? null : (input.detail ?? null), updatedAt: new Date(), updatedBy: c.var.userId })
         .where(eq(visits.id, id));
       await tx.insert(auditEvents).values(audit(c, "update", "visit", id, v.client.id, { serviceLogPlace: input.place }));
       return visitDetail(tx, id);
@@ -110,9 +119,10 @@ export function visitSubmitRoutes(db: Db) {
       if (c.var.userId !== v.staff.id) throw new Invalid(`Only ${v.staff.name}, who did this visit, can write its service log`);
       if (v.status === "scheduled") throw new Invalid("Check in to the visit first");
       if (!(VISIT_OPEN_STATUSES as readonly string[]).includes(v.status)) throw new Invalid("This visit is submitted, so its service log is locked");
+      const { answers, ...words } = parseServiceLogDetails(raw, (await logFormOf(tx, row)).fields);
       await tx
         .update(visits)
-        .set({ ...parseServiceLogDetails(raw), updatedAt: new Date(), updatedBy: c.var.userId })
+        .set({ ...words, serviceLogAnswers: answers, updatedAt: new Date(), updatedBy: c.var.userId })
         .where(eq(visits.id, id));
       // The words themselves never go in the audit trail.
       await tx.insert(auditEvents).values(audit(c, "update", "visit", id, v.client.id, { serviceLogDetails: true }));
@@ -180,6 +190,8 @@ export function visitSubmitRoutes(db: Db) {
           // VISIT-26: a location taken from the booking is written down with the log.
           serviceLogPlace: v.serviceLogLocation!.place,
           serviceLogFacilityId: v.serviceLogLocation!.facility?.id ?? null,
+          // VISIT-28: the log keeps the version it was submitted on.
+          serviceLogTemplateId: await openTemplateId(tx, id),
           updatedAt: new Date(),
           updatedBy: c.var.userId,
         })

@@ -193,8 +193,29 @@ const en = {
   /** D-26: a spreadsheet's clock when the device sent none. */
   agencyTime: "agency time",
   /** PLAT-07: the settings sub-menu. */
+  /** D-147: what the search palette can do. `find` holds more words that find it. */
+  actions: {
+    addService: { label: "Add service", text: "What a Regional Center pays you for", find: "create new service code rate" },
+    addCenter: { label: "Add Regional Center", text: "A center that sends you individuals", find: "create new funder vendor" },
+    addPartner: { label: "Add partner", text: "A community partner you run sessions with", find: "create new community partner facility" },
+    addReferral: { label: "Add referral", text: "Someone a center or family sent you", find: "create new intake" },
+    addIndividual: { label: "Add individual", text: "A new record", find: "create new client person" },
+    addServiceLog: { label: "Add service log", text: "For a visit that has none", find: "create new write visit note time" },
+    scheduleVisit: { label: "Schedule visit", text: "Book a visit for an individual", find: "create new add book appointment" },
+    addStaff: { label: "Add staff", text: "Someone who joins the agency", find: "create new hire employee user" },
+    addTask: { label: "Add task", text: "For yourself or a colleague", find: "create new to do reminder" },
+    reportIncident: { label: "Report incident", text: "What happened, and who was there", find: "create new add log" },
+    logCall: { label: "Log a call", text: "A call to the crisis line", find: "create new add crisis phone" },
+    addCustomer: { label: "Add customer", text: "Someone who pays you directly", find: "create new private pay" },
+  },
+  /** D-147: a second line and more words for a place in the search palette, where its name is not enough. */
+  places: {
+    services: { text: "Every service, code and rate", find: "add create new vendor number" },
+  },
   settingsNav: {
     title: "Settings",
+    /** D-147: the menu on a work page that opens the settings behind it. */
+    setUp: "Set up",
     groups: { agency: "Your agency", people: "People and access", pay: "Time and pay", clinical: "Clinical", data: "Data and security" },
     pages: {
       profile: { label: "Profile", summary: "Your photo, your documents and your onboarding steps." },
@@ -215,6 +236,7 @@ const en = {
       "payroll-file": { label: "Payroll file", summary: "How the pay period file is laid out for the payroll system." },
       "time-kinds": { label: "Kinds of time", summary: "The work staff log outside visits, and the earning code each is paid under." },
       "time-off-kinds": { label: "Kinds of time off", summary: "The time off staff can ask for, and whether and how each is paid." },
+      "service-log-templates": { label: "Service log templates", summary: "What the consultant fills in after a visit, per service." },
       "note-templates": { label: "Note templates", summary: "Individual note and document templates, per service." },
       "plan-templates": { label: "Plan templates", summary: "The sections, signers and review time of each kind of plan." },
       "visit-verification": { label: "Visit verification", summary: "Check-in radius and the thresholds that flag a visit for review." },
@@ -256,6 +278,7 @@ const en = {
       "payroll-file": "pay period export earning code",
       "time-kinds": "other work earning code",
       "time-off-kinds": "pto vacation sick leave",
+      "service-log-templates": "service log template form services performed visit",
       "note-templates": "individual note session note document form",
       "plan-templates": "behavior plan signer review",
       "visit-verification": "evv radius check-in flag gps",
@@ -281,6 +304,7 @@ const en = {
       payrollFile: (missing: number) => (missing ? `${missing} without an earning code` : "Every kind has an earning code"),
       kinds: (n: number) => (n === 1 ? "1 kind in use" : `${n} kinds in use`),
       timeOffKinds: (n: number, paid: number) => `${n} kinds · ${paid} paid`,
+      logTemplates: (n: number) => (n === 0 ? "Standard form for every service" : n === 1 ? "1 service has its own form" : `${n} services have their own form`),
       templates: (n: number) => (n === 1 ? "1 template" : `${n} templates`),
       plans: (n: number) => (n === 1 ? "1 kind of plan" : `${n} kinds of plan`),
       verification: (meters: number) => `Check in within ${meters} m`,
@@ -584,8 +608,26 @@ const es: Words = {
   home: homeParts.es,
 
   agencyTime: "hora de la agencia",
+  actions: {
+    addService: { label: "Agregar servicio", text: "Lo que un Centro Regional le paga", find: "crear nuevo añadir código tarifa" },
+    addCenter: { label: "Agregar Centro Regional", text: "Un centro que le envía personas", find: "crear nuevo añadir proveedor" },
+    addPartner: { label: "Agregar socio", text: "Un socio comunitario donde da sesiones", find: "crear nuevo añadir comunitario lugar" },
+    addReferral: { label: "Agregar referido", text: "Alguien que un centro o una familia le envía", find: "crear nuevo añadir ingreso" },
+    addIndividual: { label: "Agregar persona", text: "Un expediente nuevo", find: "crear nueva añadir cliente" },
+    addServiceLog: { label: "Agregar registro", text: "Para una visita que no tiene registro de servicio", find: "crear nuevo añadir escribir visita nota horas" },
+    scheduleVisit: { label: "Programar visita", text: "Reserve una visita para una persona", find: "crear nueva agregar añadir cita" },
+    addStaff: { label: "Agregar personal", text: "Alguien que se incorpora a la agencia", find: "crear nuevo añadir contratar empleado usuario" },
+    addTask: { label: "Agregar tarea", text: "Para usted o para un colega", find: "crear nueva añadir pendiente recordatorio" },
+    reportIncident: { label: "Reportar incidente", text: "Qué pasó y quién estaba", find: "crear nuevo agregar añadir registrar" },
+    logCall: { label: "Registrar llamada", text: "Una llamada a la línea de crisis", find: "crear nueva agregar añadir teléfono" },
+    addCustomer: { label: "Agregar cliente", text: "Quien le paga directamente", find: "crear nuevo añadir pago privado" },
+  },
+  places: {
+    services: { text: "Cada servicio, código y tarifa", find: "agregar crear nuevo añadir proveedor vendor" },
+  },
   settingsNav: {
     title: "Configuración",
+    setUp: "Configurar",
     groups: { agency: "Su agencia", people: "Personas y acceso", pay: "Tiempo y pago", clinical: "Clínica", data: "Datos y seguridad" },
     pages: {
       profile: { label: "Perfil", summary: "Su foto, sus documentos y sus pasos de incorporación." },
@@ -609,6 +651,7 @@ const es: Words = {
       "payroll-file": { label: "Archivo de nómina", summary: "Cómo se organiza el archivo del período de pago para el sistema de nómina." },
       "time-kinds": { label: "Tipos de tiempo", summary: "El trabajo fuera de visitas que registra el personal y el código de pago de cada uno." },
       "time-off-kinds": { label: "Tipos de tiempo libre", summary: "El tiempo libre que puede pedir el personal, y si se paga y cómo." },
+      "service-log-templates": { label: "Plantillas de registros", summary: "Lo que el consultor llena después de una visita, por servicio." },
       "note-templates": { label: "Plantillas de notas", summary: "Plantillas de notas individuales y de documentos, por servicio." },
       "plan-templates": { label: "Plantillas de planes", summary: "Las secciones, los firmantes y el plazo de revisión de cada tipo de plan." },
       "visit-verification": {
@@ -657,6 +700,7 @@ const es: Words = {
       "payroll-file": "período de pago exportar código",
       "time-kinds": "otro trabajo código de pago",
       "time-off-kinds": "vacaciones enfermedad permiso",
+      "service-log-templates": "registro de servicio plantilla formulario servicios realizados visita",
       "note-templates": "nota individual nota de sesión documento formulario",
       "plan-templates": "plan de conducta firmante revisión",
       "visit-verification": "evv radio llegada marca gps",
@@ -681,6 +725,7 @@ const es: Words = {
       payrollFile: (missing) => (missing ? `${missing} sin código de pago` : "Cada tipo tiene código de pago"),
       kinds: (n) => (n === 1 ? "1 tipo en uso" : `${n} tipos en uso`),
       timeOffKinds: (n, paid) => `${n} tipos · ${paid} pagados`,
+      logTemplates: (n) => (n === 0 ? "Formulario estándar en todos los servicios" : n === 1 ? "1 servicio tiene su propio formulario" : `${n} servicios tienen su propio formulario`),
       templates: (n) => (n === 1 ? "1 plantilla" : `${n} plantillas`),
       plans: (n) => (n === 1 ? "1 tipo de plan" : `${n} tipos de plan`),
       verification: (meters) => `Llegada a menos de ${meters} m`,

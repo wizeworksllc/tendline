@@ -147,6 +147,8 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
       return { text: kind, href: "/crisis" };
     case "phone_call":
       return { text: kind, href: "/crisis/calls" };
+    case "service_log_template":
+      return { text: kind, href: "/settings/service-log-templates" };
     case "note_template":
       return { text: kind, href: "/settings/note-templates" };
     case "plan_template": {

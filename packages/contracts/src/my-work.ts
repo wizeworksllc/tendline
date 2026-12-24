@@ -70,6 +70,8 @@ export interface MyServiceLogRow {
   group: ServiceLogGroup;
   /** Where the visit's own note stands; null with none. A note never holds a visit back (D-128). */
   note: "draft" | "submitted" | null;
+  /** D-146: what was done, one line in the list; null until it is written. */
+  servicesPerformed: string | null;
   /** When a visit not yet submitted is late: check-out plus the agency's hours (D-42). Null once submitted. */
   dueAt: LocalTime | null;
   /** APPR-02: the latest send-back, while the visit is sent back. */

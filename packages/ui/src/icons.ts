@@ -113,6 +113,7 @@ export {
   SlidersHorizontal,
   Square,
   Table2,
+  Tag,
   Target,
   Timer,
   TimerOff,

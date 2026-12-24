@@ -1,0 +1,25 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "place": "services",
+      "roles": [
+        "owner",
+        "operations",
+        "billing"
+      ]
+    }
+  },
+  "requirements": [
+    "PLAT-05",
+    "PLAT-07"
+  ],
+  "en": {
+    "title": "Services has its own page",
+    "text": "See every service, code and rate in one list. Main pages have a Set up button that opens their settings. Search finds actions: type \"create service\"."
+  },
+  "es": {
+    "title": "Servicios tiene su propia página",
+    "text": "Vea cada servicio, código y tarifa en una lista. Las páginas principales tienen el botón Configurar. La búsqueda encuentra acciones: escriba «crear servicio»."
+  }
+}

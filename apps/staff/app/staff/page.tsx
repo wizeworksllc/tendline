@@ -7,7 +7,7 @@ import { PageHeader } from "@tendline/ui/page-header";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import { IndexList, IndexNumber, IndexViews } from "@/components/index-parts";
 import { Pager } from "@/components/pager";
-import { SettingsLinks } from "@/components/settings/settings-links";
+import { SetUp } from "@/components/settings/set-up";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { listStaffPage, type StaffFilters } from "./data";
@@ -62,8 +62,8 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
           actions={
             items.length > 0 || can.staff ? (
               <>
-                {/* D-104: accounts and roles live in Settings; the office gets there from here. */}
-                <SettingsLinks slugs={["users"]} />
+                {/* D-104, D-147: accounts and roles live in Settings; the office gets there from here. */}
+                <SetUp page="staff" />
                 {items.length > 0 && (
                   // On a phone Export sits in the Filters panel, so Add staff keeps the row.
                   <a href={exportHref} className="btn max-sm:hidden" download>

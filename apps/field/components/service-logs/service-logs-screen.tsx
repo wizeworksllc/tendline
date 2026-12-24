@@ -1,6 +1,7 @@
-import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
+import Link from "next/link";
+import { Button, Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { SERVICE_LOG_OWED_GROUPS, SERVICE_LOG_PAGE, SERVICE_LOG_VIEWS, type MyServiceLogs, type ServiceLogView } from "@tendline/contracts";
-import { ClipboardList } from "@tendline/ui/icons";
+import { ClipboardList, Plus } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { DoneBar } from "@/components/done-bar";
@@ -57,8 +58,13 @@ export async function ServiceLogsScreen({ view, page, open: asked, client }: { v
         sync
       />
       <main className={`${PAGE} flex flex-1 flex-col gap-page lg:pb-12 ${alone ? "pb-36" : "pb-28"}`}>
-        <div className={`flex flex-col gap-3 ${listOnly}`}>
+        <div className={`flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between ${listOnly}`}>
           <p className="text-secondary">{owed || w.allSubmitted}</p>
+          {/* VISIT-30: a log for a visit nobody checked into. */}
+          <Button render={<Link href="/service-logs/new" />} color="primary" size="lg" className="max-sm:w-full sm:shrink-0">
+            <Plus aria-hidden />
+            {w.add}
+          </Button>
         </div>
         <div className={`contents ${listOnly}`}>
           <DoneBar label={w.open} />

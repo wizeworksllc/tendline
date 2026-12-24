@@ -4,7 +4,7 @@ import { importTenants, resolveTenant, withTenant, type Tx } from "@tendline/db"
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { fileURLToPath } from "node:url";
-import type { CenterPage, ClientCardSheet, ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PrivateReminderPreview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, IndividualNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, ServiceLogLocationChoice, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits, KnownCoordinator, SamePerson } from "@tendline/contracts";
+import type { CenterPage, ClientCardSheet, ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PrivateReminderPreview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, IndividualNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, ServiceLogLocationChoice, ServiceLogTemplatesPage, UnloggedVisits, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits, KnownCoordinator, SamePerson, VendorServiceList } from "@tendline/contracts";
 import { SUBMIT_OVERDUE_HOURS } from "@tendline/contracts";
 import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
@@ -521,6 +521,17 @@ describe("vendored services and rates (PLAT-07)", () => {
     expect(crisis?.subCode).toBeNull();
     expect(crisis?.kind).toBe("crisis");
     expect((await centerNamed("Eastside Regional Center (fictional)")).serviceCount).toBe(2);
+  });
+
+  it("PLAT-07 D-147 lists every service at every center with who pays for it, and only this agency's", async () => {
+    const list = async (at: string) => (await json<VendorServiceList>(await call(app(), "/settings/vendor-services", at))).items;
+    const all = await list(host);
+    const each = await Promise.all((await centers()).map((c) => detail(c.id)));
+    // The same services, codes and rates as each center's own page.
+    expect(new Map(all.map(({ center, ...s }) => [s.id, { ...s, at: center.name }]))).toEqual(new Map(each.flatMap((c) => c.services.map((s) => [s.id, { ...s, at: c.name }]))));
+    expect(new Set(all.map((s) => s.center.id)).size).toBeGreaterThan(1);
+    const theirs = new Set((await list("app.tk.localhost")).map((s) => s.id));
+    expect(all.some((s) => theirs.has(s.id))).toBe(false);
   });
 
   it("PLAT-07 rejects a service with a bad unit or date, or a code already on that vendor number", async () => {
@@ -1051,9 +1062,7 @@ describe("visits (VISIT-01)", () => {
   it("VISIT-01 CLIENT-01 books a visit, lists it on its day and week, and shows it as the client's next visit", async () => {
     const options = await get<VisitOptions>("/visits/options");
     expect(options.clients.find((c) => c.id === clientId)?.authorizations.map((a) => a.id)).toEqual([authorizationId]);
-    // VISIT-04: the booking dialog warns when the service has no note template.
-    const crisisForm = (await withTenant(t.app.db, { tenantId: (await resolveTenant(t.app.db, host))!.tenantId }, (tx) => tx.execute<{ e: boolean }>(sql`select exists (select 1 from app.note_templates where service = 'crisis') as e`)))[0]!.e;
-    expect(options.clients.find((c) => c.id === clientId)?.authorizations[0]).toMatchObject({ serviceName: "Crisis behavior consultation", noteForm: crisisForm });
+    expect(options.clients.find((c) => c.id === clientId)?.authorizations[0]).toMatchObject({ serviceName: "Crisis behavior consultation", kind: "crisis" });
     expect(options.staff.map((s) => s.id)).toContain(consultant);
     expect(options.staff.map((s) => s.id)).not.toContain(biller);
 
@@ -1162,7 +1171,7 @@ describe("visits (VISIT-01)", () => {
   const finish = async (id: string, set: { status?: string; flagged?: boolean; units?: number } = {}) => {
     const tenant = (await resolveTenant(t.app.db, host))!;
     await withTenant(t.app.db, { tenantId: tenant.tenantId }, (tx) =>
-      tx.execute(sql`update app.visits set check_in_at = scheduled_start, check_out_at = scheduled_end, check_in_method = 'qr', service_log_place = 'on_site',
+      tx.execute(sql`update app.visits set check_in_at = scheduled_start, check_out_at = scheduled_end, check_in_method = 'qr', service_log_place = 'on_site', services_performed = 'Practised asking for a break.',
         units = ${set.units ?? 1}, status = ${set.status ?? "submitted"},
         verification = ${set.flagged === false ? "verified" : "flagged"},
         flags = ${set.flagged === false ? "[]" : '[{"code":"OUTSIDE_RADIUS","meters":380,"radiusMeters":150}]'}::jsonb
@@ -1698,22 +1707,26 @@ describe("visits (VISIT-01)", () => {
 
     const facility = { id: open!.id, name: "Location Fixture House" };
     const at = await json<VisitDetail>(await choose({ place: "facility", facilityId: open!.id }));
-    expect(at.serviceLogLocation).toEqual({ place: "facility", facility });
+    expect(at.serviceLogLocation).toEqual({ place: "facility", facility, detail: null });
     // Where the visit was booked, which the check-in is measured against, stays.
     expect(at).toMatchObject({ location: "home", facility: null });
     const phone = await json<VisitDetail>(await choose({ place: "telephone" }));
-    expect(phone.serviceLogLocation).toEqual({ place: "telephone", facility: null });
+    expect(phone.serviceLogLocation).toEqual({ place: "telephone", facility: null, detail: null });
 
-    expect((await json<VisitDetail>(await submitVisit(id))).serviceLogLocation).toEqual({ place: "telephone", facility: null });
+    expect((await json<VisitDetail>(await submitVisit(id))).serviceLogLocation).toEqual({ place: "telephone", facility: null, detail: null });
     expect(await error(await choose({ place: "office" }))).toMatch(/locked/);
   });
 
   it("VISIT-27 the consultant writes services performed and additional details until the visit is submitted", async () => {
     const { id, tenantId } = await finished({ status: "in_progress", flagged: true });
     const write = (body: object, who = consultant, as = host) => call(app(), `/visits/${id}/service-log/details`, as, { method: "PUT", body: JSON.stringify(body), headers: asStaff(who) });
-    const words = { servicesPerformed: "Practised asking for a break.\nWaited two minutes.", additionalDetails: "Starts later next week." };
+    const words = { servicesPerformed: "Practised asking for a break.\nWaited two minutes.", additionalDetails: "Starts later next week.", answers: {} };
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.visits set services_performed = null where id = ${id}`));
 
-    expect((await get<VisitDetail>(`/visits/${id}`)).serviceLogDetails).toEqual({ servicesPerformed: null, additionalDetails: null });
+    expect((await get<VisitDetail>(`/visits/${id}`)).serviceLogDetails).toEqual({ servicesPerformed: null, additionalDetails: null, answers: {} });
+    // D-146: Services performed is never optional.
+    expect(await error(await submitVisit(id))).toMatch(/Services performed/);
+    expect(await error(await impactOf(id))).toMatch(/Services performed/);
     expect((await json<VisitDetail>(await write(words))).serviceLogDetails).toEqual(words);
     expect((await json<VisitDetail>(await write({ ...words, additionalDetails: "  " }))).serviceLogDetails).toEqual({ ...words, additionalDetails: null });
     expect((await write({ ...words, servicesPerformed: "a".repeat(4001) })).status).toBe(400);
@@ -1730,12 +1743,94 @@ describe("visits (VISIT-01)", () => {
     expect(trail.some((e) => e.detail?.includes("Practised"))).toBe(false);
   });
 
+  it("VISIT-29 a community outing says where before the log is submitted, and a facility never does", async () => {
+    const { id } = await finished({ status: "in_progress", flagged: true });
+    const choose = (body: object) => call(app(), `/visits/${id}/service-log/location`, host, { method: "PUT", body: JSON.stringify(body), headers: asStaff(consultant) });
+    expect((await json<VisitDetail>(await choose({ place: "community_outing" }))).serviceLogLocation).toEqual({ place: "community_outing", facility: null, detail: null });
+    expect((await submitVisit(id)).status).toBe(400);
+    expect((await choose({ place: "community_outing", detail: "x".repeat(121) })).status).toBe(400);
+    expect((await json<VisitDetail>(await choose({ place: "community_outing", detail: " Woodward Park " }))).serviceLogLocation?.detail).toBe("Woodward Park");
+    // Another kind of place drops the words.
+    expect((await json<VisitDetail>(await choose({ place: "telephone", detail: "Woodward Park" }))).serviceLogLocation?.detail).toBeNull();
+    await choose({ place: "community_outing", detail: "Woodward Park" });
+    expect((await json<VisitDetail>(await submitVisit(id))).serviceLogLocation?.detail).toBe("Woodward Park");
+  });
+
+  it("VISIT-28 each service has a log form, Services performed can't leave it, and a submitted log keeps the version it used", async () => {
+    const PATH = "/settings/service-log-templates";
+    const form = async () => (await get<ServiceLogTemplatesPage>(PATH)).templates.find((x) => x.service === "crisis")!;
+    const save = (fields: unknown[]) => send(`${PATH}/crisis`, "PUT", { fields });
+    const all = await get<ServiceLogTemplatesPage>(PATH);
+    expect(all.templates.length).toBeGreaterThan(1);
+    const standard = await form();
+    expect(standard).toMatchObject({ version: 0, fields: [{ key: "services_performed", required: true }, { key: "additional_details", required: false }] });
+
+    const before = await finished({ status: "in_progress", flagged: true });
+    expect((await json<VisitDetail>(await submitVisit(before.id))).serviceLogForm.version).toBe(0);
+
+    const people = { key: "people", label: "People present", kind: "short_text", required: true };
+    expect(await error(await save([people]))).toMatch(/can't be removed/);
+    expect(await error(await save([...standard.fields, { key: "seen", label: "Behaviors", kind: "behaviors", required: false }]))).toMatch(/individual note/);
+    // The field that always stays keeps its name, its kind and its rule.
+    const loose = { ...standard.fields[0], required: false };
+    expect((await save([loose, ...standard.fields.slice(1), people])).status).toBe(200);
+    expect(await form()).toMatchObject({ version: 1, fields: [{ key: "services_performed", required: true }, {}, people] });
+
+    // The log already submitted reads on its own form; a new one asks the new question.
+    expect((await get<VisitDetail>(`/visits/${before.id}`)).serviceLogForm.version).toBe(0);
+    const { id } = await finished({ status: "in_progress", flagged: true });
+    expect(await error(await submitVisit(id))).toMatch(/People present/);
+    const write = (body: object) => call(app(), `/visits/${id}/service-log/details`, host, { method: "PUT", body: JSON.stringify(body), headers: asStaff(consultant) });
+    expect((await write({ servicesPerformed: "Done", additionalDetails: null, answers: { people: 4 } })).status).toBe(400);
+    await json<VisitDetail>(await write({ servicesPerformed: "Done", additionalDetails: null, answers: { people: "Mom" } }));
+    expect(await json<VisitDetail>(await submitVisit(id))).toMatchObject({ serviceLogForm: { version: 1 }, serviceLogDetails: { answers: { people: "Mom" } } });
+
+    // TEN-02: another agency has its own; a consultant can't change one.
+    expect((await get<ServiceLogTemplatesPage>(PATH, "app.tk.localhost")).templates.find((x) => x.service === "crisis")!.version).toBe(0);
+    expect((await call(app(), `${PATH}/crisis`, host, { method: "PUT", body: JSON.stringify({ fields: standard.fields }), headers: asStaff(consultant) })).status).toBe(403);
+    expect((await save(standard.fields)).status).toBe(200);
+  });
+
+  it("VISIT-30 a log with typed times: for a booked visit nobody checked into, or one nobody booked, always to review", async () => {
+    const tenantId = (await resolveTenant(t.app.db, host))!.tenantId;
+    const passed = await json<VisitDetail>(await book({ day: inDays(5), start: "09:00", end: "10:00" }));
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.visits set scheduled_start = scheduled_start - interval '8 days', scheduled_end = scheduled_end - interval '8 days' where id = ${passed.id}`));
+    const unlogged = async (who?: string) => (await json<UnloggedVisits>(await call(app(), "/service-logs/unlogged", host, who ? { headers: asStaff(who) } : undefined))).visits.map((v) => v.id);
+    expect(await unlogged()).toContain(passed.id);
+    expect(await unlogged(consultant)).toContain(passed.id);
+    expect(await unlogged(peer)).not.toContain(passed.id);
+    expect((await get<ApprovalList>("/approvals?view=todo")).items.map((v) => v.id)).toContain(passed.id);
+
+    const log = { visitId: passed.id, clientId, authorizationId, staffId: consultant, day: inDays(-3), start: "09:05", end: "10:00", location: { place: "on_site" }, details: { servicesPerformed: "Practised waiting.", additionalDetails: null, answers: {} }, submit: true };
+    const add = (body: object, who?: string, as = host) => call(app(), "/service-logs", as, { method: "POST", body: JSON.stringify(body), headers: { cookie: "tl_lang=en", ...(who ? asStaff(who) : {}) } });
+    expect(await error(await add({ ...log, details: { ...log.details, servicesPerformed: " " } }))).toMatch(/Services performed/);
+    expect(await error(await add({ ...log, visitId: null, day: inDays(2) }))).toMatch(/not over yet/);
+    expect((await add(log, peer)).status).toBeGreaterThanOrEqual(400);
+    expect((await add(log, undefined, "app.tk.localhost")).status).toBeGreaterThanOrEqual(400);
+
+    const sent = await json<VisitDetail>(await add(log));
+    expect(sent).toMatchObject({ id: passed.id, status: "submitted", verification: "flagged", checkInMethod: "typed" });
+    expect(sent.flags.map((f) => f.code)).toContain("TIMES_TYPED");
+    expect((await get<ApprovalList>("/approvals")).items.map((v) => v.id)).toContain(passed.id);
+    expect(await error(await add(log))).toMatch(/already has its service log/);
+
+    // Nobody booked this one. Not submitted, so its consultant finishes it.
+    const open = await add({ ...log, visitId: null, start: "13:00", end: "14:00", submit: false, details: { servicesPerformed: null, additionalDetails: null, answers: {} } }, consultant);
+    expect(open.status).toBe(201);
+    const mine = await json<VisitDetail>(open);
+    expect(mine).toMatchObject({ status: "in_progress", checkInMethod: "typed" });
+    expect((await call(app(), `/visits/${mine.id}/service-log/details`, host, { method: "PUT", body: JSON.stringify(log.details), headers: asStaff(consultant) })).status).toBe(200);
+    expect((await json<VisitDetail>(await submitVisit(mine.id))).status).toBe("submitted");
+    // The same hour twice is refused.
+    expect(await error(await add({ ...log, visitId: null, start: "13:30", end: "14:30" }))).toMatch(/already has/);
+  });
+
   it("VISIT-26 VISIT-10 a visit booked at a facility starts with that facility, and submitting writes it down", async () => {
     const { id, tenantId } = await finished({ status: "in_progress", flagged: true });
     const db = <T extends Record<string, unknown>>(q: ReturnType<typeof sql>) => withTenant(t.app.db, { tenantId }, (tx) => tx.execute<T>(q));
     const [f] = await db<{ id: string }>(sql`insert into app.facilities (name, type, address_line, city, zip) values ('Booked Fixture House', 'group_home', '3 Test St', 'Fresno', '93701') returning id`);
     await db(sql`update app.visits set service_log_place = null, location_type = 'facility', facility_id = ${f!.id} where id = ${id}`);
-    const location = { place: "facility", facility: { id: f!.id, name: "Booked Fixture House" } };
+    const location = { place: "facility", facility: { id: f!.id, name: "Booked Fixture House" }, detail: null };
     expect((await get<VisitDetail>(`/visits/${id}`)).serviceLogLocation).toEqual(location);
     expect((await json<VisitDetail>(await submitVisit(id))).serviceLogLocation).toEqual(location);
     const [row] = await db<{ place: string; facility: string }>(sql`select service_log_place as place, service_log_facility_id::text as facility from app.visits where id = ${id}`);

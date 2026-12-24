@@ -1,10 +1,12 @@
-import { Card, CardBody, MetadataItem, MetadataList, Heading } from "@wizeworks/silicaui-react";
+import { Badge, Card, CardBody, MetadataItem, MetadataList, Heading } from "@wizeworks/silicaui-react";
 import type { NoteAnswer, NoteField, IndividualNotePage } from "@tendline/contracts";
 import { AlertTriangle, CircleCheck } from "@tendline/ui/icons";
 import { AddendaList } from "@/components/addenda-list";
 import { Muted } from "@/components/definitions";
 import type { StaffWords } from "@tendline/i18n";
+import { TemplateLink } from "@/components/template-link";
 import { getWords } from "@/lib/lang";
+import { noteTemplateHref } from "@/lib/service-logs";
 
 /** One answer as text: a list joined, an empty list as none, yes or no in words, nothing as null. */
 export function answerText(a: NoteAnswer | undefined, common: StaffWords["common"], kind?: NoteField["kind"]): string | null {
@@ -16,7 +18,7 @@ export function answerText(a: NoteAnswer | undefined, common: StaffWords["common
 }
 
 /** VISIT-07, D-128: the consultant's individual note, read-only, field by field on its template version, with its addenda (VISIT-25). */
-export async function IndividualNoteCard({ page, me }: { page: IndividualNotePage; me: string | null }) {
+export async function IndividualNoteCard({ page, me, canSettings = false }: { page: IndividualNotePage; me: string | null; canSettings?: boolean }) {
   const { t: words, terms, f } = await getWords();
   const t = words.visits.note;
   const { template, note, lock, visit } = page;
@@ -31,7 +33,14 @@ export async function IndividualNoteCard({ page, me }: { page: IndividualNotePag
 
   return (
     <section aria-labelledby="note" className="flex flex-col gap-3">
-      <Heading level={2} size={5} id="note" className="flex min-h-9 items-center">{t.title}</Heading>
+      <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <span className="flex items-center gap-2.5">
+          <Heading level={2} size={5} id="note">{t.title}</Heading>
+          {/* D-128, D-146: a visit is submitted and billed with no note. */}
+          <Badge variant="soft">{words.serviceLogs.optional}</Badge>
+        </span>
+        {canSettings && <TemplateLink href={noteTemplateHref(visit.service.kind)} label={words.serviceLogs.noteTemplates} />}
+      </div>
       <Card>
         <CardBody className="gap-4">
           {!template || (!note && lock && lock !== "closed") ? (

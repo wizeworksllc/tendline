@@ -2,12 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Card, CardBody, Field, FieldControl, FieldLabel, FieldStatus, Heading, Textarea } from "@wizeworks/silicaui-react";
-import { SERVICE_LOG_TEXT_MAX, type ServiceLogDetails } from "@tendline/contracts";
+import { Card, CardBody, FieldStatus, Heading } from "@wizeworks/silicaui-react";
+import { LOG_KEYS, SERVICE_LOG_TEXT_MAX, type NoteAnswer, type NoteAnswers, type ServiceLogDetails, type ServiceLogForm } from "@tendline/contracts";
+import { logAnswers, logDetails, unfinishedLogFields } from "@tendline/domain";
+import { logFieldLabel } from "@tendline/i18n";
 import { saveDetails } from "@/app/visits/[id]/note/actions";
 import { useWords } from "@/components/lang";
-import { OptionalMark } from "@/components/optional-mark";
-import { onLogFlush } from "@/lib/log-flush";
+import { NoteControl } from "@/components/note/note-control";
+import { onLogFlush, type FlushState } from "@/lib/log-flush";
 import { failedWords, withDeadline } from "@/lib/settle";
 
 /** How long typing has to pause before the words are saved. */
@@ -15,26 +17,25 @@ const SAVE_AFTER_MS = 1200;
 type Saving = { state: "idle" | "saving" | "saved" } | { state: "failed"; error: string };
 
 /**
- * VISIT-27 (D-138): what the consultant did, and anything else to say, on the
- * service log. It saves a moment after each change until the visit is
- * submitted; then it only reads, and draws nothing when nothing was written.
+ * VISIT-27, VISIT-28 (D-146): what was done, on the service's own form. Services
+ * performed is always on it and always required. It saves a moment after each
+ * change until the visit is submitted; then it only reads.
  */
-export function DetailsCard({ visitId, details, open }: { visitId: string; details: ServiceLogDetails; open: boolean }) {
-  return open ? <DetailsForm visitId={visitId} details={details} /> : <DetailsRead details={details} />;
+export function DetailsCard({ visitId, details, form, open }: { visitId: string; details: ServiceLogDetails; form: ServiceLogForm; open: boolean }) {
+  return open ? <DetailsForm visitId={visitId} details={details} form={form} /> : <DetailsRead details={details} form={form} />;
 }
 
-function DetailsRead({ details }: { details: ServiceLogDetails }) {
-  const { t } = useWords();
-  const rows = [
-    { title: t.submit.servicesPerformed, text: details.servicesPerformed },
-    { title: t.submit.additionalDetails, text: details.additionalDetails },
-  ].filter((r) => r.text);
+function DetailsRead({ details, form }: { details: ServiceLogDetails; form: ServiceLogForm }) {
+  const { lang, t } = useWords();
+  const answers = logAnswers(details);
+  const said = (a: NoteAnswer) => (Array.isArray(a) ? a.join(", ") : typeof a === "boolean" ? (a ? t.note.yes : t.note.no) : String(a));
+  const rows = form.fields.flatMap((x) => (answers[x.key] === undefined ? [] : [{ key: x.key, title: logFieldLabel(x, lang), text: said(answers[x.key]!) }]));
   if (!rows.length) return null;
   return (
     <Card>
       <CardBody className="gap-4">
         {rows.map((r) => (
-          <section key={r.title} className="flex flex-col gap-1">
+          <section key={r.key} className="flex flex-col gap-1">
             <Heading level={2} size={6}>{r.title}</Heading>
             <p className="max-w-prose whitespace-pre-line break-words">{r.text}</p>
           </section>
@@ -44,13 +45,15 @@ function DetailsRead({ details }: { details: ServiceLogDetails }) {
   );
 }
 
-function DetailsForm({ visitId, details }: { visitId: string; details: ServiceLogDetails }) {
+function DetailsForm({ visitId, details, form }: { visitId: string; details: ServiceLogDetails; form: ServiceLogForm }) {
   const router = useRouter();
-  const { t } = useWords();
-  const [text, setText] = useState({ servicesPerformed: details.servicesPerformed ?? "", additionalDetails: details.additionalDetails ?? "" });
+  const { lang, t } = useWords();
+  const [answers, setAnswers] = useState<NoteAnswers>(() => logAnswers(details));
   const [saving, setSaving] = useState<Saving>({ state: "idle" });
-  const latest = useRef(text);
-  const kept = useRef(text);
+  /** Submit visit was pressed with something empty: it is marked until it is answered. */
+  const [tried, setTried] = useState(false);
+  const latest = useRef(answers);
+  const kept = useRef(answers);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   // Saves go one after the other, so an older one never lands on top of a newer one.
   const last = useRef<Promise<boolean>>(Promise.resolve(true));
@@ -62,7 +65,7 @@ function DetailsForm({ visitId, details }: { visitId: string; details: ServiceLo
       const sent = latest.current;
       if (sent === kept.current) return true;
       setSaving({ state: "saving" });
-      const result = await withDeadline(saveDetails(visitId, sent)).catch((e: unknown) => ({ visit: null, error: failedWords(e, t.outbox) }));
+      const result = await withDeadline(saveDetails(visitId, logDetails(sent))).catch((e: unknown) => ({ visit: null, error: failedWords(e, t.outbox) }));
       if (result.visit === null) {
         setSaving({ state: "failed", error: result.error });
         return false;
@@ -76,7 +79,18 @@ function DetailsForm({ visitId, details }: { visitId: string; details: ServiceLo
     return last.current;
   }, [visitId, router, t.outbox]);
 
-  useEffect(() => onLogFlush(visitId, save), [visitId, save]);
+  const flush = useCallback(async (): Promise<FlushState> => {
+    if (!(await save())) return "failed";
+    const [first] = unfinishedLogFields(form.fields, logDetails(latest.current));
+    if (!first) return "saved";
+    setTried(true);
+    const box = document.getElementById(`field-${first.key}`);
+    box?.scrollIntoView({ block: "center" });
+    box?.querySelector<HTMLElement>("textarea, input, button")?.focus({ preventScroll: true });
+    return "missing";
+  }, [save, form.fields]);
+
+  useEffect(() => onLogFlush(visitId, flush), [visitId, flush]);
   // Leaving the screen before the pause ends saves at once.
   useEffect(() => () => {
     if (timer.current) void save();
@@ -89,31 +103,36 @@ function DetailsForm({ visitId, details }: { visitId: string; details: ServiceLo
     return () => window.removeEventListener("beforeunload", warn);
   }, []);
 
-  function change(key: keyof typeof text, value: string) {
-    const next = { ...latest.current, [key]: value };
+  function change(key: string, value: NoteAnswer | undefined) {
+    const next = { ...latest.current };
+    if (value === undefined) delete next[key];
+    else next[key] = value;
     latest.current = next;
-    setText(next);
+    setAnswers(next);
     setSaving({ state: "saving" });
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => void save(), SAVE_AFTER_MS);
   }
 
-  const field = (key: keyof typeof text, label: string, rows: number) => (
-    <Field>
-      <FieldLabel className="font-semibold">{label} <OptionalMark /></FieldLabel>
-      <FieldControl
-        render={<Textarea rows={rows} maxLength={SERVICE_LOG_TEXT_MAX} />}
-        value={text[key]}
-        onChange={(e: React.ChangeEvent<HTMLInputElement>) => change(key, e.target.value)}
-      />
-    </Field>
-  );
-
+  const missing = tried ? new Set(unfinishedLogFields(form.fields, logDetails(answers)).map((x) => x.key)) : new Set<string>();
   return (
     <Card>
-      <CardBody className="gap-4">
-        {field("servicesPerformed", t.submit.servicesPerformed, 4)}
-        {field("additionalDetails", t.submit.additionalDetails, 3)}
+      <CardBody className="@container gap-4">
+        <Heading level={2} size={5}>{t.submit.whatWasDone}</Heading>
+        {form.fields.map((x) => (
+          <NoteControl
+            key={x.key}
+            field={{ ...x, label: logFieldLabel(x, lang) }}
+            value={answers[x.key]}
+            behaviors={[]}
+            steps={[]}
+            disabled={false}
+            missing={missing.has(x.key)}
+            missingText={x.key === LOG_KEYS.performed ? t.submit.performedNeeded : undefined}
+            max={x.key === LOG_KEYS.performed || x.key === LOG_KEYS.details ? SERVICE_LOG_TEXT_MAX : undefined}
+            onChange={(v) => change(x.key, v)}
+          />
+        ))}
         {saving.state === "failed" ? (
           <FieldStatus status="error" attached={false} role="alert">{saving.error}</FieldStatus>
         ) : (

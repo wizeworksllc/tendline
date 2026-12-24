@@ -1,0 +1,87 @@
+// Service logs (D-146). The office adds a question to a service's log, adds a
+// log for a visit nobody booked from the individual's page, and leaves it for
+// the consultant, who cannot submit it until Services performed is written.
+// Typed times always go to review.
+//
+// The new question is optional, so the other flows still submit their logs.
+import { expect, test } from "@playwright/test";
+import { ORIGINS } from "../../src/places.ts";
+import { atDesk, newClient, onDevice, runMark, staffApi } from "../../src/flows.ts";
+
+const QUESTION = "Who else was there";
+
+test.describe("flow 11: add a service log", () => {
+  // Two apps, each page compiled on first use by the dev servers.
+  test.describe.configure({ timeout: 300_000 });
+  test("VISIT-27 VISIT-28 VISIT-29 VISIT-30 a log with typed times is added by the office, finished by the consultant and waits for review", async ({ browser }) => {
+    const owner = await staffApi("owner");
+    const client = await newClient(owner, runMark());
+    await owner.dispose();
+
+    const desk = await atDesk(browser, "owner");
+    const page = await desk.newPage();
+
+    // VISIT-28: the office adds its own question. Services performed cannot be removed.
+    await page.goto(`${ORIGINS.staff}/settings/service-log-templates/fbs/edit`);
+    await expect(page.getByText("This field is on every service log.")).toBeVisible();
+    if ((await page.getByText(QUESTION, { exact: true }).count()) === 0) {
+      await page.getByRole("button", { name: "Add field" }).click();
+      await page.getByRole("textbox", { name: /^Label/ }).fill(QUESTION);
+      const required = page.getByRole("checkbox", { name: "Required before the log can be submitted" });
+      if (await required.isChecked()) await required.click();
+      await page.getByRole("button", { name: "Save version" }).click();
+      await expect(page).toHaveURL(/\/settings\/service-log-templates(\?|$)/);
+    }
+
+    // VISIT-30: Add service log on the individual's page knows who it is for.
+    await page.goto(`${ORIGINS.staff}/individuals/${client.id}`);
+    await page.getByRole("link", { name: "Add service log" }).click();
+    await expect(page).toHaveURL(/\/approvals\/new\?/);
+    await expect(page.getByRole("combobox", { name: "Individual" })).toHaveValue(new RegExp(client.name.split(" ").at(-1)!));
+    await page.getByRole("combobox", { name: "Consultant" }).selectOption({ label: await page.getByRole("option", { name: /^Nhia Vue/ }).first().innerText() });
+    // Early in the morning today, at a minute of its own for each run: a person cannot be in two places at once.
+    const minute = Date.now() % 230;
+    const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    await page.getByLabel("Time in").fill(clock(minute));
+    await page.getByLabel("Time out").fill(clock(minute + 1));
+    // VISIT-29: a community outing asks where.
+    await page.getByRole("combobox", { name: "Location" }).selectOption({ label: "Community Outing" });
+    await page.getByRole("textbox", { name: "Where in the community" }).fill("Roeding Park");
+    await expect(page.getByText(QUESTION)).toBeVisible();
+    // VISIT-27: Submit without the words marks the field and stays.
+    await page.getByRole("button", { name: "Submit log" }).click();
+    await expect(page.getByRole("textbox", { name: /^Services performed/ })).toHaveAttribute("aria-invalid", "true");
+    await page.getByRole("button", { name: "Save, not submitted" }).click();
+    await expect(page).toHaveURL(/\/approvals\/[0-9a-f]{8}-/);
+    const visitId = /approvals\/([0-9a-f-]{36})/.exec(page.url())![1]!;
+    await expect(page.getByText("Community Outing: Roeding Park")).toBeVisible();
+
+    // The consultant finds it under To do and cannot submit it with nothing written.
+    const phone = await onDevice(browser, "consultant");
+    const log = await phone.newPage();
+    await log.goto(`${ORIGINS.field}/service-logs`);
+    await expect(log.locator(`a[href*="${visitId}"]`).first()).toBeVisible();
+    await log.goto(`${ORIGINS.field}/visits/${visitId}/service-log`);
+    await log.getByRole("button", { name: "Submit visit" }).click();
+    const done = log.getByRole("textbox", { name: /^Services performed/ });
+    await expect(done).toHaveAttribute("aria-invalid", "true");
+    await expect(log.getByRole("alertdialog")).toHaveCount(0);
+    await done.fill("Practised crossing at the light and asking for help.");
+    await log.getByRole("textbox", { name: new RegExp(`^${QUESTION}`) }).fill("A cousin.");
+    await log.getByRole("button", { name: "Submit visit" }).click();
+    await log.getByRole("alertdialog").getByRole("button", { name: "Submit visit" }).click();
+    await expect(log.getByRole("status").filter({ hasText: "Submitted for review" })).toBeVisible();
+    await phone.close();
+
+    // Typed times wait for a person, and the list says what was done.
+    await page.goto(`${ORIGINS.staff}/approvals?view=review`);
+    const row = page.getByRole("row").filter({ has: page.locator(`a[href^="/approvals/${visitId}"]`) });
+    await expect(row).toContainText("Practised crossing at the light");
+    await page.goto(`${ORIGINS.staff}/approvals/${visitId}`);
+    await expect(page.getByText("A cousin.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Edit template" })).toHaveAttribute("href", /\/settings\/service-log-templates\/fbs\/edit/);
+    await page.getByRole("button", { name: "Approve visit" }).click();
+    await expect(page).not.toHaveURL(new RegExp(visitId));
+    await desk.close();
+  });
+});

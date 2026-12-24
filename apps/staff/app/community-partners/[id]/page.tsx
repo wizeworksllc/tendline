@@ -18,7 +18,7 @@ import { facilityMapHref } from "@tendline/adapter-map";
 import type { FacilityHours, FacilitySession, FacilitySessionList, PartnerDetail } from "@tendline/contracts";
 import { hoursWords } from "@tendline/i18n";
 import { dayRuns, weekLines } from "@tendline/ui/week-lines";
-import { CalendarDays, Clock, NotebookPen, Phone, Plus, UserRound, Users } from "@tendline/ui/icons";
+import { CalendarDays, Clock, NotebookPen, Phone, UserRound, Users } from "@tendline/ui/icons";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import { getCustomers } from "@/app/billing/private-pay/data";
 import { customerPage } from "@/app/billing/private-pay/customers";
@@ -26,7 +26,9 @@ import { getVerification } from "@/app/settings/visit-verification/data";
 import { ActList } from "@/components/act-list";
 import { PageCrumbs, RecordColumns, RecordHeader, RecordSection } from "@/components/record-parts";
 import { PersonAvatar } from "@/components/person-avatar";
-import { PhotoMenu } from "@/components/photo-dialog";
+import { AddLogLink } from "@/components/add-log-link";
+import { SetUp } from "@/components/settings/set-up";
+import { PartnerMenu } from "./partner-menu";
 import { NotesTable } from "@/components/notes-table";
 import { PlacePeopleCard } from "@/components/place-people/place-people";
 import { StateLabel } from "@/components/state-label";
@@ -86,20 +88,20 @@ export default async function PartnerPage({ params, searchParams }: Props) {
         badge={!f.active && <Badge color="neutral" variant="soft">{t.settings.facilities.inactive}</Badge>}
         facts={w.kindIn(terms.facilityType[f.type], f.city)}
         actions={
-          can.settings && (
-            <>
-              <Link href={`${partnerPage(f.id)}/edit`} className="btn">{t.common.edit}</Link>
-              {/* D-131: six fields, so booking a session is a page of its own. */}
-              {f.active && list && (
-                <Link href={`${partnerPage(f.id)}/sessions/new`} className="btn btn-primary">
-                  <Plus aria-hidden />
-                  {t.settings.facilities.schedule}
-                </Link>
-              )}
-              {/* PLAT-12: a photo of the place, for those who change settings. */}
-              <PhotoMenu whose={{ owner: "facilities", id: f.id, name: f.name, photoId: f.photoId }} />
-            </>
-          )
+          <>
+            <SetUp page="communityPartners" />
+            {/* D-146: the main job; the photo (PLAT-12), Edit and Schedule session wait behind More. */}
+            {f.active && <AddLogLink start={{ facility: f.id }} />}
+            {can.settings && (
+              <PartnerMenu
+                whose={{ owner: "facilities", id: f.id, name: f.name, photoId: f.photoId }}
+                links={[
+                  { label: t.common.edit, href: `${partnerPage(f.id)}/edit` },
+                  ...(f.active && list ? [{ label: t.settings.facilities.schedule, href: `${partnerPage(f.id)}/sessions/new` }] : []),
+                ]}
+              />
+            )}
+          </>
         }
       />
 

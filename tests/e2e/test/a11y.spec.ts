@@ -30,7 +30,10 @@ const GROUPS: Group[] = [
     login: "owner",
     screens: [
       { path: "/today" },
-      { path: "/approvals", open: 'main a[href*="visit="]' },
+      { path: "/approvals", open: 'main a[href^="/approvals/"]:not([href^="/approvals/new"])' },
+      { path: "/approvals/new" },
+      { path: "/settings/service-log-templates" },
+      { path: "/settings/service-log-templates/fbs/edit" },
       { path: "/individuals", open: 'main a[href^="/individuals/"]:not([href^="/individuals/export"]):not([href="/individuals/new"])' },
       // D-131: the long forms that were dialogs are pages.
       { path: "/individuals/new" },

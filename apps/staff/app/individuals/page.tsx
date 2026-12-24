@@ -8,6 +8,7 @@ import { IndexList, IndexNumber, IndexViews } from "@/components/index-parts";
 import { Pager } from "@/components/pager";
 import { CLIENT_ATTENTION, CLIENT_EXPORT_QUERY, CLIENT_LIST_QUERY, CLIENT_LIST_STATUSES, clientScopeOf, roleCan } from "@tendline/contracts";
 import { currentUser } from "@/lib/session";
+import { SetUp } from "@/components/settings/set-up";
 import { getWords } from "@/lib/lang";
 import { listRegionalCenters } from "@/app/regional-centers/data";
 import { ClientResults, ClientSearchProvider } from "./client-search";
@@ -75,8 +76,8 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
         title={w.title}
         description={summary}
         actions={
-          total > 0 || canAdd ? (
             <>
+              <SetUp page="individuals" />
               {total > 0 && (
                 // The filters on screen, never search words: a name in a URL is PHI.
                 // On a phone Export sits in the Filters panel, so Add client keeps the row.
@@ -88,7 +89,6 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
               {/* D-131: eight fields, so Add individual is a page of its own. */}
               {canAdd && <Link href="/individuals/new" className="btn btn-primary">{t.clients.dialogs.addClient}</Link>}
             </>
-          ) : undefined
         }
       />
 

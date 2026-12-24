@@ -16,23 +16,29 @@ import { addVendorService, removeRate, saveService, setServiceActive } from "./a
 
 type Sent = Record<string, string> | null;
 
-/** What a service is called and which note form its visits use. */
+/** What a service is called and which kind it is, which picks the template of its visits' notes. */
 function NameFields({ v, at = "", s, optional }: { v: Sent; at?: string; s?: VendorService; optional?: boolean }) {
   const { t, terms } = useWords();
   const w = t.office.centers;
   const kind = v?.[`${at}kind`] ?? s?.kind ?? "";
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]">
-      <TextField label={w.service} name={`${at}name`} defaultValue={v?.[`${at}name`] ?? s?.name} required={!optional} maxLength={120} />
-      {/* Nothing is chosen for the person: the wrong form would show in every visit's note. */}
-      <ChoiceField label={w.form.noteForm} name={`${at}kind`} options={s?.kind ? terms.serviceLong : ({ "": w.form.chooseForm, ...terms.serviceLong } satisfies Record<"" | ClientService, string>)} defaultValue={kind} />
+      <TextField label={w.form.name} name={`${at}name`} defaultValue={v?.[`${at}name`] ?? s?.name} required={!optional} maxLength={120} />
+      {/* Nothing is chosen for the person: the wrong template would show in every visit's note. */}
+      <ChoiceField label={w.form.kind} hint={w.form.kindHint} name={`${at}kind`} options={s?.kind ? terms.serviceLong : ({ "": w.form.chooseKind, ...terms.serviceLong } satisfies Record<"" | ClientService, string>)} defaultValue={kind} />
     </div>
   );
 }
 
-/** A new service: its codes and its first rate. In "Add Regional Center" the names start with "first-" and may all stay empty. */
-export function NewServiceFields({ v, at = "", optional }: { v: Sent; at?: string; optional?: boolean }) {
-  const { t, terms } = useWords();
+interface NewFields {
+  v: Sent;
+  at?: string;
+  optional?: boolean;
+}
+
+/** What a new service is and its codes. */
+function NewCodeFields({ v, at = "", optional }: NewFields) {
+  const { t } = useWords();
   const w = t.office.centers;
   const need = !optional;
   return (
@@ -42,24 +48,58 @@ export function NewServiceFields({ v, at = "", optional }: { v: Sent; at?: strin
         <TextField label={w.vendorNumber} name={`${at}vendorNumber`} defaultValue={v?.[`${at}vendorNumber`]} required={need} maxLength={20} />
         <TextField label={w.form.serviceCode} name={`${at}serviceCode`} defaultValue={v?.[`${at}serviceCode`]} required={need} maxLength={20} />
         <TextField label={w.form.subCode} name={`${at}subCode`} defaultValue={v?.[`${at}subCode`]} maxLength={10} />
-        <TextField label={w.rate} name={`${at}rate`} defaultValue={v?.[`${at}rate`]} required={need} inputMode="decimal" />
-        <ChoiceField label={w.form.per} name={`${at}unit`} options={terms.unit} defaultValue={v?.[`${at}unit`] ?? "hour"} />
-        <DateTextField mode="pick" label={w.form.startsOn} name={`${at}effectiveFrom`} defaultValue={v?.[`${at}effectiveFrom`]} required={need} />
       </div>
     </>
   );
 }
 
-/** PLAT-07 (D-131): one more service this center pays for, eight fields on a page of their own. To do's "Add service" opens it. */
-export function NewServiceForm({ centerId, back }: { centerId: string; back: string }) {
-  const { t } = useWords();
-  const w = t.office.centers.form;
+/** A new service's first rate, and the day it starts. */
+function FirstRateFields({ v, at = "", optional }: NewFields) {
+  const { t, terms } = useWords();
+  const w = t.office.centers;
+  const need = !optional;
   return (
-    <PageForm action={addVendorService.bind(null, centerId)} submitLabel={w.addService} cancelHref={back} done={back}>
+    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+      <TextField label={w.rate} name={`${at}rate`} defaultValue={v?.[`${at}rate`]} required={need} inputMode="decimal" />
+      <ChoiceField label={w.form.per} name={`${at}unit`} options={terms.unit} defaultValue={v?.[`${at}unit`] ?? "hour"} />
+      <DateTextField mode="pick" label={w.form.startsOn} name={`${at}effectiveFrom`} defaultValue={v?.[`${at}effectiveFrom`]} required={need} />
+    </div>
+  );
+}
+
+/** A new service: its codes and its first rate. In "Add Regional Center" the names start with "first-" and may all stay empty. */
+export function NewServiceFields(p: NewFields) {
+  return (
+    <>
+      <NewCodeFields {...p} />
+      <FirstRateFields {...p} />
+    </>
+  );
+}
+
+/**
+ * PLAT-07 (D-131, D-147): one more service a center pays for, on a page of its own. From a center's page
+ * the center is known (`centerId`); from Services the person chooses it first, from `centers`, by ID.
+ */
+export function NewServiceForm({ back, ...from }: { back: string } & ({ centerId: string } | { centers: Record<string, string> })) {
+  const { t } = useWords();
+  const w = t.office.centers;
+  return (
+    <PageForm action={addVendorService.bind(null, "centerId" in from ? from.centerId : null)} submitLabel={w.form.addService} cancelHref={back} done={back}>
       {(v) => (
-        <FormSection id="service-new" title={t.office.centers.service}>
-          <NewServiceFields v={v} />
-        </FormSection>
+        <>
+          {"centers" in from && (
+            <FormSection id="service-center" title={t.office.services.whoPays}>
+              <ChoiceField label={w.center} name="centerId" options={{ "": t.office.services.chooseCenter, ...from.centers }} defaultValue={v?.centerId ?? ""} />
+            </FormSection>
+          )}
+          <FormSection id="service-new" title={w.service}>
+            <NewCodeFields v={v} />
+          </FormSection>
+          <FormSection id="service-rate" title={w.rate}>
+            <FirstRateFields v={v} />
+          </FormSection>
+        </>
       )}
     </PageForm>
   );

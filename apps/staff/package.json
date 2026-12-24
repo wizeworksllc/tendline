@@ -16,6 +16,7 @@
     "@tendline/adapter-hud": "workspace:*",
     "@tendline/adapter-map": "workspace:*",
     "@tendline/contracts": "workspace:*",
+    "@tendline/domain": "workspace:*",
     "@tendline/documents": "workspace:*",
     "@tendline/i18n": "workspace:*",
     "@tendline/telemetry": "workspace:*",

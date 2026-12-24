@@ -65,8 +65,8 @@ type PinnedClient = { id: string; initials: string; detail: string; href: string
    - Name: 15 px, weight 700, one line, ellipsis.
    - When `tenant.switchable` is true (the user belongs to more than one agency), the tile and name are one button with a `ChevronsUpDown` icon that opens the agency list. Choosing one navigates to that agency's domain, where the user signs in (sessions never cross tenants, TEN-02). When false, the tile and name are a link to Today with no chevron.
 2. **Search**: a full-width button, "Search…" with a `Ctrl K` key hint (`⌘K` on macOS). It never shrinks: the sidebar list scrolls under it (page review S06). It calls `onSearch`, which opens the search palette (§13). Hidden when `onSearch` is not given.
-3. **Primary group** (no heading): Today, Notices, News and library, Approvals.
-4. **Caseload**: Referrals, Messages, Individuals, Regional Centers, Community partners, Visits, Plans, Training.
+3. **Primary group** (no heading): Today, Notices, News and library, Service logs.
+4. **Caseload**: Referrals, Messages, Individuals, Regional Centers, Services, Community partners, Visits, Plans, Training.
 5. **Operations**: Crisis line, Staff, Directory, Calendar, Billing, Time, Time off, Reports.
 6. **Pinned clients** (staff app only, §9).
 7. **Footer**, pinned to the bottom: in the consultant app the sync card (`status`, §5); the user's avatar (initials on tenant tint), name and role, which open a menu of the person's own pages (D-104) and, under a divider, What's new (REL-18): with something unread the item has a count and the avatar a dot, and on a phone More has the dot; then a settings button for someone who may open agency settings; under a Stone divider, the "Powered by Tendline" credit.
@@ -86,12 +86,13 @@ Items a user may not open are **not rendered**: never shown disabled, never show
 | Team messages | `MessagesSquare` | `/conversations` (stays current on `/conversations/[id]`); the dock says Chat | All staff roles | Messages from colleagues they have not read | MSG-03 |
 | News and library | `Newspaper` | `/library` | All staff roles | Items waiting for them: required and not confirmed for the live version, announcements not opened, items changed since they read them | CONTENT-01 |
 | Tasks | `ListTodo` | `/tasks` (stays current on `/tasks/[id]`) | All staff roles | Their own open tasks that are overdue or due today | TASK-04 |
-| Approvals | `ClipboardCheck` | `/approvals` | BCBA supervisor, Owner | Visits needing review in the user's scope | APPR-01 |
+| Service logs | `ClipboardCheck` | `/approvals` | BCBA supervisor, Owner, Operations | Logs needing review in the user's scope | APPR-01, VISIT-30 |
 | My training | `GraduationCap` | `/my-training` | All staff roles, only while they have a course | Their courses not finished | LMS-02 |
 | Referrals | `Inbox` | `/referrals` | Owner, Ops | Open referrals with less than 24 h left or overdue | REF-01 |
 | Messages | `Mail` | `/messages` | Owner, Ops | Messages from the website's contact page not marked done | WEB-16 |
 | Individuals | `Users` | `/individuals` | All staff roles | – | CLIENT-01 |
 | Regional Centers | `Landmark` | `/regional-centers` | Owner, Ops, Billing | – | PLAT-07 |
+| Services | `Tag` | `/services` | Owner, Ops, Billing | – | PLAT-07 |
 | Community partners | `Building2` | `/community-partners` | Owner, Ops, Billing | – | VISIT-17 |
 | Visits | `MapPin` | `/visits/week` (stays current on every `/visits` page) | Owner, Ops, BCBA | – | VISIT-01 |
 | Plans | `FileText` | `/plans` | Owner, Ops, BCBA | – | CLIENT-04 |
@@ -106,7 +107,7 @@ Items a user may not open are **not rendered**: never shown disabled, never show
 | Time off | `CalendarOff` | `/time-off` | All staff roles | Requests for time off waiting for the user's decision (Owner, Ops, a BCBA for their team) | PTO-01 |
 | Reports | `ChartColumn` | `/reports` | Owner, Ops | – | DASH-02 |
 
-A section with no visible items is not rendered (no empty heading). Settings and Audit live behind the footer settings button, not in the main list, and no settings page is pulled up into the sidebar (D-104). The person's own pages (Profile, Language, Sidebar and My calendar in the staff app; Profile, My hours, Language, Security and My calendar in the consultant app) are the menu on their name, not settings. A page for an add-on is shown only while the operator has that add-on on for the agency: My calendar and Settings: Calendar sync need `calendar_sync` (CAL-01, CAL-02). The portal and the console have no pages about the person, so the name there is text, not a menu.
+A section with no visible items is not rendered (no empty heading). Settings and Audit live behind the footer settings button, not in the main list, and no settings page is pulled up into the sidebar (D-104). Each main page opens the settings behind it from its **Set up** button (D-147, [Components](components.md)). The person's own pages (Profile, Language, Sidebar and My calendar in the staff app; Profile, My hours, Language, Security and My calendar in the consultant app) are the menu on their name, not settings. A page for an add-on is shown only while the operator has that add-on on for the agency: My calendar and Settings: Calendar sync need `calendar_sync` (CAL-01, CAL-02). The portal and the console have no pages about the person, so the name there is text, not a menu.
 
 ### Consultant app
 
@@ -220,6 +221,7 @@ One place to jump anywhere: Silica's `CommandPalette`, wrapped as `SearchPalette
 | Part | Behavior |
 |---|---|
 | Opening | Lists **Go to**: the places this role sees, in sidebar order, then Settings. Nothing else, so it opens short |
+| Actions | Typing finds what this person may do, such as Add service or Report incident, first, under **Do**, each with a plus. Every word typed must be in the action's name, its line or its other words (`shared.actions`), in any order and with accents ignored, so "create service" finds Add service. The list and the right each action needs are in `apps/staff/lib/palette-actions.ts` (D-147). Staff app only |
 | Settings pages | Typing also finds each settings page this person may open and their own pages, by name, what it holds and more words (`settingsNav.find`), under **Settings** (D-104) |
 | Typing | Adds the people who match, under **Individuals** and **Staff** (the tenant's words for both). A client row shows the full name, then the UCI, then the status when it is not active. A staff row shows the name and title, and "Inactive" when they are. Name, last name, initials and UCI all find a client |
 | Scope | The server action builds the list for the signed-in role. A role that cannot open Staff does not find staff (NAV-02) In the consultant app it finds the person's own individuals and every colleague; a colleague opens at their row in the Directory. It needs a signal: with none, Go to still works |

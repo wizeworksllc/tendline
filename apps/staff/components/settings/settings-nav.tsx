@@ -7,7 +7,7 @@ import { Menu, MenuItem, MenuTitle, SearchInput } from "@wizeworks/silicaui-reac
 import { ChevronLeft, LayoutGrid } from "@tendline/ui/icons";
 import type { SettingsGroup } from "@/lib/settings-nav";
 import { useWords } from "../lang";
-import { matches } from "./find";
+import { matches } from "@tendline/ui/matches";
 
 /**
  * The menu beside a settings page (D-104). From 1024 px: "All settings", a

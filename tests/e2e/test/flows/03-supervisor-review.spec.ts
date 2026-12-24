@@ -1,6 +1,6 @@
 // Flow 3, supervisor review (docs/01-product/user-flows.md). A visit checked
 // in by hand is always flagged. Its BCBA, Priya Natarajan, finds it in
-// Approvals with the reason, sends it back with a comment, the consultant
+// Service logs with the reason, sends it back with a comment, the consultant
 // fixes the note and signs it again, and the BCBA approves it.
 //
 // The flagged visit is made through the API as the consultant: flow 2 walks
@@ -34,11 +34,11 @@ test.describe("flow 3: supervisor review", () => {
 
     // APPR-02: the queue lists only visits that need a person, each with its reason.
     await review.goto(`${ORIGINS.staff}/approvals`);
-    const link = review.locator(`a[href="/approvals?visit=${visitId}"]`);
+    const link = review.locator(`a[href^="/approvals/${visitId}"]`);
     const row = review.getByRole("row").filter({ has: link });
     await expect(row).toContainText("Code not scanned: manual check-in");
     await link.click();
-    await expect(review).toHaveURL(new RegExp(`visit=${visitId}`));
+    await expect(review).toHaveURL(new RegExp(`/approvals/${visitId}`));
 
     // APPR-03: send it back with what to fix.
     await review.getByRole("button", { name: /^Send back/ }).click();
@@ -47,7 +47,7 @@ test.describe("flow 3: supervisor review", () => {
     await dialog.getByRole("button", { name: "Send back" }).click();
     await expect(dialog).toBeHidden();
     await review.goto(`${ORIGINS.staff}/approvals?view=sent_back`);
-    await expect(review.getByRole("row").filter({ has: review.locator(`a[href*="visit=${visitId}"]`) })).toBeVisible();
+    await expect(review.getByRole("row").filter({ has: review.locator(`a[href^="/approvals/${visitId}"]`) })).toBeVisible();
 
     // The consultant gets the comment and submits the visit again. The submitted note stays as it was (D-128).
     const field = await onDevice(browser, "consultant");
@@ -65,11 +65,11 @@ test.describe("flow 3: supervisor review", () => {
     await field.close();
 
     // Back in the queue: the BCBA approves it, and the history keeps the send-back.
-    await review.goto(`${ORIGINS.staff}/approvals?visit=${visitId}`);
+    await review.goto(`${ORIGINS.staff}/approvals/${visitId}`);
     await expect(review.getByRole("listitem").filter({ hasText: comment })).toBeVisible();
     await review.getByRole("button", { name: "Approve visit" }).click();
     // Approving opens the next visit in the queue.
-    await expect(review).not.toHaveURL(new RegExp(`visit=${visitId}`));
+    await expect(review).not.toHaveURL(new RegExp(`/approvals/${visitId}`));
     await review.goto(`${ORIGINS.staff}/visits/${visitId}`);
     await expect(review.getByText("Approved").first()).toBeVisible();
     await bcba.close();

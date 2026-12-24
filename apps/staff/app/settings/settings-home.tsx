@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Alert, AlertContent, AlertTitle, Badge, Card, EmptyState, Heading, List, ListColGrow, ListRow, SearchInput } from "@wizeworks/silicaui-react";
 import { Building2, ChevronRight, Clock, SearchX, ShieldCheck, Stethoscope, Users, type LucideIcon } from "@tendline/ui/icons";
-import { matches } from "@/components/settings/find";
+import { matches } from "@tendline/ui/matches";
 import { useWords } from "@/components/lang";
 import type { SettingsHome } from "./overview";
 

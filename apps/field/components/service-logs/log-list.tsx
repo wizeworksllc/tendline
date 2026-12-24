@@ -37,6 +37,12 @@ function LogRow({ log: n, view, client, page, shown, today, words }: { log: MySe
           {n.note && <span className="text-sm text-secondary">{t.serviceLogs.noteState[n.note]}</span>}
         </span>
         <span className="text-sm text-secondary">{f.label(f.dayTime(n.visit.scheduledStart, today))}</span>
+        {/* D-146: the service and its units, then what was done, one line, whole on hover. */}
+        <span className="truncate text-sm">
+          {n.visit.service.name}
+          {n.visit.units !== null && <span className="text-secondary"> · {f.units(n.visit.units, n.visit.service.unit)}</span>}
+        </span>
+        <span className="truncate text-sm text-secondary" title={n.servicesPerformed ?? undefined}>{n.servicesPerformed ?? t.serviceLogs.notWritten}</span>
         <span className="text-sm text-secondary">
           <Said log={n} view={view} today={today} words={words} />
         </span>

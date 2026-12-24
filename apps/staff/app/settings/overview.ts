@@ -16,6 +16,7 @@ import { getGeneral } from "./general/data";
 import { getHolidays } from "./holidays/data";
 import { getMileage } from "./mileage/data";
 import { getNoteTemplates } from "./note-templates/data";
+import { getServiceLogTemplates } from "./service-log-templates/data";
 import { getPayrollFile } from "./payroll-file/data";
 import { getPlanTemplates } from "./plan-templates/data";
 import { getRetention } from "./record-retention/data";
@@ -75,7 +76,7 @@ export async function settingsHome(groups: SettingsGroup[]): Promise<SettingsHom
   const open = new Set(groups.flatMap((g) => g.entries.map((e) => e.slug)));
   const when = <T>(slug: SettingsSlug, load: () => Promise<T>) => (open.has(slug) ? maybe(load) : Promise.resolve(null));
 
-  const [general, domains, people, steps, calendar, holidays, mileage, payroll, timeKinds, offKinds, notes, plans, verification, alerts, supervision, kinds, retention] =
+  const [general, domains, people, steps, calendar, holidays, mileage, payroll, timeKinds, offKinds, logs, notes, plans, verification, alerts, supervision, kinds, retention] =
     await Promise.all([
       when("general", getGeneral),
       when("domains", () => json<DomainsPage>("/settings/domains")),
@@ -87,6 +88,7 @@ export async function settingsHome(groups: SettingsGroup[]): Promise<SettingsHom
       when("payroll-file", getPayrollFile),
       when("time-kinds", getTimeKinds),
       when("time-off-kinds", getTimeOffKinds),
+      when("service-log-templates", getServiceLogTemplates),
       when("note-templates", getNoteTemplates),
       when("plan-templates", getPlanTemplates),
       when("visit-verification", getVerification),
@@ -141,6 +143,7 @@ export async function settingsHome(groups: SettingsGroup[]): Promise<SettingsHom
     const on = offKinds.filter((k) => k.active);
     now["time-off-kinds"] = n.timeOffKinds(on.length, on.filter((k) => k.paid).length);
   }
+  if (logs) now["service-log-templates"] = n.logTemplates(logs.templates.filter((x) => x.version > 0).length);
   if (notes) now["note-templates"] = n.templates(notes.templates.length);
   if (plans) now["plan-templates"] = n.plans(plans.templates.length);
   if (verification) now["visit-verification"] = n.verification(verification.rules.checkInRadiusMeters);

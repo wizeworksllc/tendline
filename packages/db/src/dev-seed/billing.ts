@@ -6,6 +6,7 @@ import { monthStart, previousMonth } from "@tendline/domain";
 import type { Tx } from "../client.ts";
 import { enterInvoice } from "../billing.ts";
 import { authorizations, clients, invoices, regionalCenters, staff, visits } from "../schema.ts";
+import { servicesPerformed } from "./log-words.ts";
 
 /** The nth working day (Monday to Friday) of a month: "2026-11" → "2026-11-06". */
 function workingDay(month: string, n: number): string {
@@ -53,6 +54,8 @@ export async function seedBilling(tx: Tx): Promise<number> {
       verification: "verified",
       units: 6,
       status: "approved",
+      serviceLogPlace: "on_site",
+      servicesPerformed: servicesPerformed(0),
     });
   }
 

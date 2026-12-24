@@ -20,6 +20,9 @@ const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim()
 const countiesIn = (typed: string) => typed.split(",").map((c) => c.trim()).filter(Boolean);
 const errorWords = async () => staffWords(await staffLang()).office.centers.form.errors;
 
+/** D-147: a service also shows on Services, which is not under PAGE. */
+const SERVICES = "/services";
+
 type Errors = Record<string, string>;
 const none = (errors: Errors) => Object.keys(errors).length === 0;
 
@@ -99,11 +102,15 @@ export async function confirmLayout(id: string, today: string, prev: FormState, 
   return change(id, prev, form, { ...linesIn(form), layoutCheckedOn: today });
 }
 
-/** PLAT-07: a vendored service and its first rate. */
-export async function addVendorService(centerId: string, prev: FormState, form: FormData): Promise<FormState> {
+/** PLAT-07: a vendored service and its first rate. From Services no center is known, so the form names it (D-147). */
+export async function addVendorService(known: string | null, prev: FormState, form: FormData): Promise<FormState> {
   const { body, errors } = await newService(form);
+  const centerId = known ?? text(form, "centerId");
+  if (!centerId) errors.centerId = (await errorWords()).center;
   if (!none(errors)) return fieldRefused(prev, form, errors);
-  return (await submit(prev, form, { path: `${center(centerId)}/services`, method: "POST", body, refresh: PAGE })).state;
+  const { state } = await submit(prev, form, { path: `${center(centerId)}/services`, method: "POST", body, refresh: PAGE });
+  revalidatePath(SERVICES);
+  return state;
 }
 
 /**
@@ -132,7 +139,9 @@ export async function saveService(id: string, suggested: string, prev: FormState
     Object.assign(body, { rateCents: cents, effectiveFrom: starts });
   }
   if (!none(errors)) return fieldRefused(prev, form, errors);
-  return (await submit(prev, form, { path: service(id), method: "PATCH", body, refresh: PAGE })).state;
+  const { state } = await submit(prev, form, { path: service(id), method: "PATCH", body, refresh: PAGE });
+  revalidatePath(SERVICES);
+  return state;
 }
 
 /** Why the API refused, or null once done. Anything else unexpected throws to the error page. */
@@ -141,6 +150,7 @@ async function send(path: string, method: string, body?: RegionalCenterInput | V
   if (res.status === 400) return ((await res.json()) as ApiError).error.message;
   if (!res.ok) throw new Error(`${method} ${path} failed with ${res.status}`);
   revalidatePath(PAGE, "layout");
+  revalidatePath(SERVICES);
   return null;
 }
 

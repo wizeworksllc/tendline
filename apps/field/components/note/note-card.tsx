@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Button, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
+import { Badge, Button, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import type { IndividualNotePage } from "@tendline/contracts";
 import { NotebookPen } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
@@ -28,9 +28,10 @@ export function NoteCard({ page, today, words }: { page: IndividualNotePage; tod
   return (
     <Card>
       <CardBody className="gap-3">
-        <Heading level={2} size={5}>
-          {w.cardTitle}
-        </Heading>
+        <span className="flex flex-wrap items-center gap-2.5">
+          <Heading level={2} size={5}>{w.cardTitle}</Heading>
+          <Badge variant="soft">{w.optional}</Badge>
+        </span>
         <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
           {state}
           {line && <span className="text-sm text-secondary">{line}</span>}

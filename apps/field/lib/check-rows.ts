@@ -115,6 +115,7 @@ export function checkOutRows(mine: CheckOutFacts, words: Words & { terms: Terms 
   };
   const rows = (Object.keys(passed) as VisitCheck[]).flatMap((check): CheckRow[] => {
     const flags = v.flags.filter((x) => VISIT_CHECK_FLAGS[check].includes(x.code));
+    if (v.checkInMethod === "typed" && !flags.length && (check === "card" || check === "location")) return [];
     return flags.length ? flags.map((flag) => ({ key: flag.code, tone: "warning", ...flagged(flag, { address, booked: v.scheduledStart.time, at }, words) })) : [{ key: check, ...passed[check] }];
   });
   // What a flag means is said once, under the first one.

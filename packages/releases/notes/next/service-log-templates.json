@@ -1,0 +1,26 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "place": "visits"
+    },
+    "field": {
+      "place": "visits"
+    }
+  },
+  "requirements": [
+    "VISIT-27",
+    "VISIT-28",
+    "VISIT-29",
+    "VISIT-30",
+    "APPR-02"
+  ],
+  "en": {
+    "title": "Service logs: your own forms, and Add service log",
+    "text": "Approvals is now Service logs. Add a log from many pages. Choose what each service's log asks. Services performed is always required."
+  },
+  "es": {
+    "title": "Registros de servicio: sus formularios y Agregar registro",
+    "text": "Aprobaciones ahora es Registros de servicio. Agregue un registro desde varias páginas y elija qué pide cada servicio. Los servicios realizados son obligatorios."
+  }
+}

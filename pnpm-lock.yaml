@@ -319,6 +319,9 @@ importers:
       '@tendline/documents':
         specifier: workspace:*
         version: link:../../packages/documents
+      '@tendline/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@tendline/i18n':
         specifier: workspace:*
         version: link:../../packages/i18n

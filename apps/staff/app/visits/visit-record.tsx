@@ -11,9 +11,15 @@ import { UnitsBar } from "@/components/units-bar";
 import { fullName } from "@/lib/clients";
 import { distance, lasted, visitState } from "@/lib/visits";
 import { getWords } from "@/lib/lang";
+import { logAnswers } from "@tendline/domain";
+import { logFieldLabel, logPlaceText } from "@tendline/i18n";
+import { SetUp } from "@/components/settings/set-up";
+import { TemplateLink } from "@/components/template-link";
+import { addLogHref, canAddLog, LOGS, logTemplateHref } from "@/lib/service-logs";
+import { readerNow } from "@/lib/zone";
 import { ApproveButton, SendBackDialog } from "../approvals/decisions";
 import { MarkMissedDialog, VisitMoreMenu } from "./dialogs";
-import { IndividualNoteCard } from "./individual-note";
+import { answerText, IndividualNoteCard } from "./individual-note";
 import { VisitChecks } from "./visit-checks";
 import { VisitCosts } from "./visit-costs";
 
@@ -29,6 +35,7 @@ export async function VisitRecord({
   canApprove,
   canSchedule,
   canServiceLog,
+  canSettings,
 }: {
   visit: VisitDetail;
   note: IndividualNotePage | null;
@@ -39,8 +46,10 @@ export async function VisitRecord({
   canApprove: boolean;
   /** VISIT-01: the reader may move a visit that has not started. */
   canSchedule: boolean;
-  /** VISIT-16: the reader reads whole notes, so may open the service log. */
+  /** VISIT-16: the reader may open the service log. */
   canServiceLog: boolean;
+  /** D-146: the reader may change the forms in Settings. */
+  canSettings: boolean;
 }) {
   const { lang, t: words, terms, f } = await getWords();
   const t = words.visits.record;
@@ -56,10 +65,12 @@ export async function VisitRecord({
   const lastAsk = [...v.history].reverse().find((h) => h.decision === "sent_back" || h.decision === "reopened");
 
   // VISIT-27: the consultant's own words on the service log.
-  const written = [
-    [t.servicesPerformed, v.serviceLogDetails.servicesPerformed],
-    [t.additionalDetails, v.serviceLogDetails.additionalDetails],
-  ].filter((x): x is [string, string] => !!x[1]);
+  const answers = logAnswers(v.serviceLogDetails);
+  const written = v.serviceLogForm.fields.flatMap((x): [string, string][] => {
+    const said = answerText(answers[x.key], words.common, x.kind);
+    return said ? [[logFieldLabel(x, lang), said]] : [];
+  });
+  const over = canAddLog(v, await readerNow());
 
   const facts = [f.label(f.longDay(day)), f.clockRange(v.scheduledStart.time, v.scheduledEnd.time), v.service.name, place, v.staff.name];
 
@@ -115,7 +126,7 @@ export async function VisitRecord({
               v.checkOut ? f.clock(v.checkOut.time) : <Muted key="o">{notHeld ? t.never : t.notYet}</Muted>,
             ],
             ...(v.serviceLogLocation && v.checkIn
-              ? ([[t.serviceLogLocation, v.serviceLogLocation.facility?.name ?? terms.serviceLogPlace[v.serviceLogLocation.place]]] as [string, string][])
+              ? ([[t.serviceLogLocation, logPlaceText(v.serviceLogLocation, lang)]] as [string, string][])
               : []),
             [
               t.length,
@@ -148,12 +159,12 @@ export async function VisitRecord({
       </RecordSection>
 
       {written.length > 0 && (
-        <RecordSection id="service-details" title={t.serviceDetails} card={false}>
+        <RecordSection id="service-details" title={t.serviceDetails} card={false} action={canSettings && <TemplateLink href={logTemplateHref(v.service.kind)} label={words.serviceLogs.editTemplate} />}>
           <Definitions layout="stack" rows={written.map(([label, text]): [string, ReactNode] => [label, <span key="t" className="whitespace-pre-line break-words">{text}</span>])} />
         </RecordSection>
       )}
 
-      {note && <IndividualNoteCard page={note} me={me} />}
+      {note && <IndividualNoteCard page={note} me={me} canSettings={canSettings} />}
 
       {v.behaviors.length > 0 && (
         <RecordSection id="behaviors" title={t.behaviors} card={false}>
@@ -299,17 +310,15 @@ export async function VisitRecord({
               <>
                 {v.late && <MarkMissedDialog visit={v} />}
                 {/* D-131: seven fields or more, so moving a visit is a page of its own. */}
-                {canSchedule && <Link href={`/visits/${v.id}/move`} className="btn">{words.visits.dialogs.move}</Link>}
-                <VisitMoreMenu visit={v} />
+                {canSchedule && !over && <Link href={`/visits/${v.id}/move`} className="btn">{words.visits.dialogs.move}</Link>}
+                {/* D-146: a visit that passed with no check-in can still get its log. */}
+                {over && canSchedule && <Link href={addLogHref({ visit: v.id })} className="btn btn-primary">{words.serviceLogs.add}</Link>}
+                <VisitMoreMenu visit={v} move={over && canSchedule} />
               </>
             )}
-            {waiting && canApprove && <Link href={`/approvals?visit=${v.id}`} className="btn">{t.openInApprovals}</Link>}
-            {/* VISIT-16, D-128: once the visit is submitted, its service log as one PDF. */}
-            {canServiceLog && ["submitted", "approved", "billed", "locked"].includes(v.status) && (
-              <a href={`/visits/${v.id}/service-log`} target="_blank" rel="noopener" className="btn">
-                {words.clinical.visit.serviceLog}
-              </a>
-            )}
+            {/* D-146: each visit has one service log, so the button opens it. */}
+            {canServiceLog && v.checkOut && canSettings && <SetUp page="visits" />}
+            {canServiceLog && v.checkOut && <Link href={`${LOGS}/${v.id}`} className="btn btn-primary">{words.serviceLogs.open}</Link>}
           </>
         }
       />

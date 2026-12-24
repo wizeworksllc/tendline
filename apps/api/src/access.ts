@@ -108,8 +108,12 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [READ, p("/notes/:id"), need("individual_notes", "read")],
   [WRITE, p("/notes/:id(/submit|/addenda)?"), need("individual_notes", "write")],
   [["POST"], p("/visits/:id/(approve|send-back|reopen|save-place)"), need("approve_visits", "approve")],
-  [READ, p("/approvals"), need("approve_visits", "approve")],
-  [["POST"], p("/approvals/search"), need("approve_visits", "approve")],
+  // D-146: the agency's service logs, read by those who book for others (the handler checks); deciding stays with the approvers above.
+  [READ, p("/approvals"), need("schedule", "read")],
+  [["POST"], p("/approvals/search"), need("schedule", "read")],
+  // VISIT-30: a service log with typed times. A consultant types only their own (the handler checks).
+  [READ, p("/service-logs/unlogged"), need("schedule", "read")],
+  [["POST"], p("/service-logs"), need("schedule", "write")],
   [READ, p("/visits/export"), need("dashboards", "read")],
   [READ, p("/visits(/.*)?"), need("schedule", "read")],
   [WRITE, p("/visits(/.*)?"), need("schedule", "write")],
@@ -210,7 +214,7 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   ["*", p("/content(/.*)?"), need("content", "read")],
 
   // Settings. The lists every screen needs to name things are open to all staff.
-  [READ, p("/settings/(regional-centers|holidays|note-templates|facilities)(/.*)?"), "signed_in"],
+  [READ, p("/settings/(regional-centers|holidays|note-templates|service-log-templates|facilities)(/.*)?"), "signed_in"],
   [READ, p("/settings/audit"), need("audit_log", "read")],
   [["POST"], p("/settings/audit/search"), need("audit_log", "read")],
   // PORTAL-01: the family portal's people sit beside staff on Settings: Users.

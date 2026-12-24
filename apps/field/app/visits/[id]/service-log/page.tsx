@@ -1,6 +1,7 @@
 import { notFound, redirect } from "next/navigation";
 import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody } from "@wizeworks/silicaui-react";
 import { VISIT_OPEN_STATUSES, type MyDay, type MyVisit, type IndividualNotePage } from "@tendline/contracts";
+import { logPlaceText } from "@tendline/i18n";
 import { CircleAlert, Clock, MapPin } from "@tendline/ui/icons";
 import { PAGE } from "@/components/app-bar";
 import { RecordColumns } from "@/components/record-parts";
@@ -76,7 +77,7 @@ export default async function ServiceLogPage({ params }: { params: Promise<{ id:
                 </Alert>
               )}
               {place && <LocationCard key={`location-${id}`} visitId={id} location={place.location} facilities={place.facilities} />}
-              {v.checkIn && <DetailsCard key={`details-${id}`} visitId={id} details={v.serviceLogDetails} open={open} />}
+              {v.checkIn && <DetailsCard key={`details-${id}`} visitId={id} details={v.serviceLogDetails} form={v.serviceLogForm} open={open} />}
               <NoteCard page={page} today={today} words={words} />
             </>
           }
@@ -98,7 +99,7 @@ export default async function ServiceLogPage({ params }: { params: Promise<{ id:
 
 /** How long the visit was and what it bills, when it was, the checks and the units left. A visit nobody checked into shows its booking. */
 function TimeDone({ mine, today, words }: { mine: MyVisit; today: string; words: Words }) {
-  const { t, f, terms } = words;
+  const { t, f } = words;
   const v = mine.visit;
   const range = v.checkIn && v.checkOut ? f.clockRange(v.checkIn.time, v.checkOut.time) : t.home.booked(f.clockRange(v.scheduledStart.time, v.scheduledEnd.time));
   return (
@@ -113,7 +114,7 @@ function TimeDone({ mine, today, words }: { mine: MyVisit; today: string; words:
         <div className={FACTS}>
           <Fact icon={<Clock aria-hidden />}>{v.scheduledStart.day === today ? range : `${f.label(f.shortDay(v.scheduledStart.day))}, ${range}`}</Fact>
           {v.serviceLogLocation && !(VISIT_OPEN_STATUSES as readonly string[]).includes(v.status) && (
-            <Fact icon={<MapPin aria-hidden />}>{v.serviceLogLocation.facility?.name ?? terms.serviceLogPlace[v.serviceLogLocation.place]}</Fact>
+            <Fact icon={<MapPin aria-hidden />}>{logPlaceText(v.serviceLogLocation, words.lang)}</Fact>
           )}
           <Checks mine={mine} words={words} />
           {v.status === "in_progress" && <UnitsFact mine={mine} words={words} />}

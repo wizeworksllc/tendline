@@ -553,6 +553,10 @@ export const visits = app.table("visits", {
   /** 0187 (VISIT-27): the consultant's words on the service log. */
   servicesPerformed: text("services_performed"),
   additionalDetails: text("additional_details"),
+  /** 0188 (VISIT-28, VISIT-29): the template version it was submitted on, its own fields' answers, and where in the community. */
+  serviceLogTemplateId: uuid("service_log_template_id"),
+  serviceLogAnswers: jsonb("service_log_answers").$type<NoteAnswers>().notNull().default({}),
+  serviceLogPlaceDetail: text("service_log_place_detail"),
   ...audit,
 });
 
@@ -1245,6 +1249,17 @@ export const noteTemplates = app.table("note_templates", {
   service: text("service", { enum: CLIENT_SERVICES }).notNull(),
   version: integer("version").notNull(),
   name: text("name").notNull(),
+  fields: jsonb("fields").$type<NoteField[]>().notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+});
+
+/** 0188 (VISIT-28): one row per version of a service's service log template. Rows are never changed. */
+export const serviceLogTemplates = app.table("service_log_templates", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  service: text("service", { enum: CLIENT_SERVICES }).notNull(),
+  version: integer("version").notNull(),
   fields: jsonb("fields").$type<NoteField[]>().notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   createdBy: uuid("created_by"),

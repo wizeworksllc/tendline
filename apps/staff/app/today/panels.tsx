@@ -220,7 +220,7 @@ export async function WaitingReview({ items, count }: { items: ApprovalItem[]; c
         {items.slice(0, PANEL_ROWS).map((v) => (
           <HomeRow
             key={v.id}
-            href={`/approvals?visit=${v.id}`}
+            href={`/approvals/${v.id}`}
             title={listName(v.client)}
             line={`${f.label(f.shortDay(v.scheduledStart.day))} · ${v.staff.name}`}
             end={<StateLabel {...visitState(v, lang)} />}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useId, useMemo, useState } from "react";
 import { Button, Checkbox, Combobox, Fieldset, FieldsetLegend, Label, NativeSelect, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
 import { MISSED_REASONS, SERIES_ENDS, SERIES_EVERY, SERIES_MAX_WEEKS, VISIT_CHANGE_SCOPES, WEEKDAYS, type ClientAvailabilityWindow, type SeriesEnd, type VisitDetail, type VisitOptions } from "@tendline/contracts";
@@ -245,8 +246,6 @@ function ClientAndAuthorization({
   const auths = chosen?.authorizations ?? [];
   const [auth, setAuth] = useState<string>(authorizationId ?? "");
   const authValue = auths.some((a) => a.id === auth) ? auth : auths.length === 1 ? auths[0]!.id : "";
-  // VISIT-04: with no note template for the service, the consultant arrives and can't write the note.
-  const noForm = auths.find((a) => a.id === authValue && !a.noteForm);
 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -275,7 +274,6 @@ function ClientAndAuthorization({
           onChange={(e) => setAuth(e.target.value)}
           disabled={!chosen}
           required
-          aria-describedby={noForm ? `${authId}-hint` : undefined}
         >
           {auths.length !== 1 && <option value="">{chosen ? t.chooseAuthorization : t.chooseClientFirst}</option>}
           {auths.map((a) => (
@@ -284,11 +282,6 @@ function ClientAndAuthorization({
             </option>
           ))}
         </NativeSelect>
-        {noForm && (
-          <p id={`${authId}-hint`} className="field-description text-warning">
-            {t.noNoteForm(noForm.serviceName)}
-          </p>
-        )}
       </div>
     </div>
   );
@@ -353,12 +346,14 @@ export function MoveVisitForm({ visit, staff, facilities, zone }: { visit: Visit
 }
 
 /** D-65: a scheduled visit's rare action, cancelling it, sits behind the header's More button. */
-export function VisitMoreMenu({ visit }: { visit: VisitDetail }) {
+/** `move`: Reschedule waits here too when the header has no room for it. */
+export function VisitMoreMenu({ visit, move = false }: { visit: VisitDetail; move?: boolean }) {
   const { t } = useWords();
+  const router = useRouter();
   const [cancelling, setCancelling] = useState(false);
   return (
     <>
-      <MoreMenu label={t.common.more} items={[{ label: t.visits.dialogs.cancel, onSelect: () => setCancelling(true) }]} />
+      <MoreMenu label={t.common.more} items={[...(move ? [{ label: t.visits.dialogs.move, onSelect: () => router.push(`/visits/${visit.id}/move`) }] : []), { label: t.visits.dialogs.cancel, onSelect: () => setCancelling(true) }]} />
       <CancelVisitDialog visit={visit} open={cancelling} onOpenChange={setCancelling} />
     </>
   );

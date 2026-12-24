@@ -8,7 +8,7 @@ import { IndexFilters } from "@/components/index-filters";
 import { IndexList } from "@/components/index-parts";
 import { Pager } from "@/components/pager";
 import { StateLabel } from "@/components/state-label";
-import { SettingsLinks } from "@/components/settings/settings-links";
+import { SetUp } from "@/components/settings/set-up";
 import { getWords } from "@/lib/lang";
 import { kindName, clientLabel } from "@/lib/incidents";
 import { incidentOptions, listIncidents, listSpecialReports } from "./data";
@@ -46,8 +46,7 @@ export default async function IncidentsPage({ searchParams }: { searchParams: Pr
         description={list.reviews ? t.ledeReviewer(list.counts.waiting) : t.ledeReader}
         actions={
           <>
-            {/* D-104: the setting behind the page, for the office. */}
-            <SettingsLinks slugs={["incident-kinds"]} />
+            <SetUp page="incidents" />
             {/* D-131: ten fields, so the report is a page of its own. */}
             <Link href="/incidents/new" className="btn btn-primary">{t.report}</Link>
           </>

@@ -5,6 +5,7 @@ import type { CompanyCalendar, CompanyEvent } from "@tendline/contracts";
 import { CalendarDays, ChevronLeft, ChevronRight } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { Muted } from "@/components/definitions";
+import { SetUp } from "@/components/settings/set-up";
 import { getWords } from "@/lib/lang";
 import { getCalendar } from "./data";
 import { RemoveEventButton } from "./dialogs";
@@ -54,7 +55,13 @@ export default async function CalendarPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="flex flex-col gap-page">
-      <PageHeader title={w.title} description={w.lede} actions={cal.canEdit ? <Link href={`/calendar/new${month}`} className="btn">{w.add}</Link> : undefined} />
+      <PageHeader title={w.title} description={w.lede} actions={
+          <>
+            <SetUp page="calendar" />
+            {cal.canEdit && <Link href={`/calendar/new${month}`} className="btn">{w.add}</Link>}
+          </>
+        }
+      />
 
       <nav aria-label={w.title} className="flex flex-wrap items-center gap-2">
         <Link href={href(step(cal.month, -1))} className="btn btn-square max-sm:size-11" aria-label={w.previous}>
