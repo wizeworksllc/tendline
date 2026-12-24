@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { FIELD_INCIDENT_TABS, INCIDENT_PAGE_SIZE, type FieldIncidentTab, type Incident, type IncidentList as List_, type IncidentOptions } from "@tendline/contracts";
 import { Plus, ShieldAlert } from "@tendline/ui/icons";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { DoneBar } from "@/components/done-bar";
 import { IndexFilters } from "@/components/index-filters";
@@ -83,12 +83,7 @@ export async function IncidentsScreen({ view: asked, open, client, report, about
         sync
       />
       <main className={`${PAGE} flex flex-1 flex-col gap-page lg:pb-12 ${alone ? "pb-36" : "pb-28"}`}>
-        <div className={`flex flex-col gap-3 ${listOnly}`}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-secondary">{named ? `${clientName(named)} · ${line}` : line}</p>
-            {reportButton}
-          </div>
-        </div>
+        <PageLede className={listOnly} actions={reportButton}>{named ? `${clientName(named)} · ${line}` : line}</PageLede>
         <div className={`contents ${listOnly}`}>
           <DoneBar label={w.open} />
         </div>

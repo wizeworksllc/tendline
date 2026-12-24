@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Card, CardBody, EmptyState, List, ListRow } from "@wizeworks/silicaui-react";
 import { ChevronRight, MessageCircleQuestion } from "@tendline/ui/icons";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { StateLabel } from "@/components/state-label";
 import { getWords } from "@/lib/lang";
@@ -20,10 +20,7 @@ export default async function MyQuestionsPage() {
     <>
       <AppBar start={<BackLink href="/library" label={w.backToLibrary} />} title={w.title} />
       <main className={`${PAGE} flex flex-col gap-page pb-28 md:max-w-3xl lg:pb-12`}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="max-w-prose text-sm text-secondary md:text-base">{w.lede}</p>
-          <Link href="/library/questions/new" className="btn btn-primary max-sm:w-full">{w.ask}</Link>
-        </div>
+        <PageLede actions={<Link href="/library/questions/new" className="btn btn-primary">{w.ask}</Link>}>{w.lede}</PageLede>
         {list.items.length ? (
           <Card className="overflow-hidden">
             <CardBody className="p-0">

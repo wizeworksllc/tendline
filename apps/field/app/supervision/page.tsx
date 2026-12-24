@@ -3,7 +3,7 @@ import { Card, CardBody, EmptyState, Heading, List, ListRow, Stat, StatDesc, Sta
 import type { MySupervisionMonth, MySupervisionState } from "@tendline/contracts";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import { ChevronRight, ClipboardCheck } from "@tendline/ui/icons";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { StateLabel, type Tone } from "@/components/state-label";
 import { getWords } from "@/lib/lang";
 import { getMySupervision } from "./data";
@@ -48,9 +48,9 @@ export default async function MySupervisionPage({ searchParams }: { searchParams
           </Card>
         ) : (
           <>
-            <p className="max-w-prose text-sm text-secondary md:text-base">
+            <PageLede>
               {w.lede(f.number(s.target.percent, 1), s.target.meetings)} {s.supervisor ? w.supervisor(s.supervisor.name) : w.noSupervisor}
-            </p>
+            </PageLede>
 
             <section aria-labelledby="sup-month" className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-2">

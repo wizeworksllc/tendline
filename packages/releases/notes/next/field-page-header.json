@@ -1,0 +1,17 @@
+{
+  "kind": "fixed",
+  "apps": {
+    "field": {}
+  },
+  "requirements": [
+    "PLAT-08"
+  ],
+  "en": {
+    "title": "Page titles sit closer to their text",
+    "text": "On a computer, the line under each page's title is now right below it, with the page's button beside it."
+  },
+  "es": {
+    "title": "Los títulos están más cerca de su texto",
+    "text": "En una computadora, la línea de cada página ahora está justo debajo del título, con el botón al lado."
+  }
+}

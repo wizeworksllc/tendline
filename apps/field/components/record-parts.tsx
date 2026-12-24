@@ -8,7 +8,7 @@ import { Navbar } from "@wizeworks/silicaui-react";
 import * as Parts from "@tendline/ui/record-parts";
 import type { Crumb } from "@tendline/ui/record-parts";
 import { ChevronLeft } from "@tendline/ui/icons";
-import { AppBar, PAGE } from "./app-bar";
+import { AppBar, PAGE, PageLede } from "./app-bar";
 import { BackLink } from "./back-link";
 import { SyncState } from "./outbox-sync";
 
@@ -112,7 +112,7 @@ export function FormPage({
     <>
       <AppBar start={<BackLink href={way.href} label={way.label} className="lg:hidden" />} crumb={<PageCrumbs items={crumbs} />} title={title} sync />
       <main className={`${PAGE} flex flex-col gap-page ${room}`}>
-        {lede && <p className="max-w-prose text-sm text-secondary md:text-base">{lede}</p>}
+        {lede && <PageLede>{lede}</PageLede>}
         {children}
       </main>
     </>

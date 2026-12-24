@@ -3,7 +3,7 @@ import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBod
 import type { LocalTime } from "@tendline/contracts";
 import { dial } from "@tendline/ui/call-for-help";
 import { AlertTriangle, ChevronRight, CircleCheck, Phone, PhoneIncoming } from "@tendline/ui/icons";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { CardHead } from "@/components/card-head";
 import { RunningCall } from "@/components/crisis/running-call";
 import { PANEL_ROWS } from "@/components/home-parts";
@@ -45,7 +45,7 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
     <>
       <AppBar title={w.title} />
       <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
-        <p className="-mt-1 text-sm text-secondary lg:-mt-5 lg:text-base">{lede}</p>
+        <PageLede>{lede}</PageLede>
         <RunningCall me={me.id} inPage />
         {params.saved === "1" && (
           <Alert color="success" variant="soft" role="status">

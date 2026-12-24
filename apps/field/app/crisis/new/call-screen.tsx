@@ -21,6 +21,7 @@ import { callMinutes, callSeconds, endCall, missingFrom, newCall, OTHER } from "
 import { useCrisisDraft } from "@/lib/use-crisis-draft";
 import { useNow } from "@/lib/use-now";
 import { logCall } from "../actions";
+import { PAGE_TITLE } from "@/lib/title";
 
 export interface CallScreenProps {
   person: { id: string; name: string; initials: string; uci: string | null };
@@ -180,7 +181,7 @@ export function CallScreen({ person, me, started, phoneCall, plan, callers, goer
       <main className={`${PAGE} flex flex-1 flex-col gap-page ${after ? "pb-40 md:pb-28 lg:pb-8" : "pb-28 lg:pb-12"}`}>
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 flex-col lg:gap-1">
-            <Heading ref={heading} tabIndex={-1} level={1} size={4} className="leading-tight outline-none lg:text-3xl">
+            <Heading ref={heading} tabIndex={-1} level={1} size={4} className={`leading-tight outline-none ${PAGE_TITLE}`}>
               {after ? w.saveTitle : person.name}
             </Heading>
             <p className="text-sm text-secondary lg:text-base">{after ? `${person.name}. ${w.saveText}` : person.uci ? w.uci(person.uci) : w.noUci}</p>

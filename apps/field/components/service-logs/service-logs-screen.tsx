@@ -1,7 +1,7 @@
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { SERVICE_LOG_OWED_GROUPS, SERVICE_LOG_PAGE, type MyServiceLogs, type ServiceLogView } from "@tendline/contracts";
 import { CircleCheck, ClipboardList } from "@tendline/ui/icons";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { IndexList } from "@/components/index-parts";
 import { Pager } from "@/components/pager";
 import { getWords } from "@/lib/lang";
@@ -24,11 +24,8 @@ export async function ServiceLogsScreen({ view, page, service }: { view: Service
     <>
       <AppBar title={w.title} sync />
       <main className={`${PAGE} flex flex-1 flex-col gap-page pb-28 lg:pb-12`}>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-secondary">{`${w.own} ${owed || w.allSubmitted}.`}</p>
-          {/* VISIT-30: a log for a visit nobody checked into. */}
-          <AddLogLink label={w.add} className="max-sm:w-full sm:shrink-0" />
-        </div>
+        {/* VISIT-30: Add service log is for a visit nobody checked into. */}
+        <PageLede actions={<AddLogLink label={w.add} />}>{`${w.own} ${owed || w.allSubmitted}.`}</PageLede>
         <LogSearch>
           <IndexList toolbar={<LogFilters counts={list.counts} />}>
             {list.items.length ? (

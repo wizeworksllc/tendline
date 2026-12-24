@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Card, CardBody, EmptyState, List, ListRow } from "@wizeworks/silicaui-react";
 import type { ContentKind } from "@tendline/contracts";
 import { ChevronRight, MessageCircleQuestion, Newspaper } from "@tendline/ui/icons";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { getWords } from "@/lib/lang";
 import { SavedCopy } from "./saved-copy";
 import { getMyLibrary } from "./data";
@@ -30,6 +30,7 @@ export default async function LibraryPage() {
     <>
       <AppBar title={t.library.title} />
       <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
+        {live.length > 0 && <PageLede>{t.library.lede}</PageLede>}
         <SavedCopy />
         {live.length === 0 ? (
           <Card>
@@ -39,7 +40,6 @@ export default async function LibraryPage() {
           </Card>
         ) : (
           <>
-            <p className="max-w-prose text-sm text-secondary md:text-base">{t.library.lede}</p>
             <Shelves announcements={of("announcement")} articles={of("article")} />
           </>
         )}

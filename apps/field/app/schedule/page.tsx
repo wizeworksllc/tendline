@@ -4,7 +4,7 @@ import { SCHEDULE_VIEWS, type CompanyEvent, type ScheduleView, type TimeOff } fr
 import { hoursWords, timeOffKindName } from "@tendline/i18n";
 import { CalendarRange, ChevronLeft, ChevronRight, CircleCheck, Plus } from "@tendline/ui/icons";
 import { ViewSwitch } from "@tendline/ui/view-switch";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { StateLabel } from "@/components/state-label";
 import { addDays, dayParam, daysFrom, mondayOf } from "@/lib/days";
 import { getWords } from "@/lib/lang";
@@ -52,13 +52,16 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
     <>
       <AppBar title={w.title} />
       <main className={`${PAGE} @container flex flex-col gap-page pb-28 lg:pb-12`}>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-          <p className="max-w-prose text-sm text-secondary md:text-base">{w.lede}</p>
-          <Button render={<Link href={`/schedule/new?on=${bookOn}`} />} color="primary" size="lg" className="max-sm:w-full sm:shrink-0">
-            <Plus aria-hidden />
-            {w.book}
-          </Button>
-        </div>
+        <PageLede
+          actions={
+            <Button render={<Link href={`/schedule/new?on=${bookOn}`} />} color="primary">
+              <Plus aria-hidden />
+              {w.book}
+            </Button>
+          }
+        >
+          {w.lede}
+        </PageLede>
         {(booked > 0 || cancelled > 0) && (
           <Alert color="success" variant="soft" role="status">
             <CircleCheck aria-hidden />

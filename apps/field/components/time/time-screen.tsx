@@ -4,7 +4,7 @@ import type { MyTime, TimeEntry } from "@tendline/contracts";
 import { ChevronLeft, ChevronRight, MousePointerClick, Plus, Undo2 } from "@tendline/ui/icons";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import { TimeTabs } from "@/app/time/tabs";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { DoneBar } from "@/components/done-bar";
 import { addDays } from "@/lib/days";
@@ -65,15 +65,18 @@ export async function TimeScreen({ week, open, log }: { week?: string; open?: st
       />
       <main className={`${PAGE} flex flex-1 flex-col gap-page lg:pb-12 ${alone ? "pb-36" : "pb-28"}`}>
         <div className={`flex flex-col gap-3 ${listOnly}`}>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <p className="text-secondary">{line}</p>
-            {mine.kinds.length > 0 && (
-              <Link href={here({ log: "new" })} className="btn btn-primary max-sm:w-full">
-                <Plus aria-hidden />
-                {w.logTitle}
-              </Link>
-            )}
-          </div>
+          <PageLede
+            actions={
+              mine.kinds.length > 0 && (
+                <Link href={here({ log: "new" })} className="btn btn-primary">
+                  <Plus aria-hidden />
+                  {w.logTitle}
+                </Link>
+              )
+            }
+          >
+            {line}
+          </PageLede>
           <TimeTabs current="time" t={t} sentBack={mine.sentBack.length} />
         </div>
         <div className={`contents ${listOnly}`}>

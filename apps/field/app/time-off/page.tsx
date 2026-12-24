@@ -3,7 +3,7 @@ import type { TimeOff, TimeOffStatus } from "@tendline/contracts";
 import { hoursWords, timeOffKindName } from "@tendline/i18n";
 import { CalendarDays } from "@tendline/ui/icons";
 import { zoneName } from "@tendline/ui/week-lines";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { StateLabel, type Tone } from "@/components/state-label";
 import { getWords } from "@/lib/lang";
 import { AskForm } from "./ask-form";
@@ -32,7 +32,7 @@ export default async function MyTimeOffPage() {
     <>
       <AppBar title={w.mine} />
       <main className={`${PAGE} flex flex-col gap-page pb-28 md:max-w-3xl lg:pb-12`}>
-        <p className="max-w-prose text-sm text-secondary md:text-base">{w.lede}</p>
+        <PageLede>{w.lede}</PageLede>
         {mine.kinds.length > 0 && (
           <section aria-labelledby="ask" className="flex flex-col gap-3">
             <Heading level={2} size={5} id="ask">{w.ask}</Heading>

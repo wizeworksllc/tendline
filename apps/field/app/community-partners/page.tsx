@@ -1,7 +1,7 @@
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { PLACE_WHYS, type MyPlaces, type PartnerKind } from "@tendline/contracts";
 import { Building2 } from "@tendline/ui/icons";
-import { AppBar, PAGE } from "@/components/app-bar";
+import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { IndexViews } from "@/components/index-parts";
 import { PlaceList } from "@/components/place-list";
 import { listHref } from "@/lib/index-list";
@@ -38,7 +38,7 @@ export default async function CommunityPartnersPage({ searchParams }: { searchPa
     <>
       <AppBar title={w.partnersTitle} />
       <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
-        <p className="max-w-prose text-sm text-secondary md:text-base">{w.partnersLede}</p>
+        <PageLede>{w.partnersLede}</PageLede>
         {partners.length ? (
           <PlaceList
             path="/community-partners"
