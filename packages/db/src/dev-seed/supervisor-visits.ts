@@ -11,6 +11,8 @@ import { random } from "./random.ts";
 import { pointNear, SLOTS } from "./visits.ts";
 
 const CODE = "616";
+/** An authorization a consultant can be booked on: not the supervisor's service. */
+export const forConsultants = sql`not exists (select 1 from app.vendor_services s where s.id = ${authorizations.vendorServiceId} and s.service_code = ${CODE})`;
 const MONTHLY = 4;
 const MINUTES = 60;
 

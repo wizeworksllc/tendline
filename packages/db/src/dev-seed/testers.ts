@@ -11,6 +11,7 @@ import { authorizations, clientContacts, clients, staff, visits } from "../schem
 import { FIELD_LOGIN, PORTAL_FAMILY_EMAIL, portalFacilityContact, REVIEW_LOGIN, TESTER_HOUSE_MANAGERS, TESTER_PARENTS, TESTER_STAFF } from "./names.ts";
 import { facilityContact, familyPlans } from "./portal.ts";
 import { random } from "./random.ts";
+import { forConsultants } from "./supervisor-visits.ts";
 
 /** How many clients each tester BCBA supervises: two for each of their two consultants. */
 const CLIENTS_PER_BCBA = 4;
@@ -111,7 +112,7 @@ export async function seedTesters(tx: Tx, slug: string): Promise<string[]> {
       const [auth] = await tx
         .select({ id: authorizations.id, startDate: authorizations.startDate, endDate: authorizations.endDate })
         .from(authorizations)
-        .where(and(eq(authorizations.clientId, clientId), eq(authorizations.status, "active")))
+        .where(and(eq(authorizations.clientId, clientId), eq(authorizations.status, "active"), forConsultants))
         .orderBy(asc(authorizations.number))
         .limit(1);
       if (!auth) continue;

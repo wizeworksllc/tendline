@@ -12,6 +12,7 @@ import type { Tx } from "../client.ts";
 import { authorizations, cards, clients, facilities, facilitySessions, staff, visits } from "../schema.ts";
 import { FIELD_LOGIN } from "./names.ts";
 import { random } from "./random.ts";
+import { forConsultants } from "./supervisor-visits.ts";
 
 /** The next whole hour today, inside the made-up working day (8 AM to 6 PM local), so a night seed run books nothing at night. */
 const nextHour = sql<Date>`least(greatest(date_trunc('hour', now()) + interval '1 hour', (current_date + time '08:00')::timestamptz), (current_date + time '18:00')::timestamptz)`;
@@ -126,6 +127,7 @@ export async function seedFieldDay(tx: Tx, slug: string, name: string = FIELD_LO
         and(
           eq(clients.status, "active"),
           eq(authorizations.status, "active"),
+          forConsultants,
           sql`exists (select 1 from app.visits v where v.authorization_id = ${authorizations.id} and v.staff_id = ${me.id})`,
         ),
       )
@@ -167,6 +169,7 @@ async function seedDayAround(tx: Tx, me: string, r: ReturnType<typeof random>): 
       and(
         eq(clients.status, "active"),
         eq(authorizations.status, "active"),
+        forConsultants,
         sql`(exists (select 1 from app.visits v where v.authorization_id = ${authorizations.id} and v.staff_id = ${me})
           or exists (select 1 from app.client_team ct where ct.client_id = ${clients.id} and ct.staff_id = ${me}))`,
       ),
