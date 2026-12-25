@@ -13,9 +13,10 @@ import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { LOGS, openLogHref } from "@/lib/service-logs";
 import { readerToday } from "@/lib/zone";
+import { MonthUsage, UsageView } from "@/components/service-logs/usage";
 import { visitOptions } from "@/app/visits/data";
 import { ApprovalFilters, ApprovalSearch, ApprovalsTable } from "./approvals-table";
-import { listApprovals, type ApprovalFilters as Filters } from "./data";
+import { getUsage, listApprovals, type ApprovalFilters as Filters } from "./data";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -25,6 +26,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
+ * VISIT-31 (D-153): the month's usage is on top, and View changes the list from the logs to it.
+ *
  * D-146, APPR-02, APPR-04: every visit's service log. Everyone starts on all of them, the newest first;
  * To review is what waits for the reader, the longest wait first. A log opens in a panel beside the list (D-152). The bar at the
  * top counts the visits that happened and have no submitted log, since nothing of theirs can be billed.
@@ -38,12 +41,12 @@ export default async function ServiceLogsPage({ searchParams }: { searchParams: 
   if (asked && UUID.test(asked)) redirect(openLogHref(asked, { view: f.view }));
   const start = "all";
   const view = APPROVAL_VIEWS.find((v) => v === f.view) ?? start;
-  const [{ items, counts, ownWaiting, page, total }, options, { t: words, terms }, today] = await Promise.all([listApprovals({ ...f, view }), visitOptions(), getWords(), readerToday()]);
+  const [{ items, counts, ownWaiting, page, total }, options, { t: words, terms }, today, usage] = await Promise.all([listApprovals({ ...f, view }), visitOptions(), getWords(), readerToday(), getUsage(raw.month)]);
   const t = words.visits.approvals;
   const w = words.serviceLogs;
 
   const href = (changes: Partial<Filters>) => {
-    const q = new URLSearchParams(Object.entries({ ...f, ...changes }).filter(([, v]) => v) as [string, string][]);
+    const q = new URLSearchParams(Object.entries({ month: raw.month, ...f, ...changes }).filter(([, v]) => v) as [string, string][]);
     return `${LOGS}${q.size ? `?${q}` : ""}`;
   };
   const narrowed = !!(f.staff || f.service);
@@ -70,6 +73,8 @@ export default async function ServiceLogsPage({ searchParams }: { searchParams: 
           }
         />
 
+        <MonthUsage usage={usage} />
+
         {counts.todo > 0 && view !== "todo" && (
           <Alert color="warning" variant="soft">
             <AlertTriangle aria-hidden />
@@ -82,7 +87,7 @@ export default async function ServiceLogsPage({ searchParams }: { searchParams: 
           </Alert>
         )}
 
-        <IndexList toolbar={toolbar}>
+        {raw.show === "usage" ? <UsageView usage={usage} /> : <IndexList toolbar={toolbar}>
           {items.length ? (
             <>
               <ApprovalsTable items={items} view={view} staff={f.staff} service={f.service} today={today} />
@@ -106,8 +111,8 @@ export default async function ServiceLogsPage({ searchParams }: { searchParams: 
               </CardBody>
             </Card>
           )}
-        </IndexList>
-        {view === "review" && items.length > 0 && counts.auto > 0 && (
+        </IndexList>}
+        {raw.show !== "usage" && view === "review" && items.length > 0 && counts.auto > 0 && (
           <p className="text-sm text-secondary">
             {t.autoMore(counts.auto)}{" "}
             <Link href={href({ view: "auto", page: undefined })} className="link link-primary font-semibold">{t.viewThem}</Link>

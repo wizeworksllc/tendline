@@ -21,7 +21,8 @@ import {
   type VisitSeriesResult,
   type Weekday,
 } from "@tendline/contracts";
-import { unitsFor } from "@tendline/domain";
+import { authorizedInMonth, unitsFor, usageResult } from "@tendline/domain";
+import { monthName, monthWith } from "./usage.ts";
 import { audit } from "./audit.ts";
 import { availabilityProblems, facilityClosed } from "./availability.ts";
 import { clashFor } from "./facility-sessions.ts";
@@ -120,6 +121,8 @@ export function seriesRoutes(db: Db) {
     let suits = 0;
     let avoid = 0;
     let closed = 0;
+    const byMonth = new Map<string, number>();
+    const overMonths = new Set<string>();
     const place = s.location === "facility" ? s.facilityId : null;
     const credentials = new Set<string>();
     for (const day of days) {
@@ -140,6 +143,11 @@ export function seriesRoutes(db: Db) {
       const off = await timeOffWarning(tx, s.staffId, from, to);
       if (off) { skip("time_off", off.replace(/\.$/, "")); continue; }
       left -= needs;
+      // VISIT-31: each month against its share of the authorization, with the dates already in this series.
+      const month = service.slice(0, 7);
+      const held = byMonth.get(month) ?? (await monthWith(tx, auth, unit!.unit, month)).scheduled;
+      byMonth.set(month, held + needs);
+      if (usageResult({ authorized: authorizedInMonth(auth, month), scheduled: held + needs }, unit!.unit).result === "over") overMonths.add(month);
       dates.push({ day, skip: null, why: null });
       const credential = await credentialWarning(tx, s.staffId, service);
       if (credential) credentials.add(credential);
@@ -155,6 +163,7 @@ export function seriesRoutes(db: Db) {
       outside ? `${n(outside)} outside the hours ${person.name} can work.` : null,
       suits ? `${n(suits)} outside the times that suit the individual.` : null,
       avoid ? `${n(avoid)} at a time the individual asked to avoid.` : null,
+      overMonths.size ? `More is scheduled than authorized in ${[...overMonths].map(monthName).join(", ")}.` : null,
       closed ? `${n(closed)} at a time the facility is closed.` : null,
     ].filter((x): x is string => x !== null);
     return { dates, asks };

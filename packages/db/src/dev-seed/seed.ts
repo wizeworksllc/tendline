@@ -23,6 +23,7 @@ import { seedMessages } from "./messages.ts";
 import { seedQuestions } from "./questions.ts";
 import { seedIncidents } from "./incidents.ts";
 import { seedReferrals } from "./referrals.ts";
+import { seedSupervisorVisits } from "./supervisor-visits.ts";
 import { seedTargets } from "./targets.ts";
 import { seedAudit } from "./audit.ts";
 import { repairVisits, seedVisits } from "./visits.ts";
@@ -447,6 +448,9 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       lines.push(off ? `${t.slug}: ${off} requests for time off` : `${t.slug}: already has time off, left as is`);
       const privatePay = await withTenant(db, { tenantId: t.id }, (tx) => seedPrivatePay(tx));
       lines.push(privatePay ? `${t.slug}: ${privatePay} private-pay customers and invoices` : `${t.slug}: already has private-pay customers, left as is`);
+      // VISIT-31: a supervisor service with its own code, so the month's usage has supervisors in it.
+      const overseen = await withTenant(db, { tenantId: t.id }, (tx) => seedSupervisorVisits(tx, t.slug));
+      if (overseen) lines.push(`${t.slug}: ${overseen} visits by supervisors this month`);
       // EXP-01 PAY-01: every seed, done visits get a made-up trip if they have none, and exported lines the miles of those trips.
       const trips = await withTenant(db, { tenantId: t.id }, (tx) => fillTrips(tx));
       if (trips) lines.push(`${t.slug}: made-up trips for ${trips} done visits`);

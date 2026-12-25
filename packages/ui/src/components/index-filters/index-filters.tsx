@@ -115,7 +115,7 @@ export function IndexFilters({
           {filters
             .filter((f) => f.place === "wide")
             .map((f) => (
-              <FilterSelect key={f.key} words={w} filter={f} value={value(f)} onPick={pick} className="w-auto max-xl:hidden" />
+              <FilterSelect key={f.key} words={w} filter={f} value={value(f)} onPick={pick} className="w-auto max-w-52 max-xl:hidden" />
             ))}
           {hasPanel && (
             <Drawer>

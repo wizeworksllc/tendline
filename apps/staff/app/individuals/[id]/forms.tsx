@@ -11,6 +11,7 @@ import { PageForm } from "@/components/form-page";
 import { useWords } from "@/components/lang";
 import { FieldPair, FormSection } from "@/components/record-parts";
 import { today } from "@/lib/format";
+import { AuthorizationTerms } from "../auth-terms";
 import { addAuthorization, updateClient } from "../actions";
 import { centerOptions, type CenterOption, type ServiceOption } from "../dialogs";
 import { saveContact } from "../people-actions";
@@ -74,6 +75,7 @@ export function AuthorizationForm({ clientId, services }: { clientId: string; se
   const w = t.clients.dialogs;
   const k = t.clients.field;
   const back = `/individuals/${clientId}/authorizations`;
+  const [service, setService] = useState(services[0]?.id ?? "");
   return (
     <PageForm action={addAuthorization.bind(null, clientId)} submitLabel={w.addAuthorization} done={back}>
       {(v) => (
@@ -84,15 +86,12 @@ export function AuthorizationForm({ clientId, services }: { clientId: string; se
               name="vendorServiceId"
               options={Object.fromEntries(services.map((s) => [s.id, s.label]))}
               defaultValue={v?.vendorServiceId ?? services[0]?.id ?? ""}
+              onChange={setService}
             />
             <TextField label={w.authNumber} name="number" defaultValue={v?.number} required mono maxLength={30} />
           </FormSection>
           <FormSection id="auth-terms" title={w.authTerms}>
-            <TextField label={w.unitsAuthorized} name="unitsAuthorized" defaultValue={v?.unitsAuthorized} required mono inputMode="decimal" hint={w.unitsHint} />
-            <FieldPair>
-              <DateTextField mode="pick" label={w.startDate} name="startDate" defaultValue={v?.startDate ?? today()} required />
-              <DateTextField mode="pick" label={w.endDate} name="endDate" defaultValue={v?.endDate} required />
-            </FieldPair>
+            <AuthorizationTerms unit={services.find((s) => s.id === service)?.unit} units={v?.unitsAuthorized} start={v?.startDate ?? today()} end={v?.endDate} />
           </FormSection>
         </>
       )}

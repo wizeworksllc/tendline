@@ -12,6 +12,7 @@ import { PersonAvatar } from "@/components/person-avatar";
 import { StateLabel, statusTone } from "@/components/state-label";
 import { clientName } from "@/lib/format";
 import { openLogHref } from "@/lib/service-logs";
+import { viewFilter } from "@/lib/usage";
 
 /** How long typing has to pause before All is searched. */
 const SEARCH_AFTER_MS = 300;
@@ -26,7 +27,7 @@ export function LogSearch({ children }: { children: React.ReactNode }) {
 
 /** D-131, D-148: the top of the list's card, as in the office: the status with its counts, the service, the search. */
 export function LogFilters({ counts }: { counts: MyServiceLogs["counts"] }) {
-  const { t, terms } = useWords();
+  const { lang, t, terms } = useWords();
   const w = t.serviceLogs;
   const [q, setQ] = use(SearchContext);
   const count = { all: counts.all, todo: counts.sent_back + counts.late + counts.to_submit, review: counts.review, approved: counts.approved };
@@ -35,6 +36,7 @@ export function LogFilters({ counts }: { counts: MyServiceLogs["counts"] }) {
       path="/service-logs"
       title={w.filtersTitle}
       filters={[
+        viewFilter(lang),
         { key: "view", label: w.views, place: "row", start: "all", resets: ["page"], options: SERVICE_LOG_VIEWS.map((x) => ({ value: x, label: w.view[x], count: count[x] })) },
         { key: "service", label: w.service, place: "wide", resets: ["page"], options: [{ value: "", label: w.allServices }, ...CLIENT_SERVICES.map((s) => ({ value: s, label: terms.serviceLong[s] }))] },
       ]}

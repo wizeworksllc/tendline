@@ -9,6 +9,7 @@ import { today } from "@/lib/format";
 import { ConfirmButton } from "@/components/confirm-button";
 import { initialFormState } from "@/lib/form-state";
 import { changeAuthorization, markRenewal, removePlace, saveRenewalRequest, updateClient } from "./actions";
+import { AuthorizationTerms } from "./auth-terms";
 
 export interface CenterOption {
   id: string;
@@ -86,22 +87,14 @@ export function ChangeTermsDialog({ clientId, auth }: { clientId: string; auth: 
     >
       {(v) => (
         <>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <TextField label={w.authNumber} name="number" defaultValue={v?.number ?? auth.number} required mono maxLength={30} />
-            <TextField
-              label={w.unitsAuthorized}
-              name="unitsAuthorized"
-              defaultValue={v?.unitsAuthorized ?? String(auth.unitsAuthorized)}
-              required
-              mono
-              inputMode="decimal"
-              hint={auth.unitsUsed > 0 ? w.unitsUsed(f.number(auth.unitsUsed, 2)) : w.unitsHint}
-            />
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <DateTextField mode="pick" label={w.startDate} name="startDate" defaultValue={v?.startDate ?? auth.startDate} required />
-            <DateTextField mode="pick" label={w.endDate} name="endDate" defaultValue={v?.endDate ?? auth.endDate} required />
-          </div>
+          <TextField label={w.authNumber} name="number" defaultValue={v?.number ?? auth.number} required mono maxLength={30} />
+          <AuthorizationTerms
+            unit={auth.service.unit}
+            units={v?.unitsAuthorized ?? String(auth.unitsAuthorized)}
+            start={v?.startDate ?? auth.startDate}
+            end={v?.endDate ?? auth.endDate}
+            {...(auth.unitsUsed > 0 ? { hint: w.unitsUsed(f.number(auth.unitsUsed, 2)) } : {})}
+          />
         </>
       )}
     </FormDialog>

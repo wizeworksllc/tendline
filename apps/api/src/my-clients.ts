@@ -47,7 +47,7 @@ const OPEN = sql`(${visits.status} = 'scheduled' or (${visits.status} = 'in_prog
 const COMING = sql`(${OPEN} and (${visits.scheduledEnd} >= now() or ${visits.scheduledStart} >= ${viewerTodayStart}))`;
 
 /** The ids of the clients this person works with: on the team now, or a visit from 30 days ago on. */
-async function myClientIds(tx: Tx, me: string): Promise<{ ids: string[]; today: string }> {
+export async function myClientIds(tx: Tx, me: string): Promise<{ ids: string[]; today: string }> {
   const [today] = await tx.execute<{ d: string }>(sql`select ${viewerToday} as d`);
   const team = await tx
     .select({ id: clientTeam.clientId })

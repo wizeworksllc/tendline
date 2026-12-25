@@ -680,6 +680,9 @@ importers:
       '@tendline/contracts':
         specifier: workspace:*
         version: link:../contracts
+      '@tendline/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@tendline/i18n':
         specifier: workspace:*
         version: link:../i18n
