@@ -56,6 +56,7 @@ test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referra
   await row.getByRole("link").click();
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   const main = page.getByRole("main");
+  const modal = page.locator("[data-form-modal]");
   await expect(main).toContainText(reference);
   await expect(main.getByText(/^Answer by /)).toBeVisible();
   await expect(main.getByRole("link", { name: file })).toBeVisible();
@@ -88,15 +89,15 @@ test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referra
 
   // 5. The authorization arrives and is entered (AUTH-01).
   await open(page, `${clientUrl}/authorizations`);
-  // D-131: five fields, so the authorization has its own page.
+  // D-152: the authorization is added in a modal.
   await page.getByRole("link", { name: "Add authorization" }).click();
   await page.waitForURL(/\/authorizations\/new$/);
-  await choose(main.getByLabel("Service"), /^Crisis behavior consultation/);
-  await main.getByLabel("Authorization number").fill(`FT${mark}01`);
-  await main.getByLabel("Units authorized").fill("96");
-  await fillDate(main.getByLabel("Start date"), today);
-  await fillDate(main.getByLabel("End date"), dayFrom(today, 180));
-  await main.getByRole("button", { name: "Add authorization" }).click();
+  await choose(modal.getByRole("combobox", { name: /^Service/ }), /^Crisis behavior consultation/);
+  await modal.getByLabel("Authorization number").fill(`FT${mark}01`);
+  await modal.getByLabel("Units authorized").fill("96");
+  await fillDate(modal.getByLabel("Start date"), today);
+  await fillDate(modal.getByLabel("End date"), dayFrom(today, 180));
+  await modal.getByRole("button", { name: "Add authorization" }).click();
   await page.waitForURL(/\/authorizations$/);
   await expect(page.getByRole("row").filter({ hasText: `FT${mark}01` })).toBeVisible();
 
@@ -124,26 +125,27 @@ test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referra
   // 8. The first visit, with the consultant (VISIT-01). Within the next weeks, on a day and hour of its own, so a rerun does not meet an earlier run's visit.
   const day = dayFrom(today, 7 + Math.floor(Math.random() * 120));
   const hour = String(8 + Math.floor(Math.random() * 9)).padStart(2, "0");
-  // D-131: seven fields or more, so booking is a page of its own; the address holds only the individual's ID.
-  await page.getByRole("link", { name: "Schedule visit" }).click();
+  // D-152: booking is a modal; the address holds only the individual's ID.
+  await main.getByRole("button", { name: "More", exact: true }).click();
+  await page.getByRole("menuitem", { name: "Schedule visit" }).click();
   await page.waitForURL(/\/visits\/new\?client=/);
-  await choose(main.getByLabel("Consultant"), new RegExp(`^${CONSULTANT},`));
-  await fillDate(main.getByLabel("Date"), day);
-  await main.getByLabel("Start").fill(`${hour}:00`);
-  await main.getByLabel("End").fill(`${hour}:50`);
-  await main.getByRole("button", { name: "Schedule visit", exact: true }).click();
+  await choose(modal.getByLabel("Consultant"), new RegExp(`^${CONSULTANT},`));
+  await fillDate(modal.getByLabel("Date"), day);
+  await modal.getByLabel("Start").fill(`${hour}:00`);
+  await modal.getByLabel("End").fill(`${hour}:50`);
+  await modal.getByRole("button", { name: "Schedule visit", exact: true }).click();
   // STAFF-04: a seeded person's credential may have lapsed since the seed ran; staff then acknowledge it.
-  const understand = main.getByRole("checkbox", { name: "I understand. Save it anyway." });
+  const understand = modal.getByRole("checkbox", { name: "I understand. Save it anyway." });
   if (await understand.waitFor({ timeout: 3_000 }).then(() => true, () => false)) {
     await understand.check();
-    await main.getByRole("button", { name: "Schedule visit", exact: true }).click();
+    await modal.getByRole("button", { name: "Schedule visit", exact: true }).click();
   }
   await page.waitForURL(/\/visits\/[^/?]+$/);
   // The record shows it as the next visit; the visit itself names the consultant.
   await open(page, clientUrl);
   await page.getByText("Next visit:").getByRole("link").click();
-  await expect(page.getByRole("main")).toContainText(CONSULTANT);
-  await expect(page.getByRole("main")).toContainText(last);
+  await expect(page.locator("[data-side-panel]")).toContainText(CONSULTANT);
+  await expect(page.locator("[data-side-panel]")).toContainText(last);
   await office.close();
 });
 

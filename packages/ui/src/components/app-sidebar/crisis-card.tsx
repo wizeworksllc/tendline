@@ -14,9 +14,9 @@ export function CrisisCard({ line }: { line: CrisisLine }) {
         <span aria-hidden className="grid size-8 shrink-0 place-items-center rounded-full bg-primary/10 text-primary">
           <PhoneCall className="size-4" />
         </span>
-        <a href={line.href} aria-label={line.label} className="row-link flex min-w-0 flex-1 flex-col text-base-content no-underline">
-          <span className="text-sm font-semibold">{line.title}</span>
-          <span className="text-sm font-semibold whitespace-nowrap text-primary">{line.number}</span>
+        <a href={line.href} className="row-link flex min-w-0 flex-1 flex-col text-base-content no-underline">
+          <span className="text-sm font-semibold">{line.title}</span>{" "}
+          <span className="text-sm font-semibold whitespace-nowrap text-primary">{line.number}</span>{" "}
           <span className="text-xs text-secondary">{line.note}</span>
         </a>
       </CardBody>
