@@ -154,10 +154,6 @@ export interface PortalWords {
   /** PORTAL-04: the Add shift and Change shift dialog. Closing it with something typed asks first, inside the dialog. */
   cancel: string;
   /** The X at the dialog's top right, for a screen reader. */
-  closeDialog: string;
-  discardAsk: string;
-  discard: string;
-  keepEditing: string;
   removingShift: string;
   removeShiftTitle: string;
   shiftOff: string;
@@ -616,10 +612,6 @@ const en: PortalWords = {
   more: "More",
   keepShift: "Keep",
   cancel: "Cancel",
-  closeDialog: "Close",
-  discardAsk: "Discard changes?",
-  discard: "Discard",
-  keepEditing: "Keep editing",
   removingShift: "Removing…",
   removeShiftTitle: "Remove this shift?",
   shiftOff: "Off the roster",
@@ -1023,10 +1015,6 @@ const es: PortalWords = {
   more: "Más",
   keepShift: "Conservar",
   cancel: "Cancelar",
-  closeDialog: "Cerrar",
-  discardAsk: "¿Descartar los cambios?",
-  discard: "Descartar",
-  keepEditing: "Seguir editando",
   removingShift: "Quitando…",
   removeShiftTitle: "¿Quitar este turno?",
   shiftOff: "Sale de los turnos",

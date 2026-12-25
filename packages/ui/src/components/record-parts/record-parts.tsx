@@ -144,12 +144,15 @@ export function FormColumn({ children }: { children: ReactNode }) {
   return <div className="flex w-full max-w-[680px] flex-col gap-page">{children}</div>;
 }
 
-/** One section of a form page: a heading, a line that says why it is asked when that helps, then its fields. */
-export function FormSection({ id, title, lede, children }: { id: string; title: ReactNode; lede?: ReactNode; children: ReactNode }) {
+/** One section of a form page: a heading, a line that says why it is asked when that helps, then its fields. `action`: one link at the heading's end. */
+export function FormSection({ id, title, lede, action, children }: { id: string; title: ReactNode; lede?: ReactNode; action?: ReactNode; children: ReactNode }) {
   return (
-    <fieldset aria-labelledby={id} className="flex min-w-0 flex-col gap-4 border-t border-base-200 pt-6 first:border-t-0 first:pt-0">
+    <fieldset data-form-section aria-labelledby={id} className="flex min-w-0 flex-col gap-4 border-t border-base-200 pt-6 first:border-t-0 first:pt-0">
       <div className="flex flex-col gap-1">
-        <Heading level={2} size={5} id={id}>{title}</Heading>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          <Heading level={2} size={5} id={id}>{title}</Heading>
+          {action}
+        </div>
         {lede && <p className="text-secondary">{lede}</p>}
       </div>
       {children}
@@ -157,11 +160,11 @@ export function FormSection({ id, title, lede, children }: { id: string; title: 
   );
 }
 
-/** Two fields side by side from 40rem of form width, one above the other below it. */
-export function FieldPair({ children }: { children: ReactNode }) {
+/** Two fields side by side (or `three` short ones) from 32rem of form width, one above the other below it. */
+export function FieldPair({ three = false, children }: { three?: boolean; children: ReactNode }) {
   return (
     <div className="@container">
-      <div className="grid grid-cols-1 gap-4 @lg:grid-cols-2">{children}</div>
+      <div className={`grid grid-cols-1 gap-4 ${three ? "@lg:grid-cols-3" : "@lg:grid-cols-2"}`}>{children}</div>
     </div>
   );
 }

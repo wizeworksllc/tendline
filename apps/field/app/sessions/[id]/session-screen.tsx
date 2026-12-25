@@ -1,12 +1,12 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button, Card, CardBody } from "@wizeworks/silicaui-react";
 import { facilityMapHref, type MapTiles } from "@tendline/adapter-map";
 import type { MySession, PlaceCheck } from "@tendline/contracts";
 import { AlertTriangle, Building2, CircleCheck, Clock, MapPin, PhoneCall } from "@tendline/ui/icons";
+import { SidePanelBody, SidePanelFoot } from "@tendline/ui/side-panel";
 import { ActionFooter } from "@/components/action-footer";
 import { PAGE } from "@/components/app-bar";
 import { useWords } from "@/components/lang";
@@ -29,9 +29,9 @@ type Step = "idle" | "locating" | "sending";
 /**
  * VISIT-10: one screen for the whole session. Booked: check in at the
  * facility, with no card. Under way: the time so far, and end it. Done: what
- * was recorded. The location is read once at each end.
+ * was recorded. The location is read once at each end. `panel`: in the side panel (D-152), before it starts and once it is done.
  */
-export function SessionScreen({ mine, tiles }: { mine: MySession; tiles: MapTiles | null }) {
+export function SessionScreen({ mine, tiles, panel = false }: { mine: MySession; tiles: MapTiles | null; panel?: boolean }) {
   const s = mine.session;
   const { t, terms, f } = useWords();
   const router = useRouter();
@@ -69,10 +69,8 @@ export function SessionScreen({ mine, tiles }: { mine: MySession; tiles: MapTile
   const p = mine.place;
   const address = `${p.addressLine}, ${[p.city, p.zip].filter(Boolean).join(" ")}`;
 
-  return (
-    <>
-      {/* From a tablet the session and what the phone found sit side by side. */}
-      <main className={`${PAGE} flex flex-col gap-page pb-36 md:grid md:grid-cols-2 md:items-start lg:pb-12`}>
+  const facts = (
+      <>
         <Card>
           <CardBody className="gap-3">
             <div className="flex items-start justify-between gap-3">
@@ -124,11 +122,11 @@ export function SessionScreen({ mine, tiles }: { mine: MySession; tiles: MapTile
         {s.status !== "scheduled" && <Checks mine={mine} />}
 
         <Problem text={error} className="md:col-span-2" />
-      </main>
+      </>
+  );
+  const main = live && (
 
-      <ActionFooter>
-        {live ? (
-          <Button color="primary" size="lg" className={FOOTER_MAIN} onClick={submit} disabled={step !== "idle"}>
+          <Button color="primary" {...(panel ? {} : { size: "lg" as const, className: FOOTER_MAIN })} onClick={submit} disabled={step !== "idle"}>
             {step === "locating" ? t.session.locating : step === "sending" ? (s.status === "scheduled" ? t.session.checkingIn : t.session.ending) : null}
             {step === "idle" && s.status === "scheduled" && (
               <>
@@ -138,12 +136,20 @@ export function SessionScreen({ mine, tiles }: { mine: MySession; tiles: MapTile
             )}
             {step === "idle" && s.status === "in_progress" && t.session.endSession}
           </Button>
-        ) : (
-          <Button render={<Link href="/" />} size="lg" className={FOOTER_MAIN}>
-            {t.session.backToToday}
-          </Button>
-        )}
-      </ActionFooter>
+  );
+  if (panel) {
+    return (
+      <>
+        <SidePanelBody>{facts}</SidePanelBody>
+        {main && <SidePanelFoot>{main}</SidePanelFoot>}
+      </>
+    );
+  }
+  return (
+    <>
+      {/* From a tablet the session and what the phone found sit side by side. */}
+      <main className={`${PAGE} flex flex-col gap-page pb-36 md:grid md:grid-cols-2 md:items-start lg:pb-12`}>{facts}</main>
+      <ActionFooter>{main}</ActionFooter>
     </>
   );
 }

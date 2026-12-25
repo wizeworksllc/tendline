@@ -1,34 +1,33 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@wizeworks/silicaui-react";
 import { VISIT_OPEN_STATUSES, type VisitStatus, type VisitSummary } from "@tendline/contracts";
 import { ConsequenceDialog, type ConsequenceLine } from "@tendline/ui/consequence-dialog";
-import { CircleCheck, Download, Send } from "@tendline/ui/icons";
+import { CircleCheck, Download, Pencil, Send } from "@tendline/ui/icons";
 import { SidePanelFoot, useSidePanel } from "@tendline/ui/side-panel";
 import { useWords } from "@/components/lang";
-import { useLogSaving } from "@/components/service-logs/log-panel";
 import { clientName } from "@/lib/format";
-import { flushLog } from "@/lib/log-flush";
+import { editLogHref } from "@/lib/service-logs";
 import { failedWords, withDeadline } from "@/lib/settle";
 import { submitImpact, submitVisit } from "@/app/visits/[id]/note/actions";
 
 type Visit = Pick<VisitSummary, "id" | "client" | "status" | "checkOut">;
 
 /**
- * D-127, VISIT-09, D-148: the foot of a service log. Submit visit sends the
+ * D-127, VISIT-09, D-152: the foot of a service log: Edit, then Submit visit once it is written. Submit visit sends the
  * log, the billable record, to review, or approves it on its own (APPR-01). It
  * never needs the note. The dialog first says what submitting changes, from
  * the API. Then the panel stays, says what happened and shows the log as sent.
  * An approved log has its PDF here.
  */
-export function SubmitVisit({ visit }: { visit: Visit }) {
+export function SubmitVisit({ visit, ready }: { visit: Visit; /** What the log needs is written: what was done, and where. */ ready: boolean }) {
   const router = useRouter();
-  const { t, f } = useWords();
+  const { t } = useWords();
   const w = t.submit;
   const { leave } = useSidePanel();
-  const [saving] = useLogSaving();
   const [confirming, setConfirming] = useState(false);
   const [impact, setImpact] = useState<ConsequenceLine[] | null>(null);
   const [confirmError, setConfirmError] = useState<string | null>(null);
@@ -43,15 +42,7 @@ export function SubmitVisit({ visit }: { visit: Visit }) {
   async function ask() {
     setImpact(null);
     setConfirmError(null);
-    // VISIT-27: submitting locks what was written, so the last words are saved first.
-    const written = await flushLog(visit.id);
-    // The log marks what is empty and takes the person there.
-    if (written === "missing") return;
     setConfirming(true);
-    if (written === "failed") {
-      setConfirmError(w.detailsNotSaved);
-      return;
-    }
     try {
       const result = await submitImpact(visit.id);
       if (result.lines) setImpact(result.lines);
@@ -80,8 +71,12 @@ export function SubmitVisit({ visit }: { visit: Visit }) {
   if (open) {
     return (
       <>
-        <SidePanelFoot start={<span role="status" className="text-sm text-secondary">{!visit.checkOut ? w.needsCheckOut : saving.state === "saving" ? t.note.saving : saving.state === "saved" ? w.detailsSaved(f.clock(saving.at)) : null}</span>}>
-          {visit.checkOut && (
+        <SidePanelFoot start={(!visit.checkOut || !ready) && <span role="status" className="text-sm text-secondary">{visit.checkOut ? t.serviceLogs.writeFirst : w.needsCheckOut}</span>}>
+          <Link href={editLogHref(visit.id)} scroll={false} className={`btn max-sm:min-h-11 ${ready ? "" : "btn-primary"}`}>
+            <Pencil aria-hidden />
+            {t.tasks.edit}
+          </Link>
+          {visit.checkOut && ready && (
             <Button color="primary" className="max-sm:min-h-11" onClick={() => void ask()} disabled={submitting}>
               <Send aria-hidden />
               {w.submit}

@@ -8,7 +8,7 @@ import { shortOf } from "../regional-centers/centers";
 import { serviceHref, serviceText } from "./services";
 
 /** One row a service: what it is, who pays, its codes and today's rate. A narrow table keeps the name, the codes and the rate. */
-export async function ServicesTable({ items, canEdit }: { items: VendorServiceRow[]; canEdit: boolean }) {
+export async function ServicesTable({ items }: { items: VendorServiceRow[] }) {
   const { t, terms, f } = await getWords();
   const w = t.office.centers;
   return (
@@ -42,7 +42,7 @@ export async function ServicesTable({ items, canEdit }: { items: VendorServiceRo
                   <th scope="row" className="font-normal">
                     <span className="flex flex-col gap-0.5">
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <Link href={serviceHref(s, canEdit)} className="link link-hover font-semibold row-link">{s.name}</Link>
+                        <Link href={serviceHref(s)} scroll={false} className="link link-hover font-semibold row-link">{s.name}</Link>
                         {!(s.active && s.center.active) && <StateLabel text={w.ended} tone="muted" />}
                         {s.kind === null && <StateLabel text={w.badge.kind} tone="warning" />}
                       </span>

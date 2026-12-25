@@ -8,7 +8,9 @@ import type { Task, TaskOptions } from "@tendline/contracts";
 import { ChevronLeft, MessagesSquare } from "@tendline/ui/icons";
 import { MoreMenu } from "@tendline/ui/more-menu";
 import { ChangeDay, daysLate, DoneFoot, otherPerson, TaskDueBadge, TaskFacts, TaskHeader, TaskNote, TaskPane, taskClientName, taskTitle, type TaskFact } from "@tendline/ui/tasks";
+import { SidePanelBody } from "@tendline/ui/side-panel";
 import { useWords } from "@/components/lang";
+import { ViewPanel } from "@/components/view-panel";
 import { messagePerson, moveTask } from "./actions";
 import { CrisisTaskDialog, RemoveTask } from "./dialogs";
 
@@ -20,7 +22,7 @@ const firstName = (name: string) => name.split(" ")[0]!;
  * by when; Change day, Write to the person at the other end, and More (Edit, Remove); who it is from and for, the
  * individual, what it came from; Mark done at its foot. `back`: the list with its filters, never a name.
  */
-export function TaskPanel({ task, options, back, me, today }: { task: Task; options: TaskOptions | null; back: string; me: string | null; today: string }) {
+export function TaskPanel({ task, options, back, me, today, beside = false }: { task: Task; options: TaskOptions | null; back: string; me: string | null; today: string; /** In the side panel of another page (D-152), not on Tasks. */ beside?: boolean }) {
   const { lang, t: words, terms, f } = useWords();
   const w = words.taskView;
   const t = words.work.tasks;
@@ -78,8 +80,28 @@ export function TaskPanel({ task, options, back, me, today }: { task: Task; opti
       )}
     </>
   );
+  const rest = (
+    <>
+      {task.notes && <TaskNote>{task.notes}</TaskNote>}
+      {task.done?.note && <TaskNote label={w.doneNoteLabel}>{task.done.note}</TaskNote>}
+      <TaskFacts facts={facts} />
+    </>
+  );
+  const foot = task.can.finish && !task.done && (
+    // Beside another page the task stays, and says it is done.
+    <DoneFoot task={task} words={{ label: w.doneNoteLabel, optional: w.optional, hint: w.doneNoteHint, markDone: w.markDone, marking: w.marking }} {...(beside ? {} : { after: () => router.push(back) })} />
+  );
   return (
     <>
+      {beside ? (
+        <ViewPanel path={`/tasks/${task.id}`} back={back} title={taskTitle(task, w)} badge={badge} sub={line}>
+          <SidePanelBody>
+            <div className="flex flex-wrap gap-2">{actions}</div>
+            {rest}
+          </SidePanelBody>
+          {foot && <div className="shrink-0 border-t border-base-300 bg-base-200 px-4 py-3.5 pb-[calc(0.875rem+env(safe-area-inset-bottom))] sm:px-6">{foot}</div>}
+        </ViewPanel>
+      ) : (
       <TaskPane
         header={
           <TaskHeader
@@ -95,16 +117,11 @@ export function TaskPanel({ task, options, back, me, today }: { task: Task; opti
             actions={actions}
           />
         }
-        foot={
-          task.can.finish && !task.done && (
-            <DoneFoot task={task} words={{ label: w.doneNoteLabel, optional: w.optional, hint: w.doneNoteHint, markDone: w.markDone, marking: w.marking }} after={() => router.push(back)} />
-          )
-        }
+        foot={foot}
       >
-        {task.notes && <TaskNote>{task.notes}</TaskNote>}
-        {task.done?.note && <TaskNote label={w.doneNoteLabel}>{task.done.note}</TaskNote>}
-        <TaskFacts facts={facts} />
+        {rest}
       </TaskPane>
+      )}
       {editable && task.fromCrisisCall && <CrisisTaskDialog task={task} options={options} open={editing} onOpenChange={setEditing} />}
       {task.can.remove && <RemoveTask id={task.id} back={back} open={removing} onOpenChange={setRemoving} />}
     </>

@@ -1,22 +1,24 @@
 "use client";
 
-import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import { Alert, AlertDescription, Button, Field, FieldControl, FieldDescription, FieldLabel, Input, Label, MultiSelect } from "@wizeworks/silicaui-react";
 import { STAFF_MESSAGE_MAX } from "@tendline/contracts";
 import { guardAction } from "@tendline/ui/app-updated";
 import { useWords } from "@/components/lang";
 import { OptionalMark } from "@/components/optional-mark";
-import { FormActions } from "@/components/record-parts";
+import { FormModalBody, FormModalFoot, useFormModal, useTypedForm } from "@tendline/ui/form-modal";
 import { startConversation } from "../actions";
 
-/** MSG-01: who to write to and, for a group, its name, then Cancel and Open at its foot (D-131). */
+/** MSG-01: who to write to and, for a group, its name, then Cancel and Open at its foot (D-152). */
 export function StartForm({ people }: { people: { value: string; label: string }[] }) {
   const { t } = useWords();
   const w = t.chat;
   const [state, send, pending] = useActionState(guardAction(startConversation), null);
+  const form = useRef<HTMLFormElement>(null);
+  const { leave } = useFormModal(useTypedForm(form));
   return (
-    <form action={send} className="flex flex-col gap-4">
+    <form ref={form} action={send} className="flex min-h-0 flex-auto flex-col">
+      <FormModalBody>
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="conversation-people" className="font-semibold">{w.to}</Label>
         <MultiSelect id="conversation-people" name="staffIds" items={people} placeholder={w.toPick} color="primary" />
@@ -31,12 +33,13 @@ export function StartForm({ people }: { people: { value: string; label: string }
           <AlertDescription>{state.error}</AlertDescription>
         </Alert>
       )}
-      <FormActions>
-        <Link href="/conversations" className="btn">{t.cancel}</Link>
+      </FormModalBody>
+      <FormModalFoot>
+        <Button type="button" onClick={leave}>{t.cancel}</Button>
         <Button type="submit" color="primary" disabled={pending}>
           {w.open}
         </Button>
-      </FormActions>
+      </FormModalFoot>
     </form>
   );
 }

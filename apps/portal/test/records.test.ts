@@ -17,7 +17,7 @@ const RECORDS = {
   "app/library/[id]/page.tsx": "item-title",
   "app/training/[id]/page.tsx": "course-title",
 };
-const FORMS = ["app/plans/[id]/change/page.tsx", "app/plans/[id]/sign/page.tsx", "app/shifts/new/page.tsx", "app/shifts/[id]/change/page.tsx"];
+const MODALS = { "app/plans/[id]/change/page.tsx": "app/plans/[id]/change/change-form.tsx", "app/shifts/new/page.tsx": "app/shifts/new/shift-form.tsx", "app/shifts/[id]/change/page.tsx": "app/shifts/new/shift-form.tsx" };
 
 describe("portal records and forms (D-131)", () => {
   it("PORTAL-02 PORTAL-04 CONTENT-02 each record is a RecordPage whose RecordHeader is the one h1, with a breadcrumb", () => {
@@ -37,19 +37,22 @@ describe("portal records and forms (D-131)", () => {
     for (const file of ["app/plans/[id]/page.tsx", "app/library/[id]/page.tsx", "app/training/[id]/page.tsx"]) expect(read(file), file).toContain("<RecordColumns");
   });
 
-  it("PORTAL-03 PORTAL-04 each form page is one column with Cancel then the main job at its end, not a fixed bar", () => {
-    for (const file of FORMS) {
-      const text = read(file);
-      expect(text, file).toContain("<TopBar");
-      expect(text, file).toContain("crumbs=");
+  it("PORTAL-03 PORTAL-04 D-152 asking for a change and a shift are modals, with Cancel then the main job at the foot", () => {
+    for (const [page, form] of Object.entries(MODALS)) {
+      expect(read(page), page).toContain("<PageModal");
+      expect(read(page.replace("page.tsx", "layout.tsx")), page).toContain("<Behind");
+      const text = read(form);
+      expect(text, form).toContain("<FormModalFoot>");
+      expect(text.indexOf("{t.cancel}"), form).toBeLessThan(text.indexOf("</FormModalFoot>"));
     }
-    for (const file of ["app/plans/[id]/change/page.tsx", "app/shifts/new/page.tsx", "app/shifts/[id]/change/page.tsx"]) expect(read(file), file).toContain("<FormColumn>");
-    for (const file of ["app/plans/[id]/change/change-form.tsx", "app/plans/[id]/sign/sign-form.tsx", "app/shifts/new/shift-form.tsx"]) {
-      const text = read(file);
-      expect(text, file).toContain("<FormActions>");
-      expect(text, file).not.toContain("ActionFooter");
-      expect(text.indexOf("{t.cancel}"), file).toBeLessThan(text.lastIndexOf("</FormActions>"));
-    }
+  });
+
+  it("PORTAL-03 signing a plan is long work, so it keeps a page of its own, with Cancel then the main job at its end", () => {
+    expect(read("app/plans/[id]/sign/page.tsx")).toContain("<TopBar");
+    const form = read("app/plans/[id]/sign/sign-form.tsx");
+    expect(form).toContain("<FormActions>");
+    expect(form).not.toContain("ActionFooter");
+    expect(form.indexOf("{t.cancel}")).toBeLessThan(form.lastIndexOf("</FormActions>"));
   });
 
   it("PORTAL-03 signing is one column: what they agree to, what changed, then the signature, never a side panel", () => {
@@ -68,7 +71,7 @@ describe("portal records and forms (D-131)", () => {
   });
 
   it("PLAT-08 the portal's shift dialog is 460 px and its Cancel is a plain button", () => {
-    expect(read("app/shifts/shift-dialog.tsx")).toContain('className="w-full max-w-[460px]"');
+    expect(read("app/shifts/shift-dialog.tsx")).toContain("<FormModal title={title} sub={lede} size=\"short\"");
     expect(read("app/shifts/new/shift-form.tsx")).not.toContain('variant="ghost" color="neutral">');
   });
 

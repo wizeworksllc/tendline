@@ -87,7 +87,7 @@ export function AddFacilityForm({ customers }: { customers: Customers }) {
   const w = t.settings.facilities;
   const r = t.office.records.partner;
   return (
-    <PageForm action={addFacility} submitLabel={w.add} cancelHref="/community-partners" done="/community-partners">
+    <PageForm action={addFacility} submitLabel={w.add} done="/community-partners">
       {(v) => (
         <>
           <FormSection id="new-partner-place" title={r.place} lede={w.about}>
@@ -115,7 +115,7 @@ export function PayerDialog({ facility, customers }: { facility: Facility; custo
 }
 
 /**
- * VISIT-10 (D-131): a place's details on a form page of their own: nine fields.
+ * VISIT-10 (D-131): a place's details in a modal (D-152): nine fields.
  * To do's "Fix address" opens it.
  */
 export function FacilityForm({ facility: f, customers, radius }: { facility: Facility; customers: Customers; radius: number }) {
@@ -127,7 +127,7 @@ export function FacilityForm({ facility: f, customers, radius }: { facility: Fac
   // A payer made inactive since still shows as the one chosen, so saving never drops it.
   const payers = f.customer && !customers.some((c) => c.id === f.customer!.id) ? [f.customer, ...customers] : customers;
   return (
-    <PageForm action={updateFacility.bind(null, f.id)} submitLabel={r.save} cancelHref={back} done={back}>
+    <PageForm action={updateFacility.bind(null, f.id)} submitLabel={r.save} done={back}>
       {(v) => (
         <>
           <FormSection id="partner-place" title={r.place} lede={w.about}>

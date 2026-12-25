@@ -2,19 +2,13 @@
 // its hours go under.
 import type { TimeEntry, WeekVisit } from "@tendline/contracts";
 
-/**
- * The page's address: the week (any day in it; none is this week), the entry
- * of other work open beside the list, and the form (`log`: "new", or an
- * entry to change).
- */
-export function timeHref(o: { week?: string | null; open?: string; log?: string } = {}): string {
-  const q = new URLSearchParams({
-    ...(o.week ? { week: o.week } : {}),
-    ...(o.open ? { open: o.open } : {}),
-    ...(o.log ? { log: o.log } : {}),
-  });
-  return q.size ? `/time?${q}` : "/time";
-}
+/** The page's address: the week, any day in it; none is this week. */
+export const timeHref = (week?: string | null) => `/time${inWeek(week)}`;
+const inWeek = (week?: string | null) => (week ? `?${new URLSearchParams({ week })}` : "");
+
+/** D-152: one entry of other work, in the side panel, and its form, in a modal; with no entry, a new one. `week` finds it. */
+export const entryHref = (id: string, week?: string | null) => `/time/${id}${inWeek(week)}`;
+export const entryFormHref = (id: string | null, week?: string | null) => `/time/${id ? `${id}/edit` : "new"}${inWeek(week)}`;
 
 type V = Pick<WeekVisit, "day" | "start" | "minutes">;
 type E = Pick<TimeEntry, "day" | "start" | "minutes" | "status">;

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@tendline/ui/page-header";
-import { PageCrumbs } from "@/components/record-parts";
+import { PageModal } from "@/components/page-modal";
 import { getWords } from "@/lib/lang";
 import { partnerPage } from "../../../partners";
 import { ScheduleSessionForm } from "../../../session-dialogs";
@@ -19,10 +18,8 @@ export default async function ScheduleSessionPage({ params }: { params: Promise<
   const w = t.settings.facilities;
   const title = w.scheduleTitle(f.name);
   return (
-    <div className="flex flex-col gap-page">
-      <PageCrumbs items={[{ label: w.list, href: "/community-partners" }, { label: f.name, href: partnerPage(f.id) }, { label: w.schedule }]} />
-      <PageHeader title={title} description={w.scheduleText} />
+    <PageModal back={partnerPage(f.id)} title={title} sub={w.scheduleText}>
       <ScheduleSessionForm facility={f} staff={staff} today={list.today} open={open} />
-    </div>
+    </PageModal>
   );
 }

@@ -25,6 +25,7 @@ export default async function AddAuthorizationPage({ params }: { params: Promise
       client={client}
       tab={{ label: terms.clientTab.authorizations, href: `/individuals/${client.id}/authorizations` }}
       title={w.addAuthorization}
+      size="short"
       lede={w.addAuthorizationText(client.regionalCenter.shortName ?? t.clients.field.regionalCenter)}
     >
       <AuthorizationForm

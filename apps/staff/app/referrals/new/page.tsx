@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@tendline/ui/page-header";
 import { listRegionalCenters } from "@/app/regional-centers/data";
-import { PageCrumbs } from "@/components/record-parts";
+import { PageModal } from "@/components/page-modal";
 import { getAiAvailable } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
@@ -21,10 +20,8 @@ export default async function AddReferralPage() {
   const [centers, coordinators, ai, now] = await Promise.all([listRegionalCenters(), listCoordinators(), getAiAvailable(), readerNow()]);
   const w = t.clients.referrals;
   return (
-    <div className="flex flex-col gap-page">
-      <PageCrumbs items={[{ label: w.title, href: "/referrals" }, { label: w.add }]} />
-      <PageHeader title={w.add} description={w.addText} />
+    <PageModal back="/referrals" title={w.add} sub={w.addText}>
       <AddReferralForm centers={centers.filter((c) => c.active).map((c) => ({ id: c.id, name: c.name }))} coordinators={coordinators} now={now} ai={ai} />
-    </div>
+    </PageModal>
   );
 }

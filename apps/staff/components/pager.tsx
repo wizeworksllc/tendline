@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { usePageAddress } from "@/components/page-behind";
 import { Pagination } from "@wizeworks/silicaui-react";
 import { useWords } from "./lang";
 
@@ -8,8 +9,7 @@ import { useWords } from "./lang";
 export function Pager({ page, pageSize, total, drops = [], always = false }: { page: number; pageSize: number; total: number; drops?: string[]; always?: boolean }) {
   const { t } = useWords();
   const router = useRouter();
-  const pathname = usePathname();
-  const params = useSearchParams();
+  const { path: pathname, params } = usePageAddress();
   if (total <= pageSize && !(always && total > 0)) return null;
   const from = (page - 1) * pageSize + 1;
   const to = Math.min(total, page * pageSize);

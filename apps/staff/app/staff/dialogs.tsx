@@ -27,7 +27,7 @@ const supervisorOptions = (t: StaffWords["visits"]["staff"], people: StaffMember
 });
 
 /**
- * STAFF-01 (D-131): add a staff member. Eight fields, so a form page, not a dialog. A good save opens
+ * STAFF-01 (D-131): add a staff member. Eight fields, in a modal (D-152). A good save opens
  * their record; `back` is where Cancel goes (Staff, or Settings: Users and roles).
  */
 export function AddStaffForm({ people, back }: { people: StaffMember[]; back: string }) {
@@ -35,7 +35,7 @@ export function AddStaffForm({ people, back }: { people: StaffMember[]; back: st
     const t = words.visits.staff;
     const m = words.visits.member;
     return (
-        <PageForm action={createStaff} submitLabel={t.add} cancelHref={back} done={back}>
+        <PageForm action={createStaff} submitLabel={t.add} done={back}>
             {(v) => (
                 <>
                     <input type="hidden" name="roles-shown" value="1" />
@@ -63,7 +63,7 @@ export function AddStaffForm({ people, back }: { people: StaffMember[]; back: st
 }
 
 /**
- * STAFF-01 (D-131): a staff member's contact details and role on one form page,
+ * STAFF-01 (D-131): a staff member's contact details and role in one modal (D-152),
  * the fields the Contact and Role and team cards show. Five fields or more, so
  * a page, not a dialog.
  */
@@ -74,7 +74,7 @@ export function StaffForm({ person, people }: { person: StaffDetail; people: Sta
     const r = words.office.records.staff;
     const back = `/staff/${person.id}`;
     return (
-        <PageForm action={updateStaff.bind(null, person.id)} submitLabel={r.save} cancelHref={back} done={back}>
+        <PageForm action={updateStaff.bind(null, person.id)} submitLabel={r.save} done={back}>
             {(v) => (
                 <>
                     <input type="hidden" name="languages-shown" value="1" />

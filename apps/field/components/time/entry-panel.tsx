@@ -1,50 +1,49 @@
 import Link from "next/link";
-import { Card, CardBody, Heading, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
+import { Alert } from "@wizeworks/silicaui-react";
 import type { TimeEntry } from "@tendline/contracts";
 import { hoursWords, timeKindName } from "@tendline/i18n";
 import { Pencil } from "@tendline/ui/icons";
+import { SidePanelBody, SidePanelFoot, SidePanelRows, SidePanelSection } from "@tendline/ui/side-panel";
 import { StateLabel } from "@/components/state-label";
 import type { Words } from "@/components/today/top-card";
+import { ViewPanel } from "@/components/view-panel";
 import { shortName } from "@/lib/format";
+import { entryFormHref, timeHref } from "@/lib/time";
 import { entryState } from "./hours-list";
 
 /**
- * TIME-01, TIME-03 (D-101): one entry of other work. Who approves it, or who
- * approved it; Change until it is approved. Paid time can't change.
+ * TIME-01, TIME-03 (D-101, D-152): one entry of other work, in the side panel. Who approves it, or who
+ * approved it; Change until it is approved. Paid time can't change. `week` as the address says it.
  */
-export function EntryPanel({ entry: e, supervisor, changeHref, words }: { entry: TimeEntry; supervisor: string | null; changeHref: string; words: Words }) {
+export function EntryPanel({ entry: e, supervisor, week, words }: { entry: TimeEntry; supervisor: string | null; week: string | null; words: Words }) {
   const { lang, t, f } = words;
   const w = t.travel;
   const h = hoursWords(lang).time;
   const state = entryState(e, words);
   const canChange = e.status !== "approved" && !e.paid;
   const line = e.paid ? w.paidText : e.status === "approved" && e.decided ? h.approvedBy(e.decided.by?.name ?? null, f.shortDay(e.decided.on)) : w.approvesIt(supervisor);
-  const dim = <span className="text-secondary">{w.notWritten}</span>;
+  const quiet = (text: string) => <span className="text-secondary">{text}</span>;
   return (
-    <Card>
-      <CardBody className="gap-4">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="flex min-w-0 flex-col gap-1">
-            <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <Heading level={2} size={4}>{timeKindName(e.kind, lang)}</Heading>
-              <StateLabel text={state.text} tone={state.tone} />
-            </span>
-            <span>{`${f.label(f.longDay(e.day))}, ${f.clockRange(e.start, e.end)}`}</span>
-            <span className="text-sm text-secondary">{line}</span>
-          </div>
-          {canChange && (
-            <Link href={changeHref} className="btn">
-              <Pencil aria-hidden />
-              {w.change}
-            </Link>
-          )}
-        </div>
-        <MetadataList className="grid-cols-1 gap-x-6 sm:grid-cols-[max-content_1fr] [&_.metadata-list-value]:text-start">
-          <MetadataItem label={w.length}>{f.duration(e.minutes)}</MetadataItem>
-          <MetadataItem label={h.client}>{e.client ? shortName(e.client.name) : <span className="text-secondary">{w.noIndividual}</span>}</MetadataItem>
-          <MetadataItem label={h.note}>{e.note ? <span className="whitespace-pre-line">{e.note}</span> : dim}</MetadataItem>
-        </MetadataList>
-      </CardBody>
-    </Card>
+    <ViewPanel path={`/time/${e.id}`} back={timeHref(week)} title={timeKindName(e.kind, lang)} badge={<StateLabel text={state.text} tone={state.tone} />} sub={`${f.label(f.longDay(e.day))}, ${f.clockRange(e.start, e.end)}`}>
+      <SidePanelBody>
+        {e.status === "sent_back" && e.decided?.note && <Alert color="warning" variant="soft">{`“${e.decided.note}”`}</Alert>}
+        <p className="text-secondary">{line}</p>
+        <SidePanelRows
+          rows={[
+            { label: w.length, value: f.duration(e.minutes) },
+            { label: h.client, value: e.client ? shortName(e.client.name) : quiet(w.noIndividual) },
+          ]}
+        />
+        <SidePanelSection title={h.note}>{e.note ? <p className="whitespace-pre-line break-words">{e.note}</p> : quiet(w.notWritten)}</SidePanelSection>
+      </SidePanelBody>
+      {canChange && (
+        <SidePanelFoot>
+          <Link href={entryFormHref(e.id, week)} scroll={false} className="btn btn-primary">
+            <Pencil aria-hidden />
+            {w.change}
+          </Link>
+        </SidePanelFoot>
+      )}
+    </ViewPanel>
   );
 }

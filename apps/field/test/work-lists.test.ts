@@ -40,7 +40,7 @@ describe("consultant work lists on the index page standard (D-131)", () => {
     expect(screen).toContain('path="/incidents"');
     expect(screen).toContain('key: "view"');
     expect(screen).toContain('start: "waiting"');
-    expect(screen).toContain('resets: ["open", "report", "about", "page"]');
+    expect(screen).toContain('resets: ["open", "page"]');
     // D-151: the list is a table, and an open incident is a page of its own at every width.
     expect(read("components/incidents/incident-list.tsx")).toContain("<Table");
     expect(screen).not.toContain("xl:hidden");

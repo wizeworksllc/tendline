@@ -6,14 +6,11 @@ import { staffWords } from "@tendline/i18n";
 const here = fileURLToPath(new URL(".", import.meta.url));
 const read = (file: string) => readFileSync(`${here}../${file}`, "utf8");
 
-/** What a record header holds, from its actions to the alerts under it. */
-const headerButtons = (source: string) => source.slice(source.indexOf("actions={"), source.indexOf("{v.late && ("));
-
 /** D-131, the record page standard: breadcrumb, record header, then the main column and the side column. */
 describe("office work records follow the record page standard (D-131)", () => {
-  const records = ["app/visits/visit-record.tsx", "app/incidents/[id]/page.tsx", "app/plans/plan-record.tsx", "app/referrals/[id]/page.tsx"];
+  const records = ["app/incidents/[id]/page.tsx", "app/plans/plan-record.tsx", "app/referrals/[id]/page.tsx"];
 
-  it.each(records)("VISIT-01 QA-01 CLIENT-02 REF-04 D-131 %s is an article with the shared breadcrumb, header and columns", (file) => {
+  it.each(records)("QA-01 CLIENT-02 REF-04 D-131 %s is an article with the shared breadcrumb, header and columns", (file) => {
     const page = read(file);
     expect(page).toMatch(/<article aria-labelledby="[a-z]+-title" className=\{?["`]flex flex-col gap-page/);
     expect(page).toContain("<PageCrumbs");
@@ -25,14 +22,12 @@ describe("office work records follow the record page standard (D-131)", () => {
     expect(page).not.toContain("<header");
   });
 
-  it("VISIT-01 D-131 a visit's header holds three buttons at most; the individual opens from its side card", () => {
+  it("VISIT-01 D-152 a visit is read in the side panel: its actions at the foot, moving it a modal", () => {
     const page = read("app/visits/visit-record.tsx");
-    const head = headerButtons(page);
-    expect(head).not.toContain("openClient");
-    expect(head).toMatch(/<MarkMissedDialog[\s\S]*\/move`}[\s\S]*<VisitMoreMenu/);
-    // The repeat line moved from under the title to the facts beside it.
-    expect(page).toMatch(/side = \([\s\S]*t\.repeatsLabel/);
-    expect(page).toMatch(/side = \([\s\S]*id="auth"/);
+    expect(page).toContain("<ViewPanel");
+    const foot = page.slice(page.indexOf("<SidePanelFoot"));
+    for (const action of ["<MarkMissedDialog", "/move`}", "<VisitMoreMenu"]) expect(foot, action).toContain(action);
+    expect(page).not.toContain("<RecordHeader");
     expect(staffWords("en").visits.record).not.toHaveProperty("openClient");
   });
 

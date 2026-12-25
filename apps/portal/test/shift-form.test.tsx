@@ -50,11 +50,11 @@ describe("add or change a shift", () => {
     expect(html).toMatch(/Termina Mié, 23 de dic, 7:00\Wa\.\W?m\. \(día siguiente\)/);
   });
 
-  it("PORTAL-04 D-105 Add shift is the roster's own button, which opens the form in a dialog; the form waits until it opens", () => {
+  it("PORTAL-04 D-152 Add shift is a button that opens the form in a modal; the form waits until it opens", () => {
     const html = render(
-      <ShiftDialog lang="en" title="Add a shift" lede="Add a shift to the Sunrise Group Home roster." people={people} facilities={facilities} day="2026-12-20" view="week" today="2026-12-14" trigger={<button type="button">Add shift</button>} />,
+      <ShiftDialog lang="en" title="Add a shift" lede="Add a shift to the Sunrise Group Home roster." people={people} facilities={facilities} day="2026-12-20" view="week" today="2026-12-14" />,
     );
-    expect(html).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*>Add shift<\/button>/);
+    expect(html).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*>.*Add shift<\/button>/);
     expect(html).not.toContain("shift-person");
   });
 });

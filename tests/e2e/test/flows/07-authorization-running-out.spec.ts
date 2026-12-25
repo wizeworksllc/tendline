@@ -37,7 +37,7 @@ test("AUTH-04 AUTH-06 AUTH-07 an authorization ending within 30 days is renewed:
   await open(page, `${ORIGINS.staff}/reports/authorizations`);
   const reported = page.getByRole("row").filter({ hasText: number });
   await expect(reported.getByRole("link")).toContainText(mark);
-  await expect(reported).toContainText("No renewal asked for");
+  await expect(reported).toContainText("No renewal");
 
   // 3. Write the renewal request (AUTH-06).
   await open(page, `${record}/authorizations`);

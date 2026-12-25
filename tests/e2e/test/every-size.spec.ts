@@ -24,7 +24,7 @@ const NARROW = /^\/(sign-in|set-password|support|sign-out|forgot|reset|invite|tw
 const routesOf = (app: string) =>
   globSync(`../../apps/${app}/app/**/page.tsx`).filter((f) => !/[\\/]@/.test(f)).map((f) => {
     const parts = f.replaceAll("\\", "/").split("/app/")[1]!.split("/").slice(0, -1);
-    return "/" + parts.filter((x) => !x.startsWith("(")).join("/");
+    return "/" + parts.filter((x) => !x.startsWith("(") && x !== "~").join("/");
   });
 const matcher = (route: string) => new RegExp("^" + route.replace(/\[[^\]]+\]/g, "[^/]+") + "/?$");
 /** The most exact page for an address: /tasks/new is not /tasks/[id]. */
@@ -40,7 +40,8 @@ async function measure(page: Page) {
     const parent = main.parentElement!.getBoundingClientRect();
     const right = parent.right - Number.parseFloat(css.paddingRight);
     const left = m.left + Number.parseFloat(css.paddingLeft);
-    const cards = [...main.querySelectorAll(".card, .table, .alert, .stat-strip, .stats")].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
+    // An open record's side panel takes the rest of the room beside its list (D-152).
+    const cards = [...main.querySelectorAll(".card, .table, .alert, .stat-strip, .stats"), ...document.querySelectorAll("[data-side-panel]")].map((e) => e.getBoundingClientRect()).filter((r) => r.width > 0 && r.height > 0);
     return {
       over: document.documentElement.scrollWidth - innerWidth,
       // A form page keeps its fields in one column to read down (FormColumn, layout.md).

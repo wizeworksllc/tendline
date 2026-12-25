@@ -1,14 +1,13 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition, type FormEvent, type ReactNode } from "react";
-import { Alert, AlertDescription, Button, Card, CardBody, Field, FieldControl, FieldDescription, FieldLabel, Fieldset, FieldsetLegend, Input, Label, MultiSelect, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
+import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
+import { Alert, AlertDescription, Button, Field, FieldControl, FieldDescription, FieldLabel, Fieldset, FieldsetLegend, Input, Label, MultiSelect, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
 import { INCIDENT_MAX, SIR_ANSWERS, type Incident, type IncidentAnswer, type IncidentInput, type IncidentOptions, type SirAnswer } from "@tendline/contracts";
+import { FormModalBody, FormModalFoot, useFormModal, useTypedForm } from "@tendline/ui/form-modal";
 import { DateField } from "@tendline/ui/date-field";
 import { AlertTriangle, CircleAlert, PhoneCall, Send } from "@tendline/ui/icons";
 import { sendIncident } from "@/app/incidents/actions";
 import { kindName } from "@/app/incidents/kind";
-import { ActionFooter } from "@/components/action-footer";
 import { ManyPick, OnePick } from "@/components/crisis/picks";
 import { useDoneBar } from "@/components/done-bar";
 import { useWords } from "@/components/lang";
@@ -32,16 +31,16 @@ function Miss({ id, show, children }: { id: string; show: boolean; children: Rea
 }
 
 /**
- * QA-01 (D-100): report an incident, or change one until it is reviewed. From
- * 1280 px it is beside the list; under that it is the page, with Send in the
- * footer. A visit under way fills in who and where. The kind is one tap, and
+ * QA-01 (D-100): report an incident, or change one until it is reviewed. It is
+ * the form in a modal (D-152). A visit under way fills in who and where. The kind is one tap, and
  * "Was anyone hurt?" opens the injuries only when someone was.
  */
-export function ReportForm({ options, was, about, cancelHref }: { options: IncidentOptions; was: Incident | null; about: string | null; cancelHref: string }) {
+export function ReportForm({ options, was, about }: { options: IncidentOptions; was: Incident | null; about: string | null }) {
   const { lang, t, terms } = useWords();
   const w = t.incidents;
-  const router = useRouter();
   const bar = useDoneBar();
+  const form = useRef<HTMLFormElement>(null);
+  const fields = useTypedForm(form);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
@@ -83,7 +82,11 @@ export function ReportForm({ options, was, about, cancelHref }: { options: Incid
   ].filter((x): x is IncidentAnswer => !!x);
   const stop = tried && missing.length > 0;
   const miss = (m: IncidentAnswer) => tried && missing.includes(m);
-  const supervisor = options.supervisor?.name ?? null;
+
+  // The answers that are taps or kept in state, against how the form opened.
+  const now = JSON.stringify([clientId, place, kind, what, hurt, injuries, did, sir]);
+  const [opened] = useState(now);
+  const { leave, close } = useFormModal(() => fields() || now !== opened);
 
   function send(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -115,39 +118,13 @@ export function ReportForm({ options, was, about, cancelHref }: { options: Incid
       }
       const open = incidentsHref("waiting", { open: r.id });
       bar?.show({ title: was ? w.savedTitle : w.sentTitle, text: w.sentText(r.supervisor), href: open });
-      // A new report goes back to the list, with the bar that opens it; a change goes back to the incident.
-      router.push(was ? open : incidentsHref("waiting"));
+      close();
     });
   }
 
-  const footerSays = stop ? (missing.length > 1 ? w.missingN(missing.length) : w.answerFirst(w.answer[missing[0]!])) : w.seeIt(supervisor);
-  const say = (
-    <p aria-live="polite" className={`text-sm ${stop ? "font-semibold text-error" : "text-secondary"}`}>
-      {footerSays}
-    </p>
-  );
-  const button = (
-    <Button type="submit" color="primary" size="lg" disabled={pending} className="w-full md:w-auto md:px-8">
-      <Send aria-hidden />
-      {pending ? (was ? w.saving : w.sending) : was ? w.save : w.send}
-    </Button>
-  );
-  const row = (
-    <>
-      {error && (
-        <Alert color="error" variant="soft" role="alert" className="py-2">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-      {say}
-      {button}
-    </>
-  );
-
   return (
-    <form onSubmit={send} noValidate className="flex flex-col">
-      <Card className="@container">
-        <CardBody className="gap-5">
+    <form ref={form} onSubmit={send} noValidate className="flex min-h-0 flex-auto flex-col">
+      <FormModalBody>
           <Alert color="error" variant="soft">
             <PhoneCall aria-hidden />
             <AlertDescription>{w.danger}</AlertDescription>
@@ -217,15 +194,16 @@ export function ReportForm({ options, was, about, cancelHref }: { options: Incid
             <Label htmlFor="incident-staff" className="font-semibold">{w.staff} <OptionalMark /></Label>
             <MultiSelect id="incident-staff" name="staffIds" items={people} defaultValue={was?.staff.map((s) => s.id) ?? []} color="primary" emptyMessage={w.noMatch} placeholder={w.staffPick} />
           </div>
-        </CardBody>
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-base-300 px-6 py-3.5 max-lg:hidden [&>p]:mr-auto">
-          {row}
-          <Button size="lg" className="order-first" onClick={() => router.push(cancelHref)}>{w.cancel}</Button>
-        </div>
-      </Card>
-      <div className="lg:hidden">
-        <ActionFooter>{row}</ActionFooter>
-      </div>
+          {error && <Alert color="error" variant="soft" role="alert">{error}</Alert>}
+          {stop && <p role="status" className="text-sm font-semibold text-error">{missing.length > 1 ? w.missingN(missing.length) : w.answerFirst(w.answer[missing[0]!])}</p>}
+      </FormModalBody>
+      <FormModalFoot>
+        <Button type="button" onClick={leave}>{w.cancel}</Button>
+        <Button type="submit" color="primary" disabled={pending}>
+          <Send aria-hidden />
+          {pending ? (was ? w.saving : w.sending) : was ? w.save : w.send}
+        </Button>
+      </FormModalFoot>
     </form>
   );
 }

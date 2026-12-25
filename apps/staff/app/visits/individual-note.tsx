@@ -1,6 +1,7 @@
-import { Badge, Card, CardBody, MetadataItem, MetadataList, Heading } from "@wizeworks/silicaui-react";
+import { Badge, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
 import type { NoteAnswer, NoteField, IndividualNotePage } from "@tendline/contracts";
 import { AlertTriangle, CircleCheck } from "@tendline/ui/icons";
+import { SidePanelSection } from "@tendline/ui/side-panel";
 import { AddendaList } from "@/components/addenda-list";
 import { Muted } from "@/components/definitions";
 import type { StaffWords } from "@tendline/i18n";
@@ -32,17 +33,16 @@ export async function IndividualNoteCard({ page, me, canSettings = false }: { pa
       : null;
 
   return (
-    <section aria-labelledby="note" className="flex flex-col gap-3">
-      <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+    <SidePanelSection
+      title={
         <span className="flex items-center gap-2.5">
-          <Heading level={2} size={5} id="note">{t.title}</Heading>
+          {t.title}
           {/* D-128, D-146: a visit is submitted and billed with no note. */}
           <Badge variant="soft">{words.serviceLogs.optional}</Badge>
         </span>
-        {canSettings && <TemplateLink href={noteTemplateHref(visit.service.kind)} label={words.serviceLogs.noteTemplates} />}
-      </div>
-      <Card>
-        <CardBody className="gap-4">
+      }
+      action={canSettings && <TemplateLink href={noteTemplateHref(visit.service.kind)} label={words.serviceLogs.noteTemplates} />}
+    >
           {!template || (!note && lock && lock !== "closed") ? (
             <p className="text-secondary">{lock ? terms.noteLock[lock] : t.noTemplate}</p>
           ) : !note ? (
@@ -74,9 +74,7 @@ export async function IndividualNoteCard({ page, me, canSettings = false }: { pa
               <AddendaList addenda={page.addenda} />
             </>
           )}
-        </CardBody>
-      </Card>
-    </section>
+    </SidePanelSection>
   );
 }
 

@@ -33,7 +33,7 @@ export function ScheduleVisitForm({
 }) {
   const t = useWords().t.visits.dialogs;
   return (
-    <PageForm action={createVisit} submitLabel={t.schedule} cancelHref={back} done={back}>
+    <PageForm action={createVisit} submitLabel={t.schedule} done={back}>
       {(v) => <ScheduleFields v={v} options={options} day={day} staffId={staffId} clientId={clientId} />}
     </PageForm>
   );
@@ -324,7 +324,7 @@ export function MoveVisitForm({ visit, staff, facilities, zone }: { visit: Visit
   const t = words.visits.dialogs;
   const back = `/visits/${visit.id}`;
   return (
-    <PageForm action={moveVisit.bind(null, visit.id)} submitLabel={words.common.saveChanges} cancelHref={back} done={back}>
+    <PageForm action={moveVisit.bind(null, visit.id)} submitLabel={words.common.saveChanges} done={back}>
       {(v) => (
         <>
           <FormSection id="visit-who" title={t.whoSection}>

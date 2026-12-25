@@ -10,7 +10,7 @@ import { FOOTER_MAIN } from "@/components/visit/footer";
 import { locate } from "@/lib/geo";
 import { openOutbox, sendOrQueue } from "@/lib/send-or-queue";
 import { failedWords } from "@/lib/settle";
-import { serviceLogsHref } from "@/lib/service-logs";
+import { openLogHref } from "@/lib/service-logs";
 import { checkOut } from "../actions";
 
 type Step = "idle" | "locating" | "sending";
@@ -45,7 +45,7 @@ export function CheckOutButton({ visitId, client }: { visitId: string; client: s
       if (sent.queued) return openOutbox();
       if (sent.result === null) return fail(t.checkout.failed);
       if (sent.result.error !== null) return fail(sent.result.error);
-      router.replace(serviceLogsHref("all", { open: visitId }));
+      router.replace(openLogHref(visitId));
     } catch (e) {
       fail(failedWords(e, { failed: t.checkout.failed, updated: t.outbox.updated }));
     }

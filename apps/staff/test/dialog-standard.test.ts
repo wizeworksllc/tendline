@@ -1,11 +1,11 @@
-import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { staffWords } from "@tendline/i18n";
 
 // D-131 (components.md, Overlays): a dialog is 460 px and asks "Discard changes?" before it closes on typed work;
-// a form of five fields or more is a page of its own, and every way in links to it.
+// D-152: a form that adds or changes something is a modal over the page; its address opens it too.
 const root = fileURLToPath(new URL("../", import.meta.url));
 const read = (path: string) => readFileSync(join(root, path), "utf8");
 
@@ -58,7 +58,7 @@ describe("the office's FormDialog (PLAT-08, D-131)", () => {
   });
 
   it("PLAT-08 every dialog wider than 460 px is listed here, with why", () => {
-    // A new wide dialog is a choice: add it here with its reason, or make it a page (five fields or more, D-131).
+    // A new wide dialog is a choice: add it here with its reason, or make it a long modal (D-152).
     const ROOM = {
       table: "shows a table beside its one choice",
       grid: "a week grid of hours, a day to a row",
@@ -102,10 +102,10 @@ describe("the office's FormDialog (PLAT-08, D-131)", () => {
   });
 });
 
-describe("five fields or more is a form page (CLIENT-01, QA-01, TASK-01, D-131)", () => {
-  it("CLIENT-01 Add individual is a page, and the list links to it", () => {
+describe("adding and changing open a modal (CLIENT-01, QA-01, TASK-01, D-152)", () => {
+  it("CLIENT-01 Add individual is a modal, and the list links to it", () => {
     const page = read("app/individuals/new/page.tsx");
-    expect(page).toContain("<PageCrumbs");
+    expect(page).toContain("<PageModal");
     expect(page).toContain("<AddClientForm");
     expect(page).toMatch(/if \(!roleCan\(roles, "referrals", "write"\)\) notFound\(\);/);
     expect(read("app/individuals/new/add-form.tsx")).toContain("<PageForm action={createClient}");
@@ -114,7 +114,7 @@ describe("five fields or more is a form page (CLIENT-01, QA-01, TASK-01, D-131)"
     expect(read("app/individuals/dialogs.tsx")).not.toContain("AddClientDialog");
   });
 
-  it("QA-01 reporting and changing an incident are pages; every way in links to them", () => {
+  it("QA-01 reporting and changing an incident are modals; every way in links to them", () => {
     expect(read("app/incidents/new/page.tsx")).toContain("<IncidentForm");
     expect(read("app/incidents/[id]/edit/page.tsx")).toMatch(/if \(!incident \|\| !incident\.can\.edit\) notFound\(\);/);
     expect(read("app/incidents/incident-form.tsx")).toContain("<PageForm");
@@ -130,7 +130,7 @@ describe("five fields or more is a form page (CLIENT-01, QA-01, TASK-01, D-131)"
     expect(page).toContain("options.clients.some((c) => c.id === asked)");
   });
 
-  it("TASK-01 adding and changing a task are pages; a crisis call follow-up keeps its three-field dialog", () => {
+  it("TASK-01 adding and changing a task are modals; a crisis call follow-up keeps its three-field dialog", () => {
     expect(read("app/tasks/new/page.tsx")).toContain("<TaskForm");
     expect(read("app/tasks/[id]/edit/page.tsx")).toContain("task.fromCrisisCall) notFound();");
     expect(read("app/tasks/screen.tsx")).toContain("<Link href={`/tasks/new${query ? `?${query}` : \"\"}`} className=\"btn btn-primary\">");
@@ -144,13 +144,6 @@ describe("five fields or more is a form page (CLIENT-01, QA-01, TASK-01, D-131)"
     expect(read("app/tasks/list-query.ts")).toContain("TASK_LIST_QUERY.flatMap");
   });
 
-  it("CLIENT-01 QA-01 TASK-01 each form page has a form-shaped loading screen", () => {
-    for (const dir of ["app/individuals/new", "app/incidents/new", "app/incidents/[id]/edit", "app/tasks/new", "app/tasks/[id]/edit", "app/individuals/[id]/(forms)"]) {
-      expect(existsSync(join(root, dir, "loading.tsx"))).toBe(true);
-      expect(read(`${dir}/loading.tsx`)).toContain("FormPageLoading");
-    }
-  });
-
   it.each(["en", "es"] as const)("QA-01 TASK-01 %s: the form pages' section headings", (lang) => {
     const w = staffWords(lang);
     for (const word of [w.quality.incidents.whenSection, w.quality.incidents.whoSection, w.quality.incidents.whatSection, w.work.tasks.whatSection, w.work.tasks.whoSection]) {
@@ -159,7 +152,7 @@ describe("five fields or more is a form page (CLIENT-01, QA-01, TASK-01, D-131)"
   });
 });
 
-describe("more long dialogs are form pages (STAFF-01, CONTENT-09, WEB-07, REF-02, D-131)", () => {
+describe("more forms that open in a modal (STAFF-01, CONTENT-09, WEB-07, REF-02, D-152)", () => {
   it("STAFF-01 Add staff is a page; Staff and Settings: Users and roles link to it", () => {
     const page = read("app/staff/new/page.tsx");
     expect(page).toContain("if (!can.staff) notFound();");
@@ -170,7 +163,7 @@ describe("more long dialogs are form pages (STAFF-01, CONTENT-09, WEB-07, REF-02
     expect(read("app/settings/users/page.tsx")).toContain('<Link href="/staff/new?from=users" className="btn btn-primary">');
   });
 
-  it("CONTENT-09 adding and changing an event are pages; the address holds the month and the event's ID only", () => {
+  it("CONTENT-09 adding and changing an event are modals; the address holds the month and the event's ID only", () => {
     expect(read("app/calendar/new/page.tsx")).toContain("if (!cal.canEdit) notFound();");
     expect(read("app/calendar/[eventId]/edit/page.tsx")).toContain("if (!cal.canEdit || !event) notFound();");
     const list = read("app/calendar/page.tsx");
@@ -191,12 +184,6 @@ describe("more long dialogs are form pages (STAFF-01, CONTENT-09, WEB-07, REF-02
     expect(read("app/referrals/detail-dialogs.tsx")).not.toContain("EditDetailsDialog");
   });
 
-  it("STAFF-01 CONTENT-09 WEB-07 REF-02 each new form page has a form-shaped loading screen", () => {
-    for (const dir of ["app/staff/new", "app/staff/[id]/edit", "app/calendar/new", "app/calendar/[eventId]/edit", "app/settings/website/footer", "app/referrals/[id]/edit"]) {
-      expect(read(`${dir}/loading.tsx`)).toContain("FormPageLoading");
-    }
-  });
-
   it.each(["en", "es"] as const)("CONTENT-09 WEB-07 %s: the new words, and Save never alone", (lang) => {
     const w = staffWords(lang);
     for (const word of [w.calendar.addLede, w.calendar.editLede, w.calendar.eventSection, w.calendar.whenSection, w.settings.website.footerLede, w.settings.website.footerReach, w.settings.website.footerAbout, w.settings.website.phoneHoursHintEs]) {
@@ -206,7 +193,7 @@ describe("more long dialogs are form pages (STAFF-01, CONTENT-09, WEB-07, REF-02
   });
 });
 
-describe("the last long office dialogs are form pages (BILL-07, VISIT-10, REF-03, PLAT-07, VISIT-01, D-131)", () => {
+describe("the longest forms open in a modal too (BILL-07, VISIT-10, REF-03, PLAT-07, VISIT-01, D-152)", () => {
   it("BILL-07 Add customer is a page for billing; the Customers list links to it", () => {
     expect(read("app/billing/private-pay/customers/new/page.tsx")).toContain("if (!can.billing) notFound();");
     expect(read("app/billing/private-pay/dialogs.tsx")).toContain("<PageForm action={createCustomer}");
@@ -214,7 +201,7 @@ describe("the last long office dialogs are form pages (BILL-07, VISIT-10, REF-03
     expect(read("app/billing/private-pay/customers/page.tsx")).toContain("<Link href={`${BASE}/customers/new`} className=\"btn btn-primary\">");
   });
 
-  it("VISIT-10 Add partner and a partner's Schedule, Change and Fix session are pages; the address holds ids only", () => {
+  it("VISIT-10 Add partner and a partner's Schedule, Change and Fix session are modals; the address holds ids only", () => {
     expect(read("app/community-partners/new/page.tsx")).toContain("if (!can.settings) notFound();");
     expect(read("app/community-partners/page.tsx")).toContain('<Link href="/community-partners/new" className="btn btn-primary">');
     const record = read("app/community-partners/[id]/page.tsx");
@@ -249,41 +236,25 @@ describe("the last long office dialogs are form pages (BILL-07, VISIT-10, REF-03
     expect(read("app/regional-centers/page.tsx")).toContain('<Link href="/regional-centers/new" className="btn btn-primary">');
   });
 
-  it("VISIT-01 Schedule visit and Move visit are pages; every Schedule visit button links with ids and fixed words only", () => {
+  it("VISIT-01 Schedule visit and Move visit are modals; every Schedule visit button links with ids and fixed words only", () => {
     const page = read("app/visits/new/page.tsx");
     expect(page).toContain("if (!can.schedule) notFound();");
     // What the address names is checked against the lists: an unknown id starts the form empty.
     expect(page).toContain("options.clients.find((c) => c.id === raw.client)");
     expect(page).toContain("options.staff.some((s) => s.id === raw.staff)");
     expect(read("app/visits/[id]/move/page.tsx")).toContain('if (!visit || visit.status !== "scheduled") notFound();');
-    expect(read("app/visits/visit-record.tsx")).toContain("{canSchedule && !over && <Link href={`/visits/${v.id}/move`} className=\"btn\">");
+    expect(read("app/visits/visit-record.tsx")).toContain("canSchedule && !over && <Link href={`/visits/${v.id}/move`} scroll={false} className=\"btn\">");
     const ways = {
       "app/individuals/[id]/(record)/layout.tsx": "scheduleHref({ client: client.id })",
       "app/today/page.tsx": '<ScheduleVisitLink start={{ from: "today" }} />',
       "app/visits/page.tsx": '<ScheduleVisitLink start={{ day, staff: f.staff, from: "day" }} />',
-      "app/visits/list/page.tsx": '<ScheduleVisitLink start={{ staff: f.staff, from: "list" }} />',
-      "app/visits/map/page.tsx": '<ScheduleVisitLink start={{ day, staff: f.staff, from: "map" }} />',
-      "app/visits/week/page.tsx": '<ScheduleVisitLink start={{ day: week, from: "week" }} />',
+      "app/visits/~/list/page.tsx": '<ScheduleVisitLink start={{ staff: f.staff, from: "list" }} />',
+      "app/visits/~/map/page.tsx": '<ScheduleVisitLink start={{ day, staff: f.staff, from: "map" }} />',
+      "app/visits/~/week/page.tsx": '<ScheduleVisitLink start={{ day: week, from: "week" }} />',
     };
     for (const [file, link] of Object.entries(ways)) {
       expect(read(file), file).toContain(link);
       expect(read(file), file).not.toContain("ScheduleVisitDialog");
-    }
-  });
-
-  it("BILL-07 VISIT-10 REF-03 PLAT-07 VISIT-01 each new form page has a form-shaped loading screen", () => {
-    for (const dir of [
-      "app/billing/private-pay/customers/new",
-      "app/community-partners/new",
-      "app/community-partners/[id]/sessions/new",
-      "app/community-partners/[id]/sessions/[sessionId]/edit",
-      "app/community-partners/[id]/sessions/[sessionId]/fix",
-      "app/referrals/new",
-      "app/regional-centers/new",
-      "app/visits/new",
-      "app/visits/[id]/move",
-    ]) {
-      expect(read(`${dir}/loading.tsx`)).toContain("FormPageLoading");
     }
   });
 
@@ -296,7 +267,7 @@ describe("the last long office dialogs are form pages (BILL-07, VISIT-10, REF-03
   });
 });
 
-describe("the branding and website editors are form pages (TEN-04, WEB-10, WEB-11, WEB-13, WEB-15, CONTENT-10, D-131)", () => {
+describe("the branding and website editors open in a modal (TEN-04, WEB-10, WEB-11, WEB-13, WEB-15, CONTENT-10, D-152)", () => {
   const forms = [
     { page: "app/settings/branding/words/page.tsx", form: "app/settings/branding/dialogs.tsx", uses: "<WordsForm", list: "app/settings/branding/page.tsx", link: 'href="/settings/branding/words"' },
     { page: "app/settings/website/sections/[kind]/page.tsx", form: "app/settings/website/blocks.tsx", uses: "<SectionForm", list: "app/settings/website/blocks.tsx", link: "href={`/settings/website/sections/${b.kind}`}" },
@@ -313,14 +284,12 @@ describe("the branding and website editors are form pages (TEN-04, WEB-10, WEB-1
     },
   ];
 
-  it.each(forms)("TEN-04 WEB-10 WEB-11 WEB-13 WEB-15 $page is a form page, and its list links to it", ({ page, form, uses, list, link }) => {
+  it.each(forms)("TEN-04 WEB-10 WEB-11 WEB-13 WEB-15 $page is a modal, and its list links to it", ({ page, form, uses, list, link }) => {
     const src = read(page);
-    expect(src).toContain("<PageCrumbs");
-    expect(src).toContain("<PageHeader");
+    expect(src).toContain("<PageModal");
     expect(src).toContain(uses);
     expect(read(form)).toContain("<PageForm");
     expect(read(list)).toContain(link);
-    expect(read(page.replace("page.tsx", "loading.tsx"))).toContain("FormPageLoading");
   });
 
   it("TEN-04 WEB-10 WEB-11 WEB-13 WEB-15 the dialogs they replace are gone", () => {

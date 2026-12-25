@@ -6,13 +6,13 @@ import { Alert, Button, Field, FieldControl, FieldLabel, FieldStatus, Label, Nat
 import { SERVICE_LOG_PLACE_DETAIL_MAX, SERVICE_LOG_PLACES, type ServiceLogPlace, type UnloggedVisit, type VisitOptions } from "@tendline/contracts";
 import { placeNeedsWords } from "@tendline/domain";
 import { DateField } from "@tendline/ui/date-field";
-import { SidePanelBody, SidePanelFoot, useSidePanel } from "@tendline/ui/side-panel";
+import { FormModalBody, FormModalFoot, useFormModal } from "@tendline/ui/form-modal";
 import { useWords } from "@/components/lang";
 import { PickField } from "@/components/pick-field";
 import { FieldPair } from "@/components/record-parts";
 import { addServiceLog } from "@/app/service-logs/actions";
 import { clientName } from "@/lib/format";
-import { openLogHref, serviceLogsHref, type AddLogStart } from "@/lib/service-logs";
+import { openLogHref, type AddLogStart } from "@/lib/service-logs";
 import { failedWords, withDeadline } from "@/lib/settle";
 
 type FixedPlace = Exclude<ServiceLogPlace, "facility">;
@@ -21,11 +21,11 @@ const isFixed = (v: string): v is FixedPlace => (FIXED as readonly string[]).inc
 const NOT_BOOKED = "new";
 
 /**
- * VISIT-30, D-148: which visit, when and where. A booked visit brings its
+ * VISIT-30, D-152: which visit, when and where. A booked visit brings its
  * individual, service, day and times; the times can be put right. Next shows
- * the visit's service log in the same panel, which asks what was done and submits.
+ * the visit's service log beside the list, where what was done is written and the visit submitted.
  */
-export function AddLogForm({ options, unlogged, staffId, start, today, listed }: { options: VisitOptions; unlogged: UnloggedVisit[]; staffId: string; start: AddLogStart; today: string; /** Over the list by its own address, not over another page. */ listed: boolean }) {
+export function AddLogForm({ options, unlogged, staffId, start, today }: { options: VisitOptions; unlogged: UnloggedVisit[]; staffId: string; start: AddLogStart; today: string; }) {
   const router = useRouter();
   const { lang, t, terms, f } = useWords();
   const w = t.serviceLogs;
@@ -44,7 +44,7 @@ export function AddLogForm({ options, unlogged, staffId, start, today, listed }:
   const [made, setMade] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sending, startSending] = useTransition();
-  const { leave } = useSidePanel(!made && (where !== "" || (!first && (from !== "" || to !== ""))));
+  const { leave } = useFormModal(() => !made && (where !== "" || (!first && (from !== "" || to !== ""))));
 
   // The person's individuals with an open authorization, and those with a booked visit that has no log.
   const people = useMemo(() => {
@@ -95,13 +95,13 @@ export function AddLogForm({ options, unlogged, staffId, start, today, listed }:
       ).catch((err: unknown) => ({ id: null, error: failedWords(err, t.outbox) }));
       if (result.id === null) return setError(result.error);
       setMade(true);
-      router.replace(listed ? serviceLogsHref("all", { open: result.id }) : openLogHref(result.id), { scroll: false });
+      router.replace(openLogHref(result.id), { scroll: false });
     });
   }
 
   return (
     <form onSubmit={send} className="flex min-h-0 flex-auto flex-col">
-      <SidePanelBody>
+      <FormModalBody>
         <PickField
           label={t.book.client}
           items={people}
@@ -177,11 +177,12 @@ export function AddLogForm({ options, unlogged, staffId, start, today, listed }:
           {length && <p className={`self-end pb-2 text-sm text-secondary ${asksWhere ? "" : "@lg:col-span-2 @lg:pb-0"}`}>{length}</p>}
         </FieldPair>
         <p className="text-sm text-secondary">{w.typed}</p>
-      </SidePanelBody>
+      </FormModalBody>
       {error && <Alert role="alert" color="error" variant="soft" className="mx-4 mb-3 shrink-0 sm:mx-6">{error}</Alert>}
-      <SidePanelFoot start={<Button type="button" className="max-sm:hidden" onClick={leave}>{t.cancel}</Button>}>
-        <Button type="submit" color="primary" loading={sending} className="max-sm:min-h-11 max-sm:w-full">{w.next}</Button>
-      </SidePanelFoot>
+      <FormModalFoot>
+        <Button type="button" onClick={leave}>{t.cancel}</Button>
+        <Button type="submit" color="primary" loading={sending}>{w.next}</Button>
+      </FormModalFoot>
     </form>
   );
 }

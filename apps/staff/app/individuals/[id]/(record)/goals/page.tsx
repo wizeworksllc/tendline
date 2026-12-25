@@ -38,7 +38,7 @@ export default async function ClientGoalsPage({ params }: { params: Promise<{ id
     <div className="flex flex-col gap-4">
       <TabLede text={w.lede}>
         {data.items.length > 0 && <ExportGoalsDialog clientId={client.id} goals={data.items} from={sixMonthsBefore(today)} to={today} />}
-        {/* D-131: a goal has seven fields, so it is added on its own page. */}
+        {/* D-131: a goal has seven fields, in a modal (D-152). */}
         {can.goals && open && <Link href={`/individuals/${client.id}/goals/new`} className="btn">{w.add}</Link>}
       </TabLede>
 

@@ -29,12 +29,12 @@ function NameFields({ v, c }: { v: Sent; c?: RegionalCenter }) {
   );
 }
 
-/** PLAT-07 (D-114, D-131): a center and the first service it pays for, in one step. Nine fields, so a form page. */
+/** PLAT-07 (D-114, D-131): a center and the first service it pays for, in one step. Nine fields, in a modal (D-152). */
 export function AddCenterForm() {
   const { t, terms } = useWords();
   const w = t.office.centers.form;
   return (
-    <PageForm action={createRegionalCenter} submitLabel={w.add} cancelHref="/regional-centers" done="/regional-centers">
+    <PageForm action={createRegionalCenter} submitLabel={w.add} done="/regional-centers">
       {(v) => (
         <>
           <FormSection id="new-center" title={w.aboutCenter}>
@@ -111,13 +111,13 @@ const editButton = (edit: string, of: string) => <Button size="sm" className="ma
 
 /**
  * PLAT-07, D-102 (D-131): the vendor services contact and where special
- * incident reports go: five fields, so a form page. To do's "Add contact" opens it.
+ * incident reports go: five fields, in a modal (D-152). To do's "Add contact" opens it.
  */
 export function ContactsForm({ center: c, back }: { center: RegionalCenter; back: string }) {
   const { t } = useWords();
   const w = t.office.centers.form;
   return (
-    <PageForm action={saveContacts.bind(null, c.id)} submitLabel={w.saveContacts} cancelHref={back} done={back}>
+    <PageForm action={saveContacts.bind(null, c.id)} submitLabel={w.saveContacts} done={back}>
       {(v) => (
         <>
           <FormSection id="center-vendor" title={w.vendorName}>

@@ -103,14 +103,14 @@ export function LogsTable({ list, service }: { list: MyServiceLogs; service: str
   }
   return (
     <Card>
-      <Table size="sm" stack="xl">
+      <Table size="sm" stack="2xl">
         <thead>
           <tr>
             <th scope="col">{w.individual}</th>
             <th scope="col">{w.visit}</th>
             <th scope="col">{w.serviceDone}</th>
             <th scope="col">{w.status}</th>
-            <th className="@max-xl:hidden"><span className="sr-only">{w.open}</span></th>
+            <th className="@max-2xl:hidden"><span className="sr-only">{w.open}</span></th>
           </tr>
         </thead>
         <tbody>
@@ -121,22 +121,22 @@ export function LogsTable({ list, service }: { list: MyServiceLogs; service: str
             const to = v.checkOut ?? v.scheduledEnd;
             const day = f.label(f.shortDay(v.scheduledStart.day));
             return (
-              <tr key={v.id} className="row-link-host @max-xl:pe-10">
-                <th scope="row" className="font-normal @max-xl:self-start @max-xl:flex-1 @max-xl:basis-0">
+              <tr key={v.id} className="row-link-host @max-2xl:pe-10">
+                <th scope="row" className="font-normal @max-2xl:self-start @max-2xl:flex-1 @max-2xl:basis-0">
                   <div className="flex min-w-0 items-center gap-3">
-                    <PersonAvatar name={name} size="sm" label={false} className="flex-none @max-xl:hidden" />
+                    <PersonAvatar name={name} size="sm" label={false} className="flex-none @max-2xl:hidden" />
                     <Link href={openLogHref(v.id)} scroll={false} className="row-link whitespace-nowrap font-semibold" aria-label={w.row(name, f.shortDay(v.scheduledStart.day))}>
                       {name}
                     </Link>
                   </div>
                 </th>
-                <td className="whitespace-nowrap tabular-nums @max-xl:order-2 @max-xl:basis-full">
-                  <div className="flex flex-col @max-xl:flex-row @max-xl:items-baseline @max-xl:gap-2">
+                <td className="whitespace-nowrap tabular-nums @max-2xl:order-2 @max-2xl:basis-full">
+                  <div className="flex flex-col @max-2xl:flex-row @max-2xl:items-baseline @max-2xl:gap-2">
                     <span>{day}</span>
                     <span className="text-sm text-secondary">{f.clockRange(from.time, to.time)}</span>
                   </div>
                 </td>
-                <td className="w-full max-w-0 min-w-56 @max-xl:order-3 @max-xl:basis-full @max-xl:max-w-none">
+                <td className="w-full max-w-0 min-w-56 @max-2xl:order-3 @max-2xl:basis-full @max-2xl:max-w-none">
                   <div className="flex min-w-0 flex-col">
                     <span className="flex min-w-0 whitespace-pre">
                       <span className="truncate font-semibold" title={v.service.name}>{v.service.name}</span>
@@ -146,13 +146,13 @@ export function LogsTable({ list, service }: { list: MyServiceLogs; service: str
                   </div>
                 </td>
                 {/* In a card the state is beside the name (D-148). */}
-                <td className="@max-xl:order-1">
-                  <div className="flex flex-col items-start gap-0.5 whitespace-nowrap @max-xl:items-end">
+                <td className="@max-2xl:order-1">
+                  <div className="flex flex-col items-start gap-0.5 whitespace-nowrap @max-2xl:items-end">
                     {v.status === "in_progress" ? <StateLabel text={t.visit.notSubmitted} tone="warning" /> : <StateLabel text={terms.visitStatus[v.status]} tone={statusTone(v.status)} />}
                     <Next row={n} today={list.today} />
                   </div>
                 </td>
-                <td className="w-8 @max-xl:absolute @max-xl:end-4 @max-xl:top-1/2 @max-xl:-translate-y-1/2">
+                <td className="w-8 @max-2xl:absolute @max-2xl:end-4 @max-2xl:top-1/2 @max-2xl:-translate-y-1/2">
                   <ChevronRight aria-hidden className="size-4 text-secondary" />
                 </td>
               </tr>

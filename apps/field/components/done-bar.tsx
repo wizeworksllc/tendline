@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Alert, AlertActions, AlertContent, AlertDescription, AlertTitle, Button } from "@wizeworks/silicaui-react";
 import { CircleCheck } from "@tendline/ui/icons";
@@ -18,16 +19,20 @@ interface Done {
 
 const Context = createContext<Done | null>(null);
 
-/** The bar's setter, or null on a screen outside a list that has the bar (the visit's own note). */
+/** The bar's setter, or null outside the app's frame. */
 export const useDoneBar = () => useContext(Context);
 
 /**
  * VISIT-19 (D-99), QA-01 (D-100): something that cannot be undone, a note signed or a
  * report sent, leaves its list or moves in it, so the bar says it went and opens it.
- * It stays until the person leaves the list's pages.
+ * It stays until the person leaves the list's pages. The form is a modal over any page (D-152),
+ * so the bar is kept above every page.
  */
 export function DoneBarProvider({ children }: { children: ReactNode }) {
   const [said, setSaid] = useState<Said | null>(null);
+  const path = usePathname();
+  const away = said !== null && path.split("/")[1] !== said.href.split(/[/?]/)[1];
+  if (away) setSaid(null);
   const value = useMemo<Done>(() => ({ said, show: setSaid }), [said]);
   return <Context value={value}>{children}</Context>;
 }

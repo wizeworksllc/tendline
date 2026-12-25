@@ -14,7 +14,7 @@ import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { myVisit } from "@/lib/visit";
 import { readerToday } from "@/lib/zone";
-import { openLogHref, serviceLogsHref } from "@/lib/service-logs";
+import { openLogHref } from "@/lib/service-logs";
 import { NoteForm } from "./note-form";
 
 export async function generateMetadata() {
@@ -33,13 +33,13 @@ export default async function VisitNotePage({ params }: { params: Promise<{ id: 
   const v = mine.visit;
   if (v.status === "scheduled") redirect(`/visits/${id}`);
   // While the visit runs, the note is a tab of the visit.
-  if (v.status === "in_progress" && !v.checkOut) redirect(`/visits/${id}?tab=note`);
+  if (v.status === "in_progress" && !v.checkOut) redirect(`/visits/${id}/run?tab=note`);
   const res = await api(`/visits/${id}/note`);
   if (res.status === 404) notFound();
   if (!res.ok) throw new Error(`GET /visits/:id/note failed with ${res.status}`);
   const page = (await res.json()) as IndividualNotePage;
   // A service with no note template has no note to write.
-  if (!page.template) redirect(serviceLogsHref("all", { open: id }));
+  if (!page.template) redirect(openLogHref(id));
   const [today, ai, branding, words] = await Promise.all([readerToday(), page.lock ? false : getAiAvailable(), getBranding(), getWords()]);
   const { t, f } = words;
   const w = t.notes;

@@ -65,7 +65,7 @@ export function SectionForm({ block, agencyName }: { block: WebsiteBlock; agency
   const d = defaults(block.kind, agencyName);
   const back = "/settings/website#home-sections";
   return (
-    <PageForm action={saveBlock.bind(null, block.kind)} submitLabel={w.save} cancelHref={back} done={back}>
+    <PageForm action={saveBlock.bind(null, block.kind)} submitLabel={w.save} done={back}>
       {(v) => (
         <>
           {(has.title || has.body) && (

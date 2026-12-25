@@ -59,7 +59,7 @@ export async function RenewalAlert({ client, pace, today }: { client: ClientDeta
   );
 }
 
-/** AUTH-01 (D-131): an authorization has five fields, so it is added on its own page. A center with no vendored service has nothing to authorize yet. */
+/** AUTH-01 (D-131): an authorization has five fields, in a modal (D-152). A center with no vendored service has nothing to authorize yet. */
 export async function AddAuthorizationLink({ clientId, ready, size }: { clientId: string; ready: boolean; size?: "sm" }) {
   const w = (await getWords()).t.clients.dialogs;
   if (!ready) {

@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@tendline/ui/page-header";
 import { listRegionalCenters } from "@/app/regional-centers/data";
-import { PageCrumbs } from "@/components/record-parts";
-import { fullName } from "@/lib/clients";
+import { PageModal } from "@/components/page-modal";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { getReferral } from "../../data";
@@ -23,10 +21,8 @@ export default async function EditReferralPage({ params }: { params: Promise<{ i
   const centers = (await listRegionalCenters()).filter((c) => c.active || c.id === r.regionalCenter.id).map((c) => ({ id: c.id, name: c.name }));
   const w = t.clients.referrals;
   return (
-    <div className="flex flex-col gap-page">
-      <PageCrumbs items={[{ label: w.title, href: "/referrals" }, { label: fullName(r), href: `/referrals/${r.id}` }, { label: w.edit.title }]} />
-      <PageHeader title={w.edit.title} description={w.edit.text} />
+    <PageModal back={`/referrals/${r.id}`} title={w.edit.title} sub={w.edit.text}>
       <EditDetailsForm referral={r} centers={centers} />
-    </div>
+    </PageModal>
   );
 }

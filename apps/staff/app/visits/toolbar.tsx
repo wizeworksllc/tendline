@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { usePageAddress } from "@/components/page-behind";
 import { useId } from "react";
 import { NativeSelect } from "@wizeworks/silicaui-react";
 import { DateField } from "@tendline/ui/date-field";
@@ -31,7 +32,7 @@ export function VisitToolbar({
   const { t: words, lang } = useWords();
   const t = words.visits.visits;
   const router = useRouter();
-  const params = useSearchParams();
+  const { params } = usePageAddress();
   const dateId = useId();
   const staffId = useId();
 

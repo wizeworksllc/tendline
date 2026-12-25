@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useId, useMemo, useState } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { usePageAddress } from "@/components/page-behind";
 import { Combobox, ComboboxItem } from "@wizeworks/silicaui-react";
 import { AUDIT_VIEWS } from "@tendline/contracts";
 import { useWords } from "@/components/lang";
@@ -24,8 +25,7 @@ export function AuditSearch({ people }: { people: { id: string; name: string }[]
   const { t, terms } = useWords();
   const w = t.settings.audit;
   const router = useRouter();
-  const path = usePathname();
-  const params = useSearchParams();
+  const { path, params } = usePageAddress();
   const labelId = useId();
   const [clients, setClients] = useState<{ id: string; name: string }[]>([]);
 

@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@tendline/ui/page-header";
-import { PageCrumbs } from "@/components/record-parts";
+import { PageModal } from "@/components/page-modal";
 import { getClient } from "@/app/individuals/data";
-import { fullName } from "@/lib/clients";
 import { getWords } from "@/lib/lang";
 import { incidentOptions } from "../data";
 import { IncidentForm } from "../incident-form";
@@ -22,18 +20,9 @@ export default async function ReportIncidentPage({ searchParams }: { searchParam
   const clientId = asked && options.clients.some((c) => c.id === asked) ? asked : undefined;
   const client = clientId ? await getClient(clientId) : null;
   const back = client ? `/individuals/${client.id}/incidents` : "/incidents";
-  const crumbs = client
-    ? [
-        { label: t.clients.list.title, href: "/individuals" },
-        { label: fullName(client), href: `/individuals/${client.id}` },
-        { label: w.title, href: back },
-      ]
-    : [{ label: w.title, href: "/incidents" }];
   return (
-    <div className="flex flex-col gap-page">
-      <PageCrumbs items={[...crumbs, { label: w.reportTitle }]} />
-      <PageHeader title={w.reportTitle} description={w.reportText} />
+    <PageModal back={back} title={w.reportTitle} sub={w.reportText}>
       <IncidentForm options={options} now={options.now} clientId={client?.id} back={back} />
-    </div>
+    </PageModal>
   );
 }

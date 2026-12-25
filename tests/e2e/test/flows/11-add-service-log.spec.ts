@@ -67,12 +67,13 @@ test.describe("flow 11: add a service log", () => {
     await log.goto(`${ORIGINS.field}/service-logs`);
     await expect(log.locator(`a[href*="${visitId}"]`).first()).toBeVisible();
     await log.goto(`${ORIGINS.field}/visits/${visitId}/service-log`);
-    await log.getByRole("button", { name: "Submit visit" }).click();
+    // D-152: Submit visit comes only once the log is written, in its modal.
+    await expect(log.getByRole("button", { name: "Submit visit" })).toHaveCount(0);
+    await log.locator("[data-side-panel]").getByRole("link", { name: "Edit", exact: true }).click();
     const done = log.getByRole("textbox", { name: /^Services performed/ });
-    await expect(done).toHaveAttribute("aria-invalid", "true");
-    await expect(log.getByRole("alertdialog")).toHaveCount(0);
     await done.fill("Practised crossing at the light and asking for help.");
     await log.getByRole("textbox", { name: new RegExp(`^${QUESTION}`) }).fill("A cousin.");
+    await log.locator("[data-form-modal]").getByRole("button", { name: "Save", exact: true }).click();
     await log.getByRole("button", { name: "Submit visit" }).click();
     await log.getByRole("alertdialog").getByRole("button", { name: "Submit visit" }).click();
     await expect(log.getByRole("status").filter({ hasText: "Submitted for review" })).toBeVisible();

@@ -2,11 +2,11 @@ import { notFound } from "next/navigation";
 import type { UnloggedVisits } from "@tendline/contracts";
 import { getServiceLogTemplates } from "@/app/settings/service-log-templates/data";
 import { visitOptions } from "@/app/visits/data";
-import { LogPanel } from "@/components/log-panel";
+import { PageModal } from "@/components/page-modal";
 import { api } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
-import type { AddLogStart } from "@/lib/service-logs";
+import { LOGS, type AddLogStart } from "@/lib/service-logs";
 import { readerToday } from "@/lib/zone";
 import { AddLogForm } from "./new/add-log-form";
 
@@ -17,8 +17,8 @@ async function unlogged(): Promise<UnloggedVisits> {
   return (await res.json()) as UnloggedVisits;
 }
 
-/** VISIT-30 (D-146, D-148): Add service log in its panel. `asked` is what the address says to start from, ids only; one that is not on file is left out. */
-export async function AddLog({ asked, back }: { asked: Record<string, string | undefined>; back: string | null }) {
+/** VISIT-30 (D-146, D-152): Add service log in its modal. `asked` is what the address says to start from, ids only; one that is not on file is left out. */
+export async function AddLog({ asked }: { asked: Record<string, string | undefined> }) {
   const [can, { t }, today] = await Promise.all([rights(), getWords(), readerToday()]);
   if (!can.schedule) notFound();
   const [options, { visits }, { templates }] = await Promise.all([visitOptions(), unlogged(), getServiceLogTemplates()]);
@@ -31,8 +31,8 @@ export async function AddLog({ asked, back }: { asked: Record<string, string | u
   };
   const w = t.serviceLogs;
   return (
-    <LogPanel back={back} title={w.add} sub={w.form.lede}>
-      <AddLogForm options={options} unlogged={visits} templates={templates} start={start} today={today} listed={back !== null} canEditTemplate={can.settings} />
-    </LogPanel>
+    <PageModal back={LOGS} title={w.add} sub={w.form.lede}>
+      <AddLogForm options={options} unlogged={visits} templates={templates} start={start} today={today} canEditTemplate={can.settings} />
+    </PageModal>
   );
 }

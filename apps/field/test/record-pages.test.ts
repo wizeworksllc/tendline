@@ -1,6 +1,6 @@
 // D-131, the record page standard, on the consultant app: an individual
-// (VISIT-23), a goal (GOAL-03), a plan (VISIT-15), a note (VISIT-20), a place
-// (VISIT-18), an article and a question (CONTENT-03, CONTENT-10), and the
+// (VISIT-23), a goal (GOAL-03), a plan (VISIT-15), a place
+// (VISIT-18), an article (CONTENT-03), and the
 // visit's bars (VISIT-21, VISIT-22). Read from the source.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -11,11 +11,9 @@ const RECORDS = [
   "app/individuals/[id]/(record)/layout.tsx",
   "app/individuals/[id]/goals/[goalId]/page.tsx",
   "app/plans/[id]/page.tsx",
-  "app/notes/[id]/page.tsx",
   "app/community-partners/[id]/page.tsx",
   "app/regional-centers/[id]/page.tsx",
   "app/library/[id]/page.tsx",
-  "app/library/questions/[id]/page.tsx",
 ];
 
 describe("D-131 the consultant app's record frame", () => {
@@ -99,9 +97,9 @@ describe("D-131 the visit's steps keep their main job in reach", () => {
   });
 
   it("VISIT-21 Check in, End visit and Submit visit stay in the footer", () => {
-    expect(read("app/visits/[id]/page.tsx")).toMatch(/<ActionFooter>[\s\S]*\/check-in/);
+    expect(read("app/visits/[id]/(view)/page.tsx")).toMatch(/<SidePanelFoot[\s\S]*\/check-in/);
     expect(read("components/visit/running-visit.tsx")).toMatch(/<ActionFooter>[\s\S]*<EndVisit/);
-    expect(read("components/service-logs/open-log.tsx")).toContain("<SubmitVisit visit={v} />");
+    expect(read("components/service-logs/open-log.tsx")).toContain("<SubmitVisit visit={v} ready={ready} />");
     expect(read("components/visit/submit-visit.tsx")).toContain("<SidePanelFoot");
   });
 
@@ -110,7 +108,7 @@ describe("D-131 the visit's steps keep their main job in reach", () => {
   });
 
   it("D-131 the visit's pages stack at gap-page", () => {
-    for (const file of ["app/visits/[id]/page.tsx", "app/visits/[id]/check-out/page.tsx", "components/visit/running-visit.tsx", "app/visits/[id]/check-in/scanner.tsx", "app/visits/[id]/check-in/site-check-in.tsx", "app/visits/[id]/check-in/manual/hand-screen.tsx"]) {
+    for (const file of ["app/visits/[id]/(view)/page.tsx", "app/visits/[id]/check-out/page.tsx", "components/visit/running-visit.tsx", "app/visits/[id]/check-in/scanner.tsx", "app/visits/[id]/check-in/site-check-in.tsx", "app/visits/[id]/check-in/manual/hand-screen.tsx"]) {
       expect(read(file)).not.toMatch(/gap-5/);
     }
   });

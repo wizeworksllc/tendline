@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { BLOCK_FIELDS, WEBSITE_BLOCKS, type WebsiteBlockKind } from "@tendline/contracts";
-import { PageHeader } from "@tendline/ui/page-header";
-import { PageCrumbs } from "@/components/record-parts";
+import { PageModal } from "@/components/page-modal";
 import { getBranding } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 import { SectionForm } from "../../blocks";
@@ -27,10 +26,8 @@ export default async function WebsiteSectionPage({ params }: { params: Promise<{
   const w = t.settings.website;
   const title = w.block.editTitle(terms.websiteBlock[kind]);
   return (
-    <div className="flex flex-col gap-page">
-      <PageCrumbs items={[{ label: t.shared.settingsNav.title, href: "/settings" }, { label: t.shared.settingsNav.pages.website.label, href: "/settings/website" }, { label: title }]} />
-      <PageHeader title={title} description={w.block.editText} />
+    <PageModal back="/settings/website" title={title} sub={w.block.editText}>
       <SectionForm block={block} agencyName={branding?.displayName ?? w.agency} />
-    </div>
+    </PageModal>
   );
 }

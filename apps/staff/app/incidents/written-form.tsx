@@ -332,6 +332,7 @@ export function WrittenForm({ view: first, pdfHref }: { view: SirWrittenView; pd
       </div>
 
       <Dialog
+        disablePointerDismissal
         open={copyOpen}
         onOpenChange={(open) => {
           setCopyOpen(open);

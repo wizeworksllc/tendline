@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import type { ApiError, SeriesEvery, VisitChangeScope, VisitDetail, VisitInput, VisitSeriesInput, VisitSeriesResult, Weekday } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
@@ -60,7 +60,7 @@ export async function bookVisits(prev: BookingState, form: FormData): Promise<Bo
     const { state, res } = await send(prev, "/visits", "POST", one);
     if (!res) return state;
   }
-  redirect(`/schedule?view=month&on=${encodeURIComponent(one.day ?? "")}&booked=${made}`);
+  redirect(`/schedule?view=month&on=${encodeURIComponent(one.day ?? "")}&booked=${made}`, RedirectType.replace);
 }
 
 const scopeOf = (form: FormData): VisitChangeScope | undefined => (form.get("scope") === "later" ? "later" : undefined);
@@ -79,7 +79,7 @@ export async function changeVisit(id: string, prev: BookingState, form: FormData
   };
   const { state, res } = await send(prev, `/visits/${encodeURIComponent(id)}`, "PATCH", body);
   if (!res) return state;
-  redirect(`/visits/${encodeURIComponent(id)}?changed=1`);
+  redirect(`/visits/${encodeURIComponent(id)}?changed=1`, RedirectType.replace);
 }
 
 /** SCHED-06: cancel one of the person's own visits that has not started, or it and its later repeats. Then its week. */
@@ -88,5 +88,5 @@ export async function cancelVisit(id: string, reason: string, scope: VisitChange
   const { state, res } = await send(null, `/visits/${encodeURIComponent(id)}`, "PATCH", body);
   if (!res) return state?.error ?? state?.warning ?? null;
   const v = (await res.json()) as VisitDetail;
-  redirect(`/schedule?view=week&on=${v.scheduledStart.day}&cancelled=${scope === "later" ? later + 1 : 1}`);
+  redirect(`/schedule?view=week&on=${v.scheduledStart.day}&cancelled=${scope === "later" ? later + 1 : 1}`, RedirectType.replace);
 }

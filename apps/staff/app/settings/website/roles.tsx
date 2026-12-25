@@ -19,7 +19,7 @@ export function RoleForm({ role }: { role: JobOpening | null }) {
   const schedules = Object.fromEntries(JOB_SCHEDULES.map((x) => [x, terms.jobSchedule[x]]));
   const back = "/settings/website#open-roles";
   return (
-    <PageForm action={saveRole.bind(null, role?.id ?? null)} submitLabel={role ? w.save : w.addRole} cancelHref={back} done={back}>
+    <PageForm action={saveRole.bind(null, role?.id ?? null)} submitLabel={role ? w.save : w.addRole} done={back}>
       {(values) => {
         const v = (key: string, saved: string | null | undefined) => values?.[key] ?? saved ?? "";
         return (

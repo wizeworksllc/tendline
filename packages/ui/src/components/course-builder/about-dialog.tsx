@@ -10,7 +10,7 @@ import type { BuilderApp } from "./app";
 export function AboutDialog({ course, app, open, onOpenChange }: { course: CourseEditor; app: BuilderApp; open: boolean; onOpenChange: (open: boolean) => void }) {
   const w = courseBuilderWords(app.lang);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} disablePointerDismissal onOpenChange={onOpenChange}>
       <DialogContent className="w-full sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{w.build.editTitle}</DialogTitle>

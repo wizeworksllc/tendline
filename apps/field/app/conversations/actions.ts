@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import type { ApiError, ConversationList } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
@@ -16,7 +16,7 @@ export async function startConversation(_prev: State, form: FormData): Promise<S
   if (!res.ok) return { error: (await why(res)) ?? `POST /conversations failed with ${res.status}` };
   const { id } = (await res.json()) as { id: string };
   revalidatePath("/conversations", "layout");
-  redirect(`/conversations/${id}`);
+  redirect(`/conversations/${id}`, RedirectType.replace);
 }
 
 /** MSG-01: a message. Returns why it was refused, or null once sent; the page then shows it. */

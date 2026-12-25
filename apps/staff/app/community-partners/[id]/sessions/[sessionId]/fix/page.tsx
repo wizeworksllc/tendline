@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { PageHeader } from "@tendline/ui/page-header";
-import { PageCrumbs } from "@/components/record-parts";
+import { PageModal } from "@/components/page-modal";
 import { getWords } from "@/lib/lang";
 import { partnerPage, sessionLine } from "../../../../partners";
 import { FixSessionForm } from "../../../../session-dialogs";
@@ -22,10 +21,8 @@ export default async function FixSessionPage({ params }: { params: Promise<{ id:
   if (!s.overdue) redirect(`${partnerPage(f.id)}#partner-sessions`);
   const w = t.office.partners.fixing;
   return (
-    <div className="flex flex-col gap-page">
-      <PageCrumbs items={[{ label: t.settings.facilities.list, href: "/community-partners" }, { label: f.name, href: partnerPage(f.id) }, { label: w.title }]} />
-      <PageHeader title={w.title} description={sessionLine(s, lang)} />
+    <PageModal back={partnerPage(f.id)} title={w.title} sub={sessionLine(s, lang)}>
       <FixSessionForm session={s} today={list.today} />
-    </div>
+    </PageModal>
   );
 }

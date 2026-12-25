@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePageAddress } from "@/components/page-behind";
 import { Badge, Tabs, TabsList, TabsTab } from "@wizeworks/silicaui-react";
 import type { ClientDetail, ClientTab } from "@tendline/contracts";
 import { useWords } from "@/components/lang";
@@ -12,7 +12,7 @@ const COUNTED: Partial<Record<ClientTab, keyof ClientDetail["counts"]>> = { visi
 /** The record's tabs the reader may open. Each is a link, so a tab can be bookmarked and the back button works. */
 export function ClientTabs({ id, counts, tabs }: { id: string; counts: ClientDetail["counts"]; tabs: readonly ClientTab[] }) {
   const { t, terms } = useWords();
-  const path = usePathname();
+  const { path } = usePageAddress();
   const base = `/individuals/${id}`;
   const href = (tab: ClientTab) => (tab === "overview" ? base : `${base}/${tab}`);
   // A page under the record that is not a tab (the Card) selects no tab: Overview is selected only on its own page.

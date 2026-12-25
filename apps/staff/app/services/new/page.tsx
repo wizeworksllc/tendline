@@ -3,8 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { Landmark } from "@tendline/ui/icons";
-import { PageHeader } from "@tendline/ui/page-header";
-import { PageCrumbs } from "@/components/record-parts";
+import { PageModal } from "@/components/page-modal";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { listRegionalCenters } from "../../regional-centers/data";
@@ -22,9 +21,7 @@ export default async function AddServicePage() {
   const add = t.office.centers.form;
   const centers = (await listRegionalCenters()).filter((c) => c.active);
   return (
-    <div className="flex flex-col gap-page">
-      <PageCrumbs items={[{ label: w.title, href: "/services" }, { label: add.addService }]} />
-      <PageHeader title={add.addService} description={w.addText} />
+    <PageModal back="/services" title={add.addService} sub={w.addText}>
       {centers.length ? (
         <NewServiceForm centers={Object.fromEntries(centers.map((c) => [c.id, c.name]))} back="/services" />
       ) : (
@@ -34,6 +31,6 @@ export default async function AddServicePage() {
           </CardBody>
         </Card>
       )}
-    </div>
+    </PageModal>
   );
 }

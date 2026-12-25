@@ -64,7 +64,7 @@ export function FieldErrorsProvider({ errors, onClear, children }: { errors: Rec
 const WIDTH = { sm: "max-w-[460px]", md: "max-w-[460px]", lg: "sm:max-w-2xl", xl: "sm:max-w-5xl" };
 
 /** What the form would send, to tell whether the person changed anything since it opened. */
-const sent = (form: HTMLFormElement) => [...new FormData(form)].map(([k, v]) => `${k}=${typeof v === "string" ? v : v.name}`).join("&");
+export const sent = (form: HTMLFormElement) => [...new FormData(form)].map(([k, v]) => `${k}=${typeof v === "string" ? v : v.name}`).join("&");
 
 /** The first thing to type in or choose: the dialog opens on it, not on the X. */
 const firstField = (root: React.RefObject<HTMLElement | null>) => () =>
@@ -122,7 +122,7 @@ export function FormDialog({ trigger, title, description, action, submitLabel, s
     requestAnimationFrame(() => keep.current?.focus());
   };
   return (
-    <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : leave())}>
+    <Dialog open={open} disablePointerDismissal onOpenChange={(next) => (next ? setOpen(true) : leave())}>
       {trigger && <DialogTrigger>{trigger}</DialogTrigger>}
       <DialogContent className={`w-full ${WIDTH[size]}`} initialFocus={firstField(body)}>
         <DialogHeader className="flex items-start justify-between gap-3">
@@ -392,7 +392,7 @@ export function CheckboxesField({
   return (
     <Fieldset aria-describedby={error ? `${id}-error` : undefined} onChange={onInput}>
       <FieldsetLegend>{legend}</FieldsetLegend>
-      <div className="flex flex-wrap gap-x-5 gap-y-2">
+      <div className="mt-1 grid gap-x-4 gap-y-3 sm:grid-cols-2">
         {Object.entries(options).map(([value, text]) => (
           <Checkbox key={value} name={name} value={value} defaultChecked={checked.includes(value)} color="primary">
             {text}

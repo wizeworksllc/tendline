@@ -56,7 +56,7 @@ export function CostsCard({ visit: v, flagPercent, open, panel = false }: { visi
                   </span>
                 )}
               </span>
-              {open && <Button aria-label={m.title} onClick={() => show("miles")}>{m.change}</Button>}
+              {open && !panel && <Button aria-label={m.title} onClick={() => show("miles")}>{m.change}</Button>}
             </ListRow>
           )}
           <ListRow className="items-center gap-4 px-0 py-2.5">

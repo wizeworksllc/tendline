@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePageAddress } from "@/components/page-behind";
 import { Tabs, TabsList, TabsTab } from "@wizeworks/silicaui-react";
 import type { MyClientTab } from "@tendline/contracts";
 import { useWords } from "@/components/lang";
@@ -13,7 +13,7 @@ import { useWords } from "@/components/lang";
  */
 export function PersonTabs({ id, tabs }: { id: string; tabs: readonly MyClientTab[] }) {
   const { t } = useWords();
-  const path = usePathname();
+  const { path } = usePageAddress();
   const base = `/individuals/${id}`;
   const href = (tab: MyClientTab) => (tab === "overview" ? base : `${base}/${tab}`);
   const current = tabs.find((tab) => path === href(tab)) ?? null;

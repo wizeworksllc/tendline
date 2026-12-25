@@ -209,7 +209,7 @@ describe("layout standard (D-65)", () => {
  * list, and a list turns into cards.
  */
 const FIXED_TABLES: Record<string, string> = {
-  "apps/staff/app/visits/week/page.tsx": "the week grid: days across, consultants down",
+  "apps/staff/app/visits/~/week/page.tsx": "the week grid: days across, consultants down",
   "apps/staff/app/settings/users/page.tsx": "the roles grid, shown only from 48rem; the people list above it stacks",
   "apps/staff/app/settings/branding/page.tsx": "the agency's words: standard, English, Spanish",
   "apps/staff/app/settings/mileage/page.tsx": "mileage rates: start date, rate, remove",

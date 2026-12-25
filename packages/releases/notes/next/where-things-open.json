@@ -1,0 +1,23 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {},
+    "field": {},
+    "portal": {}
+  },
+  "requirements": [
+    "PLAT-08",
+    "VISIT-30",
+    "VISIT-01",
+    "TASK-01",
+    "PORTAL-04"
+  ],
+  "en": {
+    "title": "Forms and details open over your page",
+    "text": "Adding or changing something opens a box over the page, and it asks before you lose what you typed. Opening a visit, service log or task shows it beside the list."
+  },
+  "es": {
+    "title": "Los formularios y detalles se abren sobre su página",
+    "text": "Agregar o cambiar algo abre un cuadro sobre la página, y pregunta antes de perder lo escrito. Una visita, un registro de servicio o una tarea se abre junto a la lista."
+  }
+}

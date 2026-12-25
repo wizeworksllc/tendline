@@ -132,7 +132,7 @@ export function PhotoDialog({ whose, open, onOpenChange }: { whose: Whose; open:
   const uploading = progress !== null;
   const note = whose.owner === "clients" ? w.clientText : whose.owner === "facilities" ? null : w.staffText;
   return (
-    <Dialog open={open} onOpenChange={changeOpen}>
+    <Dialog open={open} disablePointerDismissal onOpenChange={changeOpen}>
       <DialogContent className="w-full sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{w.title(whose.name)}</DialogTitle>

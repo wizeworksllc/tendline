@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@tendline/ui/page-header";
-import { PageCrumbs } from "@/components/record-parts";
+import { PageModal } from "@/components/page-modal";
 import { getWords } from "@/lib/lang";
 import { BASE } from "@/lib/private-pay";
 import { rights } from "@/lib/rights";
@@ -20,17 +19,8 @@ export default async function AddCustomerPage() {
   const w = t.office.ppDialog;
   const back = `${BASE}/customers`;
   return (
-    <div className="flex flex-col gap-page">
-      <PageCrumbs
-        items={[
-          { label: t.office.billing.title, href: "/billing" },
-          { label: t.office.privatePay.title, href: BASE },
-          { label: t.office.customers.title, href: back },
-          { label: w.addCustomer },
-        ]}
-      />
-      <PageHeader title={w.addCustomer} description={w.addText} />
+    <PageModal back={back} title={w.addCustomer} sub={w.addText}>
       <AddCustomerForm places={places} back={back} />
-    </div>
+    </PageModal>
   );
 }

@@ -4,16 +4,16 @@ import { useEffect, useState, useTransition } from "react";
 import { Alert, AlertContent, AlertTitle, Button, Field, FieldControl, FieldDescription, FieldLabel, Textarea } from "@wizeworks/silicaui-react";
 import { PLAN_CHANGE_NOTE_MAX } from "@tendline/contracts";
 import { portalWords, type Lang } from "@tendline/i18n";
-import Link from "next/link";
-import { FormActions } from "@/components/record-parts";
+import { FormModalBody, FormModalFoot, useFormModal } from "@tendline/ui/form-modal";
 import { askChange } from "./actions";
 import { FieldMessage } from "@tendline/ui/field-message";
 import { guardAppUpdated, takeDraft } from "@tendline/ui/app-updated";
 
-/** PORTAL-03: what the family wants changed, in their own words. Cancel goes back to the plan (D-131). */
+/** PORTAL-03: what the family wants changed, in their own words. A modal over the plan (D-152). */
 export function ChangeForm({ lang, planId }: { lang: Lang; planId: string }) {
   const t = portalWords(lang);
   const [note, setNote] = useState("");
+  const { leave } = useFormModal(() => note.trim() !== "");
   const [missing, setMissing] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -43,7 +43,9 @@ export function ChangeForm({ lang, planId }: { lang: Lang; planId: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
+      <FormModalBody>
+      <p>{t.askChangeText}</p>
       {failure && (
         <Alert role="alert" color="error" variant="soft">
           <AlertContent>
@@ -66,14 +68,13 @@ export function ChangeForm({ lang, planId }: { lang: Lang; planId: string }) {
         <FieldDescription>{t.changeHint}</FieldDescription>
         <FieldMessage>{missing ? t.changeMissing : null}</FieldMessage>
       </Field>
-      <FormActions>
-        <Link href={`/plans/${planId}`} className="btn">
-          {t.cancel}
-        </Link>
+      </FormModalBody>
+      <FormModalFoot>
+        <Button type="button" onClick={leave}>{t.cancel}</Button>
         <Button type="button" color="primary" loading={pending} onClick={submit}>
           {t.sendChange}
         </Button>
-      </FormActions>
-    </div>
+      </FormModalFoot>
+    </>
   );
 }

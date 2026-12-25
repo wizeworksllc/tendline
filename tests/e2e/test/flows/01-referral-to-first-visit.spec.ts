@@ -165,10 +165,10 @@ test("VISIT-01 PLAT-08 a booking that meets a warning keeps every choice", async
   await english(office);
   const page = await office.newPage();
   await open(page, `${ORIGINS.staffTk}/visits`);
-  // D-131: Schedule visit is a page of its own.
+  // D-152: Schedule visit is a modal over Visits.
   await page.getByRole("link", { name: "Schedule visit" }).click();
   await page.waitForURL(/\/visits\/new/);
-  const form = page.getByRole("main");
+  const form = page.locator("[data-form-modal]");
   await form.getByRole("combobox", { name: "Individual" }).fill(`${client.lastName}, ${client.firstName}`);
   await page.getByRole("option", { name: `${client.lastName}, ${client.firstName}` }).first().click();
   const authorization = form.getByLabel("Authorization");

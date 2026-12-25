@@ -47,7 +47,7 @@ export function useCheckIn({ id, client }: Pick<VisitDetail, "id" | "client">, {
         return false;
       }
       setDone(sent.result.visit.checkIn?.time ?? null);
-      router.replace(`/visits/${id}`);
+      router.replace(`/visits/${id}/run`);
       return true;
     },
     [router, read, id, label, failed],

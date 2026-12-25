@@ -10,11 +10,13 @@ import { centerState, monthShort } from "@/lib/billing";
 export const centerPage = (id: string) => `/regional-centers/${id}`;
 /** The word in the address that opens the layout check on a center's page. */
 export const OPEN = { layout: "layout" } as const;
-/** D-131: the forms of five fields or more are pages of their own under the center's page. */
+/** D-152: the addresses of the forms and records under the center's page. */
 export const centerForm = {
   contacts: (id: string) => `${centerPage(id)}/contacts`,
   newService: (id: string) => `${centerPage(id)}/services/new`,
+  /** The side panel of one service, and its form. */
   service: (id: string, serviceId: string) => `${centerPage(id)}/services/${serviceId}`,
+  editService: (id: string, serviceId: string) => `${centerPage(id)}/services/${serviceId}/edit`,
 };
 
 export const shortOf = (c: Pick<RegionalCenter, "name" | "shortName">) => c.shortName ?? c.name;
@@ -42,7 +44,7 @@ interface Missing {
   key: string;
   text: string;
   act: string;
-  /** Where its button goes: a form page, or the layout check on the center's page. */
+  /** Where its button goes: a form, or the layout check on the center's page. */
   href: string;
 }
 
@@ -57,7 +59,7 @@ function missingAt(c: Setup, waiting: string | null, lang: Lang): Missing[] {
   if (!c.active) return [];
   const w = staffWords(lang).office.centers.todo;
   const out: Missing[] = c.gaps.map((g) => {
-    const href = centerForm.service(c.id, g.service.id);
+    const href = centerForm.editService(c.id, g.service.id);
     const key = `${g.needs}-${g.service.id}`;
     return g.needs === "rate"
       ? { need: "rate", rank: g.visits ? 0 : 3, key, text: noRateText(g, lang), act: w.addRate, href }

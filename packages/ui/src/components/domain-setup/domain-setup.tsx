@@ -182,7 +182,8 @@ function AddDialog(p: DomainManagerProps) {
   };
   return (
     <Dialog
-      open={open}
+        disablePointerDismissal
+        open={open}
       onOpenChange={(next) => {
         if (!pending) setOpen(next);
         if (next) setError(null);

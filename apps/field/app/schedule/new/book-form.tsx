@@ -1,29 +1,30 @@
 "use client";
 
-import Link from "next/link";
 import { useActionState, useId, useMemo, useRef, useState } from "react";
 import { Button, Label, NativeSelect } from "@wizeworks/silicaui-react";
 import type { VisitOptions } from "@tendline/contracts";
 import { guardAction } from "@tendline/ui/app-updated";
+import { FormModalBody, FormModalFoot, useFormModal, useTypedForm } from "@tendline/ui/form-modal";
 import { useKeepFields } from "@tendline/ui/keep-fields";
 import { useWords } from "@/components/lang";
 import { PickField } from "@/components/pick-field";
-import { FieldPair, FormActions, FormSection } from "@/components/record-parts";
+import { FieldPair, FormSection } from "@/components/record-parts";
 import { AskFirst, IndividualTimes, PlaceFields, Refused, RepeatFields, WhenFields } from "@/components/visit-booking";
 import { bookVisits } from "../actions";
 
 /**
  * SCHED-06: book one of the person's own visits, or a weekly series of them.
  * The individual first: the visit bills against one of their open authorizations.
- * D-131: who, when and where, then Cancel and Book visit at the foot.
+ * D-152: who, when and where, then Cancel and Book visit at the foot.
  */
-export function BookForm({ options, staffId, day, today, clientId, back }: { options: VisitOptions; staffId: string; day: string; today: string; clientId: string; back: string }) {
+export function BookForm({ options, staffId, day, today, clientId }: { options: VisitOptions; staffId: string; day: string; today: string; clientId: string }) {
   const { t, f } = useWords();
   const w = t.book;
   const id = useId();
   const [state, send, pending] = useActionState(guardAction(bookVisits), null);
   const form = useRef<HTMLFormElement>(null);
   useKeepFields(form);
+  const { leave } = useFormModal(useTypedForm(form));
   const [client, setClient] = useState(clientId);
   const [auth, setAuth] = useState("");
   const [repeat, setRepeat] = useState(false);
@@ -35,8 +36,9 @@ export function BookForm({ options, staffId, day, today, clientId, back }: { opt
   const own = chosen?.facilityId ?? null;
 
   return (
-    <form ref={form} action={send} className="flex flex-col gap-page">
+    <form ref={form} action={send} className="flex min-h-0 flex-auto flex-col">
       <input type="hidden" name="staffId" value={staffId} />
+      <FormModalBody>
       <FormSection id={`${id}-who`} title={w.who}>
         <FieldPair>
           <div>
@@ -79,12 +81,13 @@ export function BookForm({ options, staffId, day, today, clientId, back }: { opt
       </FormSection>
       {state?.error && <Refused error={state.error} />}
       {state?.warning && <AskFirst key={state.sent} warning={state.warning} title={w.checkFirst} label={w.acknowledge} />}
-      <FormActions>
-        <Link href={back} className="btn">{t.cancel}</Link>
+      </FormModalBody>
+      <FormModalFoot>
+        <Button type="button" onClick={leave}>{t.cancel}</Button>
         <Button type="submit" color="primary" disabled={pending}>
           {pending ? w.saving : w.save}
         </Button>
-      </FormActions>
+      </FormModalFoot>
     </form>
   );
 }

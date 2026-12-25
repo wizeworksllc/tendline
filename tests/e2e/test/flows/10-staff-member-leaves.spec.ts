@@ -39,15 +39,17 @@ test("PLAT-01 STAFF-01 CLIENT-05 a staff member who leaves is deactivated: their
   await english(office);
   const page = await office.newPage();
   await open(page, `${ORIGINS.staff}/staff`);
-  // D-131: eight fields, so Add staff has its own page.
+  // D-152: Add staff is a modal over the list.
   await page.getByRole("link", { name: "Add staff" }).click();
   await page.waitForURL(/\/staff\/new$/);
-  const form = page.getByRole("main");
+  const form = page.locator("[data-form-modal]");
   await form.getByLabel("Full name").fill(name);
   await form.getByLabel("Work email").fill(email);
   await form.getByLabel("Job title").fill("BCBA");
   await form.getByRole("checkbox", { name: "Consultant", exact: true }).uncheck();
   await form.getByRole("checkbox", { name: "BCBA", exact: true }).check();
+  // The invitation is sent by hand below, so its email is this step's.
+  await form.getByRole("checkbox", { name: "Email them an invitation to set a password now" }).uncheck();
   await form.getByRole("button", { name: "Add staff" }).click();
   const dialog = openDialog(page);
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();

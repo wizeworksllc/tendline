@@ -39,8 +39,8 @@ export function NoteFilters({ counts }: { counts: MyNotes["counts"] }) {
   );
 }
 
-/** A visit's draft is written from the visit; every other note opens as itself. */
-const hrefOf = (n: MyNoteRow) => (n.visitId && !n.submittedAt ? `/visits/${n.visitId}/note` : `/notes/${n.id}?from=/notes`);
+/** A draft opens to write, a visit's from its visit; a submitted note opens in the side panel. */
+const hrefOf = (n: MyNoteRow) => (n.visitId && !n.submittedAt ? `/visits/${n.visitId}/note` : n.submittedAt ? `/notes/${n.id}` : `/notes/${n.id}/edit`);
 
 type Found = { q: string; list: MyNotes | null };
 

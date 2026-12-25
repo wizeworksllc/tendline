@@ -25,6 +25,7 @@ export {
   Car,
   ChartColumn,
   ChevronDown,
+  ChevronUp,
   ChevronLeft,
   ChevronRight,
   ChevronsUpDown,

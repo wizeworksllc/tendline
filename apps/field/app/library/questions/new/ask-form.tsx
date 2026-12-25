@@ -1,21 +1,23 @@
 "use client";
 
-import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import { Alert, AlertDescription, Button, Field, FieldControl, FieldDescription, FieldLabel, Textarea } from "@wizeworks/silicaui-react";
 import { QUESTION_MAX } from "@tendline/contracts";
 import { guardAction } from "@tendline/ui/app-updated";
 import { useWords } from "@/components/lang";
-import { FormActions } from "@/components/record-parts";
+import { FormModalBody, FormModalFoot, useFormModal, useTypedForm } from "@tendline/ui/form-modal";
 import { askQuestion } from "../actions";
 
-/** CONTENT-10: the question, then Cancel and Send question at its foot (D-131). */
+/** CONTENT-10: the question, then Cancel and Send question at its foot (D-152). */
 export function AskForm() {
   const { t } = useWords();
   const w = t.questions;
   const [state, send, pending] = useActionState(guardAction(askQuestion), null);
+  const form = useRef<HTMLFormElement>(null);
+  const { leave } = useFormModal(useTypedForm(form));
   return (
-    <form action={send} className="flex flex-col gap-4">
+    <form ref={form} action={send} className="flex min-h-0 flex-auto flex-col">
+      <FormModalBody>
       <Field>
         <FieldLabel className="font-semibold">{w.question}</FieldLabel>
         <FieldControl render={<Textarea rows={6} maxLength={QUESTION_MAX.question} />} name="question" required />
@@ -26,12 +28,13 @@ export function AskForm() {
           <AlertDescription>{state.error}</AlertDescription>
         </Alert>
       )}
-      <FormActions>
-        <Link href="/library/questions" className="btn">{t.cancel}</Link>
+      </FormModalBody>
+      <FormModalFoot>
+        <Button type="button" onClick={leave}>{t.cancel}</Button>
         <Button type="submit" color="primary" disabled={pending}>
           {pending ? w.sending : w.send}
         </Button>
-      </FormActions>
+      </FormModalFoot>
     </form>
   );
 }

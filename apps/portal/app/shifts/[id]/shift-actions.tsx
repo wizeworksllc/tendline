@@ -2,13 +2,12 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Button, useToast } from "@wizeworks/silicaui-react";
+import { useToast } from "@wizeworks/silicaui-react";
 import type { PortalShift, PortalShiftView } from "@tendline/contracts";
 import { portalWords, type Lang } from "@tendline/i18n";
 import { guardAppUpdated } from "@tendline/ui/app-updated";
 import { ConsequenceDialog } from "@tendline/ui/consequence-dialog";
 import { MoreMenu } from "@tendline/ui/more-menu";
-import { Pencil } from "@tendline/ui/icons";
 import { removeShift, restoreShift, type ShiftResult } from "../actions";
 import { ShiftDialog } from "../shift-dialog";
 import { removeWithUndo } from "./remove-flow";
@@ -21,7 +20,7 @@ const guarded = (call: Promise<ShiftResult>): Promise<ShiftResult> =>
   });
 
 /**
- * PORTAL-04: Change opens the form in a dialog (D-105). Remove is rare and takes the shift away, so it waits behind
+ * PORTAL-04: Change opens the form in a modal (D-152). Remove is rare and takes the shift away, so it waits behind
  * More, last (D-131); it asks first, then the roster offers Undo. They sit in the shift's RecordHeader.
  */
 export function ShiftActions({
@@ -79,12 +78,6 @@ export function ShiftActions({
         shift={shift}
         view={view}
         today={today}
-        trigger={
-          <Button>
-            <Pencil aria-hidden className="size-4" />
-            {t.changeShift}
-          </Button>
-        }
       />
       <MoreMenu label={t.more} items={[{ label: t.removeShiftMenu, onSelect: () => setAsking(true), danger: true }]} />
       <ConsequenceDialog

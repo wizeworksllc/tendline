@@ -1,43 +1,44 @@
 "use client";
 
-import { useRouter } from "next/navigation";
-import { useState, useTransition, type FormEvent } from "react";
-import { Alert, AlertDescription, Button, Card, CardBody, Field, FieldControl, FieldDescription, FieldLabel, Fieldset, FieldsetLegend, Heading, Input, Label, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
+import { useRef, useState, useTransition, type FormEvent } from "react";
+import { Alert, AlertDescription, Button, Field, FieldControl, FieldDescription, FieldLabel, Fieldset, FieldsetLegend, Input, Label, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
 import { TIME_NOTE_MAX, type TimeEntry, type TimeEntryInput, type TimeKind } from "@tendline/contracts";
 import { hoursWords, timeKindName } from "@tendline/i18n";
+import { refreshAfterClose } from "@tendline/ui/page-behind";
+import { FormModalBody, FormModalFoot, useFormModal, useTypedForm } from "@tendline/ui/form-modal";
 import { ConsequenceDialog } from "@tendline/ui/consequence-dialog";
 import { DateField } from "@tendline/ui/date-field";
-import { CircleAlert, Send, Trash2, Undo2 } from "@tendline/ui/icons";
+import { CircleAlert, Trash2, Undo2 } from "@tendline/ui/icons";
 import { removeTime, saveTime } from "@/app/time/actions";
-import { ActionFooter } from "@/components/action-footer";
 import { OnePick } from "@/components/crisis/picks";
 import { useDoneBar } from "@/components/done-bar";
 import { useWords } from "@/components/lang";
 import { OptionalMark } from "@/components/optional-mark";
 import { mondayOf } from "@/lib/days";
 import { shortName } from "@/lib/format";
-import { timeHref } from "@/lib/time";
+import { entryHref } from "@/lib/time";
 
 const minutesOf = (hhmm: string) => (/^\d{2}:\d{2}$/.test(hhmm) ? Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3)) : null);
 
 /**
  * TIME-01, TIME-03 (D-101): log time outside visits, or change or fix an
  * entry not yet approved. The kind is one tap; the length shows as the times
- * change. From 1280 px it is beside the list; under that it is the page, with
- * the button in the footer. Times are on this device's clock (D-26).
+ * change. It is the form in a modal (D-152). Times are on this device's clock (D-26).
  */
-export function TimeForm({ kinds, clients, today, thisWeek, entry, supervisor, cancelHref }: { kinds: TimeKind[]; clients: Array<{ id: string; name: string }>; today: string; thisWeek: string; entry: TimeEntry | null; supervisor: string | null; cancelHref: string }) {
+export function TimeForm({ kinds, clients, today, thisWeek, entry, supervisor }: { kinds: TimeKind[]; clients: Array<{ id: string; name: string }>; today: string; thisWeek: string; entry: TimeEntry | null; supervisor: string | null }) {
   const { lang, t, f } = useWords();
   const w = t.travel;
   const h = hoursWords(lang).time;
-  const router = useRouter();
   const bar = useDoneBar();
+  const form = useRef<HTMLFormElement>(null);
+  const fields = useTypedForm(form);
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [tried, setTried] = useState(false);
   const [kind, setKind] = useState<string | null>(entry?.kind.id ?? null);
   const [from, setFrom] = useState(entry?.start ?? "09:00");
   const [to, setTo] = useState(entry?.end ?? "10:00");
+  const { leave, close } = useFormModal(() => fields() || kind !== (entry?.kind.id ?? null) || from !== (entry?.start ?? "09:00") || to !== (entry?.end ?? "10:00"));
   const [asking, setAsking] = useState(false);
   const [removeError, setRemoveError] = useState<string | null>(null);
   const [removing, startRemove] = useTransition();
@@ -76,41 +77,16 @@ export function TimeForm({ kinds, clients, today, thisWeek, entry, supervisor, c
         setError(r.error);
         return;
       }
-      const open = timeHref({ week: weekOf(r.day), open: r.id });
+      const open = entryHref(r.id, weekOf(r.day));
       bar?.show({ title: fixing ? w.sentAgain : entry ? w.savedTitle : w.logged, text: w.approvesNext(supervisor), href: open });
-      // From 1280 px the entry opens beside the list; on a smaller screen the list comes back with the bar.
-      router.push(window.matchMedia("(min-width: 80rem)").matches ? open : timeHref({ week: weekOf(r.day) }));
+      refreshAfterClose();
+      close();
     });
   }
 
-  const say = (
-    <p aria-live="polite" className={`text-sm ${stop ? "font-semibold text-error" : "text-secondary"}`}>
-      {stop ? (missing.length > 1 ? w.missingN(missing.length) : w.answerFirst(missing[0]!)) : w.approves(supervisor)}
-    </p>
-  );
-  const row = (
-    <>
-      {error && (
-        <Alert color="error" variant="soft" role="alert" className="py-2">
-          <AlertDescription>{error}</AlertDescription>
-        </Alert>
-      )}
-      {say}
-      <Button type="submit" color="primary" size="lg" disabled={pending || removing} className="w-full md:w-auto md:px-8">
-        <Send aria-hidden />
-        {pending ? w.saving : fixing ? w.sendAgain : entry ? w.saveChanges : w.logTitle}
-      </Button>
-    </>
-  );
-
   return (
-    <form onSubmit={send} noValidate className="flex flex-col">
-      <Card className="@container">
-        <CardBody className="gap-5">
-          <div className="flex items-center justify-between gap-3 max-xl:hidden">
-            <Heading level={2} size={4}>{fixing ? w.fixTitle : entry ? w.changeTitle : w.logTitle}</Heading>
-            <Button onClick={() => router.push(cancelHref)}>{w.cancel}</Button>
-          </div>
+    <form ref={form} onSubmit={send} noValidate className="flex min-h-0 flex-auto flex-col">
+      <FormModalBody>
           {fixing && (
             <Alert color="warning" variant="soft">
               <Undo2 aria-hidden />
@@ -170,11 +146,6 @@ export function TimeForm({ kinds, clients, today, thisWeek, entry, supervisor, c
             <FieldDescription>{h.noteHint}</FieldDescription>
           </Field>
           {entry && (
-            <div>
-              <Button type="button" onClick={() => setAsking(true)} disabled={pending}>
-                <Trash2 aria-hidden />
-                {h.remove}
-              </Button>
               <ConsequenceDialog
                 open={asking}
                 onOpenChange={setAsking}
@@ -196,18 +167,30 @@ export function TimeForm({ kinds, clients, today, thisWeek, entry, supervisor, c
                     // The list comes back without it: nothing is left to open.
                     setAsking(false);
                     bar?.show(null);
-                    router.push(timeHref({ week: weekOf(entry.day) }));
+                    refreshAfterClose();
+                    close();
                   })
                 }
               />
-            </div>
           )}
-        </CardBody>
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-base-300 px-6 py-3.5 max-lg:hidden [&>p]:mr-auto">{row}</div>
-      </Card>
-      <div className="lg:hidden">
-        <ActionFooter>{row}</ActionFooter>
-      </div>
+          {error && <Alert color="error" variant="soft" role="alert">{error}</Alert>}
+          {stop && <p role="status" className="text-sm font-semibold text-error">{missing.length > 1 ? w.missingN(missing.length) : w.answerFirst(missing[0]!)}</p>}
+      </FormModalBody>
+      <FormModalFoot
+        start={
+          entry && (
+            <Button type="button" variant="ghost" color="error" onClick={() => setAsking(true)} disabled={pending}>
+              <Trash2 aria-hidden />
+              {h.remove}
+            </Button>
+          )
+        }
+      >
+        <Button type="button" onClick={leave}>{w.cancel}</Button>
+        <Button type="submit" color="primary" disabled={pending || removing}>
+          {pending ? w.saving : fixing ? w.sendAgain : entry ? w.saveChanges : w.logTitle}
+        </Button>
+      </FormModalFoot>
     </form>
   );
 }

@@ -29,16 +29,16 @@ describe("the individual's record (CLIENT-01, D-131)", () => {
     expect(menu.lastIndexOf("w.discharge,")).toBeGreaterThan(menu.lastIndexOf("w.putOnHold"));
   });
 
-  it("CLIENT-01 the tabs and the forms are separate route groups, so a form page has no record frame around it", () => {
+  it("CLIENT-01 the tabs and the forms are separate route groups, so a form is a modal over any page, not only the record", () => {
     for (const page of ["page.tsx", "visits/page.tsx", "profile/page.tsx", "goals/[goalId]/page.tsx"]) expect(existsSync(new URL(`[id]/(record)/${page}`, app))).toBe(true);
     for (const page of ["profile/edit", "authorizations/new", "contacts/new", "contacts/[contactId]/edit", "goals/new", "goals/[goalId]/edit"]) {
       const source = read(`[id]/(forms)/${page}/page.tsx`);
       expect(source).toContain("<FormFrame");
     }
-    expect(existsSync(new URL("[id]/(forms)/layout.tsx", app))).toBe(false);
+    expect(read("[id]/(forms)/form-frame.tsx")).toContain("<PageModal");
   });
 
-  it("CLIENT-09 AUTH-01 GOAL-01 a form of five fields or more is a page, not a dialog", () => {
+  it("CLIENT-09 AUTH-01 GOAL-01 the record's forms are modals with their own addresses (D-152)", () => {
     const forms = read("[id]/forms.tsx");
     for (const form of ["ProfileForm", "AuthorizationForm", "ContactForm", "GoalForm"]) expect(forms).toContain(`export function ${form}`);
     expect(forms.match(/<PageForm\b/g)).toHaveLength(4);

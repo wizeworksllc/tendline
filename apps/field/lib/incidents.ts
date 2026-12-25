@@ -3,20 +3,21 @@
 import type { FieldIncidentTab, IncidentRow } from "@tendline/contracts";
 
 /**
- * The page's address: the tab, the incident open beside the list, the individual
- * the list is narrowed to, and the report form (`report`: "new", or an incident
- * to change). `about`: the individual a new report starts with.
+ * The page's address: the tab, the incident open on its own page, and the individual
+ * the list is narrowed to.
  */
-export function incidentsHref(view: FieldIncidentTab, o: { open?: string; client?: string | null; report?: string; about?: string } = {}): string {
+export function incidentsHref(view: FieldIncidentTab, o: { open?: string; client?: string | null } = {}): string {
   const q = new URLSearchParams({
     ...(view === "waiting" ? {} : { view }),
     ...(o.client ? { client: o.client } : {}),
     ...(o.open ? { open: o.open } : {}),
-    ...(o.report ? { report: o.report } : {}),
-    ...(o.about ? { about: o.about } : {}),
   });
   return q.size ? `/incidents?${q}` : "/incidents";
 }
+
+/** D-152: the report form, in a modal over any page. `about`: the individual it starts with. */
+export const reportHref = (about?: string | null) => `/incidents/new${about ? `?${new URLSearchParams({ client: about })}` : ""}`;
+export const editIncidentHref = (id: string) => `/incidents/${id}/edit`;
 
 /** "byYou" and "aboutYours" on Waiting; a month ("YYYY-MM") on Reviewed and All. */
 export type IncidentHeading = "byYou" | "aboutYours" | `${number}-${number}`;

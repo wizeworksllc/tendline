@@ -11,7 +11,7 @@ import { kindName } from "@/lib/incidents";
 import { editIncident, reportIncident } from "./actions";
 
 /**
- * QA-01 (D-131): report an incident, or change a report before it is reviewed. Ten fields, so a form page.
+ * QA-01 (D-131): report an incident, or change a report before it is reviewed. Ten fields, in a modal (D-152).
  * The individual and the staff are typed to find; the day and time start as now. A new report opens on its
  * own page once sent.
  */
@@ -31,7 +31,6 @@ export function IncidentForm({ incident, options, now, clientId, back }: { incid
     <PageForm
       action={incident ? editIncident.bind(null, incident.id) : reportIncident}
       submitLabel={incident ? t.save : t.send}
-      cancelHref={back}
       done={incident ? `/incidents/${incident.id}` : back}
     >
       {(v) => (

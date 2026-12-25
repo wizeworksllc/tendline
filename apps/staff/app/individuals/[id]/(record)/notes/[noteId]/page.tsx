@@ -18,6 +18,6 @@ export default async function ClientNotePage({ params }: { params: Promise<{ id:
   if (!res.ok) throw new Error(`GET /me/team-notes/:id failed with ${res.status}`);
   const n = (await res.json()) as TeamNote;
   if (n.client && n.client.id !== id) notFound();
-  const { t } = await getWords();
-  return <NoteRead n={n} back={{ href: `/individuals/${id}/notes`, label: t.clients.notes.back }} />;
+  const back = `/individuals/${id}/notes`;
+  return <NoteRead n={n} path={`${back}/${noteId}`} back={back} />;
 }

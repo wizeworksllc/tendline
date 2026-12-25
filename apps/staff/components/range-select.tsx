@@ -1,7 +1,8 @@
 "use client";
 
 import { useId } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { usePageAddress } from "@/components/page-behind";
 import { NativeSelect } from "@wizeworks/silicaui-react";
 
 /**
@@ -26,8 +27,7 @@ export function RangeSelect({
   reset?: string[];
 }) {
   const router = useRouter();
-  const pathname = usePathname();
-  const params = useSearchParams();
+  const { path: pathname, params } = usePageAddress();
   const id = useId();
   return (
     <>

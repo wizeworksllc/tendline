@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CLIENT_SERVICES, type ClientService } from "@tendline/contracts";
-import { PageHeader } from "@tendline/ui/page-header";
-import { PageCrumbs } from "@/components/record-parts";
+import { PageModal } from "@/components/page-modal";
 import { getWords } from "@/lib/lang";
 import { getWebsite } from "../../data";
 import { ServiceForm } from "../../services";
@@ -26,10 +25,8 @@ export default async function WebsiteServicePage({ params }: { params: Promise<{
   const w = t.settings.website.services;
   const title = w.edit(terms.serviceLong[kind]);
   return (
-    <div className="flex flex-col gap-page">
-      <PageCrumbs items={[{ label: t.shared.settingsNav.title, href: "/settings" }, { label: t.shared.settingsNav.pages.website.label, href: "/settings/website" }, { label: title }]} />
-      <PageHeader title={title} description={w.editText} />
+    <PageModal back="/settings/website" title={title} sub={w.editText}>
       <ServiceForm service={service} />
-    </div>
+    </PageModal>
   );
 }

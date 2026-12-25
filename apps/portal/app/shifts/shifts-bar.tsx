@@ -1,8 +1,7 @@
 import Link from "next/link";
-import { Button } from "@wizeworks/silicaui-react";
 import { PORTAL_SHIFT_VIEWS, type PortalRoster, type PortalShiftView } from "@tendline/contracts";
 import type { Lang, PortalWords } from "@tendline/i18n";
-import { ChevronLeft, ChevronRight, Plus } from "@tendline/ui/icons";
+import { ChevronLeft, ChevronRight } from "@tendline/ui/icons";
 import { ViewSwitch } from "@tendline/ui/view-switch";
 import { holdsToday, placeHref, stepOf, type Place } from "./place";
 import { ShiftDialog } from "./shift-dialog";
@@ -56,12 +55,6 @@ export function ShiftsBar({ place, roster, period, lang, t }: { place: Place; ro
             day={day}
             view={view}
             today={today}
-            trigger={
-              <Button color="primary" className="max-sm:w-full">
-                <Plus aria-hidden className="size-5" />
-                {t.addShift}
-              </Button>
-            }
           />
         </div>
       </div>

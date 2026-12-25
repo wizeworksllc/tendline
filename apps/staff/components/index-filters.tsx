@@ -1,6 +1,7 @@
 "use client";
 
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { usePageAddress } from "@/components/page-behind";
 import { IndexFilters as Toolbar, type IndexFilter } from "@tendline/ui/index-filters";
 import { useWords } from "./lang";
 
@@ -10,6 +11,6 @@ export type { IndexFilter };
 export function IndexFilters(props: { path: string; title: string; filters: IndexFilter[]; exportHref?: string | null; children?: React.ReactNode; fill?: boolean }) {
   const { t } = useWords();
   const router = useRouter();
-  const params = useSearchParams();
+  const { params } = usePageAddress();
   return <Toolbar {...props} params={new URLSearchParams(params)} navigate={(href) => router.replace(href, { scroll: false })} words={t.shared.index} />;
 }

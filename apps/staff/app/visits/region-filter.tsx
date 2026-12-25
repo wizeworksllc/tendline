@@ -1,6 +1,7 @@
 "use client";
 
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { usePageAddress } from "@/components/page-behind";
 import { useId } from "react";
 import { NativeSelect } from "@wizeworks/silicaui-react";
 import { useWords } from "@/components/lang";
@@ -14,8 +15,7 @@ import { useWords } from "@/components/lang";
 export function RegionFilter({ regions }: { regions: string[] }) {
   const { t } = useWords();
   const router = useRouter();
-  const path = usePathname();
-  const params = useSearchParams();
+  const { path, params } = usePageAddress();
   const id = useId();
   if (!regions.length) return null;
 

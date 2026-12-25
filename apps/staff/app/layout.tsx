@@ -4,6 +4,7 @@ import { ToastProvider } from "@wizeworks/silicaui-react";
 import { LangProvider } from "@/components/lang";
 import { StaffSidebar } from "@/components/sidebar/staff-sidebar";
 import { SupportBanner } from "@/components/support-banner";
+import { OverPage, PageBehind } from "@/components/page-behind";
 import { TimeZone } from "@/components/time-zone";
 import { UnknownHost } from "@/components/unknown-host";
 import { getBranding, getPaused, requestHost, returning, SIGN_IN_PATH } from "@/lib/api";
@@ -40,8 +41,8 @@ export async function generateViewport(): Promise<Viewport> {
   return { themeColor: agencyThemeColor(await getBranding()) };
 }
 
-/** `panel`: a service log open over the page (D-148), from `app/@panel`. */
-export default async function RootLayout({ children, panel }: { children: React.ReactNode; panel: React.ReactNode }) {
+/** D-152: `panel` is a record to read beside the page, from `app/@panel`; `modal` is a form over it, from `app/@modal`. */
+export default async function RootLayout({ children, panel, modal }: { children: React.ReactNode; panel: React.ReactNode; modal: React.ReactNode }) {
   const branding = await getBranding();
   // Sign-in pages have no sidebar even for someone signed in (PLAT-01).
   const bare = (await headers()).get(BARE_HEADER) === "1";
@@ -90,6 +91,8 @@ export default async function RootLayout({ children, panel }: { children: React.
         <Hud on={hudOn()} />
         <TimeZone />
         {user ? (
+          // Around the sidebar too: it marks the page behind an open panel or modal.
+          <PageBehind>
           <div className="app-frame min-h-dvh lg:flex" data-nav="side">
             <StaffSidebar branding={branding} user={user} />
             {/* PLAT-01 automatic logoff. Support access leaves the agency and says so on the support page. */}
@@ -103,10 +106,14 @@ export default async function RootLayout({ children, panel }: { children: React.
             {/* pb-24 keeps the last row clear of the phone dock. */}
             <main className="app-canvas min-w-0 flex-1 px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-7 lg:pb-12">
               {user.support && <SupportBanner support={user.support} />}
-              {children}
-              {panel}
+                {children}
+                <OverPage>
+                  {panel}
+                  {modal}
+                </OverPage>
             </main>
           </div>
+          </PageBehind>
         ) : (
           // Signed out: the sign-in pages draw their own frame (PLAT-01).
           children

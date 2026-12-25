@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@tendline/ui/page-header";
-import { PageCrumbs } from "@/components/record-parts";
+import { PageModal } from "@/components/page-modal";
 import { getWords } from "@/lib/lang";
 import { getWebsite } from "../../../data";
 import { RoleForm } from "../../../roles";
@@ -17,10 +16,8 @@ export default async function EditRolePage({ params }: { params: Promise<{ id: s
   if (!role) notFound();
   const title = t.settings.editNamed(role.title[lang]);
   return (
-    <div className="flex flex-col gap-page">
-      <PageCrumbs items={[{ label: t.shared.settingsNav.title, href: "/settings" }, { label: t.shared.settingsNav.pages.website.label, href: "/settings/website" }, { label: title }]} />
-      <PageHeader title={title} description={t.settings.website.role.editText} />
+    <PageModal back="/settings/website" title={title} sub={t.settings.website.role.editText}>
       <RoleForm role={role} />
-    </div>
+    </PageModal>
   );
 }

@@ -10,7 +10,7 @@ import { addTask, editTask } from "./actions";
 import { PickField } from "./dialogs";
 
 /**
- * TASK-01 (D-131): add a task, or change one. Six fields, so a form page. The person and the individual are
+ * TASK-01 (D-131): add a task, or change one. Six fields, in a modal (D-152). The person and the individual are
  * typed to find. `list` is the task list's address query (filters and IDs only), to come back to it.
  */
 export function TaskForm({ task, options, me, list }: { task?: Task; options: TaskOptions; me: string | null; list: string }) {
@@ -21,7 +21,7 @@ export function TaskForm({ task, options, me, list }: { task?: Task; options: Ta
   const q = list ? `?${list}` : "";
   const back = task ? `/tasks/${task.id}${q}` : `/tasks${q}`;
   return (
-    <PageForm action={task ? editTask.bind(null, task.id, false) : addTask} submitLabel={task ? t.save : t.add} cancelHref={back} done={back}>
+    <PageForm action={task ? editTask.bind(null, task.id, false) : addTask} submitLabel={task ? t.save : t.add} done={back}>
       {(v) => (
         <>
           {/* A new task opens beside the same list. */}

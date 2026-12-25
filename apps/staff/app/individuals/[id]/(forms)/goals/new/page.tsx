@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getWords()).t.clinical.goals.add };
 }
 
-/** GOAL-01 (D-131): a goal has seven fields, so it is added on its own page. */
+/** GOAL-01 (D-131): a goal has seven fields, in a modal (D-152). */
 export default async function AddGoalPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [client, can, { t, terms }] = await Promise.all([getClient(id), rights(), getWords()]);
