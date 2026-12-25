@@ -44,7 +44,7 @@ const ROWS: [string, string][] = [
 const MAIN_ROWS: [string, string][] = [
   ["CLIENT-01 clients list", "apps/staff/app/individuals/clients-table.tsx"],
   ["VISIT-01 visits list", "apps/staff/app/visits/visits-table.tsx"],
-  ["DASH-02 overdue notes", "apps/staff/app/visits/notes/page.tsx"],
+  ["DASH-02 overdue notes", "apps/staff/app/visits/~/notes/page.tsx"],
   ["PLAT-07 users", "apps/staff/app/settings/users/page.tsx"],
 ];
 

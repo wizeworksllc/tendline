@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@tendline/ui/page-header";
-import { PageCrumbs } from "@/components/record-parts";
+import { PageModal } from "@/components/page-modal";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { AddCenterForm } from "../dialogs";
@@ -16,10 +15,8 @@ export default async function AddCenterPage() {
   if (!can.settings) notFound();
   const w = t.office.centers;
   return (
-    <div className="flex flex-col gap-page">
-      <PageCrumbs items={[{ label: w.title, href: "/regional-centers" }, { label: w.form.add }]} />
-      <PageHeader title={w.form.add} description={w.form.addText} />
+    <PageModal back="/regional-centers" title={w.form.add} sub={w.form.addText}>
       <AddCenterForm />
-    </div>
+    </PageModal>
   );
 }

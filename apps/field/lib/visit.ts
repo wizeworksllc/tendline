@@ -10,6 +10,6 @@ export async function myVisit(id: string): Promise<MyVisit> {
   return (await res.json()) as MyVisit;
 }
 
-/** The screen a visit opens on: the visit while it runs, its service log once it is checked out. */
+/** Where a visit opens (D-152): the side panel before it starts, its own screen while it runs, its service log once it is checked out. */
 export const visitPath = (v: { id: string; status: string; checkOut: unknown }) =>
-  v.status === "scheduled" || (v.status === "in_progress" && !v.checkOut) ? `/visits/${v.id}` : `/visits/${v.id}/service-log`;
+  v.status === "scheduled" ? `/visits/${v.id}` : v.status === "in_progress" && !v.checkOut ? `/visits/${v.id}/run` : `/visits/${v.id}/service-log`;

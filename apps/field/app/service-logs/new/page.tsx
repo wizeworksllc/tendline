@@ -1,7 +1,11 @@
-import { redirect } from "next/navigation";
+import { AddLog } from "@/components/service-logs/add-log";
+import { getWords } from "@/lib/lang";
 
-/** D-148: Add service log's own address: the form over the list. From a page in the app it opens over that page. */
+export async function generateMetadata() {
+  return { title: (await getWords()).t.serviceLogs.add };
+}
+
+/** VISIT-30, D-152: Add service log over the page it was pressed on, which fills in what it knows. */
 export default async function AddServiceLogPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const start = new URLSearchParams(Object.entries(await searchParams).filter(([, v]) => v) as [string, string][]);
-  redirect(`/service-logs?${new URLSearchParams({ add: start.toString() })}`);
+  return <AddLog asked={await searchParams} />;
 }

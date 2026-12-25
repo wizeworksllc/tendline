@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePageAddress } from "@/components/page-behind";
 import { useMemo, useState } from "react";
 import { Badge, Card, CardBody, EmptyState, Field, FieldControl, FieldLabel, Input, InputGroup, InputGroupAddon, InputGroupButton, Table } from "@wizeworks/silicaui-react";
 import type { MyClientRow } from "@tendline/contracts";
@@ -33,7 +33,7 @@ export function ClientList({ clients, shows, cards, clearHref, view }: { clients
   const { t } = useWords();
   const w = t.clients;
   const [q, setQ] = useState("");
-  const params = useSearchParams();
+  const { params } = usePageAddress();
   const found = useMemo(() => {
     const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length) return clients;

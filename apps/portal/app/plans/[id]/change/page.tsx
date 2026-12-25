@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import type { PortalPlan } from "@tendline/contracts";
-import { FormColumn } from "@/components/record-parts";
-import { PAGE, READING, TopBar } from "@/components/top-bar";
+import { PageModal } from "@/components/page-modal";
 import { apiJson } from "@/lib/api";
 import { words } from "@/lib/lang";
 import { signedIn } from "@/lib/session";
@@ -25,27 +24,9 @@ export default async function ChangePage({ params }: Params) {
   // Not theirs to sign, or already asked: the plan page says so.
   if (!plan.mySigner || plan.myChange) redirect(`/plans/${plan.id}`);
   const { lang, t } = await words(me);
-  // D-131, a form page: the breadcrumb (from 1024 px), the task as the title and one line, then one column with
-  // Cancel and Send request at its end.
   return (
-    <>
-      <TopBar
-        back={{ href: `/plans/${plan.id}`, label: t.back }}
-        crumbs={[{ label: t.home, href: "/" }, { label: plan.title, href: `/plans/${plan.id}` }, { label: t.askChange }]}
-        title={t.changeTitle(plan.title)}
-        className={READING}
-      />
-      <main className={`${PAGE} ${READING}`}>
-        <FormColumn>
-          <div className="flex flex-col gap-1">
-            <p className="max-w-prose text-sm text-secondary md:text-base">
-              <span className="font-semibold text-base-content">{plan.client.name}</span> · {t.version(plan.version)}
-            </p>
-            <p className="max-w-prose">{t.askChangeText}</p>
-          </div>
-          <ChangeForm lang={lang} planId={plan.id} />
-        </FormColumn>
-      </main>
-    </>
+    <PageModal back={`/plans/${plan.id}`} lang={lang} size="short" title={t.changeTitle(plan.title)} sub={`${plan.client.name} · ${t.version(plan.version)}`}>
+      <ChangeForm lang={lang} planId={plan.id} />
+    </PageModal>
   );
 }

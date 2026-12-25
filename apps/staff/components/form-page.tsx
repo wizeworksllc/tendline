@@ -1,37 +1,35 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useState } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Alert, Button, Card, CardBody, Checkbox } from "@wizeworks/silicaui-react";
+import { Alert, Button, Checkbox } from "@wizeworks/silicaui-react";
 import { guardAction } from "@tendline/ui/app-updated";
 import { useKeepFields } from "@tendline/ui/keep-fields";
-import { FormActions, FormColumn } from "@tendline/ui/record-parts";
+import { refreshAfterClose } from "@tendline/ui/page-behind";
+import { FormModalBody, FormModalFoot, useFormModal } from "@tendline/ui/form-modal";
 import { initialFormState, type FormState } from "@/lib/form-state";
-import { FieldErrorsProvider } from "./form-dialog";
+import { FieldErrorsProvider, sent } from "./form-dialog";
 import { useWords } from "./lang";
+import { useOverPage } from "./page-behind";
 
 type Action = (prev: FormState, form: FormData) => Promise<FormState>;
 
 /**
- * D-131 (form pages): a form of five fields or more on its own page. The same
- * fields as a dialog (`TextField`, `ChoiceField`…, each with its own error under
- * it), in one column of sections in a card, and Cancel then the main job at the
- * bottom right. When the save works it goes to `done`; when it does not, what
- * was typed stays, and the first field it names takes the focus.
+ * D-152: the form inside a `PageModal`. The same fields as a dialog (`TextField`, `ChoiceField`…, each with its own
+ * error under it) in `FormSection`s that scroll, and Cancel then the main job always in reach under them. When the save
+ * works it closes, or goes to `done` when it was opened by its own address; when it does not, what was typed stays,
+ * and the first field it names takes the focus.
  */
 export function PageForm({
   action,
   submitLabel,
-  cancelHref,
   done,
   children,
 }: {
   action: Action;
   /** Names the job ("Save profile", "Add authorization"), never Submit or Save alone. */
   submitLabel: string;
-  cancelHref: string;
-  /** Where the page goes once saved: usually the record. */
+  /** Where it goes once saved, when it was opened by its own address: usually the record. */
   done: string;
   /** `FormSection`s of fields. `values` holds what was typed when a save was refused, to put back. */
   children: (values: Record<string, string> | null) => React.ReactNode;
@@ -42,14 +40,27 @@ export function PageForm({
   const form = useRef<HTMLFormElement>(null);
   const errorBox = useRef<HTMLDivElement>(null);
   useKeepFields(form);
+  const over = useOverPage();
+  // What the form held once its fields had drawn: closing asks only when this changed.
+  const start = useRef<string | null>(null);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      if (form.current) start.current = sent(form.current);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  const { leave } = useFormModal(() => form.current !== null && start.current !== null && sent(form.current) !== start.current);
   const [understood, setUnderstood] = useState<FormState | null>(null);
   const [cleared, setCleared] = useState<{ from: FormState; names: string[] }>({ from: state, names: [] });
   const gone = cleared.from === state ? cleared.names : [];
   const errors = Object.fromEntries(Object.entries(state.fieldErrors ?? {}).filter(([name]) => !gone.includes(name)));
 
   useEffect(() => {
-    if (state.saved > 0) router.push(done);
-  }, [state.saved, done, router]);
+    if (state.saved === 0) return;
+    refreshAfterClose();
+    if (over) router.back();
+    else router.replace(done);
+  }, [state.saved, done, over, router]);
   // After a refused save: the first field it names takes the focus, or the alert does.
   useEffect(() => {
     const first = Object.keys(state.fieldErrors ?? {})[0];
@@ -58,10 +69,8 @@ export function PageForm({
   }, [state]);
 
   return (
-    <FormColumn>
-      <Card>
-        <CardBody>
-          <form ref={form} action={formAction} className="flex flex-col gap-page">
+    <form ref={form} action={formAction} className="flex min-h-0 flex-auto flex-col">
+      <FormModalBody>
             <FieldErrorsProvider errors={errors} onClear={(name) => setCleared({ from: state, names: [...gone, name] })}>
               {children(state.values)}
             </FieldErrorsProvider>
@@ -80,13 +89,11 @@ export function PageForm({
                 </Alert>
               )}
             </div>
-            <FormActions>
-              <Link href={cancelHref} className="btn">{t.common.cancel}</Link>
-              <Button type="submit" color="primary" loading={pending}>{submitLabel}</Button>
-            </FormActions>
-          </form>
-        </CardBody>
-      </Card>
-    </FormColumn>
+      </FormModalBody>
+      <FormModalFoot>
+        <Button type="button" onClick={leave}>{t.common.cancel}</Button>
+        <Button type="submit" color="primary" loading={pending}>{submitLabel}</Button>
+      </FormModalFoot>
+    </form>
   );
 }

@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { api } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 
@@ -15,5 +15,5 @@ export async function askQuestion(_prev: { error: string } | null, form: FormDat
   }
   const { id } = (await res.json()) as { id: string };
   revalidatePath("/library", "layout");
-  redirect(`/library/questions/${id}`);
+  redirect(`/library/questions/${id}`, RedirectType.replace);
 }

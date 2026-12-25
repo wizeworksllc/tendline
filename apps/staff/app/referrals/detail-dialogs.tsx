@@ -82,14 +82,14 @@ const given = (r: ReferralDetail): Record<string, string> => ({
   guardianPhone: r.guardianPhone ?? "",
 });
 
-/** D-117 (D-131): fix what came in wrong, while the referral is open. Many fields, so a form page. */
+/** D-117 (D-131): fix what came in wrong, while the referral is open. Many fields, in a modal (D-152). */
 export function EditDetailsForm({ referral: r, centers }: { referral: ReferralDetail; centers: CenterOption[] }) {
   const { t, terms } = useWords();
   const w = t.clients.referrals;
   const k = t.clients.field;
   const back = `/referrals/${r.id}`;
   return (
-    <PageForm action={saveDetails.bind(null, r.id)} submitLabel={w.edit.submit} cancelHref={back} done={back}>
+    <PageForm action={saveDetails.bind(null, r.id)} submitLabel={w.edit.submit} done={back}>
       {(sent) => {
         const v: Sent = sent ?? given(r);
         return (

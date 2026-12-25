@@ -1,15 +1,16 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { Button, Field, FieldControl, FieldDescription, FieldError, FieldLabel, Textarea } from "@wizeworks/silicaui-react";
+import { Button, Field, FieldControl, FieldDescription, FieldError, FieldLabel, Heading, Textarea } from "@wizeworks/silicaui-react";
 import type { VisitChangeScope } from "@tendline/contracts";
 import { ConsequenceDialog } from "@tendline/ui/consequence-dialog";
+import { FormModalBody, FormModalFoot, useFormModal } from "@tendline/ui/form-modal";
 import { useWords } from "@/components/lang";
 import { ScopeField } from "@/components/visit-booking";
 import { cancelVisit } from "@/app/schedule/actions";
 
 /** SCHED-06: cancel the visit, or it and its later repeats, with a reason. It says what that does first. */
-export function CancelForm({ visitId, later, when }: { visitId: string; later: number; when: string }) {
+export function CancelForm({ visitId, later, when, back }: { visitId: string; later: number; when: string; back: () => void }) {
   const { t } = useWords();
   const w = t.change;
   const [reason, setReason] = useState("");
@@ -18,8 +19,11 @@ export function CancelForm({ visitId, later, when }: { visitId: string; later: n
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  useFormModal(() => reason.trim() !== "");
   return (
-    <div className="flex flex-col gap-4">
+    <>
+      <FormModalBody>
+      <Heading level={3} size={5}>{w.cancelHeading}</Heading>
       <p className="max-w-prose text-sm text-secondary">{w.cancelText}</p>
       <ScopeField later={later} scope={scope} onChange={setScope} />
       <Field invalid={missing}>
@@ -37,8 +41,11 @@ export function CancelForm({ visitId, later, when }: { visitId: string; later: n
         <FieldDescription>{w.reasonHint}</FieldDescription>
         {missing && <FieldError match>{w.reasonNeeded}</FieldError>}
       </Field>
+      </FormModalBody>
+      <FormModalFoot>
+        <Button type="button" onClick={back}>{w.keep}</Button>
       <Button
-        className="self-end max-sm:min-h-11 max-sm:w-1/2"
+        color="error"
         onClick={() => {
           if (!reason.trim()) return setMissing(true);
           setError(null);
@@ -47,6 +54,7 @@ export function CancelForm({ visitId, later, when }: { visitId: string; later: n
       >
         {w.cancel}
       </Button>
+      </FormModalFoot>
       <ConsequenceDialog
         open={open}
         onOpenChange={setOpen}
@@ -67,6 +75,6 @@ export function CancelForm({ visitId, later, when }: { visitId: string; later: n
           })
         }
       />
-    </div>
+    </>
   );
 }

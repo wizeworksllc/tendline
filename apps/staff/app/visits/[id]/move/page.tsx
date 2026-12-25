@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@tendline/ui/page-header";
-import { PageCrumbs } from "@/components/record-parts";
+import { PageModal } from "@/components/page-modal";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { getVisit, visitOptions } from "../../data";
@@ -21,18 +20,9 @@ export default async function MoveVisitPage({ params }: { params: Promise<{ id: 
   const options = await visitOptions();
   const w = t.visits.dialogs;
   const a = visit.authorization;
-  const day = visit.scheduledStart.day;
   return (
-    <div className="flex flex-col gap-page">
-      <PageCrumbs
-        items={[
-          { label: t.visits.visits.title, href: `/visits?day=${day}` },
-          { label: `${f.dateShort(day)}, ${f.clock(visit.scheduledStart.time)}`, href: `/visits/${visit.id}` },
-          { label: w.moveTitle },
-        ]}
-      />
-      <PageHeader title={w.moveTitle} description={w.moveText(a.number, f.dateShort(a.startDate), f.dateShort(a.endDate))} />
+    <PageModal back={`/visits/${visit.id}`} title={w.moveTitle} sub={w.moveText(a.number, f.dateShort(a.startDate), f.dateShort(a.endDate))}>
       <MoveVisitForm visit={visit} staff={options.staff} facilities={options.facilities} zone={options.timesZone} />
-    </div>
+    </PageModal>
   );
 }

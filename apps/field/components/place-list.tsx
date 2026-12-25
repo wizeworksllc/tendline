@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePageAddress } from "@/components/page-behind";
 import { useMemo, useState } from "react";
 import { Badge, Card, CardBody, EmptyState, SearchInput, Table } from "@wizeworks/silicaui-react";
 import { ChevronRight } from "@tendline/ui/icons";
@@ -59,7 +59,7 @@ export function PlaceList({
   const { t } = useWords();
   const w = t.places;
   const [q, setQ] = useState("");
-  const params = useSearchParams();
+  const { params } = usePageAddress();
   const found = useMemo(() => {
     const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return rows.filter((r) => words.every((x) => `${r.name} ${r.detail}`.toLowerCase().includes(x)));

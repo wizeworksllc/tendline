@@ -817,3 +817,87 @@
     }
   }
 }
+
+/*
+  D-152 (components.md, Overlays): the side panel. A phone: the whole screen. From 640 px: 30rem at the right, over the
+  page. From 1280 px the page gives it room, so nothing is covered; from 1920 px it is 35rem. No backdrop at any width.
+*/
+.side-panel {
+  --side-panel-w: 30rem;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+}
+@media (width >= 40rem) {
+  .side-panel {
+    inset-inline-start: auto;
+    width: var(--side-panel-w);
+    border-inline-start: 1px solid var(--color-base-300);
+    box-shadow: 0 0 2.5rem rgb(0 0 0 / 0.14);
+  }
+}
+@media (width >= 64rem) {
+  .side-panel {
+    inset-block: 0.5rem;
+    inset-inline-end: 0.5rem;
+    border: 1px solid var(--color-base-300);
+    border-radius: var(--radius-box);
+  }
+}
+@media (width >= 80rem) {
+  .side-panel {
+    box-shadow: none;
+  }
+  :root .app-frame[data-nav="side"] > .app-canvas:has([data-side-panel]) {
+    margin-inline-end: calc(30rem + 1rem);
+  }
+}
+@media (width >= 120rem) {
+  .side-panel {
+    --side-panel-w: 35rem;
+  }
+  :root .app-frame[data-nav="side"] > .app-canvas:has([data-side-panel]) {
+    margin-inline-end: calc(35rem + 1rem);
+  }
+}
+/* The row whose record is in the panel. */
+.row-link-host[data-open] {
+  background: color-mix(in oklab, var(--color-primary) 9%, var(--color-base-100));
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+/* A card that is also on a page is one more section in the panel: a line above it, no box. */
+.side-panel-body > .card {
+  overflow: visible;
+  border: 0;
+  border-top: 1px solid var(--color-base-300);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.side-panel-body > .card:first-child {
+  border-top: 0;
+}
+.side-panel-body > .card > .card-body {
+  padding: 1rem 0 0;
+}
+.side-panel-body > .card:first-child > .card-body {
+  padding-top: 0;
+}
+
+/* D-152: a form's sections in a modal, a line across the whole width between them. */
+.form-modal-body fieldset[data-form-section]:not(:first-child) {
+  margin-inline: -1rem;
+  padding-inline: 1rem;
+  border-color: var(--color-base-300);
+}
+@media (width >= 40rem) {
+  .form-modal-body fieldset[data-form-section]:not(:first-child) {
+    margin-inline: -1.5rem;
+    padding-inline: 1.5rem;
+  }
+}
+/* It has its own foot, which keeps clear of the home indicator. */
+:root .dialog-popup[data-form-modal] {
+  padding: 0;
+}

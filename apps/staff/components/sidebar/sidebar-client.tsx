@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { usePageAddress } from "@/components/page-behind";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AppSidebar, type SidebarProps } from "@tendline/ui/app-sidebar";
 import { signOut } from "@tendline/ui/auth";
@@ -47,7 +48,9 @@ function writeCookie(collapsed: boolean) {
 }
 
 export function SidebarClient({ data }: { data: SidebarData }) {
-  const pathname = usePathname();
+  const now = usePathname();
+  // The page behind an open panel or modal keeps its place marked (D-152).
+  const pathname = usePageAddress().path;
   const router = useRouter();
   const [collapsed, setCollapsed] = useState(data.collapsed);
   const [searching, setSearching] = useState(false);
@@ -97,7 +100,7 @@ export function SidebarClient({ data }: { data: SidebarData }) {
   return (
     <>
       {/* Never over a crisis call being logged. */}
-      <WhatsNewToast news={data.news} lang={data.lang} quiet={pathname.startsWith("/crisis/new") || pathname === "/whats-new"} onSee={seeChanges} />
+      <WhatsNewToast news={data.news} lang={data.lang} quiet={now.startsWith("/crisis/new") || now === "/whats-new"} onSee={seeChanges} />
       <SearchPalette
         open={searching}
         onOpenChange={setSearching}

@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@tendline/ui/page-header";
 import { clientScopeOf, roleCan } from "@tendline/contracts";
-import { PageCrumbs } from "@/components/record-parts";
+import { PageModal } from "@/components/page-modal";
 import { listRegionalCenters } from "@/app/regional-centers/data";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
@@ -29,10 +28,8 @@ export default async function AddClientPage() {
   ]);
   const w = t.clients.dialogs;
   return (
-    <div className="flex flex-col gap-page">
-      <PageCrumbs items={[{ label: t.clients.list.title, href: "/individuals" }, { label: w.addTitle }]} />
-      <PageHeader title={w.addTitle} description={w.addText} />
+    <PageModal back="/individuals" title={w.addTitle} sub={w.addText}>
       <AddClientForm centers={centers.filter((c) => c.active).map((c) => ({ id: c.id, label: c.shortName ?? c.name }))} bcbas={bcbas} />
-    </div>
+    </PageModal>
   );
 }

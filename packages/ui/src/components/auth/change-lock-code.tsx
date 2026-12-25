@@ -55,7 +55,8 @@ export function ChangeLockCode({ lang, userId }: { lang: Lang; userId: string })
 
   return (
     <Dialog
-      open={open}
+        disablePointerDismissal
+        open={open}
       onOpenChange={(next: boolean) => {
         setOpen(next);
         if (!next) reset();

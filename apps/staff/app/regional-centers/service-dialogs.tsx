@@ -1,13 +1,12 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Alert, Button, List, ListRow, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
 import type { ClientService, ServiceGap, VendorService } from "@tendline/contracts";
 import { AlertTriangle } from "@tendline/ui/icons";
 import { ConfirmButton } from "@/components/confirm-button";
-import { ChoiceField, DateTextField, TextField, ViewDialog } from "@/components/form-dialog";
+import { ChoiceField, DateTextField, TextField } from "@/components/form-dialog";
 import { PageForm } from "@/components/form-page";
 import { FieldPair, FormSection } from "@/components/record-parts";
 import { useWords } from "@/components/lang";
@@ -85,7 +84,7 @@ export function NewServiceForm({ back, ...from }: { back: string } & ({ centerId
   const { t } = useWords();
   const w = t.office.centers;
   return (
-    <PageForm action={addVendorService.bind(null, "centerId" in from ? from.centerId : null)} submitLabel={w.form.addService} cancelHref={back} done={back}>
+    <PageForm action={addVendorService.bind(null, "centerId" in from ? from.centerId : null)} submitLabel={w.form.addService} done={back}>
       {(v) => (
         <>
           {"centers" in from && (
@@ -106,7 +105,7 @@ export function NewServiceForm({ back, ...from }: { back: string } & ({ centerId
 }
 
 /** Every rate a service has had, newest first. A rate no month was invoiced at is a typing mistake that can still be taken away. */
-function Rates({ service, canEdit }: { service: VendorService; canEdit: boolean }) {
+export function Rates({ service, canEdit }: { service: VendorService; canEdit: boolean }) {
   const { t, terms, f } = useWords();
   const w = t.office.centers;
   const states = t.shared.authorization;
@@ -146,17 +145,6 @@ function RemoveRate({ serviceId, rateId, name }: { serviceId: string; rateId: st
   );
 }
 
-/** For a reader who does not change settings: the rates a service has had. */
-export function RatesDialog({ service }: { service: VendorService }) {
-  const { t } = useWords();
-  const w = t.office.centers;
-  return (
-    <ViewDialog trigger={<Button size="sm" className="max-sm:min-h-11" aria-label={w.ratesOf(service.name)}>{w.rates}</Button>} title={w.ratesOf(service.name)} description={w.servicesText}>
-      <Rates service={service} canEdit={false} />
-    </ViewDialog>
-  );
-}
-
 /** What an invoice or an authorization already uses is shown, not offered. */
 function CodeFields({ v, s }: { v: Sent; s: VendorService }) {
   const { t, terms } = useWords();
@@ -188,7 +176,7 @@ function CodeFields({ v, s }: { v: Sent; s: VendorService }) {
   );
 }
 
-/** PLAT-07 (D-114, D-131): a service's codes and rates on one form page, and the way to end it. */
+/** PLAT-07 (D-114, D-131): a service's codes and rates in one modal (D-152), and the way to end it. */
 export function ServiceForm({ service: s, gap, back }: { service: VendorService; gap: ServiceGap | undefined; back: string }) {
   const { t, f } = useWords();
   const w = t.office.centers.form;
@@ -196,7 +184,7 @@ export function ServiceForm({ service: s, gap, back }: { service: VendorService;
   // The month the first waiting visit is in: a rate from its first day covers every one of them.
   const suggested = gap?.since ? `${gap.since.slice(0, 7)}-01` : "";
   return (
-    <PageForm action={saveService.bind(null, s.id, suggested)} submitLabel={w.saveService} cancelHref={back} done={back}>
+    <PageForm action={saveService.bind(null, s.id, suggested)} submitLabel={w.saveService} done={back}>
       {(v) => (
         <>
           <FormSection id="service-name" title={t.office.centers.service}>
@@ -256,15 +244,5 @@ function EndOrUse({ service: s, done }: { service: VendorService; done: () => vo
       cancelLabel={w.form.keepService}
       run={() => set(false)}
     />
-  );
-}
-
-/** D-131: the row's own Edit opens the service's form page. */
-export function EditServiceButton({ service, href }: { service: VendorService; href: string }) {
-  const { t } = useWords();
-  return (
-    <Link href={href} className="btn btn-sm max-sm:min-h-11" aria-label={t.office.centers.editService(service.name)}>
-      {t.common.edit}
-    </Link>
   );
 }

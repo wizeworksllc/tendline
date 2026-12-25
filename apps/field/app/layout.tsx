@@ -2,12 +2,14 @@ import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
 import { EmptyState, ToastProvider } from "@wizeworks/silicaui-react";
 import { RunningCall } from "@/components/crisis/running-call";
+import { DoneBarProvider } from "@/components/done-bar";
 import { FieldSidebar, type FieldSidebarData } from "@/components/field-sidebar";
 import { SearchProvider } from "@/components/search";
 import { fieldLive } from "@/lib/live";
 import { placesFor, SECTIONS, SIDEBAR_COOKIE } from "@/lib/places";
 import { OutboxSync } from "@/components/outbox-sync";
 import { ServiceWorker } from "@/components/service-worker";
+import { OverPage, PageBehind } from "@/components/page-behind";
 import { TimeZone } from "@/components/time-zone";
 import { getBranding, getPaused, requestHost } from "@/lib/api";
 import { BARE_HEADER } from "@/lib/bare";
@@ -45,8 +47,8 @@ export async function generateViewport(): Promise<Viewport> {
   return { width: "device-width", initialScale: 1, viewportFit: "cover", themeColor: agencyThemeColor(await getBranding()) };
 }
 
-/** `panel`: a service log open over the page (D-148), from `app/@panel`. */
-export default async function RootLayout({ children, panel }: { children: React.ReactNode; panel: React.ReactNode }) {
+/** D-152: `panel` is a record to read beside the page, from `app/@panel`; `modal` is a form over it, from `app/@modal`. */
+export default async function RootLayout({ children, panel, modal }: { children: React.ReactNode; panel: React.ReactNode; modal: React.ReactNode }) {
   const branding = await getBranding();
   // Sign-in and its pages: no dock, and no outbox sending before anyone is signed in.
   const bare = (await headers()).get(BARE_HEADER) === "1";
@@ -101,14 +103,21 @@ export default async function RootLayout({ children, panel }: { children: React.
           ) : (
             <SearchProvider label={navText("search", lang, branding.terminology)}>
               {/* Under 1024 px the dock and More at the bottom; from 1024 px the sidebar, like every app people work in (navigation.md §1). */}
+              <PageBehind>
               <div className="app-frame min-h-dvh lg:flex" data-nav="side">
                 <FieldSidebar data={await sidebarData(branding, lang)} />
                 <div className="app-canvas app-compact flex min-h-dvh min-w-0 flex-1 flex-col lg:min-h-0">
                   {me && <RunningCall me={me.id} />}
-                  {children}
-                  {panel}
+                  <DoneBarProvider>
+                    {children}
+                    <OverPage>
+                      {panel}
+                      {modal}
+                    </OverPage>
+                  </DoneBarProvider>
                 </div>
               </div>
+              </PageBehind>
               <OutboxSync />
               {me && <AppLock branding={branding} minutes={lockMinutesFrom(process.env)} lang={lang} userId={me.id} name={me.name} />}
             </SearchProvider>

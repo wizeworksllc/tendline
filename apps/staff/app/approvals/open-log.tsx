@@ -11,10 +11,10 @@ import { LogRecord } from "./log-record";
 import { queueOf } from "./waiting";
 
 /**
- * D-148: one service log in its panel. `back`: the list behind it, or null over another page.
- * APPR-02: from a list, a decision opens the next log waiting, so review keeps its pace; from another page it closes.
+ * D-152: one service log in its panel. APPR-02: from the list (`view`), a decision opens the next log waiting, so
+ * review keeps its pace; from another page it closes.
  */
-export async function OpenLog({ id, view: raw, back }: { id: string; view: string | undefined; back: string | null }) {
+export async function OpenLog({ id, view: raw }: { id: string; view: string | undefined }) {
   const visit = await getVisit(id);
   if (!visit) notFound();
   const queue = queueOf(visit.status, visit.history.at(-1));
@@ -26,6 +26,6 @@ export async function OpenLog({ id, view: raw, back }: { id: string; view: strin
   const at = waiting?.items.findIndex((v) => v.id === id) ?? -1;
   const after = waiting && at >= 0 ? (waiting.items[at + 1] ?? waiting.items[at - 1]) : undefined;
   return (
-    <LogRecord key={id} visit={visit} note={note} queue={queue} next={after ? openLogHref(after.id, { view: view!, listed: back !== null }) : back} back={back} today={today} can={can} ai={ai} mine={user?.id === visit.staff.id} />
+    <LogRecord key={id} visit={visit} note={note} queue={queue} next={after ? openLogHref(after.id, { view }) : null} today={today} can={can} ai={ai} mine={user?.id === visit.staff.id} />
   );
 }

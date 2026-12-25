@@ -10,7 +10,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getWords()).t.clients.contacts.add };
 }
 
-/** CLIENT-01 (D-131): a contact has eight fields, so it is added on its own page. */
+/** CLIENT-01 (D-131): a contact has eight fields, in a modal (D-152). */
 export default async function AddContactPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [client, can, { t, terms }] = await Promise.all([getClient(id), rights(), getWords()]);

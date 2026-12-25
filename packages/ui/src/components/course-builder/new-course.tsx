@@ -34,7 +34,7 @@ export function NewCourse({ app, courses, text }: { app: BuilderApp; /** The cou
   const w = courseBuilderWords(app.lang);
   const [open, setOpen] = useState(false);
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog open={open} disablePointerDismissal onOpenChange={setOpen}>
       <DialogTrigger>
         <Button color="primary">
           <Plus aria-hidden />

@@ -2,14 +2,13 @@
 
 import { useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Alert, AlertContent, AlertTitle, Button, DialogClose, DialogFooter, Field, FieldControl, FieldDescription, FieldLabel, NativeSelect, useToast } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertTitle, Button, Field, FieldControl, FieldDescription, FieldLabel, NativeSelect, useToast } from "@wizeworks/silicaui-react";
 import type { PortalShift, PortalShiftView } from "@tendline/contracts";
 import { portalWords, type Lang } from "@tendline/i18n";
 import { guardAppUpdated } from "@tendline/ui/app-updated";
 import { DateField } from "@tendline/ui/date-field";
 import { FieldMessage } from "@tendline/ui/field-message";
-import Link from "next/link";
-import { FormActions } from "@/components/record-parts";
+import { FormModalBody, FormModalFoot, useFormModal } from "@tendline/ui/form-modal";
 import { clock, label, shortDay } from "@/lib/format";
 import { addShift, changeShift, type ShiftResult } from "../actions";
 import { addDays, placeHref } from "../place";
@@ -17,9 +16,8 @@ import { addDays, placeHref } from "../place";
 /**
  * PORTAL-04: who, where, which day, and from when to when. With `shift` it changes that shift; without, it adds one,
  * and "Who" starts empty, so one tap never adds a shift for the wrong person. Saved, the roster opens in the view it
- * came from (`view`) at the shift's day. With `dialog` it sits in the roster's Add shift or Change dialog: Cancel and
- * the action end it, it says whether anything was changed (to ask before closing), and it closes when saved. On its
- * own page (D-131) Cancel goes back to `cancel`.
+ * came from (`view`) at the shift's day. The form of a modal (D-152);
+ * `onSaved` closes the one over the roster.
  */
 export function ShiftForm({
   lang,
@@ -29,8 +27,7 @@ export function ShiftForm({
   shift,
   view,
   today,
-  dialog,
-  cancel,
+  onSaved,
 }: {
   lang: Lang;
   people: { id: string; name: string }[];
@@ -39,9 +36,7 @@ export function ShiftForm({
   shift?: PortalShift;
   view: PortalShiftView;
   today: string;
-  dialog?: { onDirtyChange: (dirty: boolean) => void; onSaved: () => void };
-  /** On its own page: where Cancel goes. */
-  cancel?: string;
+  onSaved?: () => void;
 }) {
   const t = portalWords(lang);
   const router = useRouter();
@@ -57,12 +52,8 @@ export function ShiftForm({
   const [failure, setFailure] = useState<string | null>(null);
   const [noPerson, setNoPerson] = useState(false);
   const [pending, start] = useTransition();
-  // Each change tells the dialog at once whether the form still matches how it opened, so Escape right after asks first.
-  const set = (key: keyof typeof form) => (value: string) => {
-    const next = { ...form, [key]: value };
-    setForm(next);
-    dialog?.onDirtyChange((Object.keys(first) as (keyof typeof first)[]).some((k) => next[k] !== first[k]));
-  };
+  const { leave } = useFormModal(() => (Object.keys(first) as (keyof typeof first)[]).some((k) => form[k] !== first[k]));
+  const set = (key: keyof typeof form) => (value: string) => setForm({ ...form, [key]: value });
 
   // The end as it will be saved: an end at or before the start is the next day (actions.ts).
   const nextDay = form.end <= form.start;
@@ -88,17 +79,19 @@ export function ShiftForm({
         return;
       }
       const next = placeHref({ view, on: form.day }, today);
-      // The dialog leaves the roster where it is when the shift is on the days it shows; else it opens at the shift's day.
+      // Over the roster, it stays the roster as it is when the shift is on the days it shows; else it opens at the shift's day.
       const here = search.size ? `${path}?${search.toString()}` : path;
-      if (dialog && next === here) router.refresh();
+      if (!onSaved) router.replace(next);
+      else if (next === here) router.refresh();
       else router.push(next);
-      dialog?.onSaved();
+      onSaved?.();
       toast.add({ title: shift ? t.shiftSaved : t.shiftAdded });
     });
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <>
+      <FormModalBody>
       {failure && (
         <Alert role="alert" color="error" variant="soft">
           <AlertContent>
@@ -163,27 +156,13 @@ export function ShiftForm({
           )}
         </Field>
       </div>
-      {dialog ? (
-        <DialogFooter>
-          <DialogClose>
-            <Button type="button">{t.cancel}</Button>
-          </DialogClose>
-          <Button type="button" color="primary" loading={pending} onClick={submit}>
-            {shift ? t.saveShift : t.addShift}
-          </Button>
-        </DialogFooter>
-      ) : (
-        <FormActions>
-          {cancel && (
-            <Link href={cancel} className="btn">
-              {t.cancel}
-            </Link>
-          )}
-          <Button type="button" color="primary" loading={pending} onClick={submit}>
-            {shift ? t.saveShift : t.addShift}
-          </Button>
-        </FormActions>
-      )}
-    </div>
+      </FormModalBody>
+      <FormModalFoot>
+        <Button type="button" onClick={leave}>{t.cancel}</Button>
+        <Button type="button" color="primary" loading={pending} onClick={submit}>
+          {shift ? t.saveShift : t.addShift}
+        </Button>
+      </FormModalFoot>
+    </>
   );
 }

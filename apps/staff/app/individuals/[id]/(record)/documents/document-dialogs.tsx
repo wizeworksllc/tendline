@@ -123,7 +123,7 @@ export function UploadDialog({ clientId }: { clientId: string }) {
 
   const uploading = progress !== null;
   return (
-    <Dialog open={open} onOpenChange={changeOpen}>
+    <Dialog open={open} disablePointerDismissal onOpenChange={changeOpen}>
       <DialogTrigger>
         <Button>{w.upload}</Button>
       </DialogTrigger>

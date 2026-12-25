@@ -1,27 +1,28 @@
 import { redirect } from "next/navigation";
 import { Alert, AlertContent, AlertDescription, AlertTitle, EmptyState } from "@wizeworks/silicaui-react";
 import { VISIT_OPEN_STATUSES, type IndividualNotePage, type MyVisit } from "@tendline/contracts";
-import { logPlaceText } from "@tendline/i18n";
+import { logAnswers, placeNeedsWords, unfinishedLogFields } from "@tendline/domain";
+import { logFieldLabel, logPlaceText } from "@tendline/i18n";
 import { AlertTriangle, CircleAlert, ClipboardList } from "@tendline/ui/icons";
-import { SidePanelBody, SidePanelRows, SidePanelSection } from "@tendline/ui/side-panel";
+import { SidePanelAnswers, SidePanelBody, SidePanelRows, SidePanelSection } from "@tendline/ui/side-panel";
 import { NoteCard } from "@/components/note/note-card";
 import { StateLabel, statusTone } from "@/components/state-label";
+import { ViewPanel } from "@/components/view-panel";
 import { CostsCard } from "@/components/visit/costs-card";
-import { DetailsCard } from "@/components/visit/details-card";
 import { UnitsFact } from "@/components/visit/facts";
-import { LocationCard } from "@/components/visit/location-card";
 import { RecordedCard } from "@/components/visit/recorded-card";
 import { SubmitVisit } from "@/components/visit/submit-visit";
 import { api, getServiceLogLocation } from "@/lib/api";
+import { answerWords } from "@/lib/note";
 import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
+import { openLogHref, serviceLogsHref } from "@/lib/service-logs";
 import { flagLine } from "@/lib/visit-flag";
 import { readerToday } from "@/lib/zone";
-import { LogPanel } from "./log-panel";
 import { MessageButton } from "./message-button";
 
 /** The person's own visit and its note; null when it is not theirs to open. */
-async function readLog(id: string): Promise<{ page: IndividualNotePage; mine: MyVisit } | null> {
+export async function readLog(id: string): Promise<{ page: IndividualNotePage; mine: MyVisit } | null> {
   const [note, visit] = await Promise.all([api(`/visits/${id}/note`), api(`/me/visits/${id}`)]);
   if (note.status === 404 || visit.status === 404) return null;
   if (!note.ok) throw new Error(`GET /visits/:id/note failed with ${note.status}`);
@@ -30,23 +31,24 @@ async function readLog(id: string): Promise<{ page: IndividualNotePage; mine: My
 }
 
 /**
- * VISIT-19, VISIT-21 (D-128, D-148): one service log in its panel, from the
+ * VISIT-19, VISIT-21 (D-128, D-152): one service log in its panel, from the
  * list, from Today, right after check-out, or from any page that names the
- * visit. While it is owed: where it was, what was done, the note, which never
- * holds it back, and the miles and expenses, with Submit visit at the foot.
+ * visit. It reads: what was done, where, the note, which never holds it back, and the
+ * miles and expenses. While it is owed, Edit opens its form over it and Submit
+ * visit is at the foot once what it needs is written.
  * Submitted, it only reads, with who reviews it or who approved it.
  */
-export async function OpenLog({ id, back }: { id: string; back: string | null }) {
+export async function OpenLog({ id }: { id: string }) {
   const [log, words, today] = await Promise.all([readLog(id), getWords(), readerToday()]);
   const { t, f, terms, lang } = words;
   const w = t.serviceLogs;
   if (!log) {
     return (
-      <LogPanel back={back} title={w.notFound}>
+      <ViewPanel path={openLogHref(id)} back={serviceLogsHref("all")} title={w.notFound}>
         <SidePanelBody>
           <EmptyState icon={<ClipboardList aria-hidden />} title={w.notFound} description={w.notFoundText} />
         </SidePanelBody>
-      </LogPanel>
+      </ViewPanel>
     );
   }
   const { page, mine } = log;
@@ -61,11 +63,16 @@ export async function OpenLog({ id, back }: { id: string; back: string | null })
   const approved = v.status === "approved" || v.status === "billed" || v.status === "locked";
   const approval = v.history.findLast((h) => h.decision === "approved" || h.decision === "auto_approved");
   const when = (x: { day: string; time: string }) => f.dayTime(x, today);
+  const answers = logAnswers(v.serviceLogDetails);
+  const at = v.serviceLogLocation ?? place?.location ?? null;
+  const placed = at !== null && !placeNeedsWords(at);
+  const ready = placed && unfinishedLogFields(v.serviceLogForm.fields, v.serviceLogDetails).length === 0;
   const asked = v.status === "sent_back" ? page.sentBack : null;
   return (
-    <LogPanel
+    <ViewPanel
       key={id}
-      back={back}
+      path={openLogHref(id)}
+      back={serviceLogsHref("all")}
       title={clientName(v.client)}
       badge={v.status === "in_progress" ? <StateLabel text={t.visit.notSubmitted} tone="warning" /> : <StateLabel text={terms.visitStatus[v.status]} tone={statusTone(v.status)} />}
       sub={`${day}, ${range} · ${service}`}
@@ -95,8 +102,17 @@ export async function OpenLog({ id, back }: { id: string; back: string | null })
           ))}
         {/* The flag already says the visit goes past the units. */}
         {open && mine.unitsLeft <= 0 && !v.flags.some((x) => x.code === "UNITS_EXCEEDED") && <UnitsFact mine={mine} words={words} />}
-        {!open && (
-          <SidePanelSection first title={t.submit.timePlace}>
+        {v.checkIn && (
+          <SidePanelSection first title={t.submit.whatWasDone}>
+            <SidePanelAnswers empty={t.submit.nothingWritten} rows={v.serviceLogForm.fields.map((x) => ({ label: logFieldLabel(x, lang), text: answerWords(answers[x.key], t.note) }))} />
+          </SidePanelSection>
+        )}
+        {open ? (
+          <SidePanelSection title={t.submit.timePlace}>
+            <SidePanelRows rows={[{ label: t.submit.location, value: at ? logPlaceText(at, lang) : <span className="text-secondary">{t.submit.nothingWritten}</span> }]} />
+          </SidePanelSection>
+        ) : (
+          <SidePanelSection title={t.submit.timePlace}>
             <SidePanelRows
               rows={[
                 ...(v.serviceLogLocation ? [{ label: t.submit.location, value: logPlaceText(v.serviceLogLocation, lang) }] : []),
@@ -116,15 +132,13 @@ export async function OpenLog({ id, back }: { id: string; back: string | null })
           </SidePanelSection>
         )}
 
-        {place && <LocationCard key={`location-${id}`} visitId={id} location={place.location} facilities={place.facilities} />}
-        {v.checkIn && <DetailsCard key={`details-${id}`} visitId={id} details={v.serviceLogDetails} form={v.serviceLogForm} open={open} />}
         <NoteCard page={page} today={today} words={words} open={open} />
         {/* D-140: what was recorded goes with the note. Only a visit with no note to write keeps it here. */}
         {v.checkIn && !page.template && <RecordedCard visitId={id} client={clientName(v.client)} goals={mine.goals} behaviors={mine.behaviors} last={mine.lastTime} open={open} />}
         {/* Miles and expenses close with the first submit; a visit sent back opens only what was recorded. */}
         {v.checkIn && <CostsCard panel visit={v} flagPercent={mine.limits.mileageFlagPercent} open={v.status === "in_progress"} />}
       </SidePanelBody>
-      <SubmitVisit visit={v} />
-    </LogPanel>
+      <SubmitVisit visit={v} ready={ready} />
+    </ViewPanel>
   );
 }

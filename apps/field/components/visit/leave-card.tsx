@@ -14,7 +14,7 @@ import { FactRow } from "./check-rows";
  */
 export function LeaveCard({ mine, note, words: { t }, className = "" }: { mine: MyVisit; note: IndividualNotePage | null; words: Words; className?: string }) {
   const w = t.checkout.leave;
-  const visit = `/visits/${mine.visit.id}`;
+  const visit = `/visits/${mine.visit.id}/run`;
   const missing = [
     ...mine.goals.filter((g) => !g.taken).map((g) => ({ key: g.goal.id, name: g.goal.name })),
     ...mine.behaviors.filter((b) => !b.count && !b.seconds).map((b) => ({ key: b.behavior, name: b.behavior })),

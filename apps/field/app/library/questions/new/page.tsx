@@ -1,4 +1,4 @@
-import { FormColumn, FormPage } from "@/components/record-parts";
+import { PageModal } from "@/components/page-modal";
 import { getWords } from "@/lib/lang";
 import { AskForm } from "./ask-form";
 
@@ -6,15 +6,13 @@ export async function generateMetadata() {
   return { title: (await getWords()).t.questions.askTitle };
 }
 
-/** CONTENT-10, D-131: a question to the office from the consultant app, on a form page. */
+/** CONTENT-10, D-152: a question to the office from the consultant app, in a modal. */
 export default async function AskPage() {
   const { t } = await getWords();
   const w = t.questions;
   return (
-    <FormPage crumbs={[{ label: w.title, href: "/library/questions" }, { label: w.askTitle }]} title={w.askTitle}>
-      <FormColumn>
-        <AskForm />
-      </FormColumn>
-    </FormPage>
+    <PageModal back="/library/questions" title={w.askTitle} size="short">
+      <AskForm />
+    </PageModal>
   );
 }

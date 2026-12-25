@@ -27,8 +27,8 @@ export interface FieldPlace {
 }
 
 export const PLACES: readonly FieldPlace[] = [
-  { id: "today", section: "primary", labelKey: "today", href: "/", icon: CalendarDays, area: ["/visits", "/sessions"] },
-  { id: "schedule", section: "primary", labelKey: "schedule", href: "/schedule", icon: CalendarRange },
+  { id: "today", section: "primary", labelKey: "today", href: "/", icon: CalendarDays },
+  { id: "schedule", section: "primary", labelKey: "schedule", href: "/schedule", icon: CalendarRange, area: ["/visits", "/sessions"] },
   { id: "tasks", section: "primary", labelKey: "tasks", href: "/tasks", icon: ListTodo, count: { key: "tasks", labelKey: "tasksCount" } },
   { id: "notices", section: "primary", labelKey: "notices", href: "/notifications", icon: Bell, count: { key: "notices", labelKey: "noticesCount" } },
   { id: "clients", section: "caseload", labelKey: "clients", href: "/individuals", icon: Users, area: ["/plans"] },
@@ -68,9 +68,14 @@ export const placesFor = (roles: readonly StaffRole[]): FieldPlace[] => PLACES.f
 
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 
-/** Whether a page belongs to a place: its own address or one below it. Today is only "/" and the visit and session screens. */
-export const isCurrent = (place: Pick<FieldPlace, "href" | "area">, path: string): boolean =>
-  (place.href === "/" ? path === "/" : under(path, place.href)) || (place.area ?? []).some((a) => under(path, a));
+/** A visit's service log is drawn over the Service logs page, not the Schedule (D-152). */
+const LOG = /^\/visits\/[^/]+\/service-log(\/|$)/;
+
+/** Whether a page belongs to a place: its own address or one below it. Today is only "/"; a visit and a session are on the Schedule. */
+export const isCurrent = (place: Pick<FieldPlace, "href" | "area">, path: string): boolean => {
+  if (LOG.test(path)) return place.href === "/service-logs";
+  return (place.href === "/" ? path === "/" : under(path, place.href)) || (place.area ?? []).some((a) => under(path, a));
+};
 
 /**
  * Under 1024 px the dock shows everywhere but on task screens (a visit, a

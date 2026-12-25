@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePageAddress } from "@/components/page-behind";
 import { useMemo, useState } from "react";
 import { Badge, Card, CardBody, EmptyState, Field, FieldControl, FieldLabel, Heading, Input, InputGroup, InputGroupAddon, InputGroupButton, List, ListRow } from "@wizeworks/silicaui-react";
 import { MY_LIBRARY_KINDS, type ContentRow, type MyLibraryKind } from "@tendline/contracts";
@@ -20,7 +20,7 @@ import { IndexList } from "@/components/index-parts";
 export function Shelves({ announcements, articles }: { announcements: ContentRow[]; articles: ContentRow[] }) {
   const { t, terms } = useWords();
   const w = t.library;
-  const params = useSearchParams();
+  const { params } = usePageAddress();
   const kind: MyLibraryKind = MY_LIBRARY_KINDS.find((x) => x === params.get("kind")) ?? "all";
   const [q, setQ] = useState("");
   const match = useMemo(() => {

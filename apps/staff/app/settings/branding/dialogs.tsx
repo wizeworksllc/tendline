@@ -117,7 +117,7 @@ export function WordsForm({ terminology }: { terminology: Branding["terminology"
   const w = t.settings.branding;
   const back = "/settings/branding#brand-words";
   return (
-    <PageForm action={updateWords} submitLabel={w.saveWords} cancelHref={back} done={back}>
+    <PageForm action={updateWords} submitLabel={w.saveWords} done={back}>
       {(v) => (
         <>
           {TERM_KEYS.map((k) => (

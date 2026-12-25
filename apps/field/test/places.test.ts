@@ -18,7 +18,8 @@ describe("the consultant app's places", () => {
 
   it("NAV-15 a page belongs to one place at most", () => {
     expect(currentAt("/")).toEqual(["today"]);
-    expect(currentAt("/visits/v1/note")).toEqual(["today"]);
+    expect(currentAt("/visits/v1/note")).toEqual(["schedule"]);
+    expect(currentAt("/visits/v1/service-log")).toEqual(["service-logs"]);
     expect(currentAt("/time")).toEqual(["time"]);
     expect(currentAt("/time/mileage")).toEqual(["time"]);
     expect(currentAt("/time-off")).toEqual(["timeOff"]);

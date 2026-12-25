@@ -35,9 +35,8 @@ describe("the Services page (PLAT-07, D-147)", () => {
     for (const q of ["focus", "615", "PX1", "FRC"]) expect(serviceText(items[0]!)).toMatch(new RegExp(q, "i"));
   });
 
-  it("PLAT-07 D-147 opens the service for those who change it, and its center for those who read it", () => {
-    expect(serviceHref(items[0]!, true)).toBe("/regional-centers/c1/services/a?from=services");
-    expect(serviceHref(items[0]!, false)).toBe("/regional-centers/c1#center-services");
+  it("PLAT-07 D-152 opens the service in the side panel, for everyone who reads the list", () => {
+    expect(serviceHref(items[0]!)).toBe("/regional-centers/c1/services/a");
   });
 });
 

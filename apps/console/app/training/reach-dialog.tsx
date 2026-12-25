@@ -61,7 +61,7 @@ export function ReachDialog({ open, onOpenChange, ...p }: ReachProps & { open: b
     requestAnimationFrame(() => keep.current?.focus());
   };
   return (
-    <Dialog open={open} onOpenChange={(next) => (next ? onOpenChange(true) : leave())}>
+    <Dialog open={open} disablePointerDismissal onOpenChange={(next) => (next ? onOpenChange(true) : leave())}>
       <DialogContent className="w-full max-w-[460px]" initialFocus={firstField(body)}>
         <DialogHeader className="flex items-start justify-between gap-3">
           <span className="flex min-w-0 flex-col gap-0.5">

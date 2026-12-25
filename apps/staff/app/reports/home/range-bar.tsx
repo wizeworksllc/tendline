@@ -1,7 +1,8 @@
 "use client";
 
 import { useId } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { usePageAddress } from "@/components/page-behind";
 import { Switch } from "@wizeworks/silicaui-react";
 import { TREND_RANGES, type TrendRange } from "@tendline/contracts";
 import { RangeSelect } from "@/components/range-select";
@@ -16,8 +17,7 @@ export function RangeBar({ range, from, to, compare }: { range: TrendRange; from
   const { t, f } = useWords();
   const w = t.office.reports.home;
   const router = useRouter();
-  const pathname = usePathname();
-  const params = useSearchParams();
+  const { path: pathname, params } = usePageAddress();
   const label = useId();
   return (
     <div role="group" aria-label={w.range} className="flex flex-wrap items-center gap-x-4 gap-y-2">

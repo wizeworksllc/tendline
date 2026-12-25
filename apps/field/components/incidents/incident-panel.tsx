@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { Button, Card, CardBody, Heading, List, ListRow, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
-import type { FieldIncidentTab, Incident } from "@tendline/contracts";
+import type { Incident } from "@tendline/contracts";
 import { CircleCheck, Clock, Pencil } from "@tendline/ui/icons";
 import { clientText, kindName } from "@/app/incidents/kind";
 import { RecordColumns } from "@/components/record-parts";
 import { StateLabel } from "@/components/state-label";
 import type { Words } from "@/components/today/top-card";
-import { incidentsHref } from "@/lib/incidents";
+import { editIncidentHref } from "@/lib/incidents";
 
 const dim = (text: string) => <span className="text-secondary">{text}</span>;
 const block = (text: string) => <span className="whitespace-pre-line">{text}</span>;
@@ -17,7 +17,7 @@ const block = (text: string) => <span className="whitespace-pre-line">{text}</sp
  * actions, with "Open task" on the reader's own. Change is the reporter's,
  * until it is reviewed.
  */
-export function IncidentPanel({ x, view, client, today, words }: { x: Incident; view: FieldIncidentTab; client: string | null; today: string; words: Words }) {
+export function IncidentPanel({ x, today, words }: { x: Incident; today: string; words: Words }) {
   const { lang, t, terms, f } = words;
   const w = t.incidents;
   const when = f.dayTime(x.reportedAt, today);
@@ -36,7 +36,7 @@ export function IncidentPanel({ x, view, client, today, words }: { x: Incident; 
               <span className="text-sm text-secondary">{x.mine ? w.youReported(when) : w.reportedAt(x.reportedBy.name, when)}</span>
             </div>
             {x.mine && x.can.edit && (
-              <Button render={<Link href={incidentsHref(view, { client, report: x.id })} />}>
+              <Button render={<Link href={editIncidentHref(x.id)} />}>
                 <Pencil aria-hidden />
                 {w.change}
               </Button>

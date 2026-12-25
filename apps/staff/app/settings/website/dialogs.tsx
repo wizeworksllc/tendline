@@ -7,14 +7,14 @@ import { useWords } from "@/components/lang";
 import { FieldPair, FormSection } from "@/components/record-parts";
 import { updateWebsite } from "./actions";
 
-/** WEB-07 (D-131): the footer's own details, six fields, so a form page. Words the public reads are asked for in English and Spanish together. */
+/** WEB-07 (D-131): the footer's own details, six fields, in a modal (D-152). Words the public reads are asked for in English and Spanish together. */
 export function WebsiteFooterForm({ website }: { website: WebsiteSettings }) {
   const { t } = useWords();
   const s = t.settings;
   const w = s.website;
   const back = "/settings/website";
   return (
-    <PageForm action={updateWebsite} submitLabel={w.saveFooter} cancelHref={back} done={back}>
+    <PageForm action={updateWebsite} submitLabel={w.saveFooter} done={back}>
       {(v) => (
         <>
           <FormSection id="footer-reach" title={w.footerReach}>

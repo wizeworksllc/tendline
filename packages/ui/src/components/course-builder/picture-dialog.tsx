@@ -83,7 +83,7 @@ export function PictureDialog({
 
   const sending = percent !== null;
   return (
-    <Dialog open={open} onOpenChange={changeOpen}>
+    <Dialog open={open} disablePointerDismissal onOpenChange={changeOpen}>
       <DialogContent className="w-full sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{t.addPicture}</DialogTitle>

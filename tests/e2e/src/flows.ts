@@ -2,6 +2,7 @@
 // database, so every name they make carries a run mark and they only add rows.
 // Synthetic people only: names "Flow Test <mark>", emails at example.test,
 // phones 555-01xx.
+import { randomInt } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { expect, request, type APIRequestContext, type Browser, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { connect } from "@tendline/db";
@@ -15,7 +16,7 @@ export { API };
 
 /** Four random capital letters, so a rerun never meets the names of the last run. */
 export function runMark(): string {
-  return Array.from({ length: 4 }, () => String.fromCharCode(65 + Math.floor(Math.random() * 26))).join("");
+  return Array.from({ length: 4 }, () => String.fromCharCode(65 + randomInt(26))).join("");
 }
 
 /** The demo agency speaks Spanish by default; the flows read the English words. */

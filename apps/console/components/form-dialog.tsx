@@ -79,7 +79,7 @@ export function FormDialog({ trigger, title, subject, description, action, submi
     requestAnimationFrame(() => keep.current?.focus());
   };
   return (
-    <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : leave())}>
+    <Dialog open={open} disablePointerDismissal onOpenChange={(next) => (next ? setOpen(true) : leave())}>
       {trigger && <DialogTrigger>{trigger}</DialogTrigger>}
       <DialogContent className="w-full max-w-[460px]" initialFocus={firstField(body)}>
         <DialogHeader className="flex items-start justify-between gap-3">

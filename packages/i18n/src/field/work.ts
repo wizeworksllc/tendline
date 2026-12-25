@@ -155,6 +155,10 @@ const en = {
     /** VISIT-30: a log for a visit nobody checked into. */
     add: "Add service log",
     addLede: "For your own visits",
+    editTitle: "Edit service log",
+    save: "Save",
+    place: "Place",
+    writeFirst: "Write what was done. Then submit it.",
     visit: "Visit",
     /** Under the choice: the person's booked visits that still have no log. */
     bookedLeft: (n: number, first: string) => (n === 1 ? `1 booked visit has no log: ${first}` : `${n} booked visits have no log. The first: ${first}`),
@@ -514,6 +518,10 @@ const es: typeof en = {
     notWritten: "Aún sin escribir",
     add: "Agregar registro",
     addLede: "Para sus propias visitas",
+    editTitle: "Editar registro de servicio",
+    save: "Guardar",
+    place: "Lugar",
+    writeFirst: "Escriba lo que se hizo. Luego envíelo.",
     visit: "Visita",
     bookedLeft: (n, first) => (n === 1 ? `1 visita programada no tiene registro: ${first}` : `${n} visitas programadas no tienen registro. La primera: ${first}`),
     notBooked: "No se programó. Yo indico el día y las horas",

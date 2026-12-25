@@ -8,12 +8,12 @@ import { AlertTriangle, Download, Plus } from "@tendline/ui/icons";
 import { SidePanelAnswers, SidePanelBody, SidePanelFoot, SidePanelRows, SidePanelSection } from "@tendline/ui/side-panel";
 import { answerText, NoteAnswers } from "@/app/visits/individual-note";
 import { VisitChecks } from "@/app/visits/visit-checks";
-import { LogPanel } from "@/components/log-panel";
+import { ViewPanel } from "@/components/view-panel";
 import { StateLabel } from "@/components/state-label";
 import { TemplateLink } from "@/components/template-link";
 import { fullName } from "@/lib/clients";
 import { getWords } from "@/lib/lang";
-import { addLogHref, canAddLog, logState, logTemplateHref, noteTemplateHref } from "@/lib/service-logs";
+import { addLogHref, canAddLog, logState, LOGS, logTemplateHref, noteTemplateHref, openLogHref } from "@/lib/service-logs";
 import { flagNote, flagReason } from "@/lib/visits";
 import { readerNow } from "@/lib/zone";
 import { ApproveButton, ReopenDialog, SavePlaceDialog, SendBackDialog } from "./decisions";
@@ -21,7 +21,7 @@ import { NoteGaps } from "./note-gaps";
 import { daysWaiting, waitingSince } from "./waiting";
 
 /**
- * D-146, D-148, APPR-02: one service log in the panel. A check that failed is said at the top. Then what was done, on
+ * D-146, D-152, APPR-02: one service log in the panel. A check that failed is said at the top. Then what was done, on
  * the form it was submitted on, the time and place, and the note, which never holds it back (D-128). The miles, the
  * checks and the history follow when there are any. The decision is at the foot, always in reach.
  */
@@ -30,7 +30,6 @@ export async function LogRecord({
   note: individualNote,
   queue,
   next,
-  back,
   today,
   can,
   ai = false,
@@ -40,9 +39,8 @@ export async function LogRecord({
   note: IndividualNotePage | null;
   /** The queue the visit stands in now: what may be decided. */
   queue: ApprovalView;
-  /** Where a decision goes: the next log waiting, or the list; null goes back to the page behind. */
+  /** Where a decision goes: the next log waiting; null goes back to the page behind. */
   next: string | null;
-  back: string | null;
   today: string;
   can: { approve: boolean; schedule: boolean; settings: boolean };
   ai?: boolean;
@@ -72,8 +70,9 @@ export async function LogRecord({
   const pdf = ["submitted", "approved", "billed", "locked"].includes(v.status);
 
   return (
-    <LogPanel
-      back={back}
+    <ViewPanel
+      path={openLogHref(v.id)}
+      back={LOGS}
       title={fullName(v.client)}
       badge={<StateLabel text={state.text} tone={state.tone} />}
       sub={
@@ -193,14 +192,14 @@ export async function LogRecord({
           )}
           {reopens && <ReopenDialog id={v.id} />}
           {adds && (
-            <Link href={addLogHref({ visit: v.id })} replace className="btn btn-primary">
+            <Link href={addLogHref({ visit: v.id })} replace scroll={false} className="btn btn-primary">
               <Plus aria-hidden />
               {w.add}
             </Link>
           )}
         </SidePanelFoot>
       )}
-    </LogPanel>
+    </ViewPanel>
   );
 }
 

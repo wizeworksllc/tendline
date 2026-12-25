@@ -23,7 +23,7 @@ export function TestimonialForm({ quote }: { quote: Testimonial | null }) {
   const services = { "": w.anyService, ...Object.fromEntries(CLIENT_SERVICES.map((k) => [k, terms.serviceLong[k]])) };
   const back = "/settings/website#website-testimonials";
   return (
-    <PageForm action={saveTestimonial.bind(null, quote?.id ?? null)} submitLabel={quote ? w.save : w.add} cancelHref={back} done={back}>
+    <PageForm action={saveTestimonial.bind(null, quote?.id ?? null)} submitLabel={quote ? w.save : w.add} done={back}>
       {(values) => {
         const v = (key: string, saved: string | null | undefined) => values?.[key] ?? saved ?? "";
         return (

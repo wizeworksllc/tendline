@@ -89,7 +89,7 @@ function AddressFields({ v, customer }: { v: Sent; customer?: CustomerDetail }) 
 }
 
 /**
- * BILL-07 (D-131): a customer's details on a form page of their own: nine
+ * BILL-07 (D-131): a customer's details in a modal (D-152): nine
  * fields. Finish setup's "Add email" opens it.
  */
 export function CustomerForm({ customer, back }: { customer: CustomerDetail; back: string }) {
@@ -97,7 +97,7 @@ export function CustomerForm({ customer, back }: { customer: CustomerDetail; bac
   const w = t.office.ppDialog;
   const r = t.office.records.customer;
   return (
-    <PageForm action={updateCustomer.bind(null, customer.id)} submitLabel={w.saveDetails} cancelHref={back} done={back}>
+    <PageForm action={updateCustomer.bind(null, customer.id)} submitLabel={w.saveDetails} done={back}>
       {(v) => (
         <>
           <FormSection id="customer-billing" title={r.whoToBill}>
@@ -122,12 +122,12 @@ export function CustomerForm({ customer, back }: { customer: CustomerDetail; bac
 
 /**
  * BILL-07 (D-110, D-131): a new customer in one step: the place it pays for, who gets the invoices and its
- * first rates. Up to twelve fields, so a form page. A place from the list brings its name, phone and address.
+ * first rates. Up to twelve fields, in a modal (D-152). A place from the list brings its name, phone and address.
  */
 export function AddCustomerForm({ places, back }: { places: PlaceToBill[]; back: string }) {
   const w = useWords().t.office.ppDialog;
   return (
-    <PageForm action={createCustomer} submitLabel={w.addCustomer} cancelHref={back} done={back}>
+    <PageForm action={createCustomer} submitLabel={w.addCustomer} done={back}>
       {(v) => <NewCustomerFields v={v} places={places} />}
     </PageForm>
   );

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@tendline/ui/page-header";
-import { PageCrumbs } from "@/components/record-parts";
+import { PageModal } from "@/components/page-modal";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
 import { getTask, taskOptions } from "../../data";
@@ -24,10 +23,8 @@ export default async function ChangeTaskPage({ params, searchParams }: { params:
   const w = words.t.work.tasks;
   const q = list ? `?${list}` : "";
   return (
-    <div className="flex flex-col gap-page">
-      <PageCrumbs items={[{ label: w.title, href: `/tasks${q}` }, { label: task.title, href: `/tasks/${task.id}${q}` }, { label: w.editTitle }]} />
-      <PageHeader title={w.editTitle} description={w.editText} />
+    <PageModal back={`/tasks/${task.id}${q}`} title={w.editTitle} sub={w.editText}>
       <TaskForm task={task} options={options} me={user?.id ?? null} list={list} />
-    </div>
+    </PageModal>
   );
 }

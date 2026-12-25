@@ -5,7 +5,7 @@ import { Alert, Button } from "@wizeworks/silicaui-react";
 import { CLIENT_PLACE_NAME_MAX } from "@tendline/contracts";
 import { FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
-import { useMoveOn } from "@/components/log-panel";
+import { useMoveOn } from "@/components/view-panel";
 import { initialFormState, type FormState } from "@/lib/form-state";
 import { approveVisit, reopenVisit, savePlace, sendBackVisit } from "./actions";
 import { guardAction } from "@tendline/ui/app-updated";

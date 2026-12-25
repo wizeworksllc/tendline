@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@tendline/ui/page-header";
-import { PageCrumbs } from "@/components/record-parts";
+import { PageModal } from "@/components/page-modal";
 import { getWords } from "@/lib/lang";
 import { partnerPage, sessionLine } from "../../../../partners";
 import { MoveSessionForm } from "../../../../session-dialogs";
@@ -19,10 +18,8 @@ export default async function ChangeSessionPage({ params }: { params: Promise<{ 
   if (s.status !== "scheduled" || s.overdue) notFound();
   const w = t.settings.facilities;
   return (
-    <div className="flex flex-col gap-page">
-      <PageCrumbs items={[{ label: w.list, href: "/community-partners" }, { label: f.name, href: partnerPage(f.id) }, { label: w.changeTitle }]} />
-      <PageHeader title={w.changeTitle} description={sessionLine(s, lang)} />
+    <PageModal back={partnerPage(f.id)} title={w.changeTitle} sub={sessionLine(s, lang)}>
       <MoveSessionForm session={s} staff={staff} today={list.today} open={open} />
-    </div>
+    </PageModal>
   );
 }

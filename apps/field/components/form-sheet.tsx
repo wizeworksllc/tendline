@@ -66,7 +66,7 @@ export function FormSheet({ open, onClose, title, typed, busy, save, children }:
   // The close button comes first on the page, but the keyboard starts on the first field.
   const first = () => fields.current?.querySelector<HTMLElement>("input:not([type=file]), textarea, button") ?? true;
   return (
-    <Root open={open} onOpenChange={(o: boolean) => !o && leave()}>
+    <Root open={open} disablePointerDismissal onOpenChange={(o: boolean) => !o && leave()}>
       {phone ? (
         <DrawerContent side="bottom" initialFocus={first} className="rounded-t-box">{inside}</DrawerContent>
       ) : (

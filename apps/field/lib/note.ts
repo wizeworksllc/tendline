@@ -24,3 +24,7 @@ export function compact(answers: NoteAnswers): NoteAnswers {
 
 /** A save or submit: the note as it is now, or why it was refused. */
 export type NoteResult<P> = { page: P; error: null } | { page: null; error: string };
+
+/** One answer as words to read, or null when nothing was written. */
+export const answerWords = (a: NoteAnswer | undefined, w: { yes: string; no: string }): string | null =>
+  a === undefined ? null : Array.isArray(a) ? a.join(", ") : typeof a === "boolean" ? (a ? w.yes : w.no) : String(a);

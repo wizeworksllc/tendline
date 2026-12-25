@@ -55,7 +55,7 @@ test.describe("flow 3: supervisor review", () => {
     await fix.goto(`${ORIGINS.field}/`);
     await fix.locator(`a[href="/visits/${visitId}/service-log"]`).first().click();
     await expect(fix).toHaveURL(new RegExp(`/visits/${visitId}/service-log$`));
-    await expect(fix.getByRole("dialog").getByText(comment)).toBeVisible();
+    await expect(fix.locator("[data-side-panel]").getByText(comment)).toBeVisible();
     // The note's card says it is submitted; the note itself is on its own page.
     await expect(fix.getByText(/^Submitted /)).toBeVisible();
     await fix.getByRole("button", { name: "Submit visit" }).click();

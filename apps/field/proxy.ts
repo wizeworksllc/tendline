@@ -3,6 +3,7 @@
 // cookie that is old or from another agency gets a 401 there.
 import { NextResponse, type NextRequest } from "next/server";
 import { BARE_HEADER, PATH_HEADER } from "@/lib/bare";
+import { plainPage } from "@/lib/plain-pages";
 import { withHudTiming } from "@tendline/adapter-hud";
 
 /** The pages that work signed out. */
@@ -21,7 +22,13 @@ function route(req: NextRequest) {
   headers.delete(PATH_HEADER);
   if (under(path, BARE)) headers.set(BARE_HEADER, "1");
   else headers.set(PATH_HEADER, path + req.nextUrl.search);
-  const pass = () => NextResponse.next({ request: { headers } });
+  const plain = plainPage(path, req.headers.get("next-url"));
+  const pass = () => {
+    if (!plain) return NextResponse.next({ request: { headers } });
+    const at = req.nextUrl.clone();
+    at.pathname = plain;
+    return NextResponse.rewrite(at, { request: { headers } });
+  };
 
   if (under(path, OPEN)) return pass();
   if (COOKIES.some((name) => req.cookies.has(name))) return pass();

@@ -20,7 +20,7 @@ A signed-in page uses the whole width it is given, at every size, in every app (
 - A list of records is a table, and in a narrow space each row is a card (`stack="xl"`). An open record is a page of its own, or the split of Tasks and Team messages. Never a narrow list with a panel beside it that only one app has.
 - A short form that adds one thing to a list opens over the page from a button in its header (`FormSheet` in the consultant app), not on top of the list.
 - Text to read keeps `max-w-prose` on the text itself, inside a card that is as wide as its column.
-- Narrow on purpose, and nothing else: a form page's column (`FormColumn`, below), the portal's reading width (80rem), the signed-out pages, and a sheet to print.
+- Narrow on purpose, and nothing else: the column of a long-work page (`FormColumn`, below), the portal's reading width (80rem), the signed-out pages, and a sheet to print.
 
 `tests/e2e/test/every-size.spec.ts` opens every page of the four apps at 390, 768, 1024, 1440 and 1920 px. It fails on a page that scrolls sideways at any of them, or that leaves the right of the screen empty from 1440 px. The pages come from the app's folders, so a new one is checked with no list to change.
 
@@ -163,7 +163,7 @@ Status: **Locked** (D-132). Brandon signed off the [settings standard](https://c
 
 1. **Breadcrumb and header**: Settings / the page's name. The title and one line that says what the page decides and where it shows. Header buttons only when the whole page has one job.
 2. **The settings menu**: from 1024 px, 220 px wide at the left: All settings, a find box, then the pages under their groups, the open one marked. Below 1024 px it is one link back to All settings.
-3. **A section of values**: a heading with Edit at its right. The label at the left, the value at the right, and under the value where it is used ("On invoices"). Edit opens a dialog of one to four fields; five or more open a form page (D-131).
+3. **A section of values**: a heading with Edit at its right. The label at the left, the value at the right, and under the value where it is used ("On invoices"). Edit opens a dialog or a modal (D-152).
 4. **A section of switches** (`RuleSwitch`): one row per rule: what it does in bold, then what On and Off mean, then the switch. It saves at once and says so in a toast. Never a Save button for a switch.
 5. **A section with a list**: the list's name with its Add button at the right, then a table in a card. The whole row opens the item in a dialog.
 
@@ -173,7 +173,7 @@ Sections sit `gap-7` apart; a section's heading sits `gap-3` above its card.
 
 ## Record pages
 
-Status: **Locked** (D-131). From the [dialogs, drawers and pages standard](https://claude.ai/artifact/EXJdbcZHeXRrzqtpMp3s6x#page-std-overlays), board "Full page: a record". A record is one person, place or thing people come back to: an individual, a staff member, a partner, a visit, an incident, a plan, a referral, a task, an invoice, a course. Its root is `<article aria-labelledby="…">`, `flex flex-col gap-6`, with these parts in order:
+Status: **Locked** (D-131). From the [dialogs, drawers and pages standard](https://claude.ai/artifact/EXJdbcZHeXRrzqtpMp3s6x#page-std-overlays), board "Full page: a record". A record is one person, place or thing people come back to: an individual, a staff member, a partner, an incident, a plan, a referral, an invoice, a course. A visit, a service log, a task, a note, a question and a center's service are read in the side panel instead (D-152). Its root is `<article aria-labelledby="…">`, `flex flex-col gap-6`, with these parts in order:
 
 1. **Breadcrumb** (`PageCrumbs`): the list it belongs to, then the record. Never the app name.
 2. **Header** (`RecordHeader`): the photo or two initials for a person or place (64 px, hidden on a phone), the name with its state badge, one line of facts joined by " · ", and at most three buttons at the right: the main job primary, Edit plain, rare or destructive ones behind More (`MoreMenu`), last.
@@ -181,11 +181,19 @@ Status: **Locked** (D-131). From the [dialogs, drawers and pages standard](https
 4. **Columns** (`RecordColumns`): the main column (two thirds) and the side column (one third) from 64rem of page width; one column below it, the side column after the main one.
    - **Main column**: up to four numbers (`StatStrip`) when they help (D-133), then sections (`RecordSection`): a heading with "All N" at its right, and a card of three rows at most (the whole row opens its record).
    - **Side column**: the record's facts as cards (Details, Team, Authorization), each with its heading and one small button (Edit, Change) that opens a dialog of one to four fields.
-5. A change of five fields or more opens a **form page**, never a long dialog.
+5. A change opens a **modal** over the record (D-152).
 
-## Form pages
+## Where things open
 
-Status: **Locked** (D-131), board "Full page: a form". A form of five fields or more, or one people come back to, is a page:
+Status: **Locked** (D-152). Brandon signed off [where things open](https://claude.ai/artifact/EXJdbcZHeXRrzqtpMp3s6x#page-std-open) on Dec 24, 2026. Add or change: a modal. Look: a side panel. Big things and long work: a full page. The parts and their rules are in [components.md](components.md#overlays). How an address opens over a page:
+
+- Each app's root layout has two slots, `@modal` and `@panel`. `@modal/(.)tasks/new/page.tsx` re-exports `tasks/new/page.tsx`, so the same page opens over the page it was pressed on.
+- Opened by its address alone, the route's `layout.tsx` draws the page it belongs to behind it (`PageBehind`). The portal has no slots: its layouts always do this.
+- A plain page whose address looks like one of these (`/visits/week` beside `/visits/[id]`) lives in a `~` folder and is listed in `lib/plain-pages.ts`; `proxy.ts` sends its address there. So does a task on Tasks, and a service log opened from its own visit's screens. `test/open-over.test.ts` fails when one is missing.
+
+## Long-work pages
+
+Status: **Locked** (D-131, D-152), board "Full page: a form". Only for work people do for a long time or come back to: writing a note, the special incident report, a template, signing a plan, a live crisis call:
 
 - **Breadcrumb**, then a `PageHeader` with the task as its title ("Add individual") and one line that says what is needed now and what can wait. No header buttons.
 - **One column** (`FormColumn`), 680 px at most, never two columns of sections. Sections (`FormSection`): a heading, a line that says why when that helps, then the fields; a line between sections. Two short related fields may sit side by side (`FieldPair`); everything else stacks.

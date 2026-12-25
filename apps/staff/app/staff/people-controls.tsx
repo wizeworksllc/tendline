@@ -114,7 +114,7 @@ export function StaffUploadDialog({ staffId, name }: { staffId: string; name: st
 
   const uploading = progress !== null;
   return (
-    <Dialog open={open} onOpenChange={changeOpen}>
+    <Dialog open={open} disablePointerDismissal onOpenChange={changeOpen}>
       <DialogTrigger>
         <Button>{w.upload}</Button>
       </DialogTrigger>

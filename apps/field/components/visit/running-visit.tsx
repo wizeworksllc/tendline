@@ -15,7 +15,7 @@ import { locate } from "@/lib/geo";
 import { isOffline } from "@/lib/outbox";
 import { openOutbox, sendOrQueue } from "@/lib/send-or-queue";
 import { usePhone } from "@/lib/use-phone";
-import { serviceLogsHref } from "@/lib/service-logs";
+import { openLogHref } from "@/lib/service-logs";
 import { FOOTER_MAIN } from "./footer";
 
 export interface NoteProgress {
@@ -211,7 +211,7 @@ function EndVisit({ visitId, client, beforeEnd, onNotSaved }: { visitId: string;
       setPending(false);
       return;
     }
-    router.replace(serviceLogsHref("all", { open: visitId }));
+    router.replace(openLogHref(visitId));
   }
 
   return (

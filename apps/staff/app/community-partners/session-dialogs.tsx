@@ -46,12 +46,12 @@ function SessionFields({ v, s, staff, today, open }: { v: Record<string, string>
 /** Where a session form goes back to: the partner's sessions. */
 const sessionsOf = (facilityId: string) => `/community-partners/${facilityId}#partner-sessions`;
 
-/** VISIT-10 (D-131): book training or consulting for the facility's staff. No client. Six fields, so a form page. */
+/** VISIT-10 (D-131): book training or consulting for the facility's staff. No client. Six fields, in a modal (D-152). */
 export function ScheduleSessionForm({ facility, staff, today, open }: { facility: { id: string; name: string }; staff: VisitOptions["staff"]; today: string; open: OpenHours }) {
   const w = useWords().t.settings.facilities;
   const back = sessionsOf(facility.id);
   return (
-    <PageForm action={scheduleSession.bind(null, facility.id)} submitLabel={w.scheduleButton} cancelHref={back} done={back}>
+    <PageForm action={scheduleSession.bind(null, facility.id)} submitLabel={w.scheduleButton} done={back}>
       {(v) => <SessionFields v={v} staff={staff} today={today} open={open} />}
     </PageForm>
   );
@@ -62,7 +62,7 @@ export function MoveSessionForm({ session, staff, today, open }: { session: Faci
   const { t } = useWords();
   const back = sessionsOf(session.facility.id);
   return (
-    <PageForm action={moveSession.bind(null, session.id, session.facility.id)} submitLabel={t.office.records.partner.saveSession} cancelHref={back} done={back}>
+    <PageForm action={moveSession.bind(null, session.id, session.facility.id)} submitLabel={t.office.records.partner.saveSession} done={back}>
       {(v) => <SessionFields v={v} s={session} staff={staff} today={today} open={open} />}
     </PageForm>
   );
@@ -133,7 +133,7 @@ export function FixSessionForm({ session: s, today }: { session: FacilitySession
   const w = useWords().t.office.partners;
   const back = sessionsOf(s.facility.id);
   return (
-    <PageForm action={fixSession.bind(null, s.id, s.facility.id)} submitLabel={w.fixing.save} cancelHref={back} done={back}>
+    <PageForm action={fixSession.bind(null, s.id, s.facility.id)} submitLabel={w.fixing.save} done={back}>
       {(v) => <FixFields v={v} s={s} today={today} />}
     </PageForm>
   );

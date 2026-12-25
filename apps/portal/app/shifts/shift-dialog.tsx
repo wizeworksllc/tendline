@@ -1,21 +1,19 @@
 "use client";
 
-import { useCallback, useState } from "react";
-import { Alert, AlertContent, AlertTitle, Button, Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@wizeworks/silicaui-react";
+import { useCallback, useMemo, useState } from "react";
+import { Button } from "@wizeworks/silicaui-react";
 import type { PortalShift, PortalShiftView } from "@tendline/contracts";
-import { portalWords, type Lang } from "@tendline/i18n";
-import { X } from "@tendline/ui/icons";
+import { overlayWords, portalWords, type Lang } from "@tendline/i18n";
+import { FormModal, FormModalBody } from "@tendline/ui/form-modal";
+import { Pencil, Plus } from "@tendline/ui/icons";
 import { ShiftForm } from "./new/shift-form";
 
 /**
- * PORTAL-04: Add shift, and Change on a shift, open the form in a dialog over the page (canvas board "Add a shift",
- * D-105), so the roster stays in view. The trigger is the page's own button. Closing with something changed asks
- * "Discard changes?" inside the dialog first (components.md: never a dialog from a dialog). `/shifts/new` and
- * `/shifts/:id/change` still open the same form as a page, for a link from elsewhere.
+ * PORTAL-04, D-152: the Add shift button, or Change on a `shift`, and its form in a modal over the page, so the roster
+ * stays in view. `/shifts/new` and `/shifts/:id/change` open the same form, for a link from elsewhere.
  */
 export function ShiftDialog({
   lang,
-  trigger,
   title,
   lede,
   people,
@@ -26,7 +24,6 @@ export function ShiftDialog({
   today,
 }: {
   lang: Lang;
-  trigger: React.ReactElement;
   title: string;
   lede: string;
   people: { id: string; name: string }[];
@@ -37,60 +34,34 @@ export function ShiftDialog({
   today: string;
 }) {
   const t = portalWords(lang);
+  const words = useMemo(() => overlayWords(lang), [lang]);
   const [open, setOpen] = useState(false);
-  const [dirty, setDirty] = useState(false);
-  const [asking, setAsking] = useState(false);
-  const close = useCallback(() => {
-    setOpen(false);
-    setAsking(false);
-    setDirty(false);
-  }, []);
+  const close = useCallback(() => setOpen(false), []);
   return (
-    <Dialog
-      open={open}
-      onOpenChange={(next) => {
-        if (next) setOpen(true);
-        else if (dirty) setAsking(true);
-        else close();
-      }}
-    >
-      <DialogTrigger>{trigger}</DialogTrigger>
-      {/* Focus starts on Who, the first field, not on the X (components.md). */}
-      <DialogContent className="w-full max-w-[460px]" initialFocus={() => document.getElementById("shift-person") ?? true}>
-        <DialogHeader className="flex items-start justify-between gap-3">
-          <DialogTitle>{title}</DialogTitle>
-          <DialogClose>
-            <Button type="button" variant="ghost" color="neutral" shape="square" aria-label={t.closeDialog} className="-me-2 -mt-1">
-              <X aria-hidden className="size-5" />
-            </Button>
-          </DialogClose>
-        </DialogHeader>
-        <DialogDescription>{lede}</DialogDescription>
-        {asking && (
-          <Alert role="alert" color="warning" variant="soft" className="flex-col items-start gap-3">
-            <AlertContent>
-              <AlertTitle>{t.discardAsk}</AlertTitle>
-            </AlertContent>
-            <span className="flex flex-wrap gap-2">
-              <Button type="button" size="sm" onClick={close}>
-                {t.discard}
-              </Button>
-              <Button type="button" size="sm" onClick={() => setAsking(false)}>
-                {t.keepEditing}
-              </Button>
-            </span>
-          </Alert>
-        )}
-        {/* Mounted only while open, so each opening starts from the day shown. */}
-        {open &&
-          (people.length === 0 ? (
-            <p>{t.noPeople}</p>
+    <>
+      {shift ? (
+        <Button type="button" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+          <Pencil aria-hidden className="size-4" />
+          {t.changeShift}
+        </Button>
+      ) : (
+        <Button type="button" aria-haspopup="dialog" color="primary" className="max-sm:w-full" onClick={() => setOpen(true)}>
+          <Plus aria-hidden className="size-5" />
+          {t.addShift}
+        </Button>
+      )}
+      {/* Mounted only while open, so each opening starts from the day shown. */}
+      {open && (
+        <FormModal title={title} sub={lede} size="short" words={words} onClose={close}>
+          {people.length === 0 ? (
+            <FormModalBody>
+              <p>{t.noPeople}</p>
+            </FormModalBody>
           ) : (
-            <div className="mt-3">
-              <ShiftForm lang={lang} people={people} facilities={facilities} day={day} shift={shift} view={view} today={today} dialog={{ onDirtyChange: setDirty, onSaved: close }} />
-            </div>
-          ))}
-      </DialogContent>
-    </Dialog>
+            <ShiftForm lang={lang} people={people} facilities={facilities} day={day} {...(shift ? { shift } : {})} view={view} today={today} onSaved={close} />
+          )}
+        </FormModal>
+      )}
+    </>
   );
 }

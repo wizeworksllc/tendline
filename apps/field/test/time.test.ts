@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { groupHours, timeHref } from "../lib/time";
+import { entryFormHref, entryHref, groupHours, timeHref } from "../lib/time";
 
 describe("TIME-01 the Time page (D-101)", () => {
-  it("TIME-01 keeps the week, the open entry and the form in the address", () => {
+  it("TIME-01 keeps the week in the address, and gives an entry and its form their own (D-152)", () => {
     expect(timeHref()).toBe("/time");
-    expect(timeHref({ week: null, open: "e1" })).toBe("/time?open=e1");
-    expect(timeHref({ week: "2026-12-07", log: "new" })).toBe("/time?week=2026-12-07&log=new");
+    expect(timeHref("2026-12-07")).toBe("/time?week=2026-12-07");
+    expect(entryHref("e1")).toBe("/time/e1");
+    expect(entryFormHref("e1", "2026-12-07")).toBe("/time/e1/edit?week=2026-12-07");
+    expect(entryFormHref(null)).toBe("/time/new");
   });
 
   it("TIME-01 TIME-03 groups visits and other work by day, latest day first, and leaves time sent back out of a day's hours", () => {

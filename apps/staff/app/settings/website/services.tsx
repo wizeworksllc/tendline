@@ -18,7 +18,7 @@ export function ServiceForm({ service }: { service: WebsiteService }) {
   const w = s.website.services;
   const back = "/settings/website#website-services";
   return (
-    <PageForm action={saveService.bind(null, service.kind)} submitLabel={w.save} cancelHref={back} done={back}>
+    <PageForm action={saveService.bind(null, service.kind)} submitLabel={w.save} done={back}>
       {(values) => {
         const v = (key: string, saved: string | null | undefined) => values?.[key] ?? saved ?? "";
         return (

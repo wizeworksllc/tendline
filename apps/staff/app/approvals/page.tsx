@@ -14,10 +14,8 @@ import { rights } from "@/lib/rights";
 import { LOGS, openLogHref } from "@/lib/service-logs";
 import { readerToday } from "@/lib/zone";
 import { visitOptions } from "@/app/visits/data";
-import { AddLog } from "./add-log";
 import { ApprovalFilters, ApprovalSearch, ApprovalsTable } from "./approvals-table";
 import { listApprovals, type ApprovalFilters as Filters } from "./data";
-import { OpenLog } from "./open-log";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -28,8 +26,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * D-146, APPR-02, APPR-04: every visit's service log. Everyone starts on all of them, the newest first;
- * To review is what waits for the reader, the longest wait first. A log opens in a panel over the list (D-148):
- * `?open=` and `?add=` hold the one opened by its own address, ids only. The bar at the
+ * To review is what waits for the reader, the longest wait first. A log opens in a panel beside the list (D-152). The bar at the
  * top counts the visits that happened and have no submitted log, since nothing of theirs can be billed.
  */
 export default async function ServiceLogsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -37,7 +34,8 @@ export default async function ServiceLogsPage({ searchParams }: { searchParams: 
   if (!can.see.visits) notFound();
   const f: Filters = Object.fromEntries(APPROVAL_LIST_QUERY.map((k) => [k, raw[k] || undefined]));
   // Links from before each log had its own address.
-  if (raw.visit && UUID.test(raw.visit)) redirect(openLogHref(raw.visit, { ...(f.view ? { view: f.view } : {}), listed: true }));
+  const asked = raw.open ?? raw.visit;
+  if (asked && UUID.test(asked)) redirect(openLogHref(asked, { view: f.view }));
   const start = "all";
   const view = APPROVAL_VIEWS.find((v) => v === f.view) ?? start;
   const [{ items, counts, ownWaiting, page, total }, options, { t: words, terms }, today] = await Promise.all([listApprovals({ ...f, view }), visitOptions(), getWords(), readerToday()]);
@@ -116,8 +114,6 @@ export default async function ServiceLogsPage({ searchParams }: { searchParams: 
           </p>
         )}
       </div>
-      {raw.open && UUID.test(raw.open) && <OpenLog id={raw.open} view={f.view} back={href({})} />}
-      {!raw.open && raw.add !== undefined && <AddLog asked={Object.fromEntries(new URLSearchParams(raw.add))} back={href({})} />}
     </ApprovalSearch>
   );
 }

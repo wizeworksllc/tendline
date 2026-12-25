@@ -1,15 +1,17 @@
 // The Incidents page's own rules (QA-02, D-100).
 import { describe, expect, it } from "vitest";
-import { groupIncidents, incidentsHref } from "@/lib/incidents";
+import { groupIncidents, editIncidentHref, incidentsHref, reportHref } from "@/lib/incidents";
 
 const row = (id: string, day: string, time: string, mine: boolean) => ({ id, occurredAt: { day, time }, mine });
 
 describe("the Incidents page", () => {
-  it("QA-02 keeps the tab, the open incident, the individual and the form in the address (D-100)", () => {
+  it("QA-02 keeps the tab, the open incident, and the individual in the address, and gives the form its own (D-152)", () => {
     expect(incidentsHref("waiting")).toBe("/incidents");
     expect(incidentsHref("waiting", { open: "a" })).toBe("/incidents?open=a");
     expect(incidentsHref("reviewed", { client: "c", open: "a" })).toBe("/incidents?view=reviewed&client=c&open=a");
-    expect(incidentsHref("waiting", { client: null, report: "new", about: "c" })).toBe("/incidents?report=new&about=c");
+    expect(reportHref()).toBe("/incidents/new");
+    expect(reportHref("c")).toBe("/incidents/new?client=c");
+    expect(editIncidentHref("a")).toBe("/incidents/a/edit");
   });
 
   it("QA-02 puts the reader's own waiting reports first, each group newest first (D-100)", () => {

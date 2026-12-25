@@ -8,27 +8,27 @@ import { FieldPair, FormSection } from "@/components/record-parts";
 import { createClient } from "../actions";
 import { centerOptions, type CenterOption } from "../dialogs";
 
-/** CLIENT-01 (D-131): eight fields, so a form page, not a dialog. A good save opens the new record. */
+/** CLIENT-01 (D-131): eight fields, in a modal (D-152). A good save opens the new record. */
 export function AddClientForm({ centers, bcbas }: { centers: CenterOption[]; bcbas: StaffMember[] }) {
   const { t, terms } = useWords();
   const w = t.clients.dialogs;
   const p = t.clients.profile;
   const k = t.clients.field;
   return (
-    <PageForm action={createClient} submitLabel={w.addClient} cancelHref="/individuals" done="/individuals">
+    <PageForm action={createClient} submitLabel={w.addClient} done="/individuals">
       {(v) => (
         <>
-          <input type="hidden" name="services-shown" value="1" />
           <FormSection id="add-about" title={p.about}>
+            <input type="hidden" name="services-shown" value="1" />
             <FieldPair>
               <TextField label={k.firstName} name="firstName" defaultValue={v?.firstName} required maxLength={80} />
               <TextField label={k.lastName} name="lastName" defaultValue={v?.lastName} required maxLength={80} />
             </FieldPair>
-            <FieldPair>
+            <FieldPair three>
               <DateTextField mode="type" label={k.dob} name="dob" defaultValue={v?.dob} required />
               <TextField label={k.uci} name="uci" defaultValue={v?.uci} mono maxLength={7} hint={w.uciHint} />
+              <ChoiceField label={k.language} name="language" options={terms.language} defaultValue={v?.language ?? "en"} />
             </FieldPair>
-            <ChoiceField label={k.language} name="language" options={terms.language} defaultValue={v?.language ?? "en"} />
           </FormSection>
           <FormSection id="add-services" title={p.services} lede={w.servicesLede}>
             <FieldPair>

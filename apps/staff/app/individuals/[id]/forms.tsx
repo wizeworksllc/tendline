@@ -19,7 +19,7 @@ import { addGoal, editGoal } from "./(record)/goals/actions";
 /** Words for each value, in the list's own order. */
 const named = <K extends string>(keys: readonly K[], names: Record<K, string>) => Object.fromEntries(keys.map((k) => [k, names[k]]));
 
-/** CLIENT-01, CLIENT-09 (D-131): who the individual is, where they live and who pays: a form page, not a dialog. */
+/** CLIENT-01, CLIENT-09 (D-131): who the individual is, where they live and who pays: a modal (D-152). */
 export function ProfileForm({ client, centers, facilities }: { client: ClientDetail; centers: CenterOption[]; facilities: { id: string; name: string }[] }) {
   const { t, terms } = useWords();
   const w = t.clients.dialogs;
@@ -27,7 +27,7 @@ export function ProfileForm({ client, centers, facilities }: { client: ClientDet
   const k = t.clients.field;
   const back = `/individuals/${client.id}/profile`;
   return (
-    <PageForm action={updateClient.bind(null, client.id)} submitLabel={w.saveProfile} cancelHref={back} done={back}>
+    <PageForm action={updateClient.bind(null, client.id)} submitLabel={w.saveProfile} done={back}>
       {(v) => (
         <>
           <input type="hidden" name="services-shown" value="1" />
@@ -68,14 +68,14 @@ export function ProfileForm({ client, centers, facilities }: { client: ClientDet
   );
 }
 
-/** AUTH-01 (D-131): five fields, so a form page. Services are limited to the individual's Regional Center (AUTH-02). */
+/** AUTH-01 (D-131): five fields, in a modal (D-152). Services are limited to the individual's Regional Center (AUTH-02). */
 export function AuthorizationForm({ clientId, services }: { clientId: string; services: ServiceOption[] }) {
   const { t } = useWords();
   const w = t.clients.dialogs;
   const k = t.clients.field;
   const back = `/individuals/${clientId}/authorizations`;
   return (
-    <PageForm action={addAuthorization.bind(null, clientId)} submitLabel={w.addAuthorization} cancelHref={back} done={back}>
+    <PageForm action={addAuthorization.bind(null, clientId)} submitLabel={w.addAuthorization} done={back}>
       {(v) => (
         <>
           <FormSection id="auth-service" title={w.authService}>
@@ -111,7 +111,7 @@ export function ContactForm({ clientId, contact, homeLanguage }: { clientId: str
   const k = t.clients.field;
   const back = `/individuals/${clientId}/contacts`;
   return (
-    <PageForm action={saveContact.bind(null, clientId, contact?.id ?? null)} submitLabel={contact ? w.save : w.add} cancelHref={back} done={back}>
+    <PageForm action={saveContact.bind(null, clientId, contact?.id ?? null)} submitLabel={contact ? w.save : w.add} done={back}>
       {(v) => (
         <>
           <FormSection id="contact-who" title={w.whoSection}>
@@ -174,7 +174,6 @@ export function GoalForm({ clientId, goal, services, hasData }: { clientId: stri
     <PageForm
       action={goal ? editGoal.bind(null, clientId, goal.id) : addGoal.bind(null, clientId)}
       submitLabel={goal ? w.save : w.add}
-      cancelHref={back}
       done={back}
     >
       {(v) => (

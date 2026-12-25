@@ -57,12 +57,12 @@ describe("list pages follow the index page standard (D-131)", () => {
   });
 
   it("VISIT-01 D-131 Visits list: the status and the consultant are filters; the period and the view switch keep the visits bar", () => {
-    const page = read("app/visits/list/page.tsx");
+    const page = read("app/visits/~/list/page.tsx");
     expect(page).not.toContain("StatusTabs");
     expect(page).toContain('<LayoutSwitch current="list"');
     expect(page).toContain("<VisitListFilters");
-    expect(read("app/visits/list/range-toolbar.tsx")).not.toContain("NativeSelect");
-    const filters = read("app/visits/list/filters.tsx");
+    expect(read("app/visits/~/list/range-toolbar.tsx")).not.toContain("NativeSelect");
+    const filters = read("app/visits/~/list/filters.tsx");
     expect(filters).toContain('{ key: "view", label: w.shown, place: "row", start: "all", options: statuses }');
     expect(filters).toContain('key: "staff", label: w.consultant, place: "row"');
   });

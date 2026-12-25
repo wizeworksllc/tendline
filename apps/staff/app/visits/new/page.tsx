@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@tendline/ui/page-header";
-import { PageCrumbs } from "@/components/record-parts";
+import { PageModal } from "@/components/page-modal";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { readerToday } from "@/lib/zone";
 import { visitOptions } from "../data";
 import { ScheduleVisitForm } from "../dialogs";
-import { SCHEDULE_FROM, scheduleBack, scheduleFrom } from "../schedule-link";
+import { scheduleBack, scheduleFrom } from "../schedule-link";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getWords()).t.visits.dialogs.scheduleTitle };
@@ -29,17 +28,9 @@ export default async function ScheduleVisitPage({ searchParams }: { searchParams
   const day = raw.day && DAY.test(raw.day) && raw.day > today ? raw.day : today;
   const from = scheduleFrom(raw.from);
   const back = scheduleBack({ client: client?.id, from });
-  const crumbs = client
-    ? [
-        { label: t.clients.list.title, href: "/individuals" },
-        { label: `${client.firstName} ${client.lastName}`, href: back },
-      ]
-    : [{ label: back === SCHEDULE_FROM.today ? t.visits.today.title : t.visits.visits.title, href: back }];
   return (
-    <div className="flex flex-col gap-page">
-      <PageCrumbs items={[...crumbs, { label: w.scheduleTitle }]} />
-      <PageHeader title={w.scheduleTitle} description={w.scheduleText} />
+    <PageModal back={back} title={w.scheduleTitle} sub={w.scheduleText}>
       <ScheduleVisitForm options={options} day={day} staffId={staffId} clientId={client?.id} back={back} />
-    </div>
+    </PageModal>
   );
 }

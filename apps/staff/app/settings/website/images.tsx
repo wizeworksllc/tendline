@@ -195,7 +195,7 @@ export function UploadImageDialog({
 
   const uploading = progress !== null;
   return (
-    <Dialog open={open} onOpenChange={changeOpen}>
+    <Dialog open={open} disablePointerDismissal onOpenChange={changeOpen}>
       <DialogTrigger>
         <Button size="sm" className="max-sm:min-h-11 max-sm:px-4">{replacing ? w.replace : w.upload}</Button>
       </DialogTrigger>

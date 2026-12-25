@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { PageHeader } from "@tendline/ui/page-header";
-import { PageCrumbs } from "@/components/record-parts";
+import { PageModal } from "@/components/page-modal";
 import { getWords } from "@/lib/lang";
 import { getWebsite } from "../data";
 import { WebsiteFooterForm } from "../dialogs";
@@ -14,10 +13,8 @@ export default async function WebsiteFooterPage() {
   const [website, { t }] = await Promise.all([getWebsite(), getWords()]);
   const w = t.settings.website;
   return (
-    <div className="flex flex-col gap-page">
-      <PageCrumbs items={[{ label: t.shared.settingsNav.title, href: "/settings" }, { label: t.shared.settingsNav.pages.website.label, href: "/settings/website" }, { label: w.editFooter }]} />
-      <PageHeader title={w.editFooter} description={w.footerLede} />
+    <PageModal back="/settings/website" title={w.editFooter} sub={w.footerLede}>
       <WebsiteFooterForm website={website} />
-    </div>
+    </PageModal>
   );
 }

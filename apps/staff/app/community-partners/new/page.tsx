@@ -1,9 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@tendline/ui/page-header";
 import { getCustomers } from "@/app/billing/private-pay/data";
-import { PageCrumbs } from "@/components/record-parts";
+import { PageModal } from "@/components/page-modal";
 import { getWords } from "@/lib/lang";
 import { BASE } from "@/lib/private-pay";
 import { rights } from "@/lib/rights";
@@ -24,17 +23,12 @@ export default async function AddPartnerPage() {
   const w = t.settings.facilities;
   const say = t.office.partners.add;
   return (
-    <div className="flex flex-col gap-page">
-      <PageCrumbs items={[{ label: w.list, href: "/community-partners" }, { label: w.add }]} />
-      <PageHeader
-        title={w.add}
-        description={
+    <PageModal back="/community-partners" title={w.add} sub={
           <>
             {say.text} {say.agency} <Link href={`${BASE}/customers`} className="link link-primary">{say.customers}</Link>.
           </>
-        }
-      />
+        }>
       <AddFacilityForm customers={customers.filter((c) => c.active)} />
-    </div>
+    </PageModal>
   );
 }

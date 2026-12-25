@@ -11,7 +11,7 @@ import { useWords } from "@/components/lang";
 import { removeEvent, saveEvent } from "./actions";
 
 /**
- * CONTENT-09 (D-131): add an event, or change one. Eight fields, so a form page. `back` is the month's
+ * CONTENT-09 (D-131): add an event, or change one. Eight fields, in a modal (D-152). `back` is the month's
  * calendar, where Cancel and the save go.
  */
 export function EventForm({ event, day, back }: { event?: CompanyEvent; day?: string; back: string }) {
@@ -19,7 +19,7 @@ export function EventForm({ event, day, back }: { event?: CompanyEvent; day?: st
   const w = t.calendar;
   const roles = Object.fromEntries(STAFF_ROLES.map((r) => [r, terms.staffRole[r]]));
   return (
-    <PageForm action={saveEvent.bind(null, event?.id ?? null)} submitLabel={event ? w.save : w.add} cancelHref={back} done={back}>
+    <PageForm action={saveEvent.bind(null, event?.id ?? null)} submitLabel={event ? w.save : w.add} done={back}>
       {(v) => (
         <>
           <FormSection id="event-what" title={w.eventSection} lede={w.spanishHint}>

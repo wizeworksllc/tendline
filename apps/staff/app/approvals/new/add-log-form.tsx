@@ -16,10 +16,10 @@ import {
 } from "@tendline/contracts";
 import { logDetails, placeNeedsWords, unfinishedLogFields } from "@tendline/domain";
 import { guardAction } from "@tendline/ui/app-updated";
-import { SidePanelBody, SidePanelFoot, SidePanelSection, useSidePanel } from "@tendline/ui/side-panel";
+import { FormModalBody, FormModalFoot, useFormModal } from "@tendline/ui/form-modal";
 import { DateField } from "@tendline/ui/date-field";
-import { useMoveOn } from "@/components/log-panel";
-import { FieldPair } from "@/components/record-parts";
+import { useMoveOn } from "@/components/view-panel";
+import { FieldPair, FormSection } from "@/components/record-parts";
 import { TemplateLink } from "@/components/template-link";
 import { useWords } from "@/components/lang";
 import { initialFormState } from "@/lib/form-state";
@@ -40,9 +40,9 @@ interface Service {
 }
 
 /**
- * VISIT-30 (D-146, D-148): a service log for a visit that has none, in the panel. A booked visit nobody checked into
+ * VISIT-30 (D-146, D-152): a service log for a visit that has none, in a modal. A booked visit nobody checked into
  * brings its service, day and times; else the person gives them. Under the line, the service's own form.
- * Everything typed stays until the save works, and closing asks first. Saved, the panel shows the log; saved without
+ * Everything typed stays until the save works, and closing asks first. Saved, the log opens in the side panel; saved without
  * submitting, its consultant finishes it.
  */
 export function AddLogForm({
@@ -51,7 +51,6 @@ export function AddLogForm({
   templates,
   start,
   today,
-  listed,
   canEditTemplate,
 }: {
   options: VisitOptions;
@@ -59,8 +58,6 @@ export function AddLogForm({
   templates: ServiceLogTemplate[];
   start: AddLogStart;
   today: string;
-  /** Over the list by its own address, not over another page. */
-  listed: boolean;
   canEditTemplate: boolean;
 }) {
   const { lang, t, terms, f } = useWords();
@@ -69,7 +66,7 @@ export function AddLogForm({
   const moveOn = useMoveOn();
   const add = async (prev: AddedLog, form: FormData): Promise<AddedLog> => {
     const next = await addServiceLog(prev, form);
-    if (next.made && next.saved > prev.saved) moveOn(openLogHref(next.made, { listed }));
+    if (next.made && next.saved > prev.saved) moveOn(openLogHref(next.made));
     return next;
   };
   const [state, run, pending] = useActionState(guardAction(add), initialFormState as AddedLog);
@@ -87,7 +84,7 @@ export function AddLogForm({
   /** Submit was pressed: what is still empty is marked. */
   const [tried, setTried] = useState(false);
   const typed = Object.keys(answers).length > 0 || where !== "" || (!first && (from !== "" || to !== ""));
-  const { leave } = useSidePanel(typed && !state.made);
+  const { leave } = useFormModal(() => typed && !state.made);
 
   // The individuals with an open authorization, and those with a booked visit that has no log.
   const people = useMemo(() => {
@@ -154,16 +151,16 @@ export function AddLogForm({
 
   if (!people.length) {
     return (
-      <SidePanelBody>
+      <FormModalBody>
         <EmptyState title={w.noOne} description={w.noOneText} />
-      </SidePanelBody>
+      </FormModalBody>
     );
   }
   const minutes = from && to && to > from ? (Number(to.slice(0, 2)) - Number(from.slice(0, 2))) * 60 + Number(to.slice(3)) - Number(from.slice(3)) : null;
   const length = [minutes ? `${f.duration(minutes)}.` : "", service?.left ? `${w.left(f.units(service.left.units, service.left.unit))}.` : ""].filter(Boolean).join(" ");
   return (
     <form onSubmit={send} className="flex min-h-0 flex-auto flex-col">
-      <SidePanelBody>
+      <FormModalBody>
         <FieldPair>
           <div className="flex min-w-0 flex-col gap-1.5">
             <Label id={`${id}-client`}>{t.visits.dialogs.client}</Label>
@@ -255,21 +252,22 @@ export function AddLogForm({
         </FieldPair>
 
         {service && (
-          <SidePanelSection title={t.serviceLogs.whatWasDone} action={canEditTemplate && <TemplateLink href={logTemplateHref(service.kind)} label={t.serviceLogs.editTemplate} newTab />}>
+          <FormSection id={`${id}-done`} title={t.serviceLogs.whatWasDone} action={canEditTemplate && <TemplateLink href={logTemplateHref(service.kind)} label={t.serviceLogs.editTemplate} newTab />}>
             <div className="flex flex-col gap-4">
               {fields.map((x) => (
                 <LogField key={x.key} field={x} value={answers[x.key]} missing={unfinished.has(x.key)} onChange={(v) => answer(x.key, v)} />
               ))}
             </div>
-          </SidePanelSection>
+          </FormSection>
         )}
         <p className="text-sm text-secondary">{w.typed}</p>
-      </SidePanelBody>
+      </FormModalBody>
       {state.error && <Alert role="alert" color="error" variant="soft" className="mx-4 mb-3 shrink-0 sm:mx-6">{state.error}</Alert>}
-      <SidePanelFoot start={<Button type="button" className="max-sm:hidden" onClick={leave}>{t.common.cancel}</Button>}>
+      <FormModalFoot>
+        <Button type="button" onClick={leave}>{t.common.cancel}</Button>
         <Button type="submit" value="save" disabled={pending}>{w.save}</Button>
         <Button type="submit" value="send" color="primary" loading={pending}>{w.submit}</Button>
-      </SidePanelFoot>
+      </FormModalFoot>
     </form>
   );
 }

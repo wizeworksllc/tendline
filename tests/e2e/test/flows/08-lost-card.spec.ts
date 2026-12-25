@@ -47,7 +47,7 @@ test.describe("flow 8: lost or damaged visit code", () => {
     const first = await bookToday(owner, { clientId: client.id, authorizationId: client.authorizationId, staffId: nhia });
     await page.goto(`${ORIGINS.field}/visits/${first}/check-in`);
     await showCode(page, `${ORIGINS.site}/c/${client.token}`);
-    await expect(page).toHaveURL(new RegExp(`/visits/${first}$`));
+    await expect(page).toHaveURL(new RegExp(`/visits/${first}/run$`));
     await showChecks(page);
     await expect(page.getByText("Visit code is no longer active").filter({ visible: true })).toBeVisible();
     await expect(page.getByText("Your supervisor reviews this visit.").filter({ visible: true })).toBeVisible();
@@ -56,7 +56,7 @@ test.describe("flow 8: lost or damaged visit code", () => {
     const second = await bookToday(owner, { clientId: client.id, authorizationId: client.authorizationId, staffId: nhia });
     await page.goto(`${ORIGINS.field}/visits/${second}/check-in`);
     await showCode(page, `${ORIGINS.site}/c/${newToken}`);
-    await expect(page).toHaveURL(new RegExp(`/visits/${second}$`));
+    await expect(page).toHaveURL(new RegExp(`/visits/${second}/run$`));
     await expect(page.getByRole("link", { name: "End visit" })).toBeVisible();
     await expect(page.getByText("Visit code is no longer active")).toHaveCount(0);
     await field.close();

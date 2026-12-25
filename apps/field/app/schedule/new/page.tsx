@@ -1,7 +1,8 @@
-import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
+import { EmptyState } from "@wizeworks/silicaui-react";
 import type { VisitOptions } from "@tendline/contracts";
 import { CalendarDays } from "@tendline/ui/icons";
-import { FormColumn, FormPage } from "@/components/record-parts";
+import { FormModalBody } from "@tendline/ui/form-modal";
+import { PageModal } from "@/components/page-modal";
 import { api } from "@/lib/api";
 import { dayParam } from "@/lib/days";
 import { getWords } from "@/lib/lang";
@@ -23,7 +24,7 @@ async function bookingOptions(): Promise<VisitOptions> {
 /**
  * SCHED-06 (D-126): the person books their own visits for the month ahead, one
  * at a time or weekly (SCHED-01). ?on= starts on a day; ?client= picks the individual.
- * D-131: a form page, one column of sections.
+ * D-152: a modal over the page it was pressed on.
  */
 export default async function BookVisitsPage({ searchParams }: { searchParams: Promise<{ on?: string; client?: string }> }) {
   const q = await searchParams;
@@ -35,18 +36,14 @@ export default async function BookVisitsPage({ searchParams }: { searchParams: P
   const me = options.staff.find((s) => s.id === signed.id);
   const back = `/schedule?on=${day}`;
   return (
-    <FormPage crumbs={[{ label: t.schedule.title, href: back }, { label: w.title }]} title={w.title} lede={w.lede}>
-      <FormColumn>
-        {me && options.clients.length > 0 ? (
-          <BookForm options={options} staffId={me.id} day={day} today={today} clientId={options.clients.some((c) => c.id === q.client) ? q.client! : ""} back={back} />
-        ) : (
-          <Card>
-            <CardBody>
-              <EmptyState icon={<CalendarDays aria-hidden />} title={w.noClients} description={w.noClientsText} />
-            </CardBody>
-          </Card>
-        )}
-      </FormColumn>
-    </FormPage>
+    <PageModal back={back} title={w.title} sub={w.lede}>
+      {me && options.clients.length > 0 ? (
+        <BookForm options={options} staffId={me.id} day={day} today={today} clientId={options.clients.some((c) => c.id === q.client) ? q.client! : ""} />
+      ) : (
+        <FormModalBody>
+          <EmptyState icon={<CalendarDays aria-hidden />} title={w.noClients} description={w.noClientsText} />
+        </FormModalBody>
+      )}
+    </PageModal>
   );
 }

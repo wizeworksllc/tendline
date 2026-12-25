@@ -1,10 +1,19 @@
-import { redirect } from "next/navigation";
-import { incidentsHref } from "@/lib/incidents";
+import type { IncidentOptions } from "@tendline/contracts";
+import { ReportForm } from "@/components/incidents/report-form";
+import { PageModal } from "@/components/page-modal";
+import { getWords } from "@/lib/lang";
+import { read } from "@/lib/read";
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+export async function generateMetadata() {
+  return { title: (await getWords()).t.incidents.reportTitle };
+}
 
-/** QA-01: the report form's old address is the list with the form open (D-100). `client`: who the report is about. */
+/** QA-01, D-152: report an incident, in a modal over any page. `client`: who the report is about, an id only. */
 export default async function ReportPage({ searchParams }: { searchParams: Promise<{ client?: string }> }) {
-  const client = (await searchParams).client;
-  redirect(incidentsHref("waiting", { report: "new", ...(client && UUID.test(client) ? { about: client } : {}) }));
+  const [options, { t }, { client }] = await Promise.all([read<IncidentOptions>("/incidents/options"), getWords(), searchParams]);
+  return (
+    <PageModal back="/incidents" title={t.incidents.reportTitle} sub={t.incidents.seeIt(options.supervisor?.name ?? null)}>
+      <ReportForm options={options} was={null} about={client ?? null} />
+    </PageModal>
+  );
 }

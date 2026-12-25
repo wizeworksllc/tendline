@@ -13,6 +13,7 @@ import { searchRecords, type FoundRecord } from "@/app/search-actions";
 import type { FieldLive } from "@/lib/live";
 import { DOCK, dockShows, isCurrent, PLACES, SIDEBAR_COOKIE, type PlaceCount, type PlaceSection } from "@/lib/places";
 import { useWords } from "./lang";
+import { usePageAddress } from "./page-behind";
 import { useSyncStatus } from "./outbox-sync";
 import { useSearch } from "./search";
 
@@ -87,6 +88,8 @@ function useLive(first: FieldLive, path: string): FieldLive & { minutes: number 
  */
 export function FieldSidebar({ data }: { data: FieldSidebarData }) {
   const path = usePathname();
+  // The page behind an open panel or modal keeps its place marked (D-152).
+  const page = usePageAddress().path;
   const router = useRouter();
   const { f, lang } = useWords();
   const sync = useSyncStatus();
@@ -117,7 +120,7 @@ export function FieldSidebar({ data }: { data: FieldSidebarData }) {
           label,
           href: place.href,
           icon: place.icon,
-          current: isCurrent(place, path),
+          current: isCurrent(place, page),
           ...(dockLabel ? { dockLabel } : {}),
           ...(key ? { count: live.counts[key] } : {}),
           ...(countLabel ? { countLabel } : {}),

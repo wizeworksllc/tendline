@@ -1,8 +1,8 @@
 // Shared by server actions: send one change to the API and turn the answer
 // into the calling form's state. Server-only.
-import { revalidatePath } from "next/cache";
 import type { ApiError } from "@tendline/contracts";
 import { api } from "./api";
+import { changed } from "./changed";
 import { fieldRefused, refused, typed, type FormState } from "./form-state";
 
 export { fieldRefused, refused, typed };
@@ -40,6 +40,6 @@ export async function submit(
     if (body.error.code === "NEEDS_OK") return { state: { ...prev, error: null, warning: body.error.message, values: typed(form), fieldErrors: undefined }, res };
   }
   if (!res.ok) throw new Error(`${req.method} ${req.path} failed with ${res.status}`);
-  revalidatePath(req.refresh, "layout");
+  await changed(req.refresh, "layout");
   return { state: { error: null, values: null, saved: prev.saved + 1, warning: null }, res };
 }

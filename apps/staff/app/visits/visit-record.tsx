@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Alert, AlertContent, AlertDescription, AlertTitle, CardBody } from "@wizeworks/silicaui-react";
+import { Alert, AlertContent, AlertDescription, AlertTitle } from "@wizeworks/silicaui-react";
 import type { IndividualNotePage, VisitDetail, VisitGoalValues } from "@tendline/contracts";
 import { goalValue } from "@/lib/goals";
-import { Definitions, Muted } from "@/components/definitions";
+import { SidePanelAnswers, SidePanelBody, SidePanelFoot, SidePanelRows, SidePanelSection } from "@tendline/ui/side-panel";
+import { Muted } from "@/components/definitions";
 import { MaskedUci } from "@/components/masked-uci";
-import { PageCrumbs, RecordColumns, RecordHeader, RecordSection } from "@/components/record-parts";
 import { StateLabel, type Tone } from "@/components/state-label";
 import { UnitsBar } from "@/components/units-bar";
 import { fullName } from "@/lib/clients";
@@ -13,8 +13,8 @@ import { distance, lasted, visitState } from "@/lib/visits";
 import { getWords } from "@/lib/lang";
 import { logAnswers } from "@tendline/domain";
 import { logFieldLabel, logPlaceText } from "@tendline/i18n";
-import { SetUp } from "@/components/settings/set-up";
 import { TemplateLink } from "@/components/template-link";
+import { ViewPanel } from "@/components/view-panel";
 import { addLogHref, canAddLog, logTemplateHref, openLogHref } from "@/lib/service-logs";
 import { readerNow } from "@/lib/zone";
 import { ApproveButton, SendBackDialog } from "../approvals/decisions";
@@ -26,7 +26,7 @@ import { VisitCosts } from "./visit-costs";
 /** The review state beside the check result, in the same badge with its own tone: waiting or sent back asks for action. */
 const STATUS_TONE: Partial<Record<VisitDetail["status"], Tone>> = { submitted: "warning", sent_back: "warning" };
 
-/** VISIT-01, VISIT-04: one visit, what each check found, and what it uses of the authorization. */
+/** VISIT-01, VISIT-04, D-152: one visit in its side panel: who and when, what each check found, and what it uses of the authorization. */
 export async function VisitRecord({
   visit: v,
   note,
@@ -72,14 +72,13 @@ export async function VisitRecord({
   });
   const over = canAddLog(v, await readerNow());
 
-  const facts = [f.label(f.longDay(day)), f.clockRange(v.scheduledStart.time, v.scheduledEnd.time), v.service.name, place, v.staff.name];
+  const line = [f.label(f.longDay(day)), f.clockRange(v.scheduledStart.time, v.scheduledEnd.time), v.service.name, place, v.staff.name];
 
-  // D-131: the main column holds what the visit found; the side column its facts.
   const main = (
     <>
       {waiting && canApprove && (
-        <RecordSection id="review" title={t.review}>
-          <CardBody className="gap-4">
+        <SidePanelSection title={t.review}>
+          <div className="flex flex-col gap-3">
             {lastAsk && (
               <div className="flex flex-col gap-1">
                 <span className="text-sm text-secondary">
@@ -92,22 +91,16 @@ export async function VisitRecord({
               <span className="text-sm text-secondary">{t.explanation(v.staff.name)}</span>
               {v.explanation ? <p>{v.explanation}</p> : <p className="text-secondary">{(v.manualReasonCode || v.trip?.editReason ? t.reasonsUnderChecks : t.noExplanation)(v.staff.name)}</p>}
             </div>
-            <div className="flex flex-wrap items-center gap-2.5">
-              <ApproveButton id={v.id} next={`/visits/${v.id}`} />
-              <SendBackDialog id={v.id} next={`/visits/${v.id}`} consultant={v.staff.name} />
-            </div>
-          </CardBody>
-        </RecordSection>
+          </div>
+        </SidePanelSection>
       )}
 
-      <RecordSection id="checks" title={t.checks}>
+      <SidePanelSection title={t.checks}>
         <VisitChecks visit={v} />
-      </RecordSection>
+      </SidePanelSection>
 
-      <RecordSection id="record" title={t.checkInOut} card={false}>
-        <Definitions
-          layout="stack"
-          rows={[
+      <SidePanelSection title={t.checkInOut}>
+        <SidePanelRows rows={facts([
             [
               t.checkedIn,
               v.checkIn ? (
@@ -154,23 +147,21 @@ export async function VisitRecord({
                 ]] as [string, string][])
               : []),
             ...(v.offline ? ([[t.recorded, t.offline]] as [string, string][]) : []),
-          ]}
+          ])}
         />
-      </RecordSection>
+      </SidePanelSection>
 
       {written.length > 0 && (
-        <RecordSection id="service-details" title={t.serviceDetails} card={false} action={canSettings && <TemplateLink href={logTemplateHref(v.service.kind)} label={words.serviceLogs.editTemplate} />}>
-          <Definitions layout="stack" rows={written.map(([label, text]): [string, ReactNode] => [label, <span key="t" className="whitespace-pre-line break-words">{text}</span>])} />
-        </RecordSection>
+        <SidePanelSection title={t.serviceDetails} action={canSettings && <TemplateLink href={logTemplateHref(v.service.kind)} label={words.serviceLogs.editTemplate} />}>
+          <SidePanelAnswers empty="" rows={written.map(([label, text]) => ({ label, text }))} />
+        </SidePanelSection>
       )}
 
       {note && <IndividualNoteCard page={note} me={me} canSettings={canSettings} />}
 
       {v.behaviors.length > 0 && (
-        <RecordSection id="behaviors" title={t.behaviors} card={false}>
-          <Definitions
-            layout="stack"
-            rows={v.behaviors.map((b): [string, ReactNode] => [
+        <SidePanelSection title={t.behaviors}>
+          <SidePanelRows rows={facts(v.behaviors.map((b): [string, ReactNode] => [
               b.behavior,
               b.count === 0 && b.seconds === 0 ? (
                 <Muted key={b.behavior}>{t.noneCounted}</Muted>
@@ -180,33 +171,31 @@ export async function VisitRecord({
                   {b.seconds > 0 && <span className="text-secondary">{t.lastedInAll(lasted(b.seconds))}</span>}
                 </span>
               ),
-            ])}
+            ]))}
           />
           <p className="text-sm text-secondary">{t.countedBy(v.staff.name)}</p>
-        </RecordSection>
+        </SidePanelSection>
       )}
 
       {goals.length > 0 && (
-        <RecordSection id="goals" title={words.clinical.visit.goals} card={false}>
-          <Definitions
-            layout="stack"
-            rows={goals.map((g): [string, ReactNode] => [
+        <SidePanelSection title={words.clinical.visit.goals}>
+          <SidePanelRows rows={facts(goals.map((g): [string, ReactNode] => [
               g.goal.name,
               <span key={g.goal.id}>
                 <span className="tabular-nums">{g.value === null ? "–" : goalValue(g.value, g.goal.method, terms)}</span>
                 <span className="text-secondary"> · {terms.goalMethod[g.goal.method]}</span>
               </span>,
-            ])}
+            ]))}
           />
           <p className="text-sm text-secondary">{words.clinical.visit.takenBy(v.staff.name)}</p>
-        </RecordSection>
+        </SidePanelSection>
       )}
 
-      <VisitCosts visit={v} layout="stack" />
+      <VisitCosts visit={v} />
 
       {(v.history.length > 0 || (v.explanation && !(waiting && canApprove))) && (
-        <RecordSection id="history" title={t.history}>
-          <CardBody className="gap-3">
+        <SidePanelSection title={t.history}>
+          <div className="flex flex-col gap-3">
             {v.explanation && !(waiting && canApprove) && (
               <div className="flex flex-col gap-1">
                 <span className="text-sm text-secondary">{t.explanation(v.staff.name)}</span>
@@ -228,18 +217,16 @@ export async function VisitRecord({
             ) : (
               <Muted>{t.noDecision}</Muted>
             )}
-          </CardBody>
-        </RecordSection>
+          </div>
+        </SidePanelSection>
       )}
     </>
   );
 
   const side = (
     <>
-      <RecordSection id="client" title={t.clientAndConsultant} card={false}>
-        <Definitions
-          layout="stack"
-          rows={[
+      <SidePanelSection title={t.clientAndConsultant}>
+        <SidePanelRows rows={facts([
             [t.client, <Link key="c" href={`/individuals/${v.client.id}`} className="link link-primary">{name}</Link>],
             ["UCI", v.client.uci ? <MaskedUci key="u" uci={v.client.uci} /> : <Muted key="u">{t.notSet}</Muted>],
             [t.consultant, <Link key="s" href={`/staff/${v.staff.id}`} className="link link-primary">{v.staff.name}</Link>],
@@ -258,14 +245,12 @@ export async function VisitRecord({
                   </span>,
                 ]] as [string, ReactNode][])
               : []),
-          ]}
+          ])}
         />
-      </RecordSection>
+      </SidePanelSection>
 
-      <RecordSection id="auth" title={t.authorization} card={false}>
-        <Definitions
-          layout="stack"
-          rows={[
+      <SidePanelSection title={t.authorization}>
+        <SidePanelRows rows={facts([
             [t.number, <span key="n" className="font-mono">{v.authorization.number}</span>],
             [t.service, v.service.name],
             [t.dates, t.range(f.dateShort(v.authorization.startDate), f.dateShort(v.authorization.endDate))],
@@ -281,92 +266,94 @@ export async function VisitRecord({
                 <Muted key="t">{notHeld ? t.nothingBilled : t.atCheckOut}</Muted>
               ),
             ],
-          ]}
+          ])}
         />
-      </RecordSection>
+      </SidePanelSection>
     </>
   );
 
+  const deciding = waiting && canApprove;
+  const opens = canServiceLog && v.checkOut;
   return (
-    <article aria-labelledby="visit-title" className="flex flex-col gap-page">
-      <PageCrumbs items={[{ label: words.visits.visits.title, href: `/visits?day=${day}` }, { label: `${f.dateShort(day)}, ${f.clock(v.scheduledStart.time)}` }]} />
-
-      <RecordHeader
-        titleId="visit-title"
-        title={t.heading(name)}
-        badge={
-          <>
-            <StateLabel text={state.text} tone={state.tone} />
-            {!["scheduled", "in_progress", "cancelled", "missed"].includes(v.status) && (
-              <StateLabel text={terms.visitStatus[v.status]} tone={STATUS_TONE[v.status] ?? "ok"} />
-            )}
-          </>
-        }
-        facts={facts.join(" · ")}
-        actions={
-          // D-131: three buttons at most. The individual opens from Individual and consultant; Cancel visit waits behind More, last.
-          <>
-            {scheduled && (
-              <>
-                {v.late && <MarkMissedDialog visit={v} />}
-                {/* D-131: seven fields or more, so moving a visit is a page of its own. */}
-                {canSchedule && !over && <Link href={`/visits/${v.id}/move`} className="btn">{words.visits.dialogs.move}</Link>}
-                {/* D-146: a visit that passed with no check-in can still get its log. */}
-                {over && canSchedule && <Link href={addLogHref({ visit: v.id })} scroll={false} className="btn btn-primary">{words.serviceLogs.add}</Link>}
-                <VisitMoreMenu visit={v} move={over && canSchedule} />
-              </>
-            )}
-            {/* D-146: each visit has one service log, so the button opens it. */}
-            {canServiceLog && v.checkOut && canSettings && <SetUp page="visits" />}
-            {canServiceLog && v.checkOut && <Link href={openLogHref(v.id)} scroll={false} className="btn btn-primary">{words.serviceLogs.open}</Link>}
-          </>
-        }
-      />
-
-      {v.late && (
-        <Alert color="warning" variant="soft">
-          <AlertContent>
-            <AlertTitle>{t.lateTitle(v.staff.name)}</AlertTitle>
-            <AlertDescription>
-              {t.lateText(f.clock(v.scheduledStart.time), v.staff.name)}
-            </AlertDescription>
-          </AlertContent>
-          {v.staff.phone && (
-            <a href={`tel:${v.staff.phone.replace(/[^\d+]/g, "")}`} className="btn btn-sm">
-              {words.visits.table.callName(v.staff.name)}
-            </a>
+    <ViewPanel
+      path={`/visits/${v.id}`}
+      back={`/visits?day=${day}`}
+      title={name}
+      badge={
+        <>
+          <StateLabel text={state.text} tone={state.tone} />
+          {!["scheduled", "in_progress", "cancelled", "missed"].includes(v.status) && (
+            <StateLabel text={terms.visitStatus[v.status]} tone={STATUS_TONE[v.status] ?? "ok"} />
           )}
-        </Alert>
+        </>
+      }
+      sub={line.join(" · ")}
+    >
+      <SidePanelBody>
+        {v.late && (
+          <Alert color="warning" variant="soft">
+            <AlertContent>
+              <AlertTitle>{t.lateTitle(v.staff.name)}</AlertTitle>
+              <AlertDescription>
+                {t.lateText(f.clock(v.scheduledStart.time), v.staff.name)}
+              </AlertDescription>
+            </AlertContent>
+            {v.staff.phone && (
+              <a href={`tel:${v.staff.phone.replace(/[^\d+]/g, "")}`} className="btn btn-sm">
+                {words.visits.table.callName(v.staff.name)}
+              </a>
+            )}
+          </Alert>
+        )}
+        {v.status === "cancelled" && (
+          <Alert variant="soft">
+            <AlertContent>
+              <AlertTitle>{t.cancelled}</AlertTitle>
+              <AlertDescription>{v.cancelReason}</AlertDescription>
+            </AlertContent>
+          </Alert>
+        )}
+        {v.missed && (
+          <Alert variant="soft">
+            <AlertContent>
+              <AlertTitle>{t.missed(terms.missedReason[v.missed.reason])}</AlertTitle>
+              {v.missed.note && <AlertDescription>{v.missed.note}</AlertDescription>}
+            </AlertContent>
+          </Alert>
+        )}
+        {waiting && (
+          <Alert color="warning" variant="soft">
+            <AlertContent>
+              <AlertTitle>{t.needsReview}</AlertTitle>
+              <AlertDescription>
+                {t.needsReviewText}
+                {!canApprove && t.whoReviews}
+              </AlertDescription>
+            </AlertContent>
+          </Alert>
+        )}
+        {side}
+        {main}
+      </SidePanelBody>
+      {((scheduled && canSchedule) || (scheduled && v.late) || opens || deciding) && (
+        <SidePanelFoot start={scheduled && <VisitMoreMenu visit={v} move={over && canSchedule} />}>
+          {scheduled && v.late && <MarkMissedDialog visit={v} />}
+          {scheduled && canSchedule && !over && <Link href={`/visits/${v.id}/move`} scroll={false} className="btn">{words.visits.dialogs.move}</Link>}
+          {/* D-146: a visit that passed with no check-in can still get its log. */}
+          {scheduled && over && canSchedule && <Link href={addLogHref({ visit: v.id })} scroll={false} className="btn btn-primary">{words.serviceLogs.add}</Link>}
+          {/* D-146: each visit has one service log, so the button opens it. */}
+          {opens && <Link href={openLogHref(v.id)} replace scroll={false} className={deciding ? "btn" : "btn btn-primary"}>{words.serviceLogs.open}</Link>}
+          {deciding && (
+            <>
+              <SendBackDialog id={v.id} next={`/visits/${v.id}`} consultant={v.staff.name} />
+              <ApproveButton id={v.id} next={`/visits/${v.id}`} />
+            </>
+          )}
+        </SidePanelFoot>
       )}
-      {v.status === "cancelled" && (
-        <Alert variant="soft">
-          <AlertContent>
-            <AlertTitle>{t.cancelled}</AlertTitle>
-            <AlertDescription>{v.cancelReason}</AlertDescription>
-          </AlertContent>
-        </Alert>
-      )}
-      {v.missed && (
-        <Alert variant="soft">
-          <AlertContent>
-            <AlertTitle>{t.missed(terms.missedReason[v.missed.reason])}</AlertTitle>
-            {v.missed.note && <AlertDescription>{v.missed.note}</AlertDescription>}
-          </AlertContent>
-        </Alert>
-      )}
-      {waiting && (
-        <Alert color="warning" variant="soft">
-          <AlertContent>
-            <AlertTitle>{t.needsReview}</AlertTitle>
-            <AlertDescription>
-              {t.needsReviewText}
-              {!canApprove && t.whoReviews}
-            </AlertDescription>
-          </AlertContent>
-        </Alert>
-      )}
-
-      <RecordColumns main={main} side={side} />
-    </article>
+    </ViewPanel>
   );
 }
+
+/** A label and its fact, as the panel's rows take them. */
+const facts = (rows: [string, ReactNode][]) => rows.map(([label, value]) => ({ label, value }));

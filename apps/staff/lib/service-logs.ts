@@ -22,14 +22,8 @@ export function addLogHref(start: AddLogStart = {}): string {
   return `${LOGS}/new${p.size ? `?${p}` : ""}`;
 }
 
-/**
- * One log's address. `listed` (D-148): over the list, which keeps its own address behind it. Else over whichever page
- * the link is on. `view` is the list it was opened from, so a decision goes on to the next one waiting.
- */
-export function openLogHref(id: string, { view, listed = false }: { view?: string; listed?: boolean } = {}): string {
-  const q = new URLSearchParams({ ...(view ? { view } : {}), ...(listed ? { open: id } : {}) });
-  return `${LOGS}${listed ? "" : `/${id}`}${q.size ? `?${q}` : ""}`;
-}
+/** One log's address: a side panel beside whichever page the link is on (D-152). `view` is the list it was opened from, so a decision goes on to the next one waiting. */
+export const openLogHref = (id: string, { view }: { view?: string | undefined } = {}) => `${LOGS}/${id}${view ? `?${new URLSearchParams({ view })}` : ""}`;
 
 export const logTemplateHref = (kind: ClientService | null) => `/settings/service-log-templates${kind ? `/${kind}/edit` : ""}`;
 export const noteTemplateHref = (kind: ClientService | null) => `/settings/note-templates${kind ? `?service=${kind}` : ""}`;

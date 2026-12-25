@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PageHeader } from "@tendline/ui/page-header";
 import { listStaff } from "@/app/individuals/data";
-import { PageCrumbs } from "@/components/record-parts";
+import { PageModal } from "@/components/page-modal";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { AddStaffForm } from "../dialogs";
@@ -22,14 +21,9 @@ export default async function AddStaffPage({ searchParams }: { searchParams: Pro
   const w = t.visits.staff;
   const settings = from === "users";
   const back = settings ? "/settings/users" : "/staff";
-  const crumbs = settings
-    ? [{ label: t.shared.settingsNav.title, href: "/settings" }, { label: t.shared.settingsNav.pages.users.label, href: back }]
-    : [{ label: w.title, href: back }];
   return (
-    <div className="flex flex-col gap-page">
-      <PageCrumbs items={[...crumbs, { label: w.addTitle }]} />
-      <PageHeader title={w.addTitle} description={w.addText} />
+    <PageModal back={back} title={w.addTitle} sub={w.addText}>
       <AddStaffForm people={people} back={back} />
-    </div>
+    </PageModal>
   );
 }

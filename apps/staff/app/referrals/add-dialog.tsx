@@ -242,7 +242,7 @@ function AddFields({ v: sent, file, onFile, centers, coordinators, now, ai }: Pr
 
 /**
  * REF-03 (D-117, D-131): log a referral that came by email or phone, with its PDF. The 24-hour clock starts
- * from when it came. Ten fields or more, so a form page. It sends the PDF with the fields, so it posts the form
+ * from when it came. Ten fields or more, in a modal (D-152). It sends the PDF with the fields, so it posts the form
  * itself, then opens the new referral.
  */
 export function AddReferralForm(props: Props) {
@@ -268,7 +268,7 @@ export function AddReferralForm(props: Props) {
   }
 
   return (
-    <PageForm action={send} submitLabel={w.add} cancelHref="/referrals" done="/referrals">
+    <PageForm action={send} submitLabel={w.add} done="/referrals">
       {(v) => <AddFields {...props} v={v} file={file} onFile={setFile} />}
     </PageForm>
   );

@@ -132,7 +132,7 @@ async function sidebarData(branding: Branding, me: PortalMe | null, lang: Lang, 
     collapsed: saved === "1" ? true : saved === "0" ? false : null,
     // PORTAL-01: the crisis line above the person, on every page from 1024 px.
     ...(branding.crisisLineNumber
-      ? { crisis: { title: t.crisisTitle, number: branding.crisisLineNumber, note: t.crisisWhen, href: telHref(branding.crisisLineNumber), label: `${t.crisisLine(branding.crisisLineNumber)}, ${t.crisisAnyTime}` } }
+      ? { crisis: { title: t.crisisTitle, number: branding.crisisLineNumber, note: t.crisisWhen, href: telHref(branding.crisisLineNumber), label: `${t.crisisLine(branding.crisisLineNumber)} ${t.crisisWhen}` } }
       : {}),
     access,
     places,

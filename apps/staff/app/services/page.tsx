@@ -67,7 +67,7 @@ export default async function ServicesPage({ searchParams }: { searchParams: Pro
           >
             {shown.length ? (
               <RowResults texts={shown.map(serviceText)} empty={empty(w.noMatch, w.noMatchText)}>
-                <ServicesTable items={shown} canEdit={can.settings} />
+                <ServicesTable items={shown} />
               </RowResults>
             ) : (
               empty(w.noMatch, w.noMatchText)

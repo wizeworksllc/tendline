@@ -1,10 +1,10 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
 import type { ApiError, NewRegionalCenterInput, RegionalCenter, RegionalCenterInput, UnitRounding, VendorServiceChange, VendorServiceInput, WorksheetGrouping } from "@tendline/contracts";
 import { staffWords } from "@tendline/i18n";
 import { api } from "@/lib/api";
+import { changed } from "@/lib/changed";
 import { centsFrom } from "@/lib/format";
 import type { FormState } from "@/lib/form-state";
 import { staffLang } from "@/lib/lang";
@@ -109,7 +109,7 @@ export async function addVendorService(known: string | null, prev: FormState, fo
   if (!centerId) errors.centerId = (await errorWords()).center;
   if (!none(errors)) return fieldRefused(prev, form, errors);
   const { state } = await submit(prev, form, { path: `${center(centerId)}/services`, method: "POST", body, refresh: PAGE });
-  revalidatePath(SERVICES);
+  await changed(SERVICES);
   return state;
 }
 
@@ -140,7 +140,7 @@ export async function saveService(id: string, suggested: string, prev: FormState
   }
   if (!none(errors)) return fieldRefused(prev, form, errors);
   const { state } = await submit(prev, form, { path: service(id), method: "PATCH", body, refresh: PAGE });
-  revalidatePath(SERVICES);
+  await changed(SERVICES);
   return state;
 }
 
@@ -149,8 +149,8 @@ async function send(path: string, method: string, body?: RegionalCenterInput | V
   const res = await api(path, { method, body: body && JSON.stringify(body) });
   if (res.status === 400) return ((await res.json()) as ApiError).error.message;
   if (!res.ok) throw new Error(`${method} ${path} failed with ${res.status}`);
-  revalidatePath(PAGE, "layout");
-  revalidatePath(SERVICES);
+  await changed(PAGE, "layout");
+  await changed(SERVICES);
   return null;
 }
 

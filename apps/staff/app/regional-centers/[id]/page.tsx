@@ -18,7 +18,6 @@ import { rights } from "@/lib/rights";
 import { centerForm, centerPage, centerTodo, monthCents, monthText, shortOf, whereLine } from "../centers";
 import { getCenterPage } from "../data";
 import { CenterEdit, CenterMenu, CheckLayoutLink, CoordinatorsRow, InvoicingDialog, LayoutDialog } from "../dialogs";
-import { EditServiceButton, RatesDialog } from "../service-dialogs";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -199,7 +198,6 @@ async function Services({ c, canEdit, all }: { c: CenterPage; canEdit: boolean; 
               <th scope="col" className="hidden @2xl:table-cell">{w.vendorNumber}</th>
               <th scope="col" className="hidden @2xl:table-cell">{w.code}</th>
               <th scope="col" className="hidden @xl:table-cell">{w.rate}</th>
-              <th scope="col" className="w-px"><span className="sr-only">{t.settings.actions}</span></th>
             </tr>
           </thead>
           <tbody>
@@ -215,11 +213,11 @@ async function Services({ c, canEdit, all }: { c: CenterPage; canEdit: boolean; 
                 </span>
               );
               return (
-                <tr key={s.id}>
+                <tr key={s.id} className="row-link-host">
                   <th scope="row" className="font-normal">
                     <span className="flex flex-col gap-0.5">
                       <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="font-semibold">{s.name}</span>
+                        <Link href={centerForm.service(c.id, s.id)} scroll={false} className="link link-hover font-semibold row-link">{s.name}</Link>
                         {!s.active && <StateLabel text={w.ended} tone="muted" />}
                         {s.active && s.kind === null && <StateLabel text={w.badge.kind} tone="warning" />}
                       </span>
@@ -235,7 +233,6 @@ async function Services({ c, canEdit, all }: { c: CenterPage; canEdit: boolean; 
                     </span>
                   </td>
                   <td className="hidden @xl:table-cell">{rate}</td>
-                  <td className="w-px text-end">{canEdit ? <EditServiceButton service={s} href={centerForm.service(c.id, s.id)} /> : s.rates.length > 0 && <RatesDialog service={s} />}</td>
                 </tr>
               );
             })}

@@ -204,7 +204,7 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
                     id="ask-change"
                     title={t.askChangeTitle}
                     action={
-                      <Link href={`/plans/${plan.id}/change`} className="btn btn-sm max-sm:min-h-11">
+                      <Link href={`/plans/${plan.id}/change`} scroll={false} className="btn btn-sm max-sm:min-h-11">
                         {t.askChange}
                       </Link>
                     }

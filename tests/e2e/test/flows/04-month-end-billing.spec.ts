@@ -102,7 +102,7 @@ test("BILL-01 BILL-02 BILL-05 BILL-06 last month's worksheet shows its lines and
     await expect(line).toContainText("$80.00");
     await page.getByRole("tab", { name: "Held 1" }).click();
     await page.waitForLoadState("networkidle");
-    const held = page.locator("#held");
+    const held = page.getByRole("region", { name: "Held visits (1)" });
     await expect(held.getByRole("heading", { name: "Held visits (1)" })).toBeVisible();
     await expect(held).toContainText(`${mark}, Flow Test`);
     await expect(held).toContainText("Waiting for review. It bills once it is approved.");
