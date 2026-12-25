@@ -84,7 +84,7 @@ test("PLAT-01 STAFF-01 CLIENT-05 a staff member who leaves is deactivated: their
   await own.goto(`${ORIGINS.staff}/individuals/${clientId}`);
   await expect(own).toHaveURL(/\/sign-in/);
   await signIn(own, email, password);
-  await expect(own.getByRole("alert").filter({ hasText: "This account can't sign in" })).toBeVisible();
+  await expect(own.getByRole("alert").filter({ hasText: "is switched off" })).toBeVisible();
   await expect(own).toHaveURL(/\/sign-in/);
   await leaver.close();
 

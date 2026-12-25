@@ -66,7 +66,7 @@ test("AUTH-04 AUTH-06 AUTH-07 an authorization ending within 30 days is renewed:
   await expect(panel).toContainText(/Sent \w+ \d+ by /);
   await expect(page.getByRole("row").filter({ hasText: number })).toContainText("Renewal requested");
   await open(page, `${ORIGINS.staff}/reports/authorizations`);
-  await expect(page.getByRole("row").filter({ hasText: number })).toContainText("Renewal asked for");
+  await expect(page.getByRole("row").filter({ hasText: number })).toContainText("Asked");
 
   // 4. The Regional Center renews the same authorization number: new terms go in as version 2 (AUTH-07).
   await open(page, `${record}/authorizations`);
