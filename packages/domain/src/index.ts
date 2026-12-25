@@ -15,3 +15,5 @@ export { checkInFlags, checkOutFlags, clockFlags, locationFlags, metersBetween, 
 export type { AddressPoint, CheckInFacts, CheckLimits, CheckOutFacts } from "./check-in.ts";
 export { commuteOff, mileageCents, mileageEdited, tripStart, workedOutMiles } from "./mileage.ts";
 export type { TripRules } from "./mileage.ts";
+export { authorizedInMonth, monthsCovered, usageResult, usageTotals } from "./usage.ts";
+export type { AuthorizationTerms, CardUnit, UsageTotal } from "./usage.ts";

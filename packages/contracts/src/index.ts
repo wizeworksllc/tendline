@@ -4316,6 +4316,7 @@ export * from "./messages.ts";
 export * from "./places.ts";
 export * from "./centers.ts";
 export * from "./my-work.ts";
+export * from "./usage.ts";
 export * from "./team-notes.ts";
 export * from "./visit-context.ts";
 export * from "./my-client.ts";

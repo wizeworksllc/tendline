@@ -16,6 +16,7 @@ import {
   VISIT_VIEWS,
   type ApprovalEntry,
   type VisitCounts,
+  type ServiceUnit,
   type VisitDetail,
   type VisitList,
   type VisitRange,
@@ -34,7 +35,8 @@ import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { Invalid, NeedsOk, parseMissed, parseVisit, type VisitChanges } from "./parse.ts";
 import { addDays, agencyZone, at, dayStart, local, minutesApart, split, viewerToday } from "./time.ts";
-import { metersBetween, unitsFor } from "@tendline/domain";
+import { metersBetween, unitsFor, usageResult } from "@tendline/domain";
+import { monthName, monthWith } from "./usage.ts";
 import { tripOf } from "./trips.ts";
 import { credentialWarning } from "./staff.ts";
 import { clashFor } from "./facility-sessions.ts";
@@ -49,6 +51,15 @@ import { logFormOf } from "./service-log-templates.ts";
 /** A visit that has not been checked into this long after its start needs a look. */
 export const LATE_AFTER = sql`interval '15 minutes'`;
 
+
+/** VISIT-31: this visit takes its month over what is authorized for it. Null when it does not. */
+async function monthWarning(tx: Tx, auth: typeof authorizations.$inferSelect, unit: ServiceUnit, month: string, needs: number, self?: string): Promise<string | null> {
+  const { authorized, scheduled } = await monthWith(tx, auth, unit, month, self);
+  const total = Math.round((scheduled + needs) * 100) / 100;
+  if (usageResult({ authorized, scheduled: total }, unit).result !== "over") return null;
+  const said = authorized === 1 ? `1 ${UNIT_WORD[unit].slice(0, -1)} is` : `${authorized} ${UNIT_WORD[unit]} are`;
+  return `${said} authorized for ${monthName(month)}. ${total} would be scheduled with this visit.`;
+}
 
 export const UNIT_WORD = { "15min": "units", hour: "hours", day: "days", visit: "visits" } as const;
 
@@ -417,6 +428,8 @@ export function visitRoutes(db: Db) {
     warnings.push(await timeOffWarning(tx, v.staffId, at(v.day, v.start), at(v.day, v.end)));
     // D-127: a facility that is closed then asks first.
     warnings.push(await facilityWarning(tx, v.facilityId, at(v.day, v.start), at(v.day, v.end)));
+    // VISIT-31: more than the month's share of the authorization asks first.
+    if (!outside) warnings.push(await monthWarning(tx, auth, unit!.unit, when!.service.slice(0, 7), needs, self));
     const said = warnings.filter(Boolean);
     if (!v.acknowledge && said.length > 0) throw new NeedsOk(said.join(" "));
   }

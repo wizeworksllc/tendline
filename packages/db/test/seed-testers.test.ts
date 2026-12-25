@@ -8,6 +8,7 @@ import { createTestDatabase, type TestDatabase } from "../src/testing.ts";
 import { seedDev } from "../src/dev-seed/seed.ts";
 import { DEV_PORTAL_EMAILS, PORTAL_FAMILY_EMAIL, portalFacilityContact, TESTER_HOUSE_MANAGERS, TESTER_PARENTS, TESTER_STAFF } from "../src/dev-seed/names.ts";
 import { CHART_VISITS, fillFamilyCharts } from "../src/dev-seed/family-visits.ts";
+import { seedSupervisorVisits } from "../src/dev-seed/supervisor-visits.ts";
 import { seedTesters } from "../src/dev-seed/testers.ts";
 import { importTenants } from "../src/import-tenants.ts";
 import { tenants } from "../src/schema.ts";
@@ -28,6 +29,25 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await db?.drop();
+});
+
+describe("VISIT-31 a supervisor service on dev", () => {
+  it("VISIT-31 gives the supervisor's work its own code, with authorizations and this month's visits by BCBAs", async () => {
+    const [row] = await run<{ services: number; authorizations: number; visits: number; others: number; clashes: number }>(sql`
+      select count(distinct s.id)::int as services, count(distinct a.id)::int as authorizations, count(v.id)::int as visits,
+        count(v.id) filter (where not 'bcba' = any (p.roles))::int as others,
+        count(v.id) filter (where exists (select 1 from app.visits o where o.id <> v.id and o.staff_id = v.staff_id and o.status <> 'cancelled'
+          and o.scheduled_start < v.scheduled_end and o.scheduled_end > v.scheduled_start))::int as clashes
+      from app.vendor_services s left join app.authorizations a on a.vendor_service_id = s.id
+        left join app.visits v on v.authorization_id = a.id left join app.staff p on p.id = v.staff_id
+      where s.service_code = '616'`);
+    expect(row!.services).toBeGreaterThan(0);
+    expect(row!.authorizations).toBeGreaterThan(1);
+    expect(row!.visits).toBeGreaterThan(row!.authorizations);
+    expect(row).toMatchObject({ others: 0, clashes: 0 });
+    // A second run in the same month adds nothing.
+    expect(await withTenant(db.app.db, { tenantId: tk }, (tx) => seedSupervisorVisits(tx, "tk"))).toBe(0);
+  });
 });
 
 describe("PLAT-10 tester sign-ins on dev", () => {

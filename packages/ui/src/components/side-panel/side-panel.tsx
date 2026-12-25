@@ -161,7 +161,7 @@ export function SidePanel({ title, badge, sub, words: w, path, go, onClose, chil
 
 /** What scrolls between the heading and the foot. */
 export function SidePanelBody({ children }: { children: ReactNode }) {
-  return <div className="side-panel-body flex min-h-0 flex-auto flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6">{children}</div>;
+  return <div tabIndex={0} className="side-panel-body flex min-h-0 flex-auto flex-col gap-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary">{children}</div>;
 }
 
 /** The panel's buttons, always in reach: `start` at the left, the main job last at the right. On a phone they share the width. */

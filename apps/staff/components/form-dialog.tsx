@@ -244,6 +244,7 @@ export function TextField({
   type = "text",
   maxLength,
   inputMode,
+  onChange,
 }: {
   label: string;
   name: string;
@@ -254,6 +255,8 @@ export function TextField({
   type?: "text" | "time" | "tel" | "email";
   maxLength?: number;
   inputMode?: "decimal" | "numeric";
+  /** For a form that works something out from what is typed. */
+  onChange?: (value: string) => void;
 }) {
   const { error, status, onInput } = useFieldError(name);
   return (
@@ -265,7 +268,10 @@ export function TextField({
         name={name}
         type={type}
         aria-invalid={Boolean(error)}
-        onInput={onInput}
+        onInput={(e: React.FormEvent<HTMLInputElement>) => {
+          onInput?.();
+          onChange?.(e.currentTarget.value);
+        }}
         defaultValue={defaultValue ?? ""}
         required={required}
         maxLength={maxLength}
@@ -292,6 +298,7 @@ export function DateTextField({
   required,
   min,
   max,
+  onChange,
 }: {
   label: string;
   name: string;
@@ -301,6 +308,8 @@ export function DateTextField({
   required?: boolean;
   min?: string;
   max?: string;
+  /** For a form that works something out from the day. */
+  onChange?: (value: string) => void;
 }) {
   const { lang, t } = useWords();
   const { error, status, onInput } = useFieldError(name);
@@ -320,7 +329,10 @@ export function DateTextField({
         placeholder={t.shared.form.pickDate}
         labelledBy={`${id}-label`}
         describedBy={[hint ? `${id}-hint` : "", error ? `${id}-error` : ""].filter(Boolean).join(" ") || undefined}
-        onValueChange={onInput}
+        onValueChange={(value) => {
+          onInput?.();
+          onChange?.(value ?? "");
+        }}
       />
       {hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}
       <FieldMessage id={`${id}-error`}>{error}</FieldMessage>

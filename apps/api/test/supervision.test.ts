@@ -58,7 +58,7 @@ beforeAll(async () => {
   clientId = client.id;
   const withAuth = (await (await send(`/clients/${clientId}/authorizations`, "POST", { vendorServiceId: svc.id, number: "77700013", startDate: today.slice(0, 8) + "01", endDate: "2099-01-01", unitsAuthorized: 800 })).json()) as ClientDetail;
   // Ten delivered hours for Sup One today: one visit, checked in and out.
-  const booked = (await (await send("/visits", "POST", { clientId, authorizationId: withAuth.authorizations[0]!.id, staffId: c1, day: today, start: "07:00", end: "07:45", location: "home" })).json()) as VisitDetail;
+  const booked = (await (await send("/visits", "POST", { clientId, authorizationId: withAuth.authorizations[0]!.id, staffId: c1, day: today, start: "07:00", end: "07:45", location: "home", acknowledge: true })).json()) as VisitDetail;
   await withTenant(t.app.db, { tenantId }, (tx) =>
     tx.execute(sql`update app.visits set check_in_at = scheduled_start, check_out_at = scheduled_start + interval '10 hours', check_in_method = 'qr', status = 'submitted' where id = ${booked.id}`),
   );

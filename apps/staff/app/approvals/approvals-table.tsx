@@ -11,6 +11,7 @@ import { ServiceDone } from "@/components/service-done";
 import { StateLabel } from "@/components/state-label";
 import { clientInitials, fullName } from "@/lib/clients";
 import { logState, openLogHref } from "@/lib/service-logs";
+import { viewFilter } from "@/lib/usage";
 import { flagReason } from "@/lib/visits";
 import { useWords } from "@/components/lang";
 import { findServiceLogs } from "./actions";
@@ -33,7 +34,7 @@ export function ApprovalSearch({ children }: { children: React.ReactNode }) {
  * then the search box. The words typed stay in the browser.
  */
 export function ApprovalFilters({ start, statuses, services, staff }: { start: ApprovalView; statuses: { value: string; label: string; count: number }[]; services: { value: string; label: string }[]; staff: { id: string; name: string }[] }) {
-  const { t: words } = useWords();
+  const { lang, t: words } = useWords();
   const t = words.visits.approvals;
   const [q, setQ] = use(SearchContext);
   return (
@@ -41,6 +42,7 @@ export function ApprovalFilters({ start, statuses, services, staff }: { start: A
       path="/approvals"
       title={t.filtersTitle}
       filters={[
+        viewFilter(lang),
         { key: "view", label: t.status, place: "row", start, resets: ["page"], options: statuses },
         { key: "service", label: t.service, place: "wide", resets: ["page"], options: [{ value: "", label: words.serviceLogs.allServices }, ...services] },
         { key: "staff", label: t.consultant, place: "wide", resets: ["page"], options: [{ value: "", label: t.allConsultants }, ...staff.map((s) => ({ value: s.id, label: s.name }))] },

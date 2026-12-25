@@ -80,6 +80,7 @@ import { phoneCallRoutes, telephonyWebhooks } from "./telephony.ts";
 import { meRoutes } from "./me.ts";
 import { myClientRoutes } from "./my-clients.ts";
 import { myWorkRoutes } from "./my-work.ts";
+import { usageRoutes } from "./usage.ts";
 import { teamNoteRoutes } from "./team-notes.ts";
 import { payrollRoutes } from "./payroll.ts";
 import { privatePayRoutes } from "./private-pay.ts";
@@ -441,6 +442,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", checkInRoutes(db, opts.routing ?? straightLineEstimate()));
   app.route("/", syncRoutes(() => app, secret));
   app.route("/", approvalRoutes(db));
+  app.route("/", usageRoutes(db));
   app.route("/", planRoutes(db, { email, portal, art }));
   app.route("/", crisisRoutes(db));
   app.route("/", taskRoutes(db));

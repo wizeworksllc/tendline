@@ -1,0 +1,31 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "place": "visits",
+      "roles": [
+        "owner",
+        "operations",
+        "bcba"
+      ]
+    },
+    "field": {
+      "place": "sessionNotes",
+      "roles": [
+        "consultant",
+        "bcba"
+      ]
+    }
+  },
+  "requirements": [
+    "VISIT-31"
+  ],
+  "en": {
+    "title": "See the month's hours on Service logs",
+    "text": "Three cards show what is authorized, scheduled, completed, used and approved this month, and what is short or over. Choose Usage in the list to see each person, and book the visits that are missing."
+  },
+  "es": {
+    "title": "Vea las horas del mes en Registros de servicio",
+    "text": "Tres tarjetas muestran lo autorizado, programado, realizado, usado y aprobado este mes, y lo que falta o sobra. Elija Uso en la lista para ver a cada persona y programe las visitas que faltan."
+  }
+}
