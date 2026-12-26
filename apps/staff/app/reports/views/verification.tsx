@@ -98,7 +98,7 @@ export async function VerificationView({ r, query }: { r: VerificationReport; qu
                       ))}
                     </List>
                     <p className="text-sm text-secondary">
-                      {w.moreThanOne} <Link href="/approvals?view=review" className="link link-primary">{w.review}</Link>
+                      {w.moreThanOne} <Link href="/approvals?view=review&month=all" className="link link-primary">{w.review}</Link>
                     </p>
                   </>
                 ) : (

@@ -2,15 +2,16 @@
 // and mileage and expenses of the signed-in person, whatever role they hold.
 // Everyone reads only their own here. Reads that name clients are audited.
 import { Hono, type Context } from "hono";
-import { and, eq, ilike, inArray, isNotNull, isNull, ne, not, or, sql, type SQL } from "drizzle-orm";
-import { auditEvents, authorizations, clients as clientsTable, facilitySessions, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { CLIENT_SERVICES, SERVICE_LOG_GROUPS, SERVICE_LOG_VIEWS, SERVICE_LOGS_APPROVED_DAYS, SCHEDULE_MAX_DAYS, type ExpenseCategory, type MyServiceLogRow, type MyServiceLogs, type ServiceLogGroup, type VisitSummary, type MySchedule, type MyStatus, type MyTravel, type ServiceLogView, type TravelRow } from "@tendline/contracts";
+import { and, eq, inArray, isNotNull, isNull, ne, not, or, sql, type SQL } from "drizzle-orm";
+import { auditEvents, facilitySessions, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { SERVICE_LOG_GROUPS, SERVICE_LOG_VIEWS, SCHEDULE_MAX_DAYS, type ExpenseCategory, type MyServiceLogRow, type MyServiceLogs, type ServiceLogAttention, type ServiceLogGroup, type ServiceLogPeople, type VisitSummary, type MySchedule, type MyStatus, type MyTravel, type ServiceLogView, type TravelRow } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { sessionsWhere } from "./facility-sessions.ts";
 import { type Env, fail, zoneOf } from "./http.ts";
 import { agencyRules } from "./holidays.ts";
 import { noteStateOf } from "./individual-notes.ts";
-import { parseApprovalSearch } from "./parse.ts";
+import { parseSearchWords } from "./parse.ts";
+import { narrowed, noticesOf, peopleMatching, personAsked, type NarrowedTo } from "./service-log-parts.ts";
 import { addDays, dayStart, local, mondayOf, split, viewerToday } from "./time.ts";
 import { HAS_SERVICE_LOG, historyOf, pageAsked, rowsQuery, serviceLogPage, summaryOut } from "./visits.ts";
 
@@ -22,7 +23,7 @@ const LOG = {
   unsubmitted: and(eq(visits.status, "in_progress"), isNotNull(visits.checkOutAt))!,
   sent_back: eq(visits.status, "sent_back"),
   review: eq(visits.status, "submitted"),
-  approved: and(inArray(visits.status, ["approved", "billed", "locked"]), sql`${visits.scheduledStart} > now() - make_interval(days => ${SERVICE_LOGS_APPROVED_DAYS}::int)`)!,
+  approved: inArray(visits.status, ["approved", "billed", "locked"]),
 };
 /** The visits a view lists. */
 const VIEW: Record<ServiceLogView, SQL> = { todo: or(LOG.unsubmitted, LOG.sent_back)!, review: LOG.review, approved: LOG.approved, all: HAS_SERVICE_LOG };
@@ -144,30 +145,50 @@ export function myWorkRoutes(db: Db) {
   // VISIT-19 (D-99, D-128): To do is every visit owed, sent back first, then
   // late, then to submit; In review and Approved are the submitted ones.
   // All is every one, however old, a page at a time (D-139): the owed ones on
-  // top, then the newest (D-148). ?service narrows every view.
+  // top, then the newest (D-148). Approved too is every one, a page at a time.
+  // ?month, ?service and ?client narrow every view (D-154).
   r.get("/me/service-logs", async (c) => {
     const me = c.var.userId;
     if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in to see your service logs");
     const view = SERVICE_LOG_VIEWS.find((v) => v === c.req.query("view")) ?? "all";
-    return c.json(await myLogs(c, me, view, c.req.query("service"), pageAsked(c.req.query("page")), null));
+    return c.json(await myLogs(c, me, view, { month: c.req.query("month"), service: c.req.query("service"), client: c.req.query("client") }, pageAsked(c.req.query("page"))));
   });
 
-  // The person's own service logs by words typed: the individual's name or UCI. They go in the body, never a URL.
+  // D-154: what the notice pill lists: the person's visits not submitted and the ones sent back, whatever month they are in.
+  r.get("/me/service-logs/attention", async (c) => {
+    const me = c.var.userId;
+    if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in to see your service logs");
+    return c.json(
+      await inTenant(c, async (tx): Promise<ServiceLogAttention> => {
+        const groups = await noticesOf(tx, { todo: LOG.unsubmitted, sent_back: LOG.sent_back }, eq(visits.staffId, me));
+        await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: "my_service_logs_attention", count: groups.reduce((n, g) => n + g.items.length, 0) }));
+        const review = await tx.$count(visits, and(eq(visits.staffId, me), LOG.review));
+        return { review, groups };
+      }),
+    );
+  });
+
+  // The individuals of the person's own service logs, by words typed: a name or UCI. They go in the body, never a URL.
   r.post("/me/service-logs/search", async (c) => {
     const me = c.var.userId;
     if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in to see your service logs");
-    const { q, service } = parseApprovalSearch(await c.req.json().catch(() => null));
-    return c.json(await myLogs(c, me, "all", service, 1, q));
+    const { q } = parseSearchWords(await c.req.json().catch(() => null));
+    return c.json(
+      await inTenant(c, async (tx): Promise<ServiceLogPeople> => {
+        const people = await peopleMatching(tx, q, eq(visits.staffId, me));
+        await tx.insert(auditEvents).values(audit(c, "view", "client", null, null, { list: "my_service_logs_search", count: people.length }));
+        return { people };
+      }),
+    );
   });
 
-  function myLogs(c: Context<Env>, me: string, view: ServiceLogView, service: string | undefined, page: number, q: string | null): Promise<MyServiceLogs> {
+  function myLogs(c: Context<Env>, me: string, view: ServiceLogView, by: NarrowedTo, page: number): Promise<MyServiceLogs> {
     return inTenant(c, async (tx): Promise<MyServiceLogs> => {
       const { submitOverdueHours: hours } = await agencyRules(tx);
       const late = and(LOG.unsubmitted, lateAfter(hours))!;
       const GROUP: Record<ServiceLogGroup, SQL> = { sent_back: LOG.sent_back, late, to_submit: and(LOG.unsubmitted, not(lateAfter(hours)))!, review: LOG.review, approved: LOG.approved };
-      const kind = CLIENT_SERVICES.find((x) => x === service);
-      const ofService = kind ? inArray(visits.authorizationId, tx.select({ id: authorizations.id }).from(authorizations).innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId)).where(eq(vendorServices.kind, kind))) : undefined;
-      const n = (g: SQL) => sql<number>`(count(*) filter (where ${and(g, ofService)}))::int`;
+      const fits = narrowed(tx, by);
+      const n = (g: SQL) => sql<number>`(count(*) filter (where ${and(g, fits)}))::int`;
       const all = (g: SQL) => sql<number>`(count(*) filter (where ${g}))::int`;
       const [counted] = await tx
         .select({
@@ -176,11 +197,9 @@ export function myWorkRoutes(db: Db) {
         })
         .from(visits)
         .where(eq(visits.staffId, me));
-      const like = q ? `%${q.replace(/[\\%_]/g, "\\$&")}%` : null;
-      const words = like ? or(ilike(sql`${clientsTable.firstName} || ' ' || ${clientsTable.lastName}`, like), ilike(clientsTable.uci, like)) : undefined;
-      const mine = and(eq(visits.staffId, me), VIEW[view], ofService, words);
+      const mine = and(eq(visits.staffId, me), VIEW[view], fits);
       const owedFirst = sql`case when ${GROUP.sent_back} then 0 when ${late} then 1 when ${LOG.unsubmitted} then 2 else 3 end`;
-      const paged = view === "all" ? await serviceLogPage(tx, mine, page, owedFirst) : null;
+      const paged = view === "all" || view === "approved" ? await serviceLogPage(tx, mine, page, owedFirst) : null;
       const found = paged?.rows ?? (await rowsQuery(tx, mine));
       const said = new Map(found.map((x) => [x.v.id, x.v.servicesPerformed]));
       const rows = found.map(summaryOut);
@@ -218,11 +237,10 @@ export function myWorkRoutes(db: Db) {
           approvedAt: group === "approved" ? split(f.approved) : null,
         });
       }
-      // Owed ones run in their groups' order, oldest first in each; approved, the newest first.
+      // Owed ones run in their groups' order, oldest first in each.
       if (view === "todo") items.sort((a, b) => SERVICE_LOG_GROUPS.indexOf(a.group) - SERVICE_LOG_GROUPS.indexOf(b.group));
-      if (view === "approved") items.reverse();
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: `my_service_logs:${view}`, count: items.length }));
-      return { view, ...counted!, items, page: paged?.page ?? 1, total: paged?.total ?? items.length, today: await todayOf(tx) };
+      return { view, ...counted!, items, page: paged?.page ?? 1, total: paged?.total ?? items.length, client: await personAsked(tx, by.client, eq(visits.staffId, me)), today: await todayOf(tx) };
     });
   }
 

@@ -1,12 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { Card, EmptyState, SearchInput, Table } from "@wizeworks/silicaui-react";
-import { USAGE_RESULTS, USAGE_WHO, type UsageLine, type UsageMonth } from "@tendline/contracts";
+import { Card, EmptyState, Table } from "@wizeworks/silicaui-react";
+import type { UsageLine, UsageMonth } from "@tendline/contracts";
 import { ChevronRight } from "../../icons";
-import { IndexFilters, type IndexFilter, type IndexWords } from "../index-filters/index-filters";
-import { IndexList } from "../index-filters/index-parts";
-import type { UsageApp } from "./usage-cards";
+import { usageRows, type UsageApp } from "./usage-strip";
 import { staffLine, UsageBadge } from "./usage-facts";
 
 export interface UsageLinks {
@@ -20,49 +17,23 @@ export interface UsageLinks {
 
 /**
  * VISIT-31 (D-153): Service logs with View set to Usage. One row for each authorization in the month, the short ones on
- * top and tinted. It takes the logs' place in the same card, with the same toolbar. A row opens in the side panel.
+ * top and tinted. It takes the logs' place; the page's search bar narrows it. A row opens in the side panel.
  */
-export function UsageList({ usage, view, services, app, index, links }: { usage: UsageMonth; view: IndexFilter; services: { value: string; label: string }[]; app: UsageApp; index: IndexWords; links: UsageLinks }) {
+export function UsageList({ usage, app, links }: { usage: UsageMonth; app: UsageApp; links: UsageLinks }) {
   const { words: w, f, link: LinkAs } = app;
-  // The words stay in the browser: a name never goes into the address.
-  const [q, setQ] = useState("");
   const at = (key: string) => app.params.get(key) ?? "";
-  const typed = q.trim().toLowerCase();
-  const found = usage.rows.filter(
-    (r) =>
-      (!at("who") || r.who === at("who")) &&
-      (!at("service") || r.service.kind === at("service")) &&
-      (!at("staff") || r.staff.some((s) => s.id === at("staff"))) &&
-      (!typed || [`${r.client.firstName} ${r.client.lastName}`, r.client.uci ?? ""].some((x) => x.toLowerCase().includes(typed))),
-  );
-  const shown = found.filter((r) => !at("result") || r.result === at("result"));
-  const people = [...new Map(usage.rows.flatMap((r) => r.staff).map((s) => [s.id, s.name]))].sort((a, b) => a[1].localeCompare(b[1]));
-  const filters: IndexFilter[] = [
-    view,
-    { key: "result", label: w.result, place: "row", options: [{ value: "", label: w.results.all, count: found.length }, ...USAGE_RESULTS.map((r) => ({ value: r, label: w.results[r], count: found.filter((x) => x.result === r).length }))] },
-    { key: "who", label: w.who, place: "panel", options: [{ value: "", label: w.everyone }, ...USAGE_WHO.map((x) => ({ value: x, label: w.cards[x] }))] },
-    { key: "service", label: w.service, place: "wide", options: [{ value: "", label: w.allServices }, ...services] },
-    { key: "staff", label: w.consultant, place: "panel", options: [{ value: "", label: w.allConsultants }, ...people.map(([value, label]) => ({ value, label }))] },
-  ];
-  const toolbar = (
-    <IndexFilters path={app.path} title={w.filtersTitle} filters={filters} params={app.params} navigate={app.navigate} words={index}>
-      <SearchInput aria-label={w.find} placeholder={w.find} value={q} onValueChange={setQ} className="min-w-0 flex-1 sm:w-72 sm:flex-none" />
-    </IndexFilters>
-  );
+  const shown = usageRows(usage, app.params).filter((r) => (!at("who") || r.who === at("who")) && (!at("result") || r.result === at("result")));
   if (!shown.length) {
     return (
-      <IndexList toolbar={toolbar}>
-        <Card>
-          <EmptyState size="sm" title={usage.rows.length ? w.noMatch : w.none} description={usage.rows.length ? w.noMatchText : w.noneText} />
-        </Card>
-      </IndexList>
+      <Card>
+        <EmptyState size="sm" title={usage.rows.length ? w.noMatch : w.none} description={usage.rows.length ? w.noMatchText : w.noneText} />
+      </Card>
     );
   }
   const number = (r: UsageLine, step: keyof UsageLine["numbers"], className = "") => (
     <td data-label={w.step[step]} className={`text-end tabular-nums ${className}`}>{f.number(r.numbers[step], 2)}</td>
   );
   return (
-    <IndexList toolbar={toolbar}>
       <Card>
         <Table size="sm" stack="lg">
           <thead>
@@ -121,6 +92,5 @@ export function UsageList({ usage, view, services, app, index, links }: { usage:
         </Table>
         <p className="border-t border-base-300 px-(--card-edge) py-3 text-sm text-secondary">{w.showing(shown.length, usage.rows.length)}</p>
       </Card>
-    </IndexList>
   );
 }

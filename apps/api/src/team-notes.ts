@@ -15,7 +15,7 @@ import { LAST_NOTE_WORDS, MY_NOTE_FILTERS, MY_NOTES_PAGE, TEAM_NOTES_PAGE, type 
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { addendaOf, readsWholeNote, startableTemplates } from "./individual-notes.ts";
-import { parseApprovalSearch } from "./parse.ts";
+import { parseSearchWords } from "./parse.ts";
 import { local, minutesApart, split, viewerToday } from "./time.ts";
 
 const NOT_FOUND = "No individual notes of yours with that ID";
@@ -174,7 +174,7 @@ export function teamNoteRoutes(db: Db) {
   r.post("/me/notes/search", async (c) => {
     if (!c.var.userId) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
     const body: unknown = await c.req.json().catch(() => null);
-    const { q } = parseApprovalSearch(body);
+    const { q } = parseSearchWords(body);
     const status = (body as { status?: unknown }).status;
     return c.json(await myNotes(c, c.var.userId, typeof status === "string" ? status : undefined, 1, q));
   });

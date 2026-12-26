@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
-import { CLIENT_SERVICES, type ClientDetail, type FacilityList, type MyDay, type MyServiceLogs, type MySchedule, type MyStatus, type MyTravel, type MyVisit, type RegionalCenterDetail, type RegionalCenterSummary, type StaffDetail } from "@tendline/contracts";
+import { CLIENT_SERVICES, type ClientDetail, type FacilityList, type MyDay, type MyServiceLogs, type MySchedule, type MyStatus, type MyTravel, type MyVisit, type RegionalCenterDetail, type RegionalCenterSummary, type ServiceLogAttention, type ServiceLogPeople, type StaffDetail } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
 let t: TestDatabase;
@@ -121,9 +121,9 @@ describe("NAV-15 the consultant app's own lists (D-91)", () => {
     const approved = await mine<MyServiceLogs>("/me/service-logs?view=approved", cam);
     expect((await mine<MyVisit>(`/me/visits/${visit.done}`, cam)).reviewer?.id).toBe(noa);
     expect(approved.items.map((x) => [x.visit.id, x.group])).toEqual([[visit.done, "approved"]]);
-    // D-139: All is every service log, however old, and never a visit still to happen.
+    // D-139: All and Approved are every service log, however old, and never a visit still to happen.
     await addVisit("ancient", cam, -24 * 200, "billed", { in: true, out: true });
-    expect((await mine<MyServiceLogs>("/me/service-logs?view=approved", cam)).items.map((x) => x.visit.id)).not.toContain(visit.ancient);
+    expect((await mine<MyServiceLogs>("/me/service-logs?view=approved", cam)).items.map((x) => x.visit.id)).toEqual([visit.done, visit.ancient]);
     const all = await mine<MyServiceLogs>("/me/service-logs?page=99", cam);
     expect(all.items.map((x) => [x.visit.id, x.group])).toEqual([
       [visit.back, "sent_back"],
@@ -136,10 +136,19 @@ describe("NAV-15 the consultant app's own lists (D-91)", () => {
     const find = async (body: object) => {
       const res = await send("/me/service-logs/search", "POST", body, cam);
       expect(res.status).toBe(200);
-      return (await res.json()) as MyServiceLogs;
+      return ((await res.json()) as ServiceLogPeople).people;
     };
-    expect((await find({ q: "ana fix" })).total).toBe(5);
-    expect((await find({ q: "nobody" })).items).toEqual([]);
+    const person = all.items[0]!.visit.client;
+    expect((await find({ q: "ana fix" })).map((x) => x.id)).toEqual([person.id]);
+    expect(await find({ q: "nobody" })).toEqual([]);
+    // D-154: one individual and one month narrow the list and its counts; the pill lists what is owed in any month.
+    expect(await mine<MyServiceLogs>(`/me/service-logs?client=${person.id}`, cam)).toMatchObject({ total: 5, client: { id: person.id } });
+    const old = all.items.at(-1)!.visit.scheduledStart.day.slice(0, 7);
+    expect(await mine<MyServiceLogs>(`/me/service-logs?month=${old}`, cam)).toMatchObject({ total: 1, counts: { all: 1, approved: 1 }, owed: { sent_back: 1, to_submit: 1 }, items: [{ visit: { id: visit.ancient } }] });
+    const pill = await mine<ServiceLogAttention>("/me/service-logs/attention", cam);
+    expect(pill.review).toBe(1);
+    expect(pill.groups.map((g) => [g.key, g.ids])).toEqual([["todo", [visit.unfinished]], ["sent_back", [visit.back]]]);
+    expect((await mine<ServiceLogAttention>("/me/service-logs/attention", noa)).groups).toEqual([]);
     // One service narrows the list and its counts, never what is owed in all.
     const kind = all.items[0]!.visit.service.kind!;
     const other = CLIENT_SERVICES.find((k) => k !== kind)!;

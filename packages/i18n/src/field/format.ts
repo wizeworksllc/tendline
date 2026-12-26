@@ -27,6 +27,8 @@ export interface FieldFormat {
   weekday: (isoDay: string) => string;
   /** "December 2026" · "diciembre de 2026" from "2026-12". Wrap it in label() where it starts a line. */
   month: (isoMonth: string) => string;
+  /** "Dec 2026" · "dic 2026": a month where there is little room. */
+  monthYear: (isoMonth: string) => string;
   /** "42 min", "1 h 12 min". */
   duration: (minutes: number) => string;
   /** "380 feet", "0.4 miles": how far, in feet under a tenth of a mile. */
@@ -71,6 +73,7 @@ export function fieldFormat(lang: Lang): FieldFormat {
   const monthDay = new Intl.DateTimeFormat(locale, { month: "short", day: "numeric", timeZone: "UTC" });
   const full = new Intl.DateTimeFormat(locale, { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
   const dayName = new Intl.DateTimeFormat(locale, { weekday: "short", timeZone: "UTC" });
+  const monthOnly = new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" });
   const monthYear = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric", timeZone: "UTC" });
   const tenths = new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -101,6 +104,7 @@ export function fieldFormat(lang: Lang): FieldFormat {
     date: (isoDay) => full.format(utc(isoDay)),
     weekday: (isoDay) => dayName.format(utc(isoDay)).replace(/\./g, ""),
     month: (isoMonth) => monthYear.format(utc(`${isoMonth}-01`)),
+    monthYear: (isoMonth) => `${monthOnly.format(utc(`${isoMonth}-01`)).replace(".", "")} ${isoMonth.slice(0, 4)}`,
     duration: (minutes) => {
       const m = Math.max(0, Math.round(minutes));
       if (m < 60) return `${m} min`;

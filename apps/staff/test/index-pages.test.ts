@@ -81,12 +81,12 @@ describe("list pages follow the index page standard (D-131)", () => {
     const page = read("app/approvals/page.tsx");
     expect(page).not.toContain("StatusTabs");
     expect(page).not.toContain("<ListAndPanel");
-    expect(page).toContain('const start = "all";');
-    expect(page).toContain("<ApprovalFilters");
-    const table = read("app/approvals/approvals-table.tsx");
-    expect(table).toContain('{ key: "view", label: t.status, place: "row", start, resets: ["page"], options: statuses }');
-    expect(table).toContain('key: "staff", label: t.consultant, place: "wide", resets: ["page"]');
-    expect(table).toContain('key: "service", label: t.service, place: "wide"');
+    const top = read("components/service-logs/usage.tsx");
+    expect(top).toContain("<ServiceLogBar");
+    expect(top).toContain("status={{ label: t.serviceLogs.statusHead, options: APPROVAL_VIEWS");
+    expect(top).toContain("consultants={{");
+    // VISIT-32: one place sets the filters, so the table has none of its own.
+    expect(read("app/approvals/approvals-table.tsx")).not.toContain("IndexFilters");
   });
 
   it("CONTENT-01 PLAT-03 PTO-02 VISIT-01 BILL-07 APPR-02 D-131 names each Filters panel in English and Spanish", () => {
@@ -98,7 +98,6 @@ describe("list pages follow the index page standard (D-131)", () => {
       w.settings.audit.filtersTitle,
       w.visits.list.filtersTitle,
       w.office.customers.filtersTitle,
-      w.visits.approvals.filtersTitle,
       h.off.filtersTitle,
     ];
     const [english, spanish] = [titles(en, hoursWords("en")), titles(es, hoursWords("es"))];

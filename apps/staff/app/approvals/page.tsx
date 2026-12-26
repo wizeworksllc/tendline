@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Alert, AlertContent, AlertTitle, Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
-import { APPROVAL_LIST_QUERY, APPROVAL_VIEWS, CLIENT_SERVICES, SERVICE_LOG_PAGE } from "@tendline/contracts";
-import { AlertTriangle, ClipboardCheck } from "@tendline/ui/icons";
+import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
+import { APPROVAL_LIST_QUERY, APPROVAL_VIEWS, SERVICE_LOG_PAGE } from "@tendline/contracts";
+import { ClipboardCheck } from "@tendline/ui/icons";
+import { listPageWords } from "@tendline/i18n";
 import { AddLogLink } from "@/components/add-log-link";
 import { SetUp } from "@/components/settings/set-up";
 import { IndexList } from "@/components/index-parts";
@@ -13,11 +14,13 @@ import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { LOGS, openLogHref } from "@/lib/service-logs";
 import { readerToday } from "@/lib/zone";
-import { MonthUsage, UsageView } from "@/components/service-logs/usage";
+import { currentUser } from "@/lib/session";
+import { LogNotices, LogsTop, UsageView } from "@/components/service-logs/usage";
 import { visitOptions } from "@/app/visits/data";
-import { ApprovalFilters, ApprovalSearch, ApprovalsTable } from "./approvals-table";
-import { getUsage, listApprovals, type ApprovalFilters as Filters } from "./data";
+import { ApprovalsTable } from "./approvals-table";
+import { getAttention, getUsage, listApprovals, type ApprovalFilters as Filters } from "./data";
 
+const MONTH = /^20\d{2}-(0[1-9]|1[0-2])$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -26,11 +29,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * VISIT-31 (D-153): the month's usage is on top, and View changes the list from the logs to it.
+ * D-154: one search bar is the only place to filter, and it changes the month's numbers (VISIT-31) and the list. What
+ * needs a look is in the pill over the page: the visits that happened and have no submitted log, since nothing of
+ * theirs can be billed, and the ones sent back. The page starts on this month; All months has every log.
  *
  * D-146, APPR-02, APPR-04: every visit's service log. Everyone starts on all of them, the newest first;
- * To review is what waits for the reader, the longest wait first. A log opens in a panel beside the list (D-152). The bar at the
- * top counts the visits that happened and have no submitted log, since nothing of theirs can be billed.
+ * To review is what waits for the reader, the longest wait first. A log opens in a panel beside the list (D-152).
  */
 export default async function ServiceLogsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const [raw, can] = await Promise.all([searchParams, rights()]);
@@ -39,86 +43,76 @@ export default async function ServiceLogsPage({ searchParams }: { searchParams: 
   // Links from before each log had its own address.
   const asked = raw.open ?? raw.visit;
   if (asked && UUID.test(asked)) redirect(openLogHref(asked, { view: f.view }));
-  const start = "all";
-  const view = APPROVAL_VIEWS.find((v) => v === f.view) ?? start;
-  const [{ items, counts, ownWaiting, page, total }, options, { t: words, terms }, today, usage] = await Promise.all([listApprovals({ ...f, view }), visitOptions(), getWords(), readerToday(), getUsage(raw.month)]);
+  const view = APPROVAL_VIEWS.find((v) => v === f.view) ?? "all";
+  const showUsage = raw.show === "usage";
+  const today = await readerToday();
+  const month = raw.month && MONTH.test(raw.month) ? raw.month : undefined;
+  const [list, options, { t: words, terms, f: format, lang }, usage, attention, user] = await Promise.all([
+    listApprovals({ ...f, view, month: raw.month === "all" ? undefined : (month ?? today.slice(0, 7)) }),
+    visitOptions(),
+    getWords(),
+    getUsage(month),
+    getAttention(),
+    currentUser(),
+  ]);
+  const { items, counts, ownWaiting, page, total } = list;
   const t = words.visits.approvals;
   const w = words.serviceLogs;
+  const l = listPageWords(lang).logs;
 
   const href = (changes: Partial<Filters>) => {
-    const q = new URLSearchParams(Object.entries({ month: raw.month, ...f, ...changes }).filter(([, v]) => v) as [string, string][]);
+    const q = new URLSearchParams(Object.entries({ ...f, ...changes }).filter(([, v]) => v) as [string, string][]);
     return `${LOGS}${q.size ? `?${q}` : ""}`;
   };
-  const narrowed = !!(f.staff || f.service);
-  const toolbar = (
-    <ApprovalFilters
-      start={start}
-      statuses={APPROVAL_VIEWS.map((v) => ({ value: v, label: terms.approvalView[v], count: counts[v] }))}
-      services={CLIENT_SERVICES.map((s) => ({ value: s, label: terms.serviceLong[s] }))}
-      staff={options.staff}
-    />
-  );
+  const narrowed = !!(f.staff || f.service || f.client);
 
   return (
-    <ApprovalSearch>
-      <div className="flex flex-col gap-page">
-        <PageHeader
-          title={t.title}
-          description={w.lede}
-          actions={
-            <>
-              <SetUp page="serviceLogs" />
-              <AddLogLink />
-            </>
-          }
-        />
+    <div className="flex flex-col gap-page">
+      <PageHeader
+        title={t.title}
+        description={w.lede}
+        actions={
+          <>
+            <SetUp page="serviceLogs" />
+            <AddLogLink />
+          </>
+        }
+      />
 
-        <MonthUsage usage={usage} />
+      <LogsTop usage={usage} list={list} attention={attention} staff={options.staff} />
 
-        {counts.todo > 0 && view !== "todo" && (
-          <Alert color="warning" variant="soft">
-            <AlertTriangle aria-hidden />
-            <AlertContent>
-              <AlertTitle>
-                {w.missing(counts.todo)} <span className="font-normal">{w.missingText(counts.todo)}</span>
-              </AlertTitle>
-            </AlertContent>
-            <Link href={href({ view: "todo", page: undefined })} className="btn btn-sm max-sm:min-h-11">{w.showThem}</Link>
-          </Alert>
+      {showUsage ? <UsageView usage={usage} /> : <IndexList>
+        {items.length ? (
+          <>
+            <ApprovalsTable items={items} view={view} today={today} />
+            {view === "all" && <Pager page={page} pageSize={SERVICE_LOG_PAGE} total={total} always />}
+          </>
+        ) : (
+          <Card>
+            <CardBody>
+              <EmptyState
+                icon={<ClipboardCheck aria-hidden />}
+                title={raw.month !== "all" ? l.noneIn(format.month(usage.month)) : f.staff ? t.nothingForConsultant : view === "review" && !narrowed ? t.caughtUp : words.visits.visits.emptyView(terms.approvalView[view])}
+                description={view === "review" && !narrowed && ownWaiting ? t.ownWaiting(ownWaiting) : raw.month !== "all" ? l.noneInText : terms.approvalViewEmpty[view]}
+                actions={
+                  f.staff ? (
+                    <Link href={href({ staff: undefined, page: undefined })} className="btn">{t.showAllConsultants}</Link>
+                  ) : view === "review" && counts.auto ? (
+                    <Link href={href({ view: "auto", page: undefined })} className="btn">{t.spotCheck}</Link>
+                  ) : undefined
+                }
+              />
+            </CardBody>
+          </Card>
         )}
-
-        {raw.show === "usage" ? <UsageView usage={usage} /> : <IndexList toolbar={toolbar}>
-          {items.length ? (
-            <>
-              <ApprovalsTable items={items} view={view} staff={f.staff} service={f.service} today={today} />
-              {view === "all" && <Pager page={page} pageSize={SERVICE_LOG_PAGE} total={total} always />}
-            </>
-          ) : (
-            <Card>
-              <CardBody>
-                <EmptyState
-                  icon={<ClipboardCheck aria-hidden />}
-                  title={f.staff ? t.nothingForConsultant : view === "review" ? t.caughtUp : words.visits.visits.emptyView(terms.approvalView[view])}
-                  description={view === "review" && !narrowed && ownWaiting ? t.ownWaiting(ownWaiting) : terms.approvalViewEmpty[view]}
-                  actions={
-                    f.staff ? (
-                      <Link href={href({ staff: undefined, page: undefined })} className="btn">{t.showAllConsultants}</Link>
-                    ) : view === "review" && counts.auto ? (
-                      <Link href={href({ view: "auto", page: undefined })} className="btn">{t.spotCheck}</Link>
-                    ) : undefined
-                  }
-                />
-              </CardBody>
-            </Card>
-          )}
-        </IndexList>}
-        {raw.show !== "usage" && view === "review" && items.length > 0 && counts.auto > 0 && (
-          <p className="text-sm text-secondary">
-            {t.autoMore(counts.auto)}{" "}
-            <Link href={href({ view: "auto", page: undefined })} className="link link-primary font-semibold">{t.viewThem}</Link>
-          </p>
-        )}
-      </div>
-    </ApprovalSearch>
+      </IndexList>}
+      {!showUsage && view === "review" && items.length > 0 && counts.auto > 0 && (
+        <p className="text-sm text-secondary">
+          {t.autoMore(counts.auto)}{" "}
+          <Link href={href({ view: "auto", page: undefined })} className="link link-primary font-semibold">{t.viewThem}</Link>
+        </p>
+      )}
+      <LogNotices attention={attention} person={user?.id ?? ""} />
+    </div>
   );
 }

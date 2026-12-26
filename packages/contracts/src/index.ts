@@ -2009,14 +2009,37 @@ export interface ApprovalEntry {
 export const APPROVAL_VIEWS = ["all", "review", "todo", "sent_back", "auto"] as const;
 export type ApprovalView = (typeof APPROVAL_VIEWS)[number];
 /** The query keys GET /api/v1/approvals reads, also the approvals page's URL. Never a client name. */
-export const APPROVAL_LIST_QUERY = ["view", "service", "staff", "page"] as const;
+export const APPROVAL_LIST_QUERY = ["view", "month", "service", "staff", "client", "page"] as const;
 export type ApprovalListQuery = Partial<Record<(typeof APPROVAL_LIST_QUERY)[number], string>>;
-/** POST /api/v1/approvals/search: every service log by the individual's name or UCI, or the consultant's name. The words go in the body, never a URL. */
-export interface ApprovalSearch {
+/** POST /api/v1/approvals/search and /me/service-logs/search: a name or a UCI. The words go in the body, never a URL. */
+export interface ServiceLogSearch {
   q: string;
-  service?: string;
-  staff?: string;
 }
+/** An individual with a service log, to narrow the list to (D-154). */
+export type ServiceLogPerson = VisitSummary["client"];
+/** The first ones that match, by name. */
+export interface ServiceLogPeople {
+  people: ServiceLogPerson[];
+}
+export const SERVICE_LOG_PEOPLE_MAX = 6;
+
+/** What the notice pill of Service logs groups by: no submitted log, and sent back. */
+export const SERVICE_LOG_NOTICES = ["todo", "sent_back"] as const;
+export type ServiceLogNoticeKey = (typeof SERVICE_LOG_NOTICES)[number];
+export interface ServiceLogNotice {
+  key: ServiceLogNoticeKey;
+  /** Every visit in the group, so the pill knows what is new since it was dismissed. Its length is the count. */
+  ids: string[];
+  /** The ones waiting longest, at most SERVICE_LOG_NOTICE_ROWS. comment: what was asked when it was sent back. */
+  items: { visit: VisitSummary; comment: string | null }[];
+}
+/** GET /api/v1/approvals/attention and /me/service-logs/attention (D-154): what needs a look, in any month. An empty group is left out. */
+export interface ServiceLogAttention {
+  /** Logs waiting for review: the reader's to decide on in the office, the person's own in the consultant app. */
+  review: number;
+  groups: ServiceLogNotice[];
+}
+export const SERVICE_LOG_NOTICE_ROWS = 5;
 /** How far back the auto-approved view looks. */
 export const AUTO_APPROVED_DAYS = 7;
 
@@ -2034,6 +2057,8 @@ export interface ApprovalList {
   total: number;
   /** The reader's own visits waiting for someone else's review: they are not in `items` or `counts` (APPR-02). */
   ownWaiting: number;
+  /** The individual asked for (?client=), to name on screen; null when none is, or it is not theirs to see. */
+  client: ServiceLogPerson | null;
 }
 
 /** POST /api/v1/visits/:id/approve, /send-back and /reopen. */

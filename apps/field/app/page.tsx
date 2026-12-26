@@ -120,7 +120,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
         <StatStrip label={w.numbers}>
           <HomeNumber href="/schedule" title={w.visitsToday} value={day.visits.length} desc={day.sessions.length ? w.andSessions(day.sessions.length) : undefined} />
-          <HomeNumber href="/service-logs?view=todo" title={w.toSubmit} value={owed.length} />
+          <HomeNumber href="/service-logs?view=todo&month=all" title={w.toSubmit} value={owed.length} />
           <HomeNumber href="/time" title={w.thisWeek} value={w.hours(hours(day.week.minutes))} desc={day.week.booked > 0 ? w.ofHours(hours(day.week.booked)) : undefined} />
           {day.week.miles > 0 && <HomeNumber href="/time/mileage" title={w.milesWeek} value={f.number(day.week.miles, 0)} />}
         </StatStrip>

@@ -1,0 +1,75 @@
+"use client";
+
+import { USAGE_RESULTS, USAGE_WHO, type ServiceLogPerson, type UsageMonth } from "@tendline/contracts";
+import type { ListPageWords } from "@tendline/i18n";
+import { Check, Eye, Tag, Target, UserRound, Users } from "../../icons";
+import { ALL_MONTHS, FilterBar, type BarFilter, type BarOption } from "../filter-bar/filter-bar";
+import { usageRows, type UsageApp } from "../usage/usage-strip";
+
+export interface ServiceLogBarProps {
+  usage: UsageMonth;
+  app: UsageApp;
+  words: ListPageWords;
+  /** The word for the status filter, and its choices with All first. */
+  status: { label: string; options: BarOption[] };
+  services: BarOption[];
+  /** The office's consultants; the consultant app has only its own. */
+  consultants?: { label: string; all: string; options: BarOption[] };
+  quick: { label: string; changes: Record<string, string> }[];
+  /** The individual the logs are narrowed to. */
+  client: ServiceLogPerson | null;
+  /** How many logs the filters leave. */
+  total: number;
+  name: (client: ServiceLogPerson) => string;
+  /** The office shows the UCI beside a name; the consultant app never does. */
+  uci: boolean;
+  /** The individuals the words match. The words go in a request body. */
+  find: (words: string) => Promise<ServiceLogPerson[]>;
+}
+
+/** D-154: the search bar of Service logs, the same in the office and the consultant app: it changes the numbers and the list. */
+export function ServiceLogBar({ usage, app, words: w, status, services, consultants, quick, client, total, name, uci, find }: ServiceLogBarProps) {
+  const u = app.words;
+  const { params, f } = app;
+  const showUsage = params.get("show") === "usage";
+  const now = usage.today.slice(0, 7);
+  const asked = params.get("month");
+  // Usage is worked out a month at a time, so All months shows this one there.
+  const month = asked === ALL_MONTHS && !showUsage ? ALL_MONTHS : usage.month;
+  const rows = usageRows(usage, params);
+  const staff = [...new Map(usage.rows.flatMap((r) => r.staff).map((s) => [s.id, s.name]))].sort((a, b) => a[1].localeCompare(b[1])).map(([value, label]) => ({ value, label }));
+  const service: BarFilter = { key: "service", label: u.service, icon: Tag, options: [{ value: "", label: u.allServices }, ...services] };
+  const filters: BarFilter[] = [
+    // The choices of one list mean nothing in the other.
+    { key: "show", label: u.show, icon: Eye, menu: true, resets: ["view", "result", "who", ...(consultants ? [] : ["staff"])], options: [{ value: "", label: u.logs }, { value: "usage", label: u.usage }] },
+    ...(showUsage
+      ? [
+          service,
+          { key: "staff", label: u.consultant, icon: UserRound, options: [{ value: "", label: u.allConsultants }, ...staff] },
+          { key: "who", label: u.who, icon: Users, options: [{ value: "", label: u.everyone }, ...USAGE_WHO.map((x) => ({ value: x, label: u.cards[x] }))] },
+          { key: "result", label: u.result, icon: Target, options: [{ value: "", label: u.results.all, count: rows.length }, ...USAGE_RESULTS.map((r) => ({ value: r, label: u.results[r], count: rows.filter((x) => x.result === r).length }))] },
+        ]
+      : [
+          service,
+          ...(consultants ? [{ key: "staff", label: consultants.label, icon: UserRound, options: [{ value: "", label: consultants.all }, ...consultants.options] }] : []),
+          { key: "view", label: status.label, icon: Check, start: "all", options: status.options },
+        ]),
+  ];
+  const chosen = client ?? usage.rows.find((r) => r.client.id === params.get("client"))?.client ?? null;
+  const people = async (typed: string) => (await find(typed)).map((c) => ({ id: c.id, name: name(c), detail: uci && c.uci ? `UCI ${c.uci}` : undefined }));
+  const only = (result: "short" | "over") => ({ show: "usage", view: "", who: "", result, ...(asked === ALL_MONTHS ? { month: "" } : {}) });
+  const shown = rows.filter((r) => (!params.get("who") || r.who === params.get("who")) && (!params.get("result") || r.result === params.get("result"))).length;
+  return (
+    <FilterBar
+      path={app.path}
+      params={params}
+      navigate={app.navigate}
+      words={w.bar}
+      filters={filters}
+      month={{ value: month, now, all: !showUsage, name: (m) => f.label(f.month(m)), short: (m) => f.label(f.monthYear(m)) }}
+      quick={[...quick, { label: u.results.short, changes: only("short") }, { label: u.results.over, changes: only("over") }]}
+      person={{ chosen: chosen && name(chosen), find: people }}
+      show={showUsage ? w.logs.showUsage(shown) : w.logs.showLogs(total)}
+    />
+  );
+}

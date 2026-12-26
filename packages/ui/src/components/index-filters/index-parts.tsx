@@ -76,12 +76,14 @@ export function IndexViews({
  * `Card`, an empty state in a `Card`) loses that card's frame here, so the page shows one card, not two.
  * Cards view (`cards`), and every list on a phone: the toolbar is a card of its own, and the list sits under it
  * in its own card or cards, with the pager under them.
+ *
+ * No `toolbar`: the page has the search bar on top (`FilterBar`, D-154), so the card holds only the list and its pager.
  */
 const LOOSE_ON_PHONE = "max-sm:gap-3 max-sm:overflow-visible max-sm:rounded-none max-sm:border-0 max-sm:bg-transparent max-sm:shadow-none";
 const INNER_FLAT = "sm:overflow-clip sm:[&_.card]:rounded-none sm:[&_.card]:border-0 sm:[&_.card]:bg-transparent sm:[&_.card]:shadow-none";
 const PAGER_FOOT = "sm:[&_[data-pager]]:border-t sm:[&_[data-pager]]:border-base-300 sm:[&_[data-pager]]:px-(--card-edge) sm:[&_[data-pager]]:py-3";
-export function IndexList({ toolbar, cards = false, children }: { toolbar: React.ReactNode; cards?: boolean; children: React.ReactNode }) {
-  const bar = <Card className="px-(--card-edge) py-3 sm:py-4">{toolbar}</Card>;
+export function IndexList({ toolbar, cards = false, children }: { toolbar?: React.ReactNode; cards?: boolean; children: React.ReactNode }) {
+  const bar = toolbar ? <Card className="px-(--card-edge) py-3 sm:py-4">{toolbar}</Card> : null;
   if (cards) {
     return (
       <div data-index-list className="flex flex-col gap-3">
@@ -92,7 +94,7 @@ export function IndexList({ toolbar, cards = false, children }: { toolbar: React
   }
   return (
     <Card data-index-list className={`${LOOSE_ON_PHONE} ${INNER_FLAT} ${PAGER_FOOT}`}>
-      <div className="sm:border-b sm:border-base-300">{bar}</div>
+      {bar && <div className="sm:border-b sm:border-base-300">{bar}</div>}
       {children}
     </Card>
   );

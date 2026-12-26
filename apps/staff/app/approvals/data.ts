@@ -1,4 +1,4 @@
-import type { ApprovalList, ApprovalListQuery, UsageMonth } from "@tendline/contracts";
+import type { ApprovalList, ApprovalListQuery, ServiceLogAttention, UsageMonth } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
 export type ApprovalFilters = ApprovalListQuery;
@@ -16,4 +16,11 @@ export async function getUsage(month: string | undefined): Promise<UsageMonth> {
   const res = await api(`/usage${month ? `?${new URLSearchParams({ month })}` : ""}`);
   if (!res.ok) throw new Error(`GET /usage failed with ${res.status}`);
   return (await res.json()) as UsageMonth;
+}
+
+/** D-154: what needs a look, in any month: the notice pill and the counts of the quick picks. */
+export async function getAttention(): Promise<ServiceLogAttention> {
+  const res = await api("/approvals/attention");
+  if (!res.ok) throw new Error(`GET /approvals/attention failed with ${res.status}`);
+  return (await res.json()) as ServiceLogAttention;
 }

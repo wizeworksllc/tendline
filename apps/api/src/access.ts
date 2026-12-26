@@ -109,7 +109,7 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [WRITE, p("/notes/:id(/submit|/addenda)?"), need("individual_notes", "write")],
   [["POST"], p("/visits/:id/(approve|send-back|reopen|save-place)"), need("approve_visits", "approve")],
   // D-146: the agency's service logs, read by those who book for others (the handler checks); deciding stays with the approvers above.
-  [READ, p("/approvals"), need("schedule", "read")],
+  [READ, p("/approvals(/attention)?"), need("schedule", "read")],
   [["POST"], p("/approvals/search"), need("schedule", "read")],
   // VISIT-31: the agency's usage by month, for the same people (the handler checks). Units, never money.
   [READ, p("/usage(/:id)?"), need("schedule", "read")],
