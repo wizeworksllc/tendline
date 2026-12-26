@@ -870,7 +870,7 @@
   background: none;
 }
 .filter-bar .filter-bar-box:is(:focus, :focus-visible) { outline: none; }
-.filter-bar .filter-bar-box::placeholder { color: var(--color-secondary); opacity: 1; }
+.filter-bar-box::placeholder { color: var(--color-secondary); opacity: 1; }
 .filter-bar-end:last-child {
   border-start-end-radius: calc(var(--radius-box) - 1px);
   border-end-end-radius: calc(var(--radius-box) - 1px);

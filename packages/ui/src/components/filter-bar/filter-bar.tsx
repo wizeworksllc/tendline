@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ElementType, type KeyboardEvent, type ReactNode } from "react";
-import { Button, Drawer, DrawerContent, Input } from "@wizeworks/silicaui-react";
+import { Button, Drawer, DrawerContent, Input, InputGroup, InputGroupAddon } from "@wizeworks/silicaui-react";
 import type { ListPageWords } from "@tendline/i18n";
 import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, UserRound, X } from "../../icons";
 import { useSide } from "../../use-side";
@@ -322,7 +322,7 @@ export function FilterBar({ path, params, navigate, words: w, filters, month, qu
                 const here = now?.id === item.id;
                 const look =
                   g.look === "chips"
-                    ? `rounded-full border border-base-300 px-3 py-1.5 font-semibold ${here ? "bg-primary/10" : "hover:bg-base-200"}`
+                    ? `btn btn-sm ${here ? "bg-primary/10" : ""}`
                     : g.look === "months"
                       ? `rounded-field px-2 py-2 text-center ${item.on ? "bg-primary/10 font-semibold text-primary" : here ? "bg-primary/10" : "hover:bg-base-200"}`
                       : `flex min-h-11 items-center gap-3 px-4 py-2 ${here || (item.on && !item.opens) ? "bg-primary/10" : "hover:bg-base-200"}`;
@@ -404,6 +404,7 @@ export function FilterBar({ path, params, navigate, words: w, filters, month, qu
   return (
     <div data-filter-bar className="@container">
       <div ref={root} className="relative flex flex-col gap-2">
+        {/* slop-ok: Silica's InputGroup holds one control; this frame holds tags, the box and the segments joined onto it */}
         <div role="group" aria-label={w.filters} className="filter-bar flex items-stretch rounded-box border border-secondary bg-base-100">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 py-1.5 ps-3.5 pe-1.5">
             <Search aria-hidden className="size-4.5 flex-none" />
@@ -441,10 +442,12 @@ export function FilterBar({ path, params, navigate, words: w, filters, month, qu
             <Button variant="ghost" shape="square" aria-label={w.back} onClick={() => (at ? openAt("") : close())}>
               <ChevronLeft aria-hidden />
             </Button>
-            <div className="filter-bar flex min-w-0 flex-1 items-center gap-1.5 rounded-box border border-secondary bg-base-100 py-1 ps-3">
-              <Search aria-hidden className="size-4.5 flex-none" />
-              {box("min-w-0 flex-1")}
-            </div>
+            <InputGroup className="min-w-0 flex-1">
+              <InputGroupAddon placement="start">
+                <Search aria-hidden className="size-4.5" />
+              </InputGroupAddon>
+              {box("input-affix-start w-full")}
+            </InputGroup>
           </div>
           <div className="min-h-0 flex-1 overflow-y-auto">
             {head}

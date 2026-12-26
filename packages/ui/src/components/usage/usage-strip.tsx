@@ -1,7 +1,7 @@
 "use client";
 
 import type { ElementType } from "react";
-import { Card, Popover, PopoverContent, PopoverTrigger } from "@wizeworks/silicaui-react";
+import { Badge, Card, Popover, PopoverContent, PopoverTrigger } from "@wizeworks/silicaui-react";
 import { USAGE_CARDS, type UsageCard, type UsageLine, type UsageMonth, type UsageResult } from "@tendline/contracts";
 import { usageTotals, type UsageTotal } from "@tendline/domain";
 import type { FieldFormat, UsageWords } from "@tendline/i18n";
@@ -110,8 +110,6 @@ function Bar({ total: { numbers: n } }: { total: UsageTotal }) {
   );
 }
 
-const CHIP = "inline-flex min-h-6.5 flex-none items-center gap-1 rounded-full px-2.5 text-sm font-semibold whitespace-nowrap";
-
 /** How much is short and how much is over, each a way to who it is. */
 function Against({ totals, rows, who, app }: { totals: UsageTotal[]; rows: UsageLine[]; who: UsageCard; app: UsageApp }) {
   const { words: w, f, link: LinkAs } = app;
@@ -119,26 +117,28 @@ function Against({ totals, rows, who, app }: { totals: UsageTotal[]; rows: Usage
   const amount = (of: "short" | "over") => totals.filter((t) => t[of] > 0).map((t) => (t === totals[0] ? brief(f, t[of]) : f.units(t[of], t.unit))).join(", ");
   const short = amount("short");
   const over = amount("over");
-  const chip = (result: UsageResult & ("short" | "over"), text: string, tone: string, Icon: typeof ArrowDown) => (
+  const chip = (result: UsageResult & ("short" | "over"), text: string, color: "warning" | "error", Icon: typeof ArrowDown) => (
     <LinkAs
       href={barHref(app.path, app.params, { show: "usage", result, who: who === "all" ? "" : who, view: "", month: app.params.get("month") === "all" ? "" : (app.params.get("month") ?? "") })}
       scroll={false}
       title={w.individuals(new Set(rows.filter((r) => r.result === result).map((r) => r.client.id)).size)}
-      className={`${CHIP} hover:underline ${tone}`}
+      className="flex-none hover:underline"
     >
-      <Icon aria-hidden className="size-3.5" />
-      {text}
+      <Badge variant="soft" color={color} className="gap-0.5 px-2 text-sm font-semibold whitespace-nowrap">
+        <Icon aria-hidden className="size-3.5" />
+        {text}
+      </Badge>
     </LinkAs>
   );
   return (
     <span className="ms-auto flex min-w-0 flex-wrap justify-end gap-1">
-      {short && chip("short", w.short(short), "bg-warning/20", ArrowDown)}
-      {over && chip("over", w.over(over), "bg-error/15", ArrowUp)}
+      {short && chip("short", w.short(short), "warning", ArrowDown)}
+      {over && chip("over", w.over(over), "error", ArrowUp)}
       {!short && !over && (
-        <span className={`${CHIP} bg-success/15`}>
+        <Badge variant="soft" color="success" className="gap-0.5 px-2 text-sm font-semibold whitespace-nowrap">
           <CircleCheck aria-hidden className="size-3.5" />
           {w.onTarget}
-        </span>
+        </Badge>
       )}
     </span>
   );

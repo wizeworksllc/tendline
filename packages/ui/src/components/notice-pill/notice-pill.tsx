@@ -62,8 +62,9 @@ export function NoticePill({ name, groups, words: w, link: LinkAs }: { name: str
   const dismiss = () => {
     try {
       localStorage.setItem(keyOf(name), JSON.stringify(ids));
+      // slop-ok: a browser may refuse storage
     } catch {
-      // Storage is off: it stays away until the page is loaded again.
+      // Nothing else to do: it stays away until the page is loaded again.
     }
     setGone(new Set(ids));
     setOpen(false);
