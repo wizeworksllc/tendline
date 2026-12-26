@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { SERVICE_LOG_OWED_GROUPS, SERVICE_LOG_VIEWS, CLIENT_SERVICES, type MyServiceLogs, type ServiceLogAttention, type UsageMonth, type VisitSummary } from "@tendline/contracts";
+import { MY_LOG_SORT_START, MY_LOG_SORTS, SERVICE_LOG_OWED_GROUPS, SERVICE_LOG_VIEWS, CLIENT_SERVICES, type MyLogSort, type MyServiceLogs, type ServiceLogAttention, type UsageMonth, type VisitSummary } from "@tendline/contracts";
 import { listPageWords, usageWords } from "@tendline/i18n";
+import { ListFoot, type SortColumn } from "@tendline/ui/list-page";
 import { ServiceLogBar, ServiceLogNotices } from "@tendline/ui/service-log-list";
 import { UsageList, UsageStrip, type UsageApp } from "@tendline/ui/usage";
 import { findMyLogPeople } from "@/app/service-logs/actions";
@@ -13,16 +14,35 @@ import { clientName } from "@/lib/format";
 import { openLogHref } from "@/lib/service-logs";
 import { openUsageHref } from "@/lib/usage";
 
-function useUsageApp(): UsageApp {
+export function useUsageApp(): UsageApp {
   const { lang, f } = useWords();
   const router = useRouter();
   const { params } = usePageAddress();
-  return { path: "/service-logs", params: new URLSearchParams(params), navigate: (href) => router.replace(href, { scroll: false }), link: Link, words: usageWords(lang), f };
+  return { path: "/service-logs", params: new URLSearchParams(params), navigate: (href) => router.replace(href, { scroll: false }), turn: (href) => router.push(href), link: Link, words: usageWords(lang), listWords: listPageWords(lang).list, f };
+}
+
+/** D-155: the columns the person sorts their service logs by. */
+export function useLogColumns(): Record<MyLogSort, SortColumn<MyLogSort>> {
+  const { lang, t } = useWords();
+  const w = t.serviceLogs;
+  return {
+    client: { key: "client", label: w.individual, holds: "text" },
+    visit: { key: "visit", label: w.visit, holds: "date" },
+    service: { key: "service", label: w.serviceDone, short: usageWords(lang).service, holds: "text" },
+    status: { key: "status", label: w.status, holds: "status" },
+  };
+}
+
+/** D-155: the pages of the logs, and how many a page has. */
+export function LogsFoot({ page, total }: { page: number; total: number }) {
+  const app = useUsageApp();
+  return <ListFoot page={page} total={total} at={app} turn={app.turn} words={app.listWords} />;
 }
 
 /** D-154: the top of Service logs: the one place to filter, then the month's numbers. The shared parts with this app's router and words. */
-export function LogsTop({ usage, list, attention }: { usage: UsageMonth; list: Pick<MyServiceLogs, "counts" | "total" | "client">; attention: ServiceLogAttention }) {
+export function LogsTop({ usage, list, attention }: { usage: UsageMonth; list: Pick<MyServiceLogs, "view" | "counts" | "total" | "client">; attention: ServiceLogAttention }) {
   const app = useUsageApp();
+  const columns = useLogColumns();
   const { lang, t, terms } = useWords();
   const w = t.serviceLogs;
   const { counts } = list;
@@ -38,6 +58,7 @@ export function LogsTop({ usage, list, attention }: { usage: UsageMonth; list: P
         words={listPageWords(lang)}
         status={{ label: w.views, options: SERVICE_LOG_VIEWS.map((v) => ({ value: v, label: w.view[v], count: count[v] })) }}
         services={CLIENT_SERVICES.map((s) => ({ value: s, label: terms.serviceLong[s] }))}
+        sorts={{ columns: MY_LOG_SORTS.map((k) => columns[k]), start: MY_LOG_SORT_START[list.view] }}
         quick={[
           { label: `${w.view.todo} (${owed})`, changes: every("todo") },
           { label: `${w.view.review} (${attention.review})`, changes: every("review") },

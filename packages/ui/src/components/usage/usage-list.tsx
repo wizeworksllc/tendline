@@ -1,8 +1,10 @@
 "use client";
 
 import { Card, EmptyState, Table } from "@wizeworks/silicaui-react";
-import type { UsageLine, UsageMonth } from "@tendline/contracts";
+import { listSize, listSort, USAGE_SORTS, type ListSort, type UsageLine, type UsageMonth, type UsageSort } from "@tendline/contracts";
+import type { UsageWords } from "@tendline/i18n";
 import { ChevronRight } from "../../icons";
+import { ListFoot, SortHead, type SortColumn } from "../list-page/list-page";
 import { usageRows, type UsageApp } from "./usage-strip";
 import { staffLine, UsageBadge } from "./usage-facts";
 
@@ -15,21 +17,49 @@ export interface UsageLinks {
   uci: boolean;
 }
 
+/** What Usage starts sorted by: the short ones on top. */
+export const USAGE_SORT_START = "result";
+export const usageColumns = (w: UsageWords): Record<UsageSort, SortColumn<UsageSort>> => ({
+  client: { key: "client", label: w.individual, holds: "text" },
+  service: { key: "service", label: w.service, holds: "text" },
+  staff: { key: "staff", label: w.staff, holds: "text" },
+  authorized: { key: "authorized", label: w.step.authorized, holds: "number" },
+  scheduled: { key: "scheduled", label: w.step.scheduled, holds: "number" },
+  completed: { key: "completed", label: w.step.completed, holds: "number" },
+  used: { key: "used", label: w.step.used, holds: "number" },
+  approved: { key: "approved", label: w.step.approved, holds: "number" },
+  result: { key: "result", label: w.result, holds: "result" },
+});
+
+/** D-155: the rows in the order asked. They come short first, the largest gap first, and equal ones stay in that order. */
+export function sortUsage(rows: UsageLine[], { key, down }: ListSort<UsageSort>, name: (client: UsageLine["client"]) => string): UsageLine[] {
+  if (key === "result") return down ? rows.toReversed() : rows;
+  const text = (r: UsageLine) => (key === "client" ? name(r.client) : key === "service" ? `${r.service.name} ${r.service.code}` : key === "staff" ? (r.staff[0]?.name ?? "") : "");
+  const by = (a: UsageLine, b: UsageLine) => (key === "client" || key === "service" || key === "staff" ? text(a).localeCompare(text(b)) : a.numbers[key] - b.numbers[key]);
+  return rows.toSorted((a, b) => (down ? by(b, a) : by(a, b)));
+}
+
 /**
  * VISIT-31 (D-153): Service logs with View set to Usage. One row for each authorization in the month, the short ones on
- * top and tinted. It takes the logs' place; the page's search bar narrows it. A row opens in the side panel.
+ * top and tinted. It takes the logs' place; the page's search bar narrows it, a column's name sorts it, and it comes a page at a time (D-155). A row opens in the side panel.
  */
 export function UsageList({ usage, app, links }: { usage: UsageMonth; app: UsageApp; links: UsageLinks }) {
   const { words: w, f, link: LinkAs } = app;
   const at = (key: string) => app.params.get(key) ?? "";
-  const shown = usageRows(usage, app.params).filter((r) => (!at("who") || r.who === at("who")) && (!at("result") || r.result === at("result")));
-  if (!shown.length) {
+  const all = usageRows(usage, app.params).filter((r) => (!at("who") || r.who === at("who")) && (!at("result") || r.result === at("result")));
+  if (!all.length) {
     return (
       <Card>
         <EmptyState size="sm" title={usage.rows.length ? w.noMatch : w.none} description={usage.rows.length ? w.noMatchText : w.noneText} />
       </Card>
     );
   }
+  const sort = listSort(app.params.get("sort"), USAGE_SORTS, USAGE_SORT_START);
+  const size = listSize(app.params.get("size"));
+  const page = Math.min(Math.max(1, Number.parseInt(app.params.get("page") ?? "1", 10) || 1), Math.ceil(all.length / size));
+  const shown = sortUsage(all, sort, links.name).slice((page - 1) * size, page * size);
+  const col = usageColumns(w);
+  const sorting = { now: sort, start: USAGE_SORT_START, at: app };
   const number = (r: UsageLine, step: keyof UsageLine["numbers"], className = "") => (
     <td data-label={w.step[step]} className={`text-end tabular-nums ${className}`}>{f.number(r.numbers[step], 2)}</td>
   );
@@ -38,15 +68,15 @@ export function UsageList({ usage, app, links }: { usage: UsageMonth; app: Usage
         <Table size="sm" stack="lg">
           <thead>
             <tr>
-              <th scope="col">{w.individual}</th>
-              <th scope="col" className="@max-3xl:hidden">{w.service}</th>
-              <th scope="col" className="@max-5xl:hidden">{w.staff}</th>
-              <th scope="col" className="text-end">{w.step.authorized}</th>
-              <th scope="col" className="text-end">{w.step.scheduled}</th>
-              <th scope="col" className="text-end @max-4xl:hidden">{w.step.completed}</th>
-              <th scope="col" className="text-end">{w.step.used}</th>
-              <th scope="col" className="text-end @max-4xl:hidden">{w.step.approved}</th>
-              <th scope="col">{w.result}</th>
+              <SortHead column={col.client} {...sorting} />
+              <SortHead column={col.service} {...sorting} className="@max-3xl:hidden" />
+              <SortHead column={col.staff} {...sorting} className="@max-6xl:hidden" />
+              <SortHead column={col.authorized} {...sorting} className="text-end" />
+              <SortHead column={col.scheduled} {...sorting} className="text-end" />
+              <SortHead column={col.completed} {...sorting} className="text-end @max-4xl:hidden" />
+              <SortHead column={col.used} {...sorting} className="text-end" />
+              <SortHead column={col.approved} {...sorting} className="text-end @max-4xl:hidden" />
+              <SortHead column={col.result} {...sorting} />
               <th className="@max-3xl:hidden"><span className="sr-only">{w.open}</span></th>
             </tr>
           </thead>
@@ -57,14 +87,14 @@ export function UsageList({ usage, app, links }: { usage: UsageMonth; app: Usage
                 <tr key={r.id} data-result={r.result} className={`row-link-host ${r.result === "short" ? "bg-warning/10 shadow-[inset_3px_0_0_var(--color-warning)]" : ""}`}>
                   <th scope="row" className="font-normal">
                     <div className="flex min-w-0 flex-col">
-                      <LinkAs href={links.open(r.id)} scroll={false} className="row-link font-semibold" aria-label={w.row(name, `${r.service.name} ${r.service.code}`)}>{name}</LinkAs>
-                      {links.uci && r.client.uci && <span className="text-sm text-secondary">UCI {r.client.uci}</span>}
+                      <LinkAs href={links.open(r.id)} scroll={false} className="row-link font-semibold @3xl:whitespace-nowrap" aria-label={w.row(name, `${r.service.name} ${r.service.code}`)}>{name}</LinkAs>
+                      {links.uci && r.client.uci && <span className="text-sm whitespace-nowrap text-secondary">UCI {r.client.uci}</span>}
                       <span className="text-sm text-secondary @3xl:hidden">
                         {r.service.name}, <span className="font-mono">{r.service.code}</span>
                       </span>
                     </div>
                   </th>
-                  <td className="@max-3xl:hidden">
+                  <td className="min-w-48 @max-3xl:hidden">
                     <div className="flex min-w-0 flex-col">
                       <span className="font-semibold">{r.service.name}</span>
                       <span className="text-sm text-secondary">
@@ -72,7 +102,7 @@ export function UsageList({ usage, app, links }: { usage: UsageMonth; app: Usage
                       </span>
                     </div>
                   </td>
-                  <td className="@max-5xl:hidden">
+                  <td className="@max-6xl:hidden">
                     <div className="flex min-w-0 flex-col">
                       <span>{staffLine(r, w)}</span>
                       <span className="text-sm text-secondary">{w.role[r.who]}</span>
@@ -90,7 +120,9 @@ export function UsageList({ usage, app, links }: { usage: UsageMonth; app: Usage
             })}
           </tbody>
         </Table>
-        <p className="border-t border-base-300 px-(--card-edge) py-3 text-sm text-secondary">{w.showing(shown.length, usage.rows.length)}</p>
+        <div className="border-t border-base-300 px-(--card-edge) py-3">
+          <ListFoot page={page} total={all.length} at={app} turn={app.turn} words={app.listWords} />
+        </div>
       </Card>
   );
 }

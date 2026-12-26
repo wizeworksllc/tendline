@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { Card, Table } from "@wizeworks/silicaui-react";
-import type { ApprovalItem, ApprovalView } from "@tendline/contracts";
-import { ArrowDown, ChevronRight } from "@tendline/ui/icons";
+import { APPROVAL_SORT_START, approvalSorts, listSort, type ApprovalItem, type ApprovalView } from "@tendline/contracts";
+import { ChevronRight } from "@tendline/ui/icons";
+import { SortHead } from "@tendline/ui/list-page";
 import { PersonAvatar } from "@/components/person-avatar";
+import { useLogColumns, useUsageApp } from "@/components/service-logs/usage";
 import { ServiceDone } from "@/components/service-done";
 import { StateLabel } from "@/components/state-label";
 import { fullName } from "@/lib/clients";
@@ -16,7 +18,7 @@ import { daysWaiting, waitingSince } from "./waiting";
 /**
  * D-146: the service logs. The service and its units on one line, what was done under them in one grey line,
  * whole on hover. To review and Sent back also say why; To review says for how
- * long, the longest first. The row opens the log (D-64):
+ * long, the longest first. A column's name sorts the list (D-155). The row opens the log (D-64):
  * one link, stretched over the whole row, so keyboard and screen reader meet it once with the row's name.
  */
 export function ApprovalsTable({ items, view, today }: { items: ApprovalItem[]; view: ApprovalView; today: string }) {
@@ -24,24 +26,21 @@ export function ApprovalsTable({ items, view, today }: { items: ApprovalItem[]; 
   const t = words.visits.approvals;
   const w = words.serviceLogs;
   const waiting = view === "review";
+  const app = useUsageApp();
+  const col = useLogColumns();
+  const start = APPROVAL_SORT_START[view];
+  const sorting = { now: listSort(app.params.get("sort"), approvalSorts(view), start), start, at: app };
   return (
     <Card>
       <Table size="sm" stack="xl">
         <thead>
           <tr>
-            <th scope="col">{t.client}</th>
-            <th scope="col">{t.visit}</th>
-            <th scope="col">{w.serviceDone}</th>
-            <th scope="col" className="@max-4xl:hidden">{t.consultant}</th>
-            <th scope="col">{w.statusHead}</th>
-            {waiting && (
-              <th scope="col" aria-sort="descending" className="text-end">
-                <span className="inline-flex items-center gap-1" title={t.oldestFirst}>
-                  {t.waitingHead}
-                  <ArrowDown aria-hidden className="size-3.5" />
-                </span>
-              </th>
-            )}
+            <SortHead column={col.client} {...sorting} />
+            <SortHead column={col.visit} {...sorting} />
+            <SortHead column={col.service} {...sorting} />
+            <SortHead column={col.staff} {...sorting} className={waiting ? "@max-6xl:hidden" : "@max-4xl:hidden"} />
+            <SortHead column={col.status} {...sorting} />
+            {waiting && <SortHead column={col.waiting} {...sorting} className="text-end" />}
             <th className="@max-xl:hidden"><span className="sr-only">{w.open}</span></th>
           </tr>
         </thead>
@@ -74,11 +73,11 @@ export function ApprovalsTable({ items, view, today }: { items: ApprovalItem[]; 
                   <ServiceDone visit={v} words={words} f={f} />
                 </td>
                 {/* Where the columns do not all fit, the name is under the state. */}
-                <td className="whitespace-nowrap @xl:@max-4xl:hidden">{v.staff.name}</td>
+                <td className={`whitespace-nowrap ${waiting ? "@xl:@max-6xl:hidden" : "@xl:@max-4xl:hidden"}`}>{v.staff.name}</td>
                 <td>
                   <div className="flex flex-col items-start gap-0.5">
                     <StateLabel text={state.text} tone={state.tone} />
-                    <span className="hidden text-sm whitespace-nowrap text-secondary @xl:@max-4xl:inline">{v.staff.name}</span>
+                    <span className={`hidden text-sm whitespace-nowrap text-secondary ${waiting ? "@xl:@max-6xl:inline" : "@xl:@max-4xl:inline"}`}>{v.staff.name}</span>
                     <Why v={v} view={view} />
                   </div>
                 </td>

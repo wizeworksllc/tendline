@@ -133,6 +133,12 @@ describe("NAV-15 the consultant app's own lists (D-91)", () => {
       [visit.ancient, "approved"],
     ]);
     expect(all).toMatchObject({ view: "all", page: 1, total: 5, counts: { all: 5 } });
+    // VISIT-33 (D-155): sorted and a page at a time in any view, with the same counts.
+    expect(await mine<MyServiceLogs>("/me/service-logs?size=10", cam)).toMatchObject({ page: 1, total: 5, counts: { all: 5 } });
+    const oldest = (await mine<MyServiceLogs>("/me/service-logs?sort=visit&size=10", cam)).items;
+    expect(oldest[0]!.visit.id).toBe(visit.ancient);
+    expect((await mine<MyServiceLogs>("/me/service-logs?sort=-visit&size=10", cam)).items.map((x) => x.visit.id)).toEqual(oldest.map((x) => x.visit.id).toReversed());
+    expect((await mine<MyServiceLogs>("/me/service-logs?sort=-status", cam)).items.map((x) => x.group)).toEqual(["approved", "approved", "review", "to_submit", "sent_back"]);
     const find = async (body: object) => {
       const res = await send("/me/service-logs/search", "POST", body, cam);
       expect(res.status).toBe(200);

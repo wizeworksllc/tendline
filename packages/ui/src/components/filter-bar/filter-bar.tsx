@@ -19,6 +19,7 @@ export interface BarOption {
  * start: the option that means "not filtered"; it is left out of the address and has no tag.
  * resets: the keys a change here takes off, when their choices depend on this one.
  * menu: which list the page shows (Logs or Usage), not a filter: always in the bar, and Clear leaves it.
+ * sort: what the list is sorted by, not a filter: only in the menu, and Clear leaves it (D-155).
  */
 export interface BarFilter {
   key: string;
@@ -28,6 +29,7 @@ export interface BarFilter {
   start?: string;
   resets?: string[];
   menu?: boolean;
+  sort?: boolean;
 }
 
 /** The month of the page, under `month` in the address. `now` is left out of it. all: whether All months can be chosen. */
@@ -118,13 +120,17 @@ export function FilterBar({ path, params, navigate, words: w, filters, month, qu
   const input = useRef<HTMLInputElement>(null);
   const typed = q.trim();
 
-  const value = (f: BarFilter) => params.get(f.key) || f.start || "";
-  const isOn = (f: BarFilter) => !f.menu && value(f) !== (f.start ?? "");
+  // A sort of another list or view means nothing here, so the list has its own first one.
+  const value = (f: BarFilter) => {
+    const asked = params.get(f.key) || f.start || "";
+    return f.sort && !f.options.some((o) => o.value === asked) ? (f.start ?? "") : asked;
+  };
+  const isOn = (f: BarFilter) => !f.menu && !f.sort && value(f) !== (f.start ?? "");
   const nameOf = (f: BarFilter) => f.options.find((o) => o.value === value(f))?.label ?? w.all;
   const personOn = !!person && !!params.get("client");
   const anyOn = filters.some(isOn) || personOn || (!!month && month.value !== month.now);
   const go = (changes: Record<string, string>) => navigate(barHref(path, params, changes));
-  const clear = () => go(Object.fromEntries([...filters.filter((f) => !f.menu).map((f) => f.key), "month", "client"].map((k) => [k, ""])));
+  const clear = () => go(Object.fromEntries([...filters.filter((f) => !f.menu && !f.sort).map((f) => f.key), "month", "client"].map((k) => [k, ""])));
   const setFilter = (f: BarFilter, v: string) => go({ ...Object.fromEntries((f.resets ?? []).map((k) => [k, ""])), [f.key]: v === (f.start ?? "") ? "" : v });
   const setMonth = (m: string) => go({ month: m === month?.now ? "" : m });
   const monthName = (m: string, short = false) => (m === ALL_MONTHS ? w.allMonths : short ? month!.short(m) : month!.name(m));
@@ -225,7 +231,7 @@ export function FilterBar({ path, params, navigate, words: w, filters, month, qu
         items: [
           ...menus.map((f) => opens(f.key, f.label, f.icon, nameOf(f), false)),
           ...(month ? [opens("month", w.month, CalendarDays, monthName(month.value), month.value !== month.now)] : []),
-          ...filters.filter((f) => !f.menu).map((f) => opens(f.key, f.label, f.icon, isOn(f) ? nameOf(f) : w.all, isOn(f))),
+          ...filters.filter((f) => !f.menu).map((f) => opens(f.key, f.label, f.icon, isOn(f) || f.sort ? nameOf(f) : w.all, isOn(f))),
         ],
       },
     ].filter((g) => g.items.length);

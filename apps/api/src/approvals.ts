@@ -2,18 +2,23 @@
 // or reopening a visit. Each decision is a new row in app.approvals, so the
 // history stays. Units move onto the authorization only when a visit is approved.
 import { Hono, type Context } from "hono";
-import { and, eq, gte, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { approvals, auditEvents, authorizations, clientPlaces, notifications, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import { metersBetween } from "@tendline/domain";
 import { agencyRules } from "./holidays.ts";
 import {
+  APPROVAL_SORT_START,
   APPROVAL_VIEWS,
+  approvalSorts,
+  listSort,
   booksOnlyOwn,
   AUTO_APPROVED_DAYS,
   type ApprovalEntry,
   type ApprovalItem,
   type ApprovalList,
+  type ApprovalSort,
   type ApprovalView,
+  type ListSort,
   type ServiceLogAttention,
   type ServiceLogPeople,
   type VisitDetail,
@@ -22,8 +27,15 @@ import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { Invalid, parseApproval, parseClientPlace, parseSearchWords } from "./parse.ts";
 import { latestOf, narrowed, noticesOf, peopleMatching, personAsked, type NarrowedTo } from "./service-log-parts.ts";
-import { pageAsked, rowsQuery, serviceLogPage, summaryOut, visitDetail, type Row } from "./visits.ts";
+import { HAS_SERVICE_LOG, inOrder, LOG_ORDER, pageOf, rowsQuery, serviceLogPage, summaryOut, visitDetail, type PageAsked, type Row } from "./visits.ts";
 import { addDays, dayStart, viewerToday } from "./time.ts";
+
+/** D-155: what is still to do first: not submitted, sent back, to review, then approved and billed. */
+const STATUS_ORDER = sql`case when ${visits.status} in ('scheduled', 'in_progress') then 0 when ${visits.status} = 'sent_back' then 1 when ${visits.status} = 'submitted' then 2 when ${visits.status} = 'approved' then 3 else 4 end`;
+/** APPR-02: when a visit started waiting: the decision that sent it back or reopened it, or else its check-out or booked end. */
+const WAITING_SINCE = sql`coalesce((select case when a.decision in ('sent_back', 'reopened') then a.decided_at end from app.approvals a where a.visit_id = ${visits.id} order by a.decided_at desc limit 1), ${visits.checkOutAt}, ${visits.scheduledEnd})`;
+/** The longest wait is the earliest start, so it runs the other way. */
+const orderOf = ({ key, down }: ListSort<ApprovalSort>): SQL[] => (key === "waiting" ? inOrder([WAITING_SINCE], !down) : key === "status" ? inOrder([STATUS_ORDER], down) : inOrder(LOG_ORDER[key], down));
 
 /** D-146: a visit that happened and has no submitted log: checked out, or its booked time passed with no check-in. */
 const NO_SUBMITTED_LOG = or(and(eq(visits.status, "in_progress"), isNotNull(visits.checkOutAt)), and(eq(visits.status, "scheduled"), sql`${visits.scheduledEnd} <= now()`));
@@ -41,12 +53,13 @@ export function approvalRoutes(db: Db) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
 
-  // ?view=review|todo|sent_back|auto|all  ?month=YYYY-MM  ?service=<kind>  ?staff=<id>  ?client=<id>  ?page=. Oldest first, so nothing waits at the bottom.
-  // All is every service log, however old, the newest first, a page at a time (D-139). It holds the reader's own too.
+  // ?view=review|todo|sent_back|auto|all  ?month=YYYY-MM  ?service=<kind>  ?staff=<id>  ?client=<id>  ?sort=  ?size=  ?page= (D-155).
+  // Without a sort, what waits longest is first, so nothing waits at the bottom; without a size, every row comes.
+  // All is every service log, however old, the newest first (D-139). It holds the reader's own too.
   r.get("/approvals", async (c) => {
     if (booksOnlyOwn(c.var.roles) && c.var.userId) return fail(c, 403, "FORBIDDEN", "Your role can't open the agency's service logs");
     const view = APPROVAL_VIEWS.find((x) => x === c.req.query("view")) ?? "review";
-    return c.json(await list(c, view, { month: c.req.query("month"), staff: c.req.query("staff"), service: c.req.query("service"), client: c.req.query("client") }, pageAsked(c.req.query("page"))));
+    return c.json(await list(c, view, { month: c.req.query("month"), staff: c.req.query("staff"), service: c.req.query("service"), client: c.req.query("client") }, listSort(c.req.query("sort"), approvalSorts(view), APPROVAL_SORT_START[view]), pageOf(c.req.query("page"), c.req.query("size"))));
   });
 
   // D-154: what the notice pill lists: the visits with no submitted log and the ones sent back, whatever month they are in.
@@ -76,7 +89,7 @@ export function approvalRoutes(db: Db) {
     );
   });
 
-  async function list(c: Context<Env>, view: ApprovalView, by: NarrowedTo, page: number): Promise<ApprovalList> {
+  async function list(c: Context<Env>, view: ApprovalView, by: NarrowedTo, sort: ListSort<ApprovalSort>, page: PageAsked): Promise<ApprovalList> {
     return inTenant(c, async (tx): Promise<ApprovalList> => {
       // "Auto-approved lately" counts days on the reader's clock, like the dates they see.
       const [today] = await tx.execute<{ d: string }>(sql`select ${viewerToday} as d`);
@@ -103,14 +116,15 @@ export function approvalRoutes(db: Db) {
           return { ...p, own: v === "review" && p.x.v.staffId === c.var.userId, view: v === "review" && p.x.v.staffId === c.var.userId ? null : v };
         });
       const ownWaiting = placed.filter((p) => p.own).length;
-      const all = await serviceLogPage(tx, fits, page);
-      const counts = { review: 0, todo: 0, sent_back: 0, auto: 0, all: all.total } satisfies Record<ApprovalView, number>;
+      const every = and(HAS_SERVICE_LOG, fits);
+      const counts = { review: 0, todo: 0, sent_back: 0, auto: 0, all: await tx.$count(visits, every) } satisfies Record<ApprovalView, number>;
       for (const p of placed) if (p.view) counts[p.view] += 1;
-      const decided = view === "all" ? await latestOf(tx, all.rows.map((x) => x.v.id)) : latest;
-      const items: ApprovalItem[] = (view === "all" ? all.rows : placed.filter((p) => p.view === view).map((p) => p.x)).map((x) => ({ ...summaryOut(x), last: decided.get(x.v.id) ?? null }));
-      if (view === "auto") items.reverse();
+      const here = placed.filter((p) => p.view === view).map((p) => p.x.v.id);
+      const shown = await serviceLogPage(tx, view === "all" ? every : inArray(visits.id, here), page, orderOf(sort), view !== "all" && view !== "auto");
+      const decided = view === "all" ? await latestOf(tx, shown.rows.map((x) => x.v.id)) : latest;
+      const items: ApprovalItem[] = shown.rows.map((x) => ({ ...summaryOut(x), last: decided.get(x.v.id) ?? null }));
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: "approvals", view, count: items.length }));
-      return { items, counts, page: view === "all" ? all.page : 1, total: view === "all" ? all.total : items.length, ownWaiting, client: await personAsked(tx, by.client) };
+      return { items, counts, page: shown.page, total: shown.total, ownWaiting, client: await personAsked(tx, by.client) };
     });
   }
 

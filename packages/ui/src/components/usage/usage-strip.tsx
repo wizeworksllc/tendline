@@ -4,7 +4,7 @@ import type { ElementType } from "react";
 import { Badge, Card, Popover, PopoverContent, PopoverTrigger } from "@wizeworks/silicaui-react";
 import { USAGE_CARDS, type UsageCard, type UsageLine, type UsageMonth, type UsageResult } from "@tendline/contracts";
 import { usageTotals, type UsageTotal } from "@tendline/domain";
-import type { FieldFormat, UsageWords } from "@tendline/i18n";
+import type { FieldFormat, ListPageWords, UsageWords } from "@tendline/i18n";
 import { ArrowDown, ArrowUp, ChevronDown, CircleCheck } from "../../icons";
 import { barHref } from "../filter-bar/filter-bar";
 import { UsageBars } from "./usage-facts";
@@ -14,8 +14,12 @@ export interface UsageApp {
   path: string;
   params: URLSearchParams;
   navigate: (href: string) => void;
+  /** Another page of the list: Back returns to this one. */
+  turn: (href: string) => void;
   link: ElementType;
   words: UsageWords;
+  /** The words of any list: its foot and its sorts. */
+  listWords: ListPageWords["list"];
   f: FieldFormat;
 }
 

@@ -39,6 +39,7 @@
     "./messages": "./src/components/messages/index.ts",
     "./tasks": "./src/components/tasks/index.ts",
     "./usage": "./src/components/usage/index.ts",
+    "./list-page": "./src/components/list-page/list-page.tsx",
     "./filter-bar": "./src/components/filter-bar/filter-bar.tsx",
     "./notice-pill": "./src/components/notice-pill/notice-pill.tsx",
     "./service-log-list": "./src/components/service-log-list/index.ts",

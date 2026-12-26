@@ -7,7 +7,7 @@ import { approvals, auditEvents, authorizations, cards, clientAvailability, clie
 import {
   BOOKABLE_ROLES,
   booksOnlyOwn,
-  SERVICE_LOG_PAGE,
+  listSize,
   VISIT_DONE_STATUSES,
   VISIT_OPEN_STATUSES,
   VISIT_RANGE_MAX_DAYS,
@@ -101,9 +101,25 @@ export type Row = Awaited<ReturnType<typeof rowsQuery>>[number];
 /** D-139: a visit has a service log from check-out on, wherever that log stands. */
 export const HAS_SERVICE_LOG = or(inArray(visits.status, ["submitted", "sent_back", "approved", "billed", "locked"]), and(eq(visits.status, "in_progress"), isNotNull(visits.checkOutAt)))!;
 
-/** Every service log that fits, a page at a time, the newest visit first; `first` puts some on top. A page past the last one gives the last. */
-export async function serviceLogPage(tx: Tx, where: SQL | undefined, asked: number, first?: SQL): Promise<{ rows: Row[]; page: number; total: number }> {
-  const fits = and(HAS_SERVICE_LOG, where);
+/** The page of a list a request asks for (D-155). size null: every row. */
+export interface PageAsked {
+  page: number;
+  size: number | null;
+}
+/** ?page= and ?size=. */
+export const pageOf = (page: string | undefined, size: string | undefined): PageAsked => ({ page: pageAsked(page), size: size ? listSize(size) : null });
+
+/** The orders both apps' service logs share (D-155). Names sort as they are shown, the first name first. */
+export const LOG_ORDER = {
+  client: [sql`lower(${clients.firstName})`, sql`lower(${clients.lastName})`],
+  visit: [sql`${visits.scheduledStart}`],
+  service: [sql`lower(${vendorServices.name})`],
+  staff: [sql`lower(${staff.name})`],
+} satisfies Record<string, SQL[]>;
+export const inOrder = (by: SQL[], down: boolean): SQL[] => by.map((x) => (down ? desc(x) : asc(x)));
+
+/** The visits that fit, sorted, a page at a time. Equal ones run newest first, or oldest first. A page past the last one gives the last. */
+export async function serviceLogPage(tx: Tx, fits: SQL | undefined, asked: PageAsked, order: SQL[], oldestFirst = false): Promise<{ rows: Row[]; page: number; total: number }> {
   const [n] = await tx
     .select({ total: sql<number>`count(*)::int` })
     .from(visits)
@@ -111,17 +127,20 @@ export async function serviceLogPage(tx: Tx, where: SQL | undefined, asked: numb
     .innerJoin(staff, eq(staff.id, visits.staffId))
     .where(fits);
   const total = n!.total;
-  const page = Math.min(asked, Math.max(1, Math.ceil(total / SERVICE_LOG_PAGE)));
+  const size = asked.size ?? Math.max(1, total);
+  const page = Math.min(asked.page, Math.max(1, Math.ceil(total / size)));
   const ids = (
     await tx
       .select({ id: visits.id })
       .from(visits)
       .innerJoin(clients, eq(clients.id, visits.clientId))
       .innerJoin(staff, eq(staff.id, visits.staffId))
+      .innerJoin(authorizations, eq(authorizations.id, visits.authorizationId))
+      .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
       .where(fits)
-      .orderBy(...(first ? [first] : []), desc(visits.scheduledStart), asc(visits.id))
-      .limit(SERVICE_LOG_PAGE)
-      .offset((page - 1) * SERVICE_LOG_PAGE)
+      .orderBy(...order, oldestFirst ? asc(visits.scheduledStart) : desc(visits.scheduledStart), asc(visits.id))
+      .limit(size)
+      .offset((page - 1) * size)
   ).map((x) => x.id);
   const found = new Map((ids.length ? await rowsQuery(tx, inArray(visits.id, ids)) : []).map((r) => [r.v.id, r]));
   return { rows: ids.flatMap((id) => found.get(id) ?? []), page, total };

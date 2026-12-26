@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { APPROVAL_VIEWS, CLIENT_SERVICES, type ApprovalList, type ServiceLogAttention, type UsageMonth, type VisitSummary } from "@tendline/contracts";
+import { APPROVAL_SORT_START, approvalSorts, APPROVAL_VIEWS, CLIENT_SERVICES, type ApprovalList, type ApprovalSort, type ApprovalView, type ServiceLogAttention, type UsageMonth, type VisitSummary } from "@tendline/contracts";
 import { listPageWords, usageWords } from "@tendline/i18n";
+import { ListFoot, type SortColumn } from "@tendline/ui/list-page";
 import { ServiceLogBar, ServiceLogNotices } from "@tendline/ui/service-log-list";
 import { UsageList, UsageStrip, type UsageApp } from "@tendline/ui/usage";
 import { findServiceLogPeople } from "@/app/approvals/actions";
@@ -13,16 +14,37 @@ import { fullName } from "@/lib/clients";
 import { openLogHref } from "@/lib/service-logs";
 import { openUsageHref } from "@/lib/usage";
 
-function useUsageApp(): UsageApp {
+export function useUsageApp(): UsageApp {
   const { lang, f } = useWords();
   const router = useRouter();
   const { params } = usePageAddress();
-  return { path: "/approvals", params: new URLSearchParams(params), navigate: (href) => router.replace(href, { scroll: false }), link: Link, words: usageWords(lang), f };
+  return { path: "/approvals", params: new URLSearchParams(params), navigate: (href) => router.replace(href, { scroll: false }), turn: (href) => router.push(href), link: Link, words: usageWords(lang), listWords: listPageWords(lang).list, f };
+}
+
+/** D-155: the columns the office sorts service logs by. */
+export function useLogColumns(): Record<ApprovalSort, SortColumn<ApprovalSort>> {
+  const { lang, t } = useWords();
+  const w = t.visits.approvals;
+  return {
+    client: { key: "client", label: w.client, holds: "text" },
+    visit: { key: "visit", label: w.visit, holds: "date" },
+    service: { key: "service", label: t.serviceLogs.serviceDone, short: usageWords(lang).service, holds: "text" },
+    staff: { key: "staff", label: w.consultant, holds: "text" },
+    status: { key: "status", label: t.serviceLogs.statusHead, holds: "status" },
+    waiting: { key: "waiting", label: w.waitingHead, holds: "wait" },
+  };
+}
+
+/** D-155: the pages of the logs, and how many a page has. */
+export function LogsFoot({ page, total }: { page: number; total: number }) {
+  const app = useUsageApp();
+  return <ListFoot page={page} total={total} at={app} turn={app.turn} words={app.listWords} />;
 }
 
 /** D-154: the top of Service logs: the one place to filter, then the month's numbers. The shared parts with this app's router and words. */
-export function LogsTop({ usage, list, attention, staff }: { usage: UsageMonth; list: Pick<ApprovalList, "counts" | "total" | "client">; attention: ServiceLogAttention; staff: { id: string; name: string }[] }) {
+export function LogsTop({ usage, list, attention, staff, view }: { usage: UsageMonth; list: Pick<ApprovalList, "counts" | "total" | "client">; attention: ServiceLogAttention; staff: { id: string; name: string }[]; view: ApprovalView }) {
   const app = useUsageApp();
+  const columns = useLogColumns();
   const { lang, t, terms } = useWords();
   const w = t.visits.approvals;
   const waiting = (key: "todo" | "sent_back") => attention.groups.find((g) => g.key === key)?.ids.length ?? 0;
@@ -37,6 +59,7 @@ export function LogsTop({ usage, list, attention, staff }: { usage: UsageMonth; 
         status={{ label: t.serviceLogs.statusHead, options: APPROVAL_VIEWS.map((v) => ({ value: v, label: terms.approvalView[v], count: list.counts[v] })) }}
         services={CLIENT_SERVICES.map((s) => ({ value: s, label: terms.serviceLong[s] }))}
         consultants={{ label: w.consultant, all: w.allConsultants, options: staff.map((s) => ({ value: s.id, label: s.name, detail: w.consultant })) }}
+        sorts={{ columns: approvalSorts(view).map((k) => columns[k]), start: APPROVAL_SORT_START[view] }}
         quick={[
           { label: `${terms.approvalView.review} (${attention.review})`, changes: every("review") },
           { label: `${terms.approvalView.todo} (${waiting("todo")})`, changes: every("todo") },

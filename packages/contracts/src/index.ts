@@ -2008,8 +2008,14 @@ export interface ApprovalEntry {
 /** `todo`: the visit happened and has no submitted log, so it can't be billed (D-146). */
 export const APPROVAL_VIEWS = ["all", "review", "todo", "sent_back", "auto"] as const;
 export type ApprovalView = (typeof APPROVAL_VIEWS)[number];
+/** What the office can sort service logs by (D-155). `waiting` only sorts To review. `status` runs from what is still to do to what is done. */
+export const APPROVAL_SORTS = ["visit", "client", "service", "staff", "status", "waiting"] as const;
+export type ApprovalSort = (typeof APPROVAL_SORTS)[number];
+/** What each view starts with: the newest first, or what waits longest first. */
+export const APPROVAL_SORT_START = { all: "-visit", review: "-waiting", todo: "visit", sent_back: "visit", auto: "-visit" } as const satisfies Record<ApprovalView, string>;
+export const approvalSorts = (view: ApprovalView): ApprovalSort[] => APPROVAL_SORTS.filter((k) => k !== "waiting" || view === "review");
 /** The query keys GET /api/v1/approvals reads, also the approvals page's URL. Never a client name. */
-export const APPROVAL_LIST_QUERY = ["view", "month", "service", "staff", "client", "page"] as const;
+export const APPROVAL_LIST_QUERY = ["view", "month", "service", "staff", "client", "sort", "size", "page"] as const;
 export type ApprovalListQuery = Partial<Record<(typeof APPROVAL_LIST_QUERY)[number], string>>;
 /** POST /api/v1/approvals/search and /me/service-logs/search: a name or a UCI. The words go in the body, never a URL. */
 export interface ServiceLogSearch {
@@ -4341,6 +4347,7 @@ export * from "./messages.ts";
 export * from "./places.ts";
 export * from "./centers.ts";
 export * from "./my-work.ts";
+export * from "./list.ts";
 export * from "./usage.ts";
 export * from "./team-notes.ts";
 export * from "./visit-context.ts";

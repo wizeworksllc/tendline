@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { Card, Table } from "@wizeworks/silicaui-react";
-import type { MyServiceLogRow, MyServiceLogs } from "@tendline/contracts";
+import { listSort, MY_LOG_SORT_START, MY_LOG_SORTS, type MyServiceLogRow, type MyServiceLogs } from "@tendline/contracts";
 import { ChevronRight } from "@tendline/ui/icons";
+import { SortHead } from "@tendline/ui/list-page";
 import { useWords } from "@/components/lang";
 import { PersonAvatar } from "@/components/person-avatar";
 import { StateLabel, statusTone } from "@/components/state-label";
+import { useLogColumns, useUsageApp } from "./usage";
 import { clientName } from "@/lib/format";
 import { openLogHref } from "@/lib/service-logs";
 
@@ -14,20 +16,24 @@ import { openLogHref } from "@/lib/service-logs";
  * VISIT-19, D-148: the person's own service logs, the same table as the
  * office's: who, when, the service and its units with what was done under
  * them, and where it stands with what comes next. A row opens the log over the
- * list (D-64). In a narrow space each row is a card.
+ * list (D-64); a column's name sorts the list (D-155). In a narrow space each row is a card.
  */
 export function LogsTable({ list }: { list: MyServiceLogs }) {
   const { t, terms, f } = useWords();
   const w = t.serviceLogs;
+  const app = useUsageApp();
+  const col = useLogColumns();
+  const start = MY_LOG_SORT_START[list.view];
+  const sorting = { now: listSort(app.params.get("sort"), MY_LOG_SORTS, start), start, at: app };
   return (
     <Card>
       <Table size="sm" stack="2xl">
         <thead>
           <tr>
-            <th scope="col">{w.individual}</th>
-            <th scope="col">{w.visit}</th>
-            <th scope="col">{w.serviceDone}</th>
-            <th scope="col">{w.status}</th>
+            <SortHead column={col.client} {...sorting} />
+            <SortHead column={col.visit} {...sorting} />
+            <SortHead column={col.service} {...sorting} />
+            <SortHead column={col.status} {...sorting} />
             <th className="@max-2xl:hidden"><span className="sr-only">{w.open}</span></th>
           </tr>
         </thead>

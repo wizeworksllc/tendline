@@ -1,15 +1,14 @@
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
-import { SERVICE_LOG_OWED_GROUPS, SERVICE_LOG_PAGE, type MyServiceLogs, type ServiceLogAttention, type ServiceLogView, type UsageMonth } from "@tendline/contracts";
+import { SERVICE_LOG_OWED_GROUPS, type MyServiceLogs, type ServiceLogAttention, type ServiceLogView, type UsageMonth } from "@tendline/contracts";
 import { listPageWords } from "@tendline/i18n";
 import { CircleCheck, ClipboardList } from "@tendline/ui/icons";
 import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { IndexList } from "@/components/index-parts";
-import { Pager } from "@/components/pager";
 import { getWords } from "@/lib/lang";
 import { read } from "@/lib/read";
 import { signedIn } from "@/lib/session";
 import { AddLogLink } from "./add-log-link";
-import { LogNotices, LogsTop, UsageView } from "./usage";
+import { LogNotices, LogsFoot, LogsTop, UsageView } from "./usage";
 import { LogsTable } from "./logs-table";
 
 /**
@@ -21,10 +20,10 @@ import { LogsTable } from "./logs-table";
  * the status and the service narrow it. The index page standard (D-131), the
  * same list as the office's. Individuals show by first name and initial.
  */
-export async function ServiceLogsScreen({ view, page, service, client, usage: showUsage, month }: { view: ServiceLogView; page: number; service: string | undefined; client: string | undefined; usage: boolean; /** "all", or a month; this one when it is not given. */ month: string | undefined }) {
+export async function ServiceLogsScreen({ view, page, size, sort, service, client, usage: showUsage, month }: { view: ServiceLogView; page: number; size: number; /** As the address says it; the API reads it (D-155). */ sort: string | undefined; service: string | undefined; client: string | undefined; usage: boolean; /** "all", or a month; this one when it is not given. */ month: string | undefined }) {
   // The month's numbers say which month it is on the reader's clock, so they come first.
   const usage = await read<UsageMonth>(`/me/usage${month && month !== "all" ? `?${new URLSearchParams({ month })}` : ""}`);
-  const q = new URLSearchParams({ view, page: String(page), ...(month === "all" ? {} : { month: usage.month }), ...(service ? { service } : {}), ...(client ? { client } : {}) });
+  const q = new URLSearchParams({ view, page: String(page), size: String(size), ...(sort ? { sort } : {}), ...(month === "all" ? {} : { month: usage.month }), ...(service ? { service } : {}), ...(client ? { client } : {}) });
   const [list, attention, me, { t, f, lang }] = await Promise.all([read<MyServiceLogs>(`/me/service-logs?${q}`), read<ServiceLogAttention>("/me/service-logs/attention"), signedIn(), getWords()]);
   const l = listPageWords(lang).logs;
   const w = t.serviceLogs;
@@ -43,7 +42,7 @@ export async function ServiceLogsScreen({ view, page, service, client, usage: sh
             {list.items.length ? (
               <>
                 <LogsTable list={list} />
-                {(view === "all" || view === "approved") && <Pager page={list.page} pageSize={SERVICE_LOG_PAGE} total={list.total} always />}
+                <LogsFoot page={list.page} total={list.total} />
               </>
             ) : (
               <Card>

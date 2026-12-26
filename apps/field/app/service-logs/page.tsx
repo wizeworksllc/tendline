@@ -1,4 +1,4 @@
-import { CLIENT_SERVICES, SERVICE_LOG_VIEWS } from "@tendline/contracts";
+import { CLIENT_SERVICES, listSize, SERVICE_LOG_VIEWS } from "@tendline/contracts";
 import { redirect } from "next/navigation";
 import { ServiceLogsScreen } from "@/components/service-logs/service-logs-screen";
 import { getWords } from "@/lib/lang";
@@ -12,7 +12,7 @@ const MONTH = /^20\d{2}-(0[1-9]|1[0-2])$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /** VISIT-19 (D-128, D-148): the person's own service logs. A log opens in a side panel beside the list (D-152). */
-export default async function ServiceLogsPage({ searchParams }: { searchParams: Promise<{ view?: string; service?: string; page?: string; open?: string; client?: string; show?: string; month?: string }> }) {
+export default async function ServiceLogsPage({ searchParams }: { searchParams: Promise<{ view?: string; service?: string; page?: string; open?: string; client?: string; show?: string; month?: string; sort?: string; size?: string }> }) {
   const asked = await searchParams;
   // Links from before each log had its own address.
   if (asked.open && UUID.test(asked.open)) redirect(openLogHref(asked.open));
@@ -21,5 +21,5 @@ export default async function ServiceLogsPage({ searchParams }: { searchParams: 
   const page = Math.max(1, Number.parseInt(asked.page ?? "1", 10) || 1);
   const client = asked.client && UUID.test(asked.client) ? asked.client : undefined;
   const month = asked.month === "all" || (asked.month && MONTH.test(asked.month)) ? asked.month : undefined;
-  return <ServiceLogsScreen view={view} page={page} service={service} client={client} usage={asked.show === "usage"} month={month} />;
+  return <ServiceLogsScreen view={view} page={page} size={listSize(asked.size)} sort={asked.sort} service={service} client={client} usage={asked.show === "usage"} month={month} />;
 }

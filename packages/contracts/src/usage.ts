@@ -19,6 +19,10 @@ export const USAGE_STEPS = ["authorized", "scheduled", "completed", "used", "app
 export type UsageStep = (typeof USAGE_STEPS)[number];
 export type UsageNumbers = Record<UsageStep, number>;
 
+/** What the Usage list can be sorted by (D-155). `result` is the order the API gives: short first, the largest gap first. */
+export const USAGE_SORTS = ["result", "client", "service", "staff", ...USAGE_STEPS] as const;
+export type UsageSort = (typeof USAGE_SORTS)[number];
+
 /** One authorization in one month, in its service's own unit. */
 export interface UsageLine {
   /** The authorization's ID, its newest version. */
