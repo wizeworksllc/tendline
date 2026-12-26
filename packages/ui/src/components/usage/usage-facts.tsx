@@ -64,7 +64,7 @@ function Gap({ result, gap, words: w, f }: { result: "short" | "over"; gap: numb
 }
 
 /** The days of this month still to come, today with them. */
-export const daysLeftIn = (today: string) => new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).getUTCDate() - Number(today.slice(8)) + 1;
+const daysLeftIn = (today: string) => new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)), 0)).getUTCDate() - Number(today.slice(8)) + 1;
 
 /** VISIT-31: one person's authorization, in the side panel: this month, every month so far, and how the target is worked out. */
 export function UsageFacts({ usage, words: w, f }: { usage: UsageDetail; words: UsageWords; f: FieldFormat }) {

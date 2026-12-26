@@ -289,6 +289,7 @@ const en = {
   },
   /** APPR-02 to APPR-04: the review queue. */
   approvals: {
+    service: "Service",
     /** CLIENT-08 (AI pack): the note's documentation gaps, as suggestions. */
     aiCheck: "Check note for gaps",
     aiChecking: "Checking…",
@@ -318,9 +319,6 @@ const en = {
     /** APPR-03, APPR-04: the comment box left empty. */
     commentNeeded: "Write what needs fixing.",
     reasonNeeded: "Write why it needs a second look.",
-    status: "Approval status",
-    /** D-131: the Filters panel's title. */
-    filtersTitle: "Filter service logs",
     autoMore: (n: number) =>
       `${n} ${n === 1 ? "more visit was" : "more visits were"} approved automatically because the visit code, location and time all matched.`,
     viewThem: "View them",
@@ -330,20 +328,12 @@ const en = {
     ownWaiting: (n: number) => `Nothing waits for you. Your own ${n === 1 ? "visit waits" : `${n} visits wait`} for another BCBA or an Owner.`,
     showAllConsultants: "Show all consultants",
     spotCheck: "Spot-check automatic approvals",
-    search: "Find an individual",
     consultant: "Consultant",
     allConsultants: "All consultants",
-    noMatch: "No visits match",
     /** D-139: a visit checked out whose service log is not submitted, under All. */
     notSubmitted: "Not submitted",
-    searching: "Searching…",
-    searchFailed: "The search did not work. Check your connection and try again.",
-    /** More matches than one page holds. */
-    firstMatches: (shown: number, total: number) => `Showing the newest ${shown} of ${total}. Choose a consultant or type more to narrow it.`,
-    noMatchText: "Check the spelling, or search by the consultant's name or the individual's UCI.",
     client: "Individual",
     visit: "Visit",
-    service: "Service",
     row: (client: string, day: string, staff: string) => `${client}, visit on ${day} with ${staff}`,
     passed: "All passed",
     andMore: (n: number) => ` and ${n} more`,
@@ -1104,6 +1094,7 @@ const es: Words = {
     flagged: "Marcada",
   },
   approvals: {
+    service: "Servicio",
     aiCheck: "Revisar si a la nota le falta algo",
     aiChecking: "Revisando…",
     aiClean: "No falta nada",
@@ -1128,8 +1119,6 @@ const es: Words = {
     waitingSince: (n) => (n <= 0 ? "Espera desde hoy" : `Espera ${n} ${n === 1 ? "día" : "días"}`),
     commentNeeded: "Escriba qué hay que corregir.",
     reasonNeeded: "Escriba por qué necesita otra revisión.",
-    status: "Estado de aprobación",
-    filtersTitle: "Filtrar registros de servicio",
     autoMore: (n) =>
       `${n} ${n === 1 ? "visita más se aprobó" : "visitas más se aprobaron"} automáticamente porque el código de visita, la ubicación y la hora coincidieron.`,
     viewThem: "Verlas",
@@ -1138,18 +1127,11 @@ const es: Words = {
     ownWaiting: (n) => `Nada espera por usted. ${n === 1 ? "Su propia visita espera" : `Sus propias ${n} visitas esperan`} a otro BCBA o a un Dueño.`,
     showAllConsultants: "Mostrar todos los consultores",
     spotCheck: "Revisar aprobaciones automáticas",
-    search: "Buscar una persona",
     consultant: "Consultor",
     allConsultants: "Todos los consultores",
-    noMatch: "Ninguna visita coincide",
     notSubmitted: "Sin enviar",
-    searching: "Buscando…",
-    searchFailed: "La búsqueda no funcionó. Revise la conexión e intente de nuevo.",
-    firstMatches: (shown, total) => `Se muestran las ${shown} más recientes de ${total}. Elija un consultor o escriba más para reducir la lista.`,
-    noMatchText: "Revise cómo lo escribió, o busque por el nombre del consultor o el UCI de la persona.",
     client: "Persona",
     visit: "Visita",
-    service: "Servicio",
     row: (client, day, staff) => `${client}, visita del ${day} con ${staff}`,
     passed: "Todo bien",
     andMore: (n) => ` y ${n} más`,

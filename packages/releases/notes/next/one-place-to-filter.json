@@ -1,0 +1,23 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "place": "visits"
+    },
+    "field": {
+      "place": "visits"
+    }
+  },
+  "requirements": [
+    "VISIT-32",
+    "VISIT-31"
+  ],
+  "en": {
+    "title": "One place to filter Service logs",
+    "text": "One bar at the top finds a person, sets the month and holds every filter. The numbers are one thin row. Logs that need a look are in a dark notice you can open or dismiss."
+  },
+  "es": {
+    "title": "Un solo lugar para filtrar los registros",
+    "text": "Una barra arriba busca a una persona, elige el mes y guarda los filtros. Los números caben en una fila fina. Un aviso oscuro, que se abre o se cierra, dice qué registros revisar."
+  }
+}

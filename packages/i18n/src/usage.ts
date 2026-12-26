@@ -3,15 +3,11 @@ import type { UsageResult, UsageStep, UsageWho } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
 
 const en = {
-  show: "View",
+  show: "Show",
   logs: "Logs",
   usage: "Usage",
   month: "Month",
-  year: "Year",
-  before: "Month before",
-  after: "Month after",
   daysLeft: (n: number): string => (n === 1 ? "Last day" : `${n} days left`),
-  card: "Show",
   cards: { all: "Total", consultant: "Consultants", supervisor: "Supervisors" } satisfies Record<"all" | UsageWho, string>,
   unit: { hour: "Hours", day: "Days", visit: "Visits" },
   rowUnit: { "15min": "15-minute units", hour: "Hours", day: "Days", visit: "Visits" },
@@ -36,8 +32,6 @@ const en = {
   staff: "Staff",
   nobody: "Nobody booked",
   andMore: (n: number): string => ` and ${n} more`,
-  find: "Find an individual",
-  filtersTitle: "Filter usage",
   open: "Open usage",
   row: (client: string, service: string): string => `${client}, ${service}`,
   showing: (n: number, of: number): string => (n === of ? `${n} ${n === 1 ? "authorization" : "authorizations"}` : `${n} of ${of} authorizations`),
@@ -66,15 +60,11 @@ const en = {
 export type UsageWords = typeof en;
 
 const es: UsageWords = {
-  show: "Vista",
+  show: "Mostrar",
   logs: "Registros",
   usage: "Uso",
   month: "Mes",
-  year: "Año",
-  before: "Mes anterior",
-  after: "Mes siguiente",
   daysLeft: (n) => (n === 1 ? "Último día" : `Quedan ${n} días`),
-  card: "Mostrar",
   cards: { all: "Total", consultant: "Consultores", supervisor: "Supervisores" },
   unit: { hour: "Horas", day: "Días", visit: "Visitas" },
   rowUnit: { "15min": "Unidades de 15 minutos", hour: "Horas", day: "Días", visit: "Visitas" },
@@ -98,8 +88,6 @@ const es: UsageWords = {
   staff: "Personal",
   nobody: "Nadie programado",
   andMore: (n) => ` y ${n} más`,
-  find: "Buscar una persona",
-  filtersTitle: "Filtrar el uso",
   open: "Abrir el uso",
   row: (client, service) => `${client}, ${service}`,
   showing: (n, of) => (n === of ? `${n} ${n === 1 ? "autorización" : "autorizaciones"}` : `${n} de ${of} autorizaciones`),

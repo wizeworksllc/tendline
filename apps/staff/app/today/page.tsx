@@ -246,7 +246,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       tone: "warning",
       title: t.sentBack.title(review.counts.sent_back),
       detail: t.sentBack.text(review.counts.sent_back),
-      href: "/approvals?view=sent_back",
+      href: "/approvals?view=sent_back&month=all",
       action: t.seeVisits,
     });
   }

@@ -119,7 +119,7 @@ import {
   type StaffRole,
   type UnitRounding,
   SERVICE_LOG_TEXT_MAX,
-  type ApprovalSearch,
+  type ServiceLogSearch,
   type ServiceLogDetails,
   type ServiceLogLocationInput,
   type VisitLocation,
@@ -646,10 +646,9 @@ export function parseServiceLogLocation(raw: unknown): ServiceLogLocationInput {
   return { place, facilityId: b.facilityId };
 }
 
-/** D-139: POST /approvals/search. */
-export function parseApprovalSearch(raw: unknown): ApprovalSearch {
-  const b = asBody(raw);
-  return { q: requiredText(b.q, "Search", 1, 100), ...(typeof b.staff === "string" ? { staff: b.staff } : {}), ...(typeof b.service === "string" ? { service: b.service } : {}) };
+/** The words of a name search: POST /approvals/search, /me/service-logs/search and /me/notes/search. */
+export function parseSearchWords(raw: unknown): ServiceLogSearch {
+  return { q: requiredText(asBody(raw).q, "Search", 1, 100) };
 }
 
 /** VISIT-27, VISIT-28: PUT /visits/:id/service-log/details, on the log's form. All as they stand; an empty one is taken away. */

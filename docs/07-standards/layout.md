@@ -125,6 +125,14 @@ Status: **Locked** (D-131, the toolbar moved into the card by D-143). Brandon si
 
 `IndexList` (`@tendline/ui/index-parts`) holds 4 to 6 (D-143, drawings: [Standard: toolbar in the card](https://claude.ai/artifact/EXJdbcZHeXRrzqtpMp3s6x#page-idx2)). Table view from 640 px is one card: the toolbar at its top with a line under it, the table, and the pager at its foot. Cards view, and every list on a phone, is option A: the toolbar in a card of its own, the cards (or the list's card) under it, and the pager under them. Never a card around the cards.
 
+**One place to filter (D-154).** Service logs has the next form of this standard, in both apps; the other list pages move to it after Brandon has tried it on dev ([the pages](https://claude.ai/artifact/EXJdbcZHeXRrzqtpMp3s6x#page-filters3)). Until then a page keeps the parts below. On a page that has it:
+
+- `FilterBar` (`@tendline/ui/filter-bar`) is under the page header and is the only place that sets a filter, for the numbers and the list together. What is on shows in it, each with an X. A click lists quick picks and every filter; typing finds a person or a choice. The words typed never go into the address.
+- Filters and the view buttons are joined onto the bar's right end (`SEGMENT`), never inside it. Under 48rem the tags go below the bar; on a phone the menu fills the screen.
+- The numbers are one thin strip (`UsageStrip` on Service logs). A name opens the rest; a number that is a problem links to its list by setting the bar.
+- What needs a look is the `NoticePill`, not an `Alert` above the list.
+- The list's card holds only the list and the pager.
+
 Rules:
 
 - **Filters, not tabs.** A list has no tabs: every list has filters, only some had tabs. Status is the first filter, a select that starts on its usual value (Active), and each choice shows its count: "Active (132)". Then the one or two filters people use most, then a Filters button for the rest (a panel from the right, with the count of its filters that are on on the button), then "Clear filters" (Silica `link` button) once any filter is off its start. The row has the same parts at every width, so it never wraps on a laptop. A select names itself by its first option ("All centers") and an `sr-only` label. Tabs stay only where they split one page or record into parts (a client record's Overview and Visits, the Time pages).

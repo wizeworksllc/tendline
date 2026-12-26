@@ -4,7 +4,7 @@ import { importTenants, resolveTenant, withTenant, type Tx } from "@tendline/db"
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { fileURLToPath } from "node:url";
-import type { CenterPage, ClientCardSheet, ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PrivateReminderPreview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, IndividualNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, ServiceLogLocationChoice, ServiceLogTemplatesPage, UnloggedVisits, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits, KnownCoordinator, SamePerson, VendorServiceList } from "@tendline/contracts";
+import type { CenterPage, ClientCardSheet, ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PrivateReminderPreview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, IndividualNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, ServiceLogLocationChoice, ServiceLogTemplatesPage, UnloggedVisits, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, ServiceLogAttention, ServiceLogPeople, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits, KnownCoordinator, SamePerson, VendorServiceList } from "@tendline/contracts";
 import { SUBMIT_OVERDUE_HOURS } from "@tendline/contracts";
 import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
@@ -1206,7 +1206,7 @@ describe("visits (VISIT-01)", () => {
     expect((await get<ApprovalList>("/approvals")).items.map((v) => v.id)).not.toContain(id);
   });
 
-  it("APPR-02 D-139 All lists every service log, one approved by a person and one not submitted too, and finds one by name without a URL", async () => {
+  it("APPR-02 D-139 All lists every service log, one approved by a person and one not submitted too, and finds an individual by name without a URL", async () => {
     const waiting = await finished({ units: 1 });
     const done = await finished({ units: 1 });
     await json<VisitDetail>(await send(`/visits/${done.id}/approve`, "POST", {}));
@@ -1223,13 +1223,34 @@ describe("visits (VISIT-01)", () => {
     const ids = await everyId();
     for (const v of [waiting, done, open]) expect(ids).toContain(v.id);
 
-    const find = async (q: string) => json<ApprovalList>(await send("/approvals/search", "POST", { q }));
+    const find = async (q: string) => (await json<ServiceLogPeople>(await send("/approvals/search", "POST", { q }))).people;
     const one = await get<VisitDetail>(`/visits/${done.id}`);
     const byName = await find(`${one.client.firstName} ${one.client.lastName}`.toLowerCase());
-    expect(byName.total).toBeGreaterThan(0);
-    expect(byName.items.every((v) => v.client.lastName === one.client.lastName)).toBe(true);
-    expect((await find("%")).total).toBe(0);
+    expect(byName.map((x) => x.id)).toContain(one.client.id);
+    expect(byName.every((x) => x.lastName === one.client.lastName)).toBe(true);
+    expect(await find("%")).toEqual([]);
     expect((await send("/approvals/search", "POST", { q: "" })).status).toBe(400);
+  });
+
+  it("VISIT-32 D-154 the month and the individual narrow the list, All months hides nothing, and the pill lists what has no submitted log", async () => {
+    const { id } = await finished({ units: 1 });
+    const v = await get<VisitDetail>(`/visits/${id}`);
+    const month = v.scheduledStart.day.slice(0, 7);
+    const all = await get<ApprovalList>("/approvals?view=all");
+    const here = await get<ApprovalList>(`/approvals?view=all&month=${month}&client=${v.client.id}`);
+    expect(here.items.map((x) => x.id)).toContain(id);
+    expect(here.items.every((x) => x.client.id === v.client.id && x.scheduledStart.day.startsWith(month))).toBe(true);
+    expect(here.client).toMatchObject({ id: v.client.id, lastName: v.client.lastName });
+    expect((await get<ApprovalList>("/approvals?view=all&month=2001-01"))).toMatchObject({ items: [], total: 0, counts: { all: 0, review: 0, todo: 0 }, client: null });
+    // A month it can't read narrows nothing.
+    expect((await get<ApprovalList>("/approvals?view=all&month=all")).total).toBe(all.total);
+
+    const pill = await get<ServiceLogAttention>("/approvals/attention");
+    expect(pill.review).toBe(all.counts.review);
+    const todo = pill.groups.find((g) => g.key === "todo");
+    expect(todo?.ids.length ?? 0).toBe(all.counts.todo);
+    expect(todo?.items.length ?? 0).toBeLessThanOrEqual(5);
+    expect(pill.groups.find((g) => g.key === "sent_back")?.ids.length ?? 0).toBe(all.counts.sent_back);
   });
 
   it("APPR-03 sends a visit back with a comment, and keeps the history", async () => {

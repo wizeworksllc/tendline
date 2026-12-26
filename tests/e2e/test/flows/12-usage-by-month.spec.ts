@@ -9,9 +9,13 @@ test("VISIT-31 the office goes from a card's shortage to the person, the month b
   await english(context);
   const page = await context.newPage();
   await open(page, `${originOf(LOGINS.owner)}/approvals`);
-  for (const who of ["Total", "Consultants", "Supervisors"]) await expect(page.getByRole("group", { name: who })).toContainText("Authorized");
+  for (const who of ["Total", "Consultants", "Supervisors"]) await expect(page.getByRole("group", { name: who, exact: true })).toBeVisible();
+  // VISIT-32: the strip is one thin row; a name opens the five numbers.
+  await page.getByRole("group", { name: "Total", exact: true }).getByRole("button", { name: /Total/ }).click();
+  await expect(page.getByText("Authorized", { exact: true }).first()).toBeVisible();
+  await page.keyboard.press("Escape");
 
-  await page.getByRole("group", { name: "Total" }).getByRole("link", { name: /short/ }).click();
+  await page.getByRole("group", { name: "Total", exact: true }).getByRole("link", { name: /short/ }).click();
   await expect(page).toHaveURL(/show=usage/);
   await expect(page).toHaveURL(/result=short/);
   const rows = page.locator("tr[data-result]");
@@ -30,10 +34,56 @@ test("VISIT-31 the office goes from a card's shortage to the person, the month b
   await expect(openDialog(page)).toBeVisible();
 
   await open(page, `${originOf(LOGINS.owner)}/approvals?show=usage`);
-  const before = await page.getByRole("heading", { level: 2 }).first().innerText();
-  await page.getByRole("button", { name: "Month before" }).click();
+  await page.getByRole("button", { name: "Month before" }).locator("visible=true").click();
   await expect(page).toHaveURL(/month=20\d\d-\d\d/);
-  await expect(page.getByRole("heading", { level: 2 }).first()).not.toHaveText(before);
+  await context.close();
+});
+
+test("VISIT-32 one bar filters the numbers and the list: a choice, a person, and Clear", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, storageState: stateFile("owner") });
+  await english(context);
+  const page = await context.newPage();
+  await open(page, `${originOf(LOGINS.owner)}/approvals`);
+  const box = page.getByRole("combobox", { name: "Find a person or add a filter" });
+  await box.click();
+  await page.getByRole("option", { name: /^Service/ }).click();
+  // D-139: All is the first choice.
+  await expect(page.getByRole("option").first()).toHaveText(/All services/);
+  await expectAccessible(page);
+  await page.getByRole("option", { name: "Focus Based Services" }).click();
+  await expect(page).toHaveURL(/service=/);
+  await page.getByRole("button", { name: /^Month: / }).locator("visible=true").click();
+  await page.getByRole("option", { name: "All months" }).click();
+  await expect(page).toHaveURL(/month=all/);
+
+  const name = (await page.locator("main tbody tr a").first().innerText()).trim();
+  await box.fill(name.slice(0, 4));
+  await page.getByRole("group", { name: "Individuals" }).getByRole("option", { name: new RegExp(name) }).first().click();
+  await expect(page).toHaveURL(/client=[0-9a-f-]+/);
+  // The words typed are a name: never in the address.
+  expect(decodeURIComponent(page.url())).not.toContain(name.slice(0, 4));
+  for (const row of await page.locator("main tbody tr").all()) await expect(row).toContainText(name);
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await expect(page).toHaveURL(/\/approvals$/);
+  await context.close();
+});
+
+test("VISIT-32 the notice opens in place, and a dismissed one stays away", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, storageState: stateFile("owner") });
+  await english(context);
+  const page = await context.newPage();
+  await open(page, `${originOf(LOGINS.owner)}/approvals`);
+  const pill = page.locator("[data-notice-pill]");
+  await pill.getByRole("button", { name: "Show them" }).click();
+  await pill.locator("li button").first().click();
+  await expect(pill.getByRole("link", { name: "Open log" }).first()).toBeVisible();
+  await expect(page).toHaveURL(/\/approvals$/);
+  await expectAccessible(page);
+  await pill.getByRole("button", { name: "Dismiss" }).click();
+  await expect(pill).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByRole("combobox")).toBeVisible();
+  await expect(pill).toHaveCount(0);
   await context.close();
 });
 
@@ -42,9 +92,7 @@ test("VISIT-31 a consultant sees their own individuals by first name and initial
   const page = await context.newPage();
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, `${originOf(LOGINS.consultant)}/service-logs?show=usage`);
-  await expect(page.locator("[data-usage-card]:visible")).toHaveCount(1);
-  await page.getByLabel("Show", { exact: true }).first().selectOption("consultant");
-  await expect(page.getByRole("group", { name: "Consultants" })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Consultants", exact: true })).toBeVisible();
   const name = page.locator("tr[data-result] a").first();
   await expect(name).toHaveText(/^\S+.* \p{L}\.$/u);
   await name.click();

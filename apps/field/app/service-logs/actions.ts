@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type { ApiError, MyServiceLogs, MyServiceLogSearch, TypedServiceLogInput, VisitDetail } from "@tendline/contracts";
+import type { ApiError, ServiceLogPeople, ServiceLogPerson, TypedServiceLogInput, VisitDetail } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
 export type AddedLog = { id: string; error: null } | { id: null; error: string };
@@ -16,9 +16,9 @@ export async function addServiceLog(input: Pick<TypedServiceLogInput, "visitId" 
   return { id: ((await res.json()) as VisitDetail).id, error: null };
 }
 
-/** D-139, D-148: the person's own service logs by the words typed. They go in the body, never an address or a log. */
-export async function findMyLogs(input: MyServiceLogSearch): Promise<MyServiceLogs> {
-  const res = await api("/me/service-logs/search", { method: "POST", body: JSON.stringify(input) });
+/** D-154: the individuals of the person's own service logs, by the words typed. They go in the body, never an address or a log. */
+export async function findMyLogPeople(q: string): Promise<ServiceLogPerson[]> {
+  const res = await api("/me/service-logs/search", { method: "POST", body: JSON.stringify({ q }) });
   if (!res.ok) throw new Error(`POST /me/service-logs/search failed with ${res.status}`);
-  return (await res.json()) as MyServiceLogs;
+  return ((await res.json()) as ServiceLogPeople).people;
 }

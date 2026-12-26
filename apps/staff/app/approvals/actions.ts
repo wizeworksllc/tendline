@@ -1,6 +1,6 @@
 "use server";
 
-import { LANG_HEADER, type ApprovalInput, type ApprovalList, type ApprovalSearch, type ClientPlaceInput, type NoteCheck, type TypedServiceLogInput, type VisitDetail } from "@tendline/contracts";
+import { LANG_HEADER, type ApprovalInput, type ClientPlaceInput, type NoteCheck, type ServiceLogPeople, type ServiceLogPerson, type TypedServiceLogInput, type VisitDetail } from "@tendline/contracts";
 import { api } from "@/lib/api";
 import { getWords } from "@/lib/lang";
 import type { FormState } from "@/lib/form-state";
@@ -11,11 +11,11 @@ export interface AddedLog extends FormState {
 }
 const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 
-/** D-139: every service log by name or UCI. The words go in the request body, never a URL. */
-export async function findServiceLogs(f: ApprovalSearch): Promise<ApprovalList> {
-  const res = await api("/approvals/search", { method: "POST", body: JSON.stringify(f) });
+/** D-154: the individuals with a service log, by name or UCI. The words go in the request body, never a URL. */
+export async function findServiceLogPeople(q: string): Promise<ServiceLogPerson[]> {
+  const res = await api("/approvals/search", { method: "POST", body: JSON.stringify({ q }) });
   if (!res.ok) throw new Error(`POST /approvals/search failed with ${res.status}`);
-  return (await res.json()) as ApprovalList;
+  return ((await res.json()) as ServiceLogPeople).people;
 }
 
 /** APPR-02: approve a visit waiting for review. */

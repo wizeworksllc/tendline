@@ -80,7 +80,7 @@ test.describe("flow 11: add a service log", () => {
     await phone.close();
 
     // Typed times wait for a person, and the list says what was done.
-    await page.goto(`${ORIGINS.staff}/approvals?view=review`);
+    await page.goto(`${ORIGINS.staff}/approvals?view=review&month=all`);
     const row = page.getByRole("row").filter({ has: page.locator(`a[href^="/approvals/${visitId}"]`) });
     await expect(row).toContainText("Practised crossing at the light");
     await page.goto(`${ORIGINS.staff}/approvals/${visitId}`);

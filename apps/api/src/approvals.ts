@@ -2,26 +2,28 @@
 // or reopening a visit. Each decision is a new row in app.approvals, so the
 // history stays. Units move onto the authorization only when a visit is approved.
 import { Hono, type Context } from "hono";
-import { and, desc, eq, gte, ilike, inArray, isNotNull, or, sql } from "drizzle-orm";
-import { approvals, auditEvents, authorizations, clientPlaces, clients, notifications, staff, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { and, eq, gte, inArray, isNotNull, ne, or, sql } from "drizzle-orm";
+import { approvals, auditEvents, authorizations, clientPlaces, notifications, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import { metersBetween } from "@tendline/domain";
 import { agencyRules } from "./holidays.ts";
 import {
   APPROVAL_VIEWS,
   booksOnlyOwn,
-  CLIENT_SERVICES,
   AUTO_APPROVED_DAYS,
   type ApprovalEntry,
   type ApprovalItem,
   type ApprovalList,
   type ApprovalView,
+  type ServiceLogAttention,
+  type ServiceLogPeople,
   type VisitDetail,
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
-import { Invalid, parseApproval, parseApprovalSearch, parseClientPlace } from "./parse.ts";
-import { entryOut, pageAsked, rowsQuery, serviceLogPage, summaryOut, visitDetail, type Row } from "./visits.ts";
-import { addDays, dayStart, local, viewerToday } from "./time.ts";
+import { Invalid, parseApproval, parseClientPlace, parseSearchWords } from "./parse.ts";
+import { latestOf, narrowed, noticesOf, peopleMatching, personAsked, type NarrowedTo } from "./service-log-parts.ts";
+import { pageAsked, rowsQuery, serviceLogPage, summaryOut, visitDetail, type Row } from "./visits.ts";
+import { addDays, dayStart, viewerToday } from "./time.ts";
 
 /** D-146: a visit that happened and has no submitted log: checked out, or its booked time passed with no check-in. */
 const NO_SUBMITTED_LOG = or(and(eq(visits.status, "in_progress"), isNotNull(visits.checkOutAt)), and(eq(visits.status, "scheduled"), sql`${visits.scheduledEnd} <= now()`));
@@ -39,34 +41,42 @@ export function approvalRoutes(db: Db) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
 
-  /** Each visit's latest decision. */
-  async function latestOf(tx: Tx, ids: string[]): Promise<Map<string, ApprovalEntry>> {
-    if (!ids.length) return new Map();
-    const decisions = await tx
-      .selectDistinctOn([approvals.visitId], { a: approvals, at: local(approvals.decidedAt), name: staff.name })
-      .from(approvals)
-      .leftJoin(staff, eq(staff.id, approvals.decidedBy))
-      .where(inArray(approvals.visitId, ids))
-      .orderBy(approvals.visitId, desc(approvals.decidedAt));
-    return new Map(decisions.map((d) => [d.a.visitId, entryOut(d)]));
-  }
-
-  // ?view=review|todo|sent_back|auto|all  ?service=<kind>  ?staff=<id>  ?page=. Oldest first, so nothing waits at the bottom.
+  // ?view=review|todo|sent_back|auto|all  ?month=YYYY-MM  ?service=<kind>  ?staff=<id>  ?client=<id>  ?page=. Oldest first, so nothing waits at the bottom.
   // All is every service log, however old, the newest first, a page at a time (D-139). It holds the reader's own too.
   r.get("/approvals", async (c) => {
     if (booksOnlyOwn(c.var.roles) && c.var.userId) return fail(c, 403, "FORBIDDEN", "Your role can't open the agency's service logs");
     const view = APPROVAL_VIEWS.find((x) => x === c.req.query("view")) ?? "review";
-    return c.json(await list(c, view, { staff: c.req.query("staff"), service: c.req.query("service") }, pageAsked(c.req.query("page")), null));
+    return c.json(await list(c, view, { month: c.req.query("month"), staff: c.req.query("staff"), service: c.req.query("service"), client: c.req.query("client") }, pageAsked(c.req.query("page"))));
   });
 
-  // Every service log by words typed: a name or a UCI. They go in the body, never a URL or an access log.
+  // D-154: what the notice pill lists: the visits with no submitted log and the ones sent back, whatever month they are in.
+  r.get("/approvals/attention", async (c) => {
+    if (booksOnlyOwn(c.var.roles) && c.var.userId) return fail(c, 403, "FORBIDDEN", "Your role can't open the agency's service logs");
+    return c.json(
+      await inTenant(c, async (tx): Promise<ServiceLogAttention> => {
+        const groups = await noticesOf(tx, { todo: NO_SUBMITTED_LOG!, sent_back: eq(visits.status, "sent_back") });
+        await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: "approvals_attention", count: groups.reduce((n, g) => n + g.items.length, 0) }));
+        // Nobody approves their own visit, so it never waits for them.
+        const review = await tx.$count(visits, and(eq(visits.status, "submitted"), c.var.userId ? ne(visits.staffId, c.var.userId) : undefined));
+        return { review, groups };
+      }),
+    );
+  });
+
+  // The individuals with a service log, by words typed: a name or a UCI. They go in the body, never a URL or an access log.
   r.post("/approvals/search", async (c) => {
     if (booksOnlyOwn(c.var.roles) && c.var.userId) return fail(c, 403, "FORBIDDEN", "Your role can't open the agency's service logs");
-    const { q, ...by } = parseApprovalSearch(await c.req.json().catch(() => null));
-    return c.json(await list(c, "all", by, 1, q));
+    const { q } = parseSearchWords(await c.req.json().catch(() => null));
+    return c.json(
+      await inTenant(c, async (tx): Promise<ServiceLogPeople> => {
+        const people = await peopleMatching(tx, q);
+        await tx.insert(auditEvents).values(audit(c, "view", "client", null, null, { list: "approvals_search", count: people.length }));
+        return { people };
+      }),
+    );
   });
 
-  async function list(c: Context<Env>, view: ApprovalView, by: { staff?: string | undefined; service?: string | undefined }, page: number, q: string | null): Promise<ApprovalList> {
+  async function list(c: Context<Env>, view: ApprovalView, by: NarrowedTo, page: number): Promise<ApprovalList> {
     return inTenant(c, async (tx): Promise<ApprovalList> => {
       // "Auto-approved lately" counts days on the reader's clock, like the dates they see.
       const [today] = await tx.execute<{ d: string }>(sql`select ${viewerToday} as d`);
@@ -76,16 +86,12 @@ export function approvalRoutes(db: Db) {
         .select({ id: approvals.visitId })
         .from(approvals)
         .where(and(eq(approvals.decision, "auto_approved"), gte(approvals.decidedAt, dayStart(firstDay))));
-      const kind = CLIENT_SERVICES.find((x) => x === by.service);
-      const byStaff = and(
-        by.staff && UUID.test(by.staff) ? eq(visits.staffId, by.staff) : undefined,
-        kind ? inArray(visits.authorizationId, tx.select({ id: authorizations.id }).from(authorizations).innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId)).where(eq(vendorServices.kind, kind))) : undefined,
-      );
+      const fits = narrowed(tx, by);
       const rows = await rowsQuery(
         tx,
         and(
           or(inArray(visits.status, ["submitted", "sent_back"]), NO_SUBMITTED_LOG, and(eq(visits.status, "approved"), inArray(visits.id, recentAuto))),
-          byStaff,
+          fits,
         ),
       );
       const latest = await latestOf(tx, rows.map((x) => x.v.id));
@@ -97,16 +103,14 @@ export function approvalRoutes(db: Db) {
           return { ...p, own: v === "review" && p.x.v.staffId === c.var.userId, view: v === "review" && p.x.v.staffId === c.var.userId ? null : v };
         });
       const ownWaiting = placed.filter((p) => p.own).length;
-      const like = q ? `%${q.replace(/[\\%_]/g, "\\$&")}%` : null;
-      const words = like ? or(ilike(sql`${clients.firstName} || ' ' || ${clients.lastName}`, like), ilike(clients.uci, like), ilike(staff.name, like)) : undefined;
-      const all = await serviceLogPage(tx, and(byStaff, words), page);
+      const all = await serviceLogPage(tx, fits, page);
       const counts = { review: 0, todo: 0, sent_back: 0, auto: 0, all: all.total } satisfies Record<ApprovalView, number>;
       for (const p of placed) if (p.view) counts[p.view] += 1;
       const decided = view === "all" ? await latestOf(tx, all.rows.map((x) => x.v.id)) : latest;
       const items: ApprovalItem[] = (view === "all" ? all.rows : placed.filter((p) => p.view === view).map((p) => p.x)).map((x) => ({ ...summaryOut(x), last: decided.get(x.v.id) ?? null }));
       if (view === "auto") items.reverse();
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: "approvals", view, count: items.length }));
-      return { items, counts, page: view === "all" ? all.page : 1, total: view === "all" ? all.total : items.length, ownWaiting };
+      return { items, counts, page: view === "all" ? all.page : 1, total: view === "all" ? all.total : items.length, ownWaiting, client: await personAsked(tx, by.client) };
     });
   }
 

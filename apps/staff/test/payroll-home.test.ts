@@ -23,7 +23,7 @@ describe("Before you export (PAY-01, D-108)", () => {
   it("PAY-01 TIME-04 PTO-05 says what waits, each with the page where it is decided", () => {
     const items = checkItems({ ...clear, waiting: 11, openSessions: 1, waitingTime: 4, waitingTimeOff: 2, unratedMiles: 12.5, late: 5 }, en);
     expect(items.map((x) => [x.key, x.done, x.link?.href])).toEqual([
-      ["visits", false, "/approvals?view=review"],
+      ["visits", false, "/approvals?view=review&month=all"],
       ["sessions", false, undefined],
       ["time", false, "/time"],
       ["time-off", false, "/time-off"],

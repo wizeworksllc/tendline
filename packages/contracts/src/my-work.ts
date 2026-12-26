@@ -1,6 +1,6 @@
 // The consultant app's own lists (NAV-15, D-91): the schedule, service logs,
 // and mileage and expenses of the signed-in person, and what the sidebar says.
-import type { ApprovalEntry, ContentView, ExpenseCategory, FacilitySession, LocalTime, PrivatePayService, VisitSummary } from "./index.ts";
+import type { ApprovalEntry, ContentView, ExpenseCategory, FacilitySession, LocalTime, PrivatePayService, ServiceLogPerson, VisitSummary } from "./index.ts";
 
 /** GET /api/v1/me/status: what the consultant app's sidebar shows beside the counts of /me/nav-counts. */
 export interface MyStatus {
@@ -61,8 +61,6 @@ export const SERVICE_LOG_GROUPS = ["sent_back", "late", "to_submit", "review", "
 export type ServiceLogGroup = (typeof SERVICE_LOG_GROUPS)[number];
 /** The groups the person still owes: To do, and the sidebar's count. */
 export const SERVICE_LOG_OWED_GROUPS = ["sent_back", "late", "to_submit"] as const satisfies readonly ServiceLogGroup[];
-/** Approved visits go back this far; the older ones are under All. */
-export const SERVICE_LOGS_APPROVED_DAYS = 90;
 
 /** One visit on Service logs, with where its service log stands. */
 export interface MyServiceLogRow {
@@ -86,27 +84,23 @@ export interface MyServiceLogRow {
 export const SERVICE_LOG_PAGE = 50;
 
 /**
- * GET /api/v1/me/service-logs?view&service&page: the person's own visits by where the service log stands. Owed ones
+ * GET /api/v1/me/service-logs?view&month&service&client&page: the person's own visits by where the service log stands. Owed ones
  * come oldest first in their groups; approved, the newest; All has the owed ones on top, then the newest.
- * POST /api/v1/me/service-logs/search (`MyServiceLogSearch`) gives All by the words typed.
+ * POST /api/v1/me/service-logs/search (`ServiceLogSearch`) gives the individuals the words typed match.
  */
 export interface MyServiceLogs {
   view: ServiceLogView;
-  /** How many in each group and in all, for the service asked. */
+  /** How many in each group and in all, for the month, service and individual asked. */
   counts: Record<ServiceLogGroup | "all", number>;
-  /** What the person owes, whichever service is asked. */
+  /** What the person owes, whatever is asked. */
   owed: Record<(typeof SERVICE_LOG_OWED_GROUPS)[number], number>;
   items: MyServiceLogRow[];
-  /** All only: the page shown, and how many there are in all. The other views come whole, on page 1. */
+  /** All and Approved: the page shown, and how many there are in all. The other views come whole, on page 1. */
   page: number;
   total: number;
+  /** The individual asked for (?client=), to name on screen; null when none is. */
+  client: ServiceLogPerson | null;
   today: string;
-}
-
-/** The individual's name or UCI. The words go in the body, never a URL. */
-export interface MyServiceLogSearch {
-  q: string;
-  service?: string;
 }
 
 /** One visit or session's mileage and expenses. */

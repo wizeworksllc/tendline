@@ -33,7 +33,7 @@ test.describe("flow 3: supervisor review", () => {
     const review = await bcba.newPage();
 
     // APPR-02: the queue lists only visits that need a person, each with its reason.
-    await review.goto(`${ORIGINS.staff}/approvals?view=review`);
+    await review.goto(`${ORIGINS.staff}/approvals?view=review&month=all`);
     const link = review.locator(`a[href^="/approvals/${visitId}"]`);
     const row = review.getByRole("row").filter({ has: link });
     await expect(row).toContainText("Code not scanned: manual check-in");
@@ -46,7 +46,7 @@ test.describe("flow 3: supervisor review", () => {
     await dialog.getByRole("textbox", { name: "What needs fixing" }).fill(comment);
     await dialog.getByRole("button", { name: "Send back" }).click();
     await expect(dialog).toBeHidden();
-    await review.goto(`${ORIGINS.staff}/approvals?view=sent_back`);
+    await review.goto(`${ORIGINS.staff}/approvals?view=sent_back&month=all`);
     await expect(review.getByRole("row").filter({ has: review.locator(`a[href^="/approvals/${visitId}"]`) })).toBeVisible();
 
     // The consultant gets the comment and submits the visit again. The submitted note stays as it was (D-128).
@@ -78,9 +78,9 @@ test.describe("flow 3: supervisor review", () => {
   test("APPR-04 the BCBA spot-checks the visits approved automatically and can take one back", async ({ browser }) => {
     const bcba = await atDesk(browser, "bcba");
     const page = await bcba.newPage();
-    await page.goto(`${ORIGINS.staff}/approvals?view=auto`);
+    await page.goto(`${ORIGINS.staff}/approvals?view=auto&month=all`);
     // D-131: the status is the first filter of the queue, a select that names the list shown.
-    await expect(page.getByRole("combobox", { name: "Approval status" })).toHaveValue("auto");
+    await expect(page.getByRole("button", { name: /^Remove Auto-approved$/ })).toBeVisible();
     // Reading only: a seeded visit is opened, not reopened.
     const first = page.getByRole("rowgroup").nth(1).getByRole("link").first();
     await first.click();

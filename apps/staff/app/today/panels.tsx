@@ -215,7 +215,7 @@ export async function WaitingReview({ items, count }: { items: ApprovalItem[]; c
   const { lang, t: words, f } = await getWords();
   const t = words.visits.today;
   return (
-    <HomePanel title={t.waitingLongest} icon={<ClipboardCheck />} count={count} all={allOf(count, "/approvals?view=review", words.shared.home.seeAll)}>
+    <HomePanel title={t.waitingLongest} icon={<ClipboardCheck />} count={count} all={allOf(count, "/approvals?view=review&month=all", words.shared.home.seeAll)}>
       <HomeRows>
         {items.slice(0, PANEL_ROWS).map((v) => (
           <HomeRow

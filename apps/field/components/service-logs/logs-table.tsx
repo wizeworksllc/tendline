@@ -1,78 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { createContext, use, useEffect, useState } from "react";
-import { Card, EmptyState, SearchInput, Table } from "@wizeworks/silicaui-react";
-import { CLIENT_SERVICES, SERVICE_LOG_VIEWS, type MyServiceLogRow, type MyServiceLogs } from "@tendline/contracts";
+import { Card, Table } from "@wizeworks/silicaui-react";
+import type { MyServiceLogRow, MyServiceLogs } from "@tendline/contracts";
 import { ChevronRight } from "@tendline/ui/icons";
-import { findMyLogs } from "@/app/service-logs/actions";
-import { IndexFilters } from "@/components/index-filters";
 import { useWords } from "@/components/lang";
 import { PersonAvatar } from "@/components/person-avatar";
 import { StateLabel, statusTone } from "@/components/state-label";
 import { clientName } from "@/lib/format";
 import { openLogHref } from "@/lib/service-logs";
-import { viewFilter } from "@/lib/usage";
-
-/** How long typing has to pause before All is searched. */
-const SEARCH_AFTER_MS = 300;
-
-// The search box is in the card's toolbar and the table under it, so they share the words typed.
-// The words stay in the browser: an individual's name never goes into the address or a log.
-const SearchContext = createContext<[string, (q: string) => void]>(["", () => {}]);
-export function LogSearch({ children }: { children: React.ReactNode }) {
-  const state = useState("");
-  return <SearchContext value={state}>{children}</SearchContext>;
-}
-
-/** D-131, D-148: the top of the list's card, as in the office: the status with its counts, the service, the search. */
-export function LogFilters({ counts }: { counts: MyServiceLogs["counts"] }) {
-  const { lang, t, terms } = useWords();
-  const w = t.serviceLogs;
-  const [q, setQ] = use(SearchContext);
-  const count = { all: counts.all, todo: counts.sent_back + counts.late + counts.to_submit, review: counts.review, approved: counts.approved };
-  return (
-    <IndexFilters
-      path="/service-logs"
-      title={w.filtersTitle}
-      filters={[
-        viewFilter(lang),
-        { key: "view", label: w.views, place: "row", start: "all", resets: ["page"], options: SERVICE_LOG_VIEWS.map((x) => ({ value: x, label: w.view[x], count: count[x] })) },
-        { key: "service", label: w.service, place: "wide", resets: ["page"], options: [{ value: "", label: w.allServices }, ...CLIENT_SERVICES.map((s) => ({ value: s, label: terms.serviceLong[s] }))] },
-      ]}
-    >
-      <SearchInput aria-label={w.find} placeholder={w.find} value={q} onValueChange={setQ} className="min-w-0 flex-1 sm:w-72 sm:flex-none" />
-    </IndexFilters>
-  );
-}
-
-type Found = { q: string; list: MyServiceLogs | null };
-
-/** All comes a page at a time, so its search asks the API; the other views are here whole, and are searched here. */
-function useFound(q: string, service: string | undefined, on: boolean): Found | null {
-  const [found, setFound] = useState<Found | null>(null);
-  const words = on ? q.trim() : "";
-  useEffect(() => {
-    if (!words) return;
-    let current = true;
-    const timer = setTimeout(() => {
-      findMyLogs({ q: words, ...(service ? { service } : {}) }).then(
-        (list) => current && setFound({ q: words, list }),
-        () => current && setFound({ q: words, list: null }),
-      );
-    }, SEARCH_AFTER_MS);
-    return () => {
-      current = false;
-      clearTimeout(timer);
-    };
-  }, [words, service]);
-  return found?.q === words ? found : null;
-}
-
-function matches({ visit: { client } }: MyServiceLogRow, q: string) {
-  const s = q.trim().toLowerCase();
-  return !s || [`${client.firstName} ${client.lastName}`, client.uci ?? ""].some((x) => x.toLowerCase().includes(s));
-}
 
 /**
  * VISIT-19, D-148: the person's own service logs, the same table as the
@@ -80,29 +16,9 @@ function matches({ visit: { client } }: MyServiceLogRow, q: string) {
  * them, and where it stands with what comes next. A row opens the log over the
  * list (D-64). In a narrow space each row is a card.
  */
-export function LogsTable({ list, service }: { list: MyServiceLogs; service: string | undefined }) {
+export function LogsTable({ list }: { list: MyServiceLogs }) {
   const { t, terms, f } = useWords();
   const w = t.serviceLogs;
-  const [q] = use(SearchContext);
-  const all = list.view === "all";
-  const searching = all && q.trim() !== "";
-  const found = useFound(q, service, all);
-  const shown = searching ? (found?.list?.items ?? []) : list.items.filter((x) => matches(x, q));
-
-  if (searching && !found?.list) {
-    return (
-      <Card>
-        <EmptyState size="sm" role="status" title={found ? w.searchFailed : w.searching} />
-      </Card>
-    );
-  }
-  if (!shown.length) {
-    return (
-      <Card>
-        <EmptyState size="sm" title={w.noMatch} description={w.noMatchText} />
-      </Card>
-    );
-  }
   return (
     <Card>
       <Table size="sm" stack="2xl">
@@ -116,7 +32,7 @@ export function LogsTable({ list, service }: { list: MyServiceLogs; service: str
           </tr>
         </thead>
         <tbody>
-          {shown.map((n) => {
+          {list.items.map((n) => {
             const v = n.visit;
             const name = clientName(v.client);
             const from = v.checkIn ?? v.scheduledStart;
@@ -162,7 +78,6 @@ export function LogsTable({ list, service }: { list: MyServiceLogs; service: str
           })}
         </tbody>
       </Table>
-      {searching && found?.list && found.list.total > shown.length && <p className="px-(--card-edge) py-4 text-sm text-secondary">{w.firstMatches(shown.length, found.list.total)}</p>}
     </Card>
   );
 }
