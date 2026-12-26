@@ -405,7 +405,7 @@ export function FilterBar({ path, params, navigate, words: w, filters, month, qu
     <div data-filter-bar className="@container">
       <div ref={root} className="relative flex flex-col gap-2">
         {/* slop-ok: Silica's InputGroup holds one control; this frame holds tags, the box and the segments joined onto it */}
-        <div role="group" aria-label={w.filters} className="filter-bar flex items-stretch rounded-box border border-secondary bg-base-100">
+        <div role="group" aria-label={w.filters} className="filter-bar flex items-stretch rounded-box border border-base-300 bg-base-100">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5 py-1.5 ps-3.5 pe-1.5">
             <Search aria-hidden className="size-4.5 flex-none" />
             {tags("@max-3xl:hidden")}
@@ -467,7 +467,7 @@ const TAG = "inline-flex h-9 max-w-full flex-none items-center gap-1 rounded-ful
 const ON = "bg-primary/10 text-primary";
 const END = "grid size-9 flex-none cursor-pointer place-items-center rounded-full hover:bg-primary/10";
 /** One segment joined onto the bar's right end. */
-export const SEGMENT = "filter-bar-end inline-flex flex-none cursor-pointer items-center gap-2 border-s border-secondary font-semibold hover:bg-base-200";
+export const SEGMENT = "filter-bar-end inline-flex flex-none cursor-pointer items-center gap-2 border-s border-base-300 font-semibold hover:bg-base-200";
 
 /** The part of a name that was typed, in bold. */
 function Marked({ text, words }: { text: string; words: string }) {
