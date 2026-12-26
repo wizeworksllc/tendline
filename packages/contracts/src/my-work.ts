@@ -80,12 +80,15 @@ export interface MyServiceLogRow {
   approvedAt: LocalTime | null;
 }
 
-/** All comes this many at a time, the newest visit first, in both apps. */
-export const SERVICE_LOG_PAGE = 50;
+/** What the person can sort their service logs by (D-155). `status` runs in the order of SERVICE_LOG_GROUPS, so what is owed is on top. */
+export const MY_LOG_SORTS = ["visit", "client", "service", "status"] as const;
+export type MyLogSort = (typeof MY_LOG_SORTS)[number];
+/** What each view starts with. */
+export const MY_LOG_SORT_START = { all: "status", todo: "status", review: "visit", approved: "-visit" } as const satisfies Record<ServiceLogView, string>;
 
 /**
- * GET /api/v1/me/service-logs?view&month&service&client&page: the person's own visits by where the service log stands. Owed ones
- * come oldest first in their groups; approved, the newest; All has the owed ones on top, then the newest.
+ * GET /api/v1/me/service-logs?view&month&service&client&sort&size&page: the person's own visits by where the service log stands,
+ * sorted by `sort` (MY_LOG_SORTS) or as the view starts. Without `size` every one comes, on page 1.
  * POST /api/v1/me/service-logs/search (`ServiceLogSearch`) gives the individuals the words typed match.
  */
 export interface MyServiceLogs {
@@ -95,7 +98,7 @@ export interface MyServiceLogs {
   /** What the person owes, whatever is asked. */
   owed: Record<(typeof SERVICE_LOG_OWED_GROUPS)[number], number>;
   items: MyServiceLogRow[];
-  /** All and Approved: the page shown, and how many there are in all. The other views come whole, on page 1. */
+  /** The page shown, and how many there are in all. */
   page: number;
   total: number;
   /** The individual asked for (?client=), to name on screen; null when none is. */

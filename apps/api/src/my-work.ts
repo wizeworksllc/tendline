@@ -4,7 +4,7 @@
 import { Hono, type Context } from "hono";
 import { and, eq, inArray, isNotNull, isNull, ne, not, or, sql, type SQL } from "drizzle-orm";
 import { auditEvents, facilitySessions, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { SERVICE_LOG_GROUPS, SERVICE_LOG_VIEWS, SCHEDULE_MAX_DAYS, type ExpenseCategory, type MyServiceLogRow, type MyServiceLogs, type ServiceLogAttention, type ServiceLogGroup, type ServiceLogPeople, type VisitSummary, type MySchedule, type MyStatus, type MyTravel, type ServiceLogView, type TravelRow } from "@tendline/contracts";
+import { listSort, MY_LOG_SORT_START, MY_LOG_SORTS, SERVICE_LOG_VIEWS, SCHEDULE_MAX_DAYS, type ExpenseCategory, type ListSort, type MyLogSort, type MyServiceLogRow, type MyServiceLogs, type ServiceLogAttention, type ServiceLogGroup, type ServiceLogPeople, type VisitSummary, type MySchedule, type MyStatus, type MyTravel, type ServiceLogView, type TravelRow } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { sessionsWhere } from "./facility-sessions.ts";
 import { type Env, fail, zoneOf } from "./http.ts";
@@ -13,7 +13,7 @@ import { noteStateOf } from "./individual-notes.ts";
 import { parseSearchWords } from "./parse.ts";
 import { narrowed, noticesOf, peopleMatching, personAsked, type NarrowedTo } from "./service-log-parts.ts";
 import { addDays, dayStart, local, mondayOf, split, viewerToday } from "./time.ts";
-import { HAS_SERVICE_LOG, historyOf, pageAsked, rowsQuery, serviceLogPage, summaryOut } from "./visits.ts";
+import { HAS_SERVICE_LOG, historyOf, inOrder, LOG_ORDER, pageOf, rowsQuery, serviceLogPage, summaryOut, type PageAsked } from "./visits.ts";
 
 const isDay = (v: string | undefined): v is string => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -144,14 +144,14 @@ export function myWorkRoutes(db: Db) {
 
   // VISIT-19 (D-99, D-128): To do is every visit owed, sent back first, then
   // late, then to submit; In review and Approved are the submitted ones.
-  // All is every one, however old, a page at a time (D-139): the owed ones on
-  // top, then the newest (D-148). Approved too is every one, a page at a time.
+  // All is every one, however old (D-139): the owed ones on top (D-148), then in
+  // review, then approved, the newest first in each. ?sort, ?size and ?page work in every view (D-155).
   // ?month, ?service and ?client narrow every view (D-154).
   r.get("/me/service-logs", async (c) => {
     const me = c.var.userId;
     if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in to see your service logs");
     const view = SERVICE_LOG_VIEWS.find((v) => v === c.req.query("view")) ?? "all";
-    return c.json(await myLogs(c, me, view, { month: c.req.query("month"), service: c.req.query("service"), client: c.req.query("client") }, pageAsked(c.req.query("page"))));
+    return c.json(await myLogs(c, me, view, { month: c.req.query("month"), service: c.req.query("service"), client: c.req.query("client") }, listSort(c.req.query("sort"), MY_LOG_SORTS, MY_LOG_SORT_START[view]), pageOf(c.req.query("page"), c.req.query("size"))));
   });
 
   // D-154: what the notice pill lists: the person's visits not submitted and the ones sent back, whatever month they are in.
@@ -182,7 +182,7 @@ export function myWorkRoutes(db: Db) {
     );
   });
 
-  function myLogs(c: Context<Env>, me: string, view: ServiceLogView, by: NarrowedTo, page: number): Promise<MyServiceLogs> {
+  function myLogs(c: Context<Env>, me: string, view: ServiceLogView, by: NarrowedTo, sort: ListSort<MyLogSort>, page: PageAsked): Promise<MyServiceLogs> {
     return inTenant(c, async (tx): Promise<MyServiceLogs> => {
       const { submitOverdueHours: hours } = await agencyRules(tx);
       const late = and(LOG.unsubmitted, lateAfter(hours))!;
@@ -198,9 +198,10 @@ export function myWorkRoutes(db: Db) {
         .from(visits)
         .where(eq(visits.staffId, me));
       const mine = and(eq(visits.staffId, me), VIEW[view], fits);
-      const owedFirst = sql`case when ${GROUP.sent_back} then 0 when ${late} then 1 when ${LOG.unsubmitted} then 2 else 3 end`;
-      const paged = view === "all" || view === "approved" ? await serviceLogPage(tx, mine, page, owedFirst) : null;
-      const found = paged?.rows ?? (await rowsQuery(tx, mine));
+      // The order of SERVICE_LOG_GROUPS.
+      const byGroup = sql`case when ${GROUP.sent_back} then 0 when ${late} then 1 when ${LOG.unsubmitted} then 2 when ${LOG.review} then 3 else 4 end`;
+      const shown = await serviceLogPage(tx, mine, page, inOrder(sort.key === "status" ? [byGroup] : LOG_ORDER[sort.key], sort.down), view === "todo");
+      const found = shown.rows;
       const said = new Map(found.map((x) => [x.v.id, x.v.servicesPerformed]));
       const rows = found.map(summaryOut);
       const ids = rows.map((v) => v.id);
@@ -237,10 +238,8 @@ export function myWorkRoutes(db: Db) {
           approvedAt: group === "approved" ? split(f.approved) : null,
         });
       }
-      // Owed ones run in their groups' order, oldest first in each.
-      if (view === "todo") items.sort((a, b) => SERVICE_LOG_GROUPS.indexOf(a.group) - SERVICE_LOG_GROUPS.indexOf(b.group));
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: `my_service_logs:${view}`, count: items.length }));
-      return { view, ...counted!, items, page: paged?.page ?? 1, total: paged?.total ?? items.length, client: await personAsked(tx, by.client, eq(visits.staffId, me)), today: await todayOf(tx) };
+      return { view, ...counted!, items, page: shown.page, total: shown.total, client: await personAsked(tx, by.client, eq(visits.staffId, me)), today: await todayOf(tx) };
     });
   }
 

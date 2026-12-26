@@ -193,9 +193,9 @@ Built for the person on the phone (D-97): `apps/field/components/crisis/`, `lib/
 
 - `Table`:
   - The first column is the row header (`th scope="row"`).
-  - Clicking a header sorts, shown by an arrow and `aria-sort`.
+  - Clicking a column's name sorts, shown by an arrow and `aria-sort`; a second click turns the order around. Use `SortHead` (`@tendline/ui/list-page`, D-155). The server sorts the whole list, never one page of it. Where rows are cards there are no column names, so the search bar's menu has Sort, with the same choices.
   - Selecting rows shows a bar of bulk actions above the table.
-  - 25 rows a page, with `Pagination`.
+  - 10 rows a page, and a Rows choice of 10, 25, 50 or 100, with `ListFoot` (`@tendline/ui/list-page`, D-155). A list not moved to it yet has 25 and `Pager`.
   - Wide tables scroll inside their box, never the whole page.
   - On a phone a list turns each row into a card (`stack="xl"` or wider), its name on line 1 and muted facts under it: see [Lists on a phone](layout.md#lists-on-a-phone). A row of numbers above it is `StatStrip` ([Number strips](layout.md#number-strips)).
   - Numbers are right-aligned in DM Mono.

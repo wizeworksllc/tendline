@@ -1,9 +1,11 @@
 "use client";
 
-import { USAGE_RESULTS, USAGE_WHO, type ServiceLogPerson, type UsageMonth } from "@tendline/contracts";
+import { USAGE_RESULTS, USAGE_SORTS, USAGE_WHO, type ServiceLogPerson, type UsageMonth } from "@tendline/contracts";
 import type { ListPageWords } from "@tendline/i18n";
-import { Check, Eye, Tag, Target, UserRound, Users } from "../../icons";
+import { ChevronsUpDown, Check, Eye, Tag, Target, UserRound, Users } from "../../icons";
 import { ALL_MONTHS, FilterBar, type BarFilter, type BarOption } from "../filter-bar/filter-bar";
+import { sortOptions, type SortColumn } from "../list-page/list-page";
+import { usageColumns, USAGE_SORT_START } from "../usage/usage-list";
 import { usageRows, type UsageApp } from "../usage/usage-strip";
 
 export interface ServiceLogBarProps {
@@ -15,6 +17,8 @@ export interface ServiceLogBarProps {
   services: BarOption[];
   /** The office's consultants; the consultant app has only its own. */
   consultants?: { label: string; all: string; options: BarOption[] };
+  /** What the logs can be sorted by, and how the view starts (D-155). */
+  sorts: { columns: SortColumn[]; start: string };
   quick: { label: string; changes: Record<string, string> }[];
   /** The individual the logs are narrowed to. */
   client: ServiceLogPerson | null;
@@ -28,7 +32,7 @@ export interface ServiceLogBarProps {
 }
 
 /** D-154: the search bar of Service logs, the same in the office and the consultant app: it changes the numbers and the list. */
-export function ServiceLogBar({ usage, app, words: w, status, services, consultants, quick, client, total, name, uci, find }: ServiceLogBarProps) {
+export function ServiceLogBar({ usage, app, words: w, status, services, consultants, sorts, quick, client, total, name, uci, find }: ServiceLogBarProps) {
   const u = app.words;
   const { params, f } = app;
   const showUsage = params.get("show") === "usage";
@@ -41,7 +45,7 @@ export function ServiceLogBar({ usage, app, words: w, status, services, consulta
   const service: BarFilter = { key: "service", label: u.service, icon: Tag, options: [{ value: "", label: u.allServices }, ...services] };
   const filters: BarFilter[] = [
     // The choices of one list mean nothing in the other.
-    { key: "show", label: u.show, icon: Eye, menu: true, resets: ["view", "result", "who", ...(consultants ? [] : ["staff"])], options: [{ value: "", label: u.logs }, { value: "usage", label: u.usage }] },
+    { key: "show", label: u.show, icon: Eye, menu: true, resets: ["view", "result", "who", "sort", ...(consultants ? [] : ["staff"])], options: [{ value: "", label: u.logs }, { value: "usage", label: u.usage }] },
     ...(showUsage
       ? [
           service,
@@ -55,6 +59,8 @@ export function ServiceLogBar({ usage, app, words: w, status, services, consulta
           { key: "view", label: status.label, icon: Check, start: "all", options: status.options },
         ]),
   ];
+  const by = showUsage ? { columns: USAGE_SORTS.map((k) => usageColumns(u)[k]), start: USAGE_SORT_START } : sorts;
+  filters.push({ key: "sort", label: w.list.sort, icon: ChevronsUpDown, sort: true, start: by.start, options: sortOptions(by.columns, w.list) });
   const chosen = client ?? usage.rows.find((r) => r.client.id === params.get("client"))?.client ?? null;
   const people = async (typed: string) => (await find(typed)).map((c) => ({ id: c.id, name: name(c), detail: uci && c.uci ? `UCI ${c.uci}` : undefined }));
   const only = (result: "short" | "over") => ({ show: "usage", view: "", who: "", result, ...(asked === ALL_MONTHS ? { month: "" } : {}) });

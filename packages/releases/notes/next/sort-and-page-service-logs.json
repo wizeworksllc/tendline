@@ -1,0 +1,22 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "place": "visits"
+    },
+    "field": {
+      "place": "visits"
+    }
+  },
+  "requirements": [
+    "VISIT-33"
+  ],
+  "en": {
+    "title": "Sort and page your service logs",
+    "text": "Click a column's name to sort Service logs, and click again to turn it around. On a phone, Sort is in Filters. A page has 10 rows; choose 25, 50 or 100 at the foot of the list."
+  },
+  "es": {
+    "title": "Ordene los registros y elija cuántos ver",
+    "text": "Pulse el nombre de una columna para ordenar los registros; otra vez, al revés. En el teléfono, Ordenar está en Filtros. Cada página tiene 10 filas; abajo puede elegir 25, 50 o 100."
+  }
+}

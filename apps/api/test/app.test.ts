@@ -1253,6 +1253,46 @@ describe("visits (VISIT-01)", () => {
     expect(pill.groups.find((g) => g.key === "sent_back")?.ids.length ?? 0).toBe(all.counts.sent_back);
   });
 
+  it("VISIT-33 D-155 every view comes a page at a time, sorted over all its pages, and neither changes the counts", async () => {
+    // Copies of one visit, cancelled at the end, so no booked time or unit another test needs is used.
+    const { id: one, tenantId } = await finished({ units: 1 });
+    const asTenant = (q: ReturnType<typeof sql>) => withTenant(t.app.db, { tenantId }, (tx) => tx.execute(q));
+    const copies = Array.from({ length: 21 }, () => randomUUID());
+    for (const [i, id] of copies.entries())
+      await asTenant(sql`insert into app.visits select (jsonb_populate_record(v, jsonb_build_object('id', ${id}::text, 'scheduled_start', v.scheduled_start - make_interval(days => ${40 + i}::int), 'scheduled_end', v.scheduled_end - make_interval(days => ${40 + i}::int)))).* from app.visits v where v.id = ${one}`);
+    const whole = async (q: string) => (await get<ApprovalList>(`/approvals?${q}`));
+    for (const view of ["all", "review"]) {
+      const every = await whole(`view=${view}`);
+      const first = await whole(`view=${view}&size=10`);
+      const second = await whole(`view=${view}&size=10&page=2`);
+      expect(first).toMatchObject({ page: 1, total: every.total, counts: every.counts });
+      expect(first.items).toHaveLength(10);
+      expect(second.page).toBe(2);
+      expect(second.counts).toEqual(every.counts);
+      expect([...first.items, ...second.items].map((v) => v.id)).toEqual(every.items.slice(0, 20).map((v) => v.id));
+      // A page past the end is the last one; a size that is not a choice is 10.
+      expect((await whole(`view=${view}&size=10&page=999`)).page).toBe(Math.ceil(every.total / 10));
+      expect((await whole(`view=${view}&size=7`)).items).toHaveLength(10);
+    }
+    const days = async (sort: string) => (await whole(`view=all&sort=${sort}`)).items.map((v) => `${v.scheduledStart.day} ${v.scheduledStart.time}`);
+    const oldest = await days("visit");
+    expect(oldest).toEqual(oldest.toSorted());
+    expect(await days("-visit")).toEqual(oldest.toReversed());
+    const status = { scheduled: 0, in_progress: 0, sent_back: 1, submitted: 2, approved: 3, billed: 4, locked: 4 } as Record<string, number>;
+    const steps = (await whole("view=all&sort=status")).items.map((v) => status[v.status]!);
+    expect(steps).toEqual(steps.toSorted((a, b) => a - b));
+    for (const [key, of] of [["client", (v: ApprovalList["items"][number]) => v.client.firstName], ["staff", (v) => v.staff.name], ["service", (v) => v.service.name]] as [string, (v: ApprovalList["items"][number]) => string][]) {
+      const up = (await whole(`view=all&sort=${key}`)).items.map((v) => of(v).toLowerCase());
+      const down = (await whole(`view=all&sort=-${key}`)).items.map((v) => of(v).toLowerCase());
+      expect(down).toEqual(up.toReversed());
+      expect(up[0]).toBe(up.toSorted((a, b) => a.localeCompare(b))[0]);
+    }
+    // Waiting sorts only To review; a sort it can't read is the view's own.
+    expect((await whole("view=all&sort=waiting")).items.map((v) => v.id)).toEqual((await whole("view=all")).items.map((v) => v.id));
+    expect((await whole("view=review&sort=waiting")).items.at(-1)?.id).toBe((await whole("view=review")).items[0]?.id);
+    await asTenant(sql`update app.visits set status = 'cancelled', cancel_reason = 'Test' where id in (${sql.join(copies.map((id) => sql`${id}::uuid`), sql`, `)})`);
+  });
+
   it("APPR-03 sends a visit back with a comment, and keeps the history", async () => {
     const { id } = await finished();
     expect((await send(`/visits/${id}/send-back`, "POST", {})).status).toBe(400);

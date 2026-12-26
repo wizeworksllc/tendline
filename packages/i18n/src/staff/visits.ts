@@ -313,7 +313,6 @@ const en = {
     autoCount: (n: number, days: number) => `${n} approved automatically ${days === 7 ? "this week" : `in the last ${days} days`}`,
     /** APPR-02: how long a visit has waited for review. A column shows the short form; the panel the long one. */
     waitingHead: "Waiting",
-    oldestFirst: "Longest waiting first",
     waited: (n: number) => (n <= 0 ? "Today" : n === 1 ? "1 day" : `${n} days`),
     waitingSince: (n: number) => (n <= 0 ? "Waiting since today" : `Waiting ${n} ${n === 1 ? "day" : "days"}`),
     /** APPR-03, APPR-04: the comment box left empty. */
@@ -1114,7 +1113,6 @@ const es: Words = {
     sentBackCount: (n) => `${n} ${n === 1 ? "devuelta" : "devueltas"}`,
     autoCount: (n, days) => `${n} ${n === 1 ? "aprobada" : "aprobadas"} automáticamente ${days === 7 ? "esta semana" : `en los últimos ${days} días`}`,
     waitingHead: "Espera",
-    oldestFirst: "Las que más esperan, primero",
     waited: (n) => (n <= 0 ? "Hoy" : n === 1 ? "1 día" : `${n} días`),
     waitingSince: (n) => (n <= 0 ? "Espera desde hoy" : `Espera ${n} ${n === 1 ? "día" : "días"}`),
     commentNeeded: "Escriba qué hay que corregir.",

@@ -2,20 +2,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
-import { APPROVAL_LIST_QUERY, APPROVAL_VIEWS, SERVICE_LOG_PAGE } from "@tendline/contracts";
+import { APPROVAL_LIST_QUERY, APPROVAL_VIEWS, listSize } from "@tendline/contracts";
 import { ClipboardCheck } from "@tendline/ui/icons";
 import { listPageWords } from "@tendline/i18n";
 import { AddLogLink } from "@/components/add-log-link";
 import { SetUp } from "@/components/settings/set-up";
 import { IndexList } from "@/components/index-parts";
 import { PageHeader } from "@tendline/ui/page-header";
-import { Pager } from "@/components/pager";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { LOGS, openLogHref } from "@/lib/service-logs";
 import { readerToday } from "@/lib/zone";
 import { currentUser } from "@/lib/session";
-import { LogNotices, LogsTop, UsageView } from "@/components/service-logs/usage";
+import { LogNotices, LogsFoot, LogsTop, UsageView } from "@/components/service-logs/usage";
 import { visitOptions } from "@/app/visits/data";
 import { ApprovalsTable } from "./approvals-table";
 import { getAttention, getUsage, listApprovals, type ApprovalFilters as Filters } from "./data";
@@ -48,7 +47,7 @@ export default async function ServiceLogsPage({ searchParams }: { searchParams: 
   const today = await readerToday();
   const month = raw.month && MONTH.test(raw.month) ? raw.month : undefined;
   const [list, options, { t: words, terms, f: format, lang }, usage, attention, user] = await Promise.all([
-    listApprovals({ ...f, view, month: raw.month === "all" ? undefined : (month ?? today.slice(0, 7)) }),
+    listApprovals({ ...f, view, size: String(listSize(f.size)), month: raw.month === "all" ? undefined : (month ?? today.slice(0, 7)) }),
     visitOptions(),
     getWords(),
     getUsage(month),
@@ -79,13 +78,13 @@ export default async function ServiceLogsPage({ searchParams }: { searchParams: 
         }
       />
 
-      <LogsTop usage={usage} list={list} attention={attention} staff={options.staff} />
+      <LogsTop usage={usage} list={list} attention={attention} staff={options.staff} view={view} />
 
       {showUsage ? <UsageView usage={usage} /> : <IndexList>
         {items.length ? (
           <>
             <ApprovalsTable items={items} view={view} today={today} />
-            {view === "all" && <Pager page={page} pageSize={SERVICE_LOG_PAGE} total={total} always />}
+            <LogsFoot page={page} total={total} />
           </>
         ) : (
           <Card>

@@ -121,3 +121,47 @@ test("AUTH-01 VISIT-31 the authorization form works out what each month gets", a
   expect(await dialog.getByRole("status").filter({ hasText: "Each month" }).innerText()).not.toBe(shown);
   await context.close();
 });
+
+test("VISIT-33 Service logs sort by a column's name and turn their pages, and the numbers on top stay", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, storageState: stateFile("owner") });
+  await english(context);
+  const page = await context.newPage();
+  await open(page, `${originOf(LOGINS.owner)}/approvals?month=all`);
+  const strip = page.locator("[data-usage-card]");
+  const numbers = await strip.allInnerTexts();
+  const rows = page.locator("main tbody tr");
+  await expect(rows).toHaveCount(10);
+  await expect(page.getByRole("columnheader", { name: "Visit", exact: true })).toHaveAttribute("aria-sort", "descending");
+
+  await page.getByRole("button", { name: "Individual", exact: true }).click();
+  await expect(page).toHaveURL(/sort=client/);
+  await expect(page.getByRole("columnheader", { name: "Individual", exact: true })).toHaveAttribute("aria-sort", "ascending");
+  const names = () => rows.getByRole("rowheader").getByRole("link").allInnerTexts();
+  const first = await names();
+  expect(first).toEqual(first.toSorted((a, b) => a.localeCompare(b)));
+
+  const foot = page.locator("[data-pager]");
+  await foot.getByRole("button", { name: /2/ }).click();
+  await expect(page).toHaveURL(/page=2/);
+  await expect(foot).toContainText("Showing 11–");
+  expect(await strip.allInnerTexts()).toEqual(numbers);
+  await foot.getByRole("combobox", { name: "Rows on a page" }).click();
+  await page.getByRole("option", { name: "25" }).click();
+  await expect(page).toHaveURL(/size=25/);
+  await expect(page).not.toHaveURL(/page=/);
+  await expect(foot).toContainText("Showing 1–");
+  await expectAccessible(page);
+  await context.close();
+});
+
+test("VISIT-33 a phone sorts from Filters", async ({ browser }) => {
+  const context = await onDevice(browser, "consultant");
+  const page = await context.newPage();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await open(page, `${originOf(LOGINS.consultant)}/service-logs?month=all`);
+  await page.getByRole("button", { name: "Filters" }).locator("visible=true").click();
+  await page.getByRole("option", { name: /^Sort/ }).click();
+  await page.getByRole("option", { name: "Individual, Z to A" }).click();
+  await expect(page).toHaveURL(/sort=-client/);
+  await context.close();
+});
