@@ -3,7 +3,7 @@ import { Table } from "@wizeworks/silicaui-react";
 import type { TeamNoteRow } from "@tendline/contracts";
 import { StateLabel } from "@/components/state-label";
 import { getWords } from "@/lib/lang";
-import { TONE } from "@/app/individuals/[id]/visits-table";
+import { STATUS_TONE } from "@/lib/visits";
 
 /**
  * VISIT-20 (D-128): submitted individual notes as rows, the same on an
@@ -35,7 +35,7 @@ export async function NotesTable({ rows, today, href, individual = false }: { ro
             {individual && <td className="whitespace-nowrap">{n.client ? `${n.client.firstName} ${n.client.lastName}` : n.initials}</td>}
             <td>{n.service}</td>
             <td className="whitespace-nowrap">{n.staff.name}</td>
-            <td>{n.status ? <StateLabel text={terms.visitStatus[n.status]} tone={TONE[n.status]} /> : <StateLabel text={w.noVisit} tone="muted" />}</td>
+            <td>{n.status ? <StateLabel text={terms.visitStatus[n.status]} tone={STATUS_TONE[n.status]} /> : <StateLabel text={w.noVisit} tone="muted" />}</td>
           </tr>
         ))}
       </tbody>

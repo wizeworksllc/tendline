@@ -1,7 +1,8 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import type { Authorization } from "@tendline/contracts";
-import { staffWords } from "@tendline/i18n";
+import { terms } from "@tendline/i18n";
+import { SHORT_ROWS } from "../components/record-lists/record-lists";
 import { renewalNote } from "../lib/renewal";
 
 const auth = (over: Partial<Authorization> = {}): Authorization => ({
@@ -63,24 +64,33 @@ describe("client overview layout (CLIENT-01)", () => {
     expect(record).toMatch(/<RecordColumns main=\{main\} side=\{side\} \/>/);
   });
 
-  it("CLIENT-01 Overview shows the short authorizations form and caps recent visits at three", () => {
+  it("CLIENT-01 D-161 every list on Overview is the short form, capped at three, with See all to a page of this record", () => {
+    expect(SHORT_ROWS).toBe(3);
     expect(record).toMatch(/<AuthorizationsTable compact /);
-    expect(record).toMatch(/recentVisits\.slice\(0, SHOWN\)/);
-    expect(record).toMatch(/const SHOWN = 3;/);
+    for (const table of ["ComingVisitsTable", "GoalsTable", "ClientIncidentsTable"]) expect(record).toMatch(new RegExp(`<${table} short `));
+    for (const list of ["coming.items", "goals.items", "incidents.items", "overview.plans", "people", "contacts.items"]) expect(record).toContain(`${list}.slice(0, SHORT_ROWS)`);
+    for (const page of ["coming-visits", "goals", "incidents", "plans"]) {
+      expect(record).toMatch(new RegExp(`seeAll\\([^)]*"${page}"\\)`));
+      expect(existsSync(new URL(`../app/individuals/[id]/(record)/${page}/page.tsx`, import.meta.url))).toBe(true);
+    }
+    expect(record).not.toContain("recentVisits");
   });
 
-  it("CLIENT-01 D-131 the main column holds authorizations, visits and plans; the facts are cards beside them", () => {
+  it("CLIENT-01 D-161 the main column holds the lists in order; plans and the facts sit beside them", () => {
+    const main = record.indexOf("const main = ");
     const side = record.indexOf("const side = (");
-    for (const id of ["auths", "recent", "plans"]) expect(record.indexOf(`id="${id}"`)).toBeLessThan(side);
-    for (const id of ["details", "card", "team", "contacts", "coordinator"]) expect(record.indexOf(`id="${id}"`)).toBeGreaterThan(side);
-    expect(record).toMatch(/overview\.plans\.slice\(0, SHOWN\)/);
+    const inMain = record.slice(main, side);
+    const inSide = record.slice(side);
+    const order = (text: string, marks: string[]) => {
+      const at = marks.map((m) => text.indexOf(m));
+      expect(at.every((i) => i >= 0), marks.join()).toBe(true);
+      expect([...at].sort((a, b) => a - b)).toEqual(at);
+    };
+    order(inMain, ['id="auths"', 'id="coming"', "<RecentLogs", "<RecentNotes", 'id="goals"', 'id="incidents"']);
+    order(inSide, ['id="details"', "&& plans}", 'id="team"', 'id="contacts"', 'id="coordinator"', 'id="card"', 'id="hours"']);
   });
 
   it("APPR-01 a visit that approved itself has one short status (D-62)", () => {
-    for (const lang of ["en", "es"] as const) {
-      const word = staffWords(lang).clients.visits.autoApproved;
-      expect(word.split(/\s+/).length).toBeLessThanOrEqual(2);
-    }
-    expect(staffWords("en").clients.visits.allPassed).toBe("All passed");
+    for (const lang of ["en", "es"] as const) expect(terms(lang).approvalView.auto.split(/\s+/).length).toBeLessThanOrEqual(2);
   });
 });

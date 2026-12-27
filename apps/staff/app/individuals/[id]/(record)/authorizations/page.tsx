@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import type { Authorization } from "@tendline/contracts";
+import { listSort, sortRows, type Authorization } from "@tendline/contracts";
 import { Card, CardBody, EmptyState, Heading } from "@wizeworks/silicaui-react";
 import { getRegionalCenter } from "@/app/regional-centers/data";
 import { getWords } from "@/lib/lang";
 import { getClient, getOverview, getRenewalDraft } from "../../../data";
 import { AddAuthorizationLink, needsRenewal, RenewalAlert } from "../../../client-record";
-import { AuthorizationsTable } from "../../authorizations-table";
+import { AUTH_KEYS, authColumns, AUTHS_START, AuthorizationsTable } from "../../authorizations-table";
+import { HeldList } from "../../held-list";
 import { RenewalPanel } from "../../renewal-panel";
 import { rights } from "@/lib/rights";
 import { TabLede } from "@/components/tab-lede";
@@ -22,8 +23,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * first, then a renewal request panel for each open one that is near its end or
  * already has a request.
  */
-export default async function ClientAuthorizationsPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function ClientAuthorizationsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ sort?: string }> }) {
+  const [{ id }, { sort }] = await Promise.all([params, searchParams]);
   const { t, terms } = await getWords();
   const w = t.clients.authorizations;
   const [client, can, overview] = await Promise.all([getClient(id), rights(), getOverview(id)]);
@@ -35,6 +36,13 @@ export default async function ClientAuthorizationsPage({ params }: { params: Pro
   const units = [...new Set(client.authorizations.map((a) => a.service.unit))];
   const today = await readerToday();
   const replaced = new Set(client.authorizations.map((a) => a.supersedesId).filter(Boolean));
+  const items = sortRows(client.authorizations, listSort(sort, AUTH_KEYS, AUTHS_START), {
+    service: (a) => a.service.name,
+    number: (a) => a.number,
+    dates: (a) => a.startDate,
+    used: (a) => (a.unitsAuthorized ? a.unitsUsed / a.unitsAuthorized : null),
+    status: (a) => (replaced.has(a.id) ? 2 : a.status === "ended" ? 1 : 0),
+  });
   const renewing: Authorization[] = [];
   for (const a of client.authorizations) {
     if (a.status === "ended" || replaced.has(a.id)) continue;
@@ -53,16 +61,22 @@ export default async function ClientAuthorizationsPage({ params }: { params: Pro
   );
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-page">
       {open && overview && <RenewalAlert client={client} pace={overview.pace} today={today} />}
       <TabLede text={w.lede(rc)}>
         {open && <AddAuthorizationLink clientId={client.id} ready={services.length > 0} />}
       </TabLede>
 
-      {client.authorizations.length ? (
-        <div className="@container">
-          <AuthorizationsTable authorizations={client.authorizations} clientId={client.id} actions={open} today={today} />
-        </div>
+      {items.length ? (
+        <HeldList
+          rows={items.map((a) => ({ id: a.id, text: [a.service.name, a.service.serviceCode, a.service.vendorNumber, a.number].join(" ") }))}
+          find="findNote"
+          columns={Object.values(authColumns(t))}
+          start={AUTHS_START}
+          noMatch={w.noMatch}
+        >
+          <AuthorizationsTable authorizations={items} clientId={client.id} actions={open} today={today} />
+        </HeldList>
       ) : (
         <Card>
           <CardBody>

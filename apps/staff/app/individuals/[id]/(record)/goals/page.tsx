@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
+import { GOAL_STATUSES, listSort, sortRows } from "@tendline/contracts";
 import { Target } from "@tendline/ui/icons";
-import { StateLabel } from "@/components/state-label";
 import { TabLede } from "@/components/tab-lede";
 import { getWords } from "@/lib/lang";
-import { goalTone, goalValue } from "@/lib/goals";
 import { rights } from "@/lib/rights";
 import { readerToday } from "@/lib/zone";
 import { getClient, getGoals } from "../../../data";
-import { ExportGoalsDialog, FamilySwitch } from "./goal-dialogs";
+import { GOAL_KEYS, goalColumns, GOALS_START, GoalsTable } from "../../goals-table";
+import { HeldList } from "../../held-list";
+import { ExportGoalsDialog } from "./goal-dialogs";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getWords();
@@ -25,17 +26,25 @@ const sixMonthsBefore = (day: string) => {
 };
 
 /** GOAL-01, GOAL-05 (D-72), GOAL-06 (D-87): the client's goals, each with its latest value and whether the family sees it, and the export. */
-export default async function ClientGoalsPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function ClientGoalsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ sort?: string }> }) {
+  const [{ id }, { sort }] = await Promise.all([params, searchParams]);
   const [client, data, can] = await Promise.all([getClient(id), getGoals(id), rights()]);
   if (!client || !data) notFound();
   const today = await readerToday();
-  const { t, terms, f } = await getWords();
+  const { t, terms } = await getWords();
   const w = t.clinical.goals;
   const open = client.status !== "discharged";
+  const items = sortRows(data.items, listSort(sort, GOAL_KEYS, GOALS_START), {
+    goal: (g) => g.name,
+    method: (g) => terms.goalMethod[g.method],
+    last: (g) => g.last?.day,
+    visits: (g) => g.points,
+    // The ones worked on first.
+    status: (g) => GOAL_STATUSES.indexOf(g.status),
+  });
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-page">
       <TabLede text={w.lede}>
         {data.items.length > 0 && <ExportGoalsDialog clientId={client.id} goals={data.items} from={sixMonthsBefore(today)} to={today} />}
         {/* D-131: a goal has seven fields, in a modal (D-152). */}
@@ -43,46 +52,15 @@ export default async function ClientGoalsPage({ params }: { params: Promise<{ id
       </TabLede>
 
       {data.items.length ? (
-        <div className="@container">
-          <Card>
-            <Table size="sm" stack="xl">
-              <thead>
-                <tr>
-                  <th scope="col">{w.name}</th>
-                  <th scope="col">{w.method}</th>
-                  <th scope="col">{w.target}</th>
-                  <th scope="col">{w.last}</th>
-                  <th scope="col" className="text-end">{w.visits}</th>
-                  <th scope="col">{w.status}</th>
-                  <th scope="col">{w.family}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {data.items.map((g) => (
-                  <tr key={g.id} className="row-link-host">
-                    <th scope="row">
-                      <Link href={`/individuals/${client.id}/goals/${g.id}`} className="link link-hover row-link">{g.name}</Link>
-                      <span className="block text-sm font-normal text-secondary">{terms.service[g.service]}</span>
-                    </th>
-                    <td data-label={w.method}>{terms.goalMethod[g.method]}</td>
-                    <td data-label={w.target} className="tabular-nums">{w.targetLine(goalValue(g.target, g.method, terms), g.direction)}</td>
-                    <td data-label={w.last} className="tabular-nums">
-                      {g.last ? `${goalValue(g.last.value, g.method, terms)} · ${f.dateShort(g.last.day)}` : "–"}
-                    </td>
-                    <td data-label={w.visits} className="text-end tabular-nums">{g.points}</td>
-                    <td>
-                      <StateLabel tone={goalTone(g)} text={g.status === "active" && g.reached ? w.reached : terms.goalStatus[g.status]} />
-                    </td>
-                    {/* GOAL-06: the BCBA, Owner and Operations switch it; anyone else reads where it stands. */}
-                    <td data-label={w.family}>
-                      {can.goals ? <FamilySwitch clientId={client.id} goal={g} /> : <StateLabel text={g.shownToFamily ? w.shown : w.staffOnly} tone="muted" />}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          </Card>
-        </div>
+        <HeldList
+          rows={items.map((g) => ({ id: g.id, text: [g.name, g.measure, terms.service[g.service], terms.goalMethod[g.method]].join(" ") }))}
+          find="findNote"
+          columns={Object.values(goalColumns(t))}
+          start={GOALS_START}
+          noMatch={w.noMatch}
+        >
+          <GoalsTable clientId={client.id} items={items} canWrite={can.goals} />
+        </HeldList>
       ) : (
         <Card>
           <CardBody>

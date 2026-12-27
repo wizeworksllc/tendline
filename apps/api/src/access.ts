@@ -70,7 +70,6 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [READ, p("/goals/:id"), need("goals", "read")],
   // GOAL-06: whether the family sees a goal is a change to the goal.
   [WRITE, p("/goals/:id(/status|/family)?"), need("goals", "write")],
-  [READ, p("/clients/:id/visits"), need("schedule", "read")],
   [READ, p("/clients(/.*)?"), need("client_details", "read")],
   [WRITE, p("/clients(/.*)?"), need("client_details", "write")],
   [READ, p("/documents/:id(/.*)?"), need("client_details", "read")],

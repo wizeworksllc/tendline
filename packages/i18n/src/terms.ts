@@ -22,7 +22,6 @@ import type {
   ImportKind,
   ContactRelationship,
   ClientTab,
-  ClientVisitRange,
   RenewalRequestStatus,
   AuditAction,
   AuditEntity,
@@ -243,7 +242,6 @@ export interface Terms {
   sirInjury: Record<SirInjury, string>;
   sirPart: Record<SirPart, string>;
   clientTab: Record<ClientTab, string>;
-  clientVisitRange: Record<ClientVisitRange, string>;
   /** AUTH-06: where a renewal request stands. */
   renewalRequestStatus: Record<RenewalRequestStatus, string>;
   caseRole: Record<CaseRole, string>;
@@ -717,7 +715,6 @@ const en: Terms = {
     team: "Team",
     contacts: "Contacts",
   },
-  clientVisitRange: { authorization: "This authorization", "90d": "Last 90 days", all: "All" },
   renewalRequestStatus: { draft: "Draft", sent: "Sent", answered: "Answered" },
   caseRole: { consultant: "Behavior consultant", crisis_backup: "Crisis line backup", bcba: "BCBA" },
   contactRelationship: {
@@ -1470,7 +1467,6 @@ const es: Terms = {
     team: "Equipo",
     contacts: "Contactos",
   },
-  clientVisitRange: { authorization: "Esta autorización", "90d": "Últimos 90 días", all: "Todas" },
   renewalRequestStatus: { draft: "Borrador", sent: "Enviada", answered: "Respondida" },
   caseRole: { consultant: "Consultor de conducta", crisis_backup: "Respaldo de la línea de crisis", bcba: "BCBA" },
   contactRelationship: {

@@ -8,7 +8,7 @@ import { sql } from "drizzle-orm";
 import { PDFDocument } from "pdf-lib";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
-import type { ClientDetail, ClientList, ClientVisits, RegionalCenterDetail, RegionalCenterSummary, RenewalDraft, RenewalRequest, StaffDetail } from "@tendline/contracts";
+import type { ClientDetail, ClientList, RegionalCenterDetail, RegionalCenterSummary, RenewalDraft, RenewalRequest, StaffDetail, VisitRange } from "@tendline/contracts";
 import { CLIENT_ATTENTION } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
@@ -200,7 +200,7 @@ describe("BCBA filter on Clients (CLIENT-01)", () => {
   });
 });
 
-describe("a client's Visits tab (VISIT-01, APPR-01)", () => {
+describe("one client's visits (VISIT-01, APPR-01)", () => {
   it("APPR-01 says who approved each approved visit, or that it was approved on its own", async () => {
     await withTenant(t.app.db, { tenantId }, async (tx) => {
       const [auth] = await tx.execute<{ id: string }>(sql`insert into app.authorizations (client_id, vendor_service_id, number, start_date, end_date, units_authorized)
@@ -219,7 +219,7 @@ describe("a client's Visits tab (VISIT-01, APPR-01)", () => {
         (${byHand}, 'approved', null, ${otherBcba}, now() - interval '1 day'),
         (${onItsOwn}, 'auto_approved', null, null, now() - interval '3 days')`);
     });
-    const list = await get<ClientVisits>(`/clients/${otherClientId}/visits?range=all`);
+    const list = await get<VisitRange>(`/visits/range?client=${otherClientId}&from=${inDays(-160)}&sort=-visit`);
     // The newest approval names its BCBA; one approved on its own names nobody.
     expect(list.items.map((v) => [v.status, v.approvedBy?.name ?? null])).toEqual([
       ["approved", "Other Bcba"],
