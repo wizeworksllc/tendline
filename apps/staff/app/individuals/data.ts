@@ -2,11 +2,11 @@ import { cache } from "react";
 import type {
   ClientGoals,
   GoalDetail,
-  ClientAvailability, ClientCardSheet, ClientContacts, ClientDiagnoses, ClientReportDeadlines, ClientDetail, ClientDocuments, ClientList, ClientListQuery, ClientOverview, ClientPlans, ClientTeam, ClientVisitRange, ClientVisits, RenewalDraft, StaffMember,
+  ClientAvailability, ClientCardSheet, ClientContacts, ClientDiagnoses, ClientReportDeadlines, ClientDetail, ClientDocuments, ClientList, ClientListQuery, ClientListScope, ClientOverview, ClientPlans, ClientTeam, ClientVisitRange, ClientVisits, RenewalDraft, StaffMember,
 } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
-export type ClientFilters = ClientListQuery;
+export type ClientFilters = ClientListQuery & ClientListScope;
 
 export async function listClients(f: ClientFilters): Promise<ClientList> {
   const params = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]);

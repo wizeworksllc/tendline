@@ -71,7 +71,7 @@ export function RecordLogsTable({ of, items, view = "all", short = false }: { of
                 ) : (
                   <th scope="row" className="font-normal">{when}</th>
                 )}
-                <td className="w-full max-w-0 min-w-48 @max-xl:max-w-none @max-xl:basis-full"><ServiceDone visit={v} words={words} f={f} /></td>
+                <td className={`w-full max-w-0 @max-xl:max-w-none @max-xl:basis-full ${short ? "min-w-40" : "min-w-48"}`}><ServiceDone visit={v} words={words} f={f} /></td>
                 {staff && (
                   <td className="@max-4xl:hidden">
                     <span className="flex items-center gap-2 whitespace-nowrap">

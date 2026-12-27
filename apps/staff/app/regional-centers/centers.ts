@@ -1,13 +1,16 @@
 // PLAT-07 (D-114): what the list of Regional Centers and one center say to do
 // next, the badge beside a name and where a month stands. Pure, so the test can
 // hold made-up data.
-import type { BillingCenterMonth, CenterPage, CenterWork, CenterWorkList, RegionalCenter, ServiceGap } from "@tendline/contracts";
-import { LOCALES, staffFormat, staffWords, type Lang } from "@tendline/i18n";
+import type { BillingCenterMonth, CenterAuthorizationView, CenterPage, CenterTab, CenterWork, CenterWorkList, RegionalCenter, ServiceGap } from "@tendline/contracts";
+import { listPageWords, LOCALES, staffFormat, staffWords, type Lang } from "@tendline/i18n";
 import type { ActLine } from "@/components/act-list";
 import type { Tone } from "@/components/state-label";
 import { centerState, monthShort } from "@/lib/billing";
 
 export const centerPage = (id: string) => `/regional-centers/${id}`;
+/** D-161: a tab's own address. */
+export const centerTab = (id: string, tab: CenterTab) => (tab === "overview" ? centerPage(id) : `${centerPage(id)}/${tab}`);
+export const centerAuthorizations = (id: string, view: CenterAuthorizationView) => `${centerTab(id, "authorizations")}${view === "all" ? "" : `?view=${view}`}`;
 /** The word in the address that opens the layout check on a center's page. */
 export const OPEN = { layout: "layout" } as const;
 /** D-152: the addresses of the forms and records under the center's page. */
@@ -103,7 +106,7 @@ export function centerTodo(c: CenterPage, may: { settings: boolean }, lang: Lang
   }));
   const ask = c.ending.filter((e) => !e.asked);
   if (ask.length) {
-    out.push({ key: `ending-${ask.length}`, label: w.endingSoon, text: w.todo.ending(ask.length, f.dateShort(ask.at(-1)!.endDate)), act: w.todo.review, href: `/individuals?rc=${c.id}&attention=ending` });
+    out.push({ key: `ending-${ask.length}`, label: staffWords(lang).office.records.center.endSoon(ask.length), text: w.todo.ending(ask.length, f.dateShort(ask.at(-1)!.endDate)), act: ask.length === 1 ? listPageWords(lang).pill.showIt : listPageWords(lang).pill.showThem, href: centerAuthorizations(c.id, "ending") });
   }
   for (const m of [...c.months].reverse()) {
     if (!m.held || m.invoice) continue;

@@ -44,7 +44,7 @@ function SessionFields({ v, s, staff, today, open }: { v: Record<string, string>
 }
 
 /** Where a session form goes back to: the partner's sessions. */
-const sessionsOf = (facilityId: string) => `/community-partners/${facilityId}#partner-sessions`;
+const sessionsOf = (facilityId: string) => `/community-partners/${facilityId}/sessions`;
 
 /** VISIT-10 (D-131): book training or consulting for the facility's staff. No client. Six fields, in a modal (D-152). */
 export function ScheduleSessionForm({ facility, staff, today, open }: { facility: { id: string; name: string }; staff: VisitOptions["staff"]; today: string; open: OpenHours }) {

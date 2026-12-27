@@ -470,7 +470,8 @@ export function privatePayRoutes(db: Db, opts: PrivatePayOptions) {
           id: facilities.id,
           name: facilities.name,
           type: facilities.type,
-          clients: sql<number>`(select count(*)::int from ${clients} where ${clients.facilityId} = ${facilities.id} and ${clients.status} = 'active')`,
+          // Table names by hand: drizzle leaves them off in a select from one table, and the count is then always 0.
+          clients: sql<number>`(select count(*)::int from app.clients k where k.facility_id = facilities.id and k.status = 'active')`,
         })
         .from(facilities)
         .where(eq(facilities.customerId, id))

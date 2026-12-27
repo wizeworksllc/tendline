@@ -1,3 +1,4 @@
+import { cache } from "react";
 import type { CustomerDetail, CustomerList, PrivateInvoiceDetail, PrivateInvoiceView, PrivatePayOverview, PrivateReminderPreview } from "@tendline/contracts";
 import { PRIVATE_INVOICE_VIEWS } from "@tendline/contracts";
 import { api } from "@/lib/api";
@@ -19,4 +20,5 @@ export const getInvoice = (id: string) => read<PrivateInvoiceDetail>(`/private-p
 /** D-109: the words of the reminder for an overdue invoice, to read before sending it. */
 export const getReminder = async (id: string) => (await read<PrivateReminderPreview>(`/private-pay/invoices/${encodeURIComponent(id)}/reminder`))!;
 export const getCustomers = async () => (await read<CustomerList>("/private-pay/customers"))!;
-export const getCustomer = (id: string) => read<CustomerDetail>(`/private-pay/customers/${encodeURIComponent(id)}`);
+/** Asked once: the record's frame and its tab both read it. */
+export const getCustomer = cache((id: string) => read<CustomerDetail>(`/private-pay/customers/${encodeURIComponent(id)}`));

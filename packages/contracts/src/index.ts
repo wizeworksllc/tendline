@@ -2433,6 +2433,7 @@ export interface PersonTime {
 }
 export const PERSON_TIME_DAYS = 90;
 export const PERSON_TIME_SORTS = ["day", "hours", "status"] as const;
+export type PersonTimeSort = (typeof PERSON_TIME_SORTS)[number];
 export const PERSON_TIME_SORT_START = "-day";
 
 /** GET /api/v1/time/:id: one entry, with the rest of that person's day around it. */
@@ -4415,6 +4416,7 @@ export * from "./questions.ts";
 export * from "./messages.ts";
 export * from "./places.ts";
 export * from "./centers.ts";
+export * from "./record-tabs.ts";
 export * from "./my-work.ts";
 export * from "./list.ts";
 export * from "./usage.ts";

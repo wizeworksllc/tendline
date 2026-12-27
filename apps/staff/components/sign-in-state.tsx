@@ -7,9 +7,9 @@ import { useWords } from "./lang";
 /**
  * PLAT-01: whether this person can sign in yet, and whether two-step sign-in is on.
  * badgeOnly, for a table row: the badge alone, its note in the badge's tooltip and
- * read with it; the staff record shows the note in full.
+ * read with it; the staff record shows the note in full. atEnd: against the end of its line, as the values there.
  */
-export function SignInState({ person, badgeOnly }: { person: StaffSummary; badgeOnly?: boolean }) {
+export function SignInState({ person, badgeOnly, atEnd }: { person: StaffSummary; badgeOnly?: boolean; atEnd?: boolean }) {
   const { t, terms } = useWords();
   const label = terms.signInState[person.signIn];
   if (badgeOnly) {
@@ -28,14 +28,14 @@ export function SignInState({ person, badgeOnly }: { person: StaffSummary; badge
   if (person.signIn === "none") return <StateLabel text={label} tone="muted" />;
   if (person.signIn === "invited") {
     return (
-      <div className="flex flex-col items-start gap-1">
+      <div className={`flex flex-col gap-1 ${atEnd ? "items-end text-end" : "items-start"}`}>
         <StateLabel text={label} tone="muted" />
         <span className="text-sm text-secondary">{t.shared.signIn.noPassword}</span>
       </div>
     );
   }
   return (
-    <div className="flex flex-col items-start gap-1">
+    <div className={`flex flex-col gap-1 ${atEnd ? "items-end text-end" : "items-start"}`}>
       <StateLabel text={label} tone="ok" />
       <span className="text-sm text-secondary">{person.twoStep ? t.shared.signIn.twoStepOn : t.shared.signIn.twoStepNext}</span>
     </div>

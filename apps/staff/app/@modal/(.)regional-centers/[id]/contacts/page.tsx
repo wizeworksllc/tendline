@@ -1,2 +1,2 @@
 /** D-152: the same form, pressed on another page, over that page. */
-export { default } from "@/app/regional-centers/[id]/contacts/page";
+export { default } from "@/app/regional-centers/[id]/(forms)/contacts/page";

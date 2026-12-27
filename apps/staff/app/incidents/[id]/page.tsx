@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Card, CardBody, MetadataItem, MetadataList, Table } from "@wizeworks/silicaui-react";
+import { PersonAvatar } from "@/components/person-avatar";
 import { PageCrumbs, RecordColumns, RecordHeader, RecordSection } from "@/components/record-parts";
 import { StateLabel } from "@/components/state-label";
 import { DoneDialog } from "@/app/tasks/dialogs";
@@ -79,7 +80,7 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
             </RecordSection>
             <RecordSection id="actions-title" title={t.actions} action={incident.can.act && <ActionDialog id={incident.id} people={options.people} />} card={false}>
               {incident.actions.length ? (
-                <Card>
+                <Card className="@container">
                   <Table size="sm" stack="xl">
                     <thead>
                       <tr>
@@ -94,17 +95,22 @@ export default async function IncidentPage({ params }: { params: Promise<{ id: s
                       {incident.actions.map((a) => {
                         const task = open.find((x) => x?.id === a.id);
                         return (
-                          <tr key={a.id}>
+                          <tr key={a.id} className="row-link-host">
                             <th scope="row" className="font-normal">
                               <span className="flex flex-col gap-0.5">
-                                <Link href={`/tasks/${a.id}`} className="link font-semibold">{a.what}</Link>
+                                <Link href={`/tasks/${a.id}`} className="row-link font-semibold">{a.what}</Link>
                                 {a.done && <span className="text-sm text-secondary">{t.actionDone(f.label(f.dayTime(a.done.at, today)), a.done.by)}{a.done.note ? ` · ${a.done.note}` : ""}</span>}
                               </span>
                             </th>
-                            <td data-label={t.actionWho} className="whitespace-nowrap">{a.assignee.name}</td>
+                            <td data-label={t.actionWho}>
+                              <span className="flex items-center gap-2 whitespace-nowrap">
+                                <PersonAvatar name={a.assignee.name} photoId={null} size="sm" label={false} className="flex-none" />
+                                {a.assignee.name}
+                              </span>
+                            </td>
                             <td data-label={t.actionDue} className="whitespace-nowrap tabular-nums">{f.dateShort(a.dueOn)}</td>
                             <td><StateLabel text={terms.taskState[a.state]} tone={ACTION_TONE[a.state]} /></td>
-                            <td className="w-px whitespace-nowrap text-end">{task && <DoneDialog task={task} next={null} size="sm" />}</td>
+                            <td className="w-px whitespace-nowrap text-end">{task && <span className="row-link-over"><DoneDialog task={task} next={null} size="sm" /></span>}</td>
                           </tr>
                         );
                       })}
