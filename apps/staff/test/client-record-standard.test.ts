@@ -30,7 +30,7 @@ describe("the individual's record (CLIENT-01, D-131)", () => {
   });
 
   it("CLIENT-01 the tabs and the forms are separate route groups, so a form is a modal over any page, not only the record", () => {
-    for (const page of ["page.tsx", "visits/page.tsx", "profile/page.tsx", "goals/[goalId]/page.tsx"]) expect(existsSync(new URL(`[id]/(record)/${page}`, app))).toBe(true);
+    for (const page of ["page.tsx", "visits/page.tsx", "coming-visits/page.tsx", "profile/page.tsx", "goals/[goalId]/page.tsx"]) expect(existsSync(new URL(`[id]/(record)/${page}`, app))).toBe(true);
     for (const page of ["profile/edit", "authorizations/new", "contacts/new", "contacts/[contactId]/edit", "goals/new", "goals/[goalId]/edit"]) {
       const source = read(`[id]/(forms)/${page}/page.tsx`);
       expect(source).toContain("<FormFrame");

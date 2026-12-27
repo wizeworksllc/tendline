@@ -1,6 +1,6 @@
 // Words and numbers for visit screens (VISIT-01, VISIT-04), in the reader's
 // language (NAV-12).
-import type { LocalTime, VisitFlag, VisitSummary } from "@tendline/contracts";
+import type { LocalTime, VisitFlag, VisitStatus, VisitSummary } from "@tendline/contracts";
 import { LOCALES, staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
 import type { Tone } from "@/components/state-label";
 
@@ -52,6 +52,19 @@ export function flagDetail(flag: VisitFlag, lang: Lang): string | null {
       return null;
   }
 }
+
+/** The tone of a visit's status alone, for a note's badge. */
+export const STATUS_TONE: Record<VisitStatus, Tone> = {
+  scheduled: "muted",
+  in_progress: "ok",
+  submitted: "warning",
+  approved: "ok",
+  sent_back: "warning",
+  billed: "ok",
+  locked: "muted",
+  cancelled: "muted",
+  missed: "warning",
+};
 
 /** Where a visit stands, as words and a tone, for the table and the record. */
 export function visitState(v: Pick<VisitSummary, "status" | "verification" | "flags" | "late">, lang: Lang): { text: string; tone: Tone } {

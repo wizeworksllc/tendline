@@ -710,8 +710,8 @@ export interface ClientDetail extends ClientSummary {
   places: ClientPlace[];
   dischargedAt: string | null;
   authorizations: Authorization[];
-  /** The numbers on the record's tabs: visits that were due (not cancelled), service logs, submitted notes, plan versions, crisis calls. */
-  counts: { visits: number; serviceLogs: number; notes: number; plans: number; crisisCalls: number; documents: number };
+  /** The numbers on the record's tabs: service logs, submitted notes, plan versions, goals, crisis calls, documents. */
+  counts: { serviceLogs: number; notes: number; plans: number; goals: number; crisisCalls: number; documents: number };
   /** The newest final crisis plan, for the header's "Open crisis plan"; null when there is none. */
   crisisPlanId: string | null;
   /** PLAT-12: the client's photo, for staff who see the client; null shows initials. Never sent to the portal. */
@@ -763,8 +763,6 @@ export interface ClientCard {
 /** GET /api/v1/clients/:id/overview: the record's first tab. Audited as a view of the client. */
 export interface ClientOverview {
   card: ClientCard | null;
-  /** The last four visits that have started or were due, newest first. */
-  recentVisits: VisitSummary[];
   /** The current version of each plan: a draft or one out for signature when there is one, else the final one. */
   plans: PlanSummary[];
   /**
@@ -1219,33 +1217,6 @@ export interface ImportResult {
   kind: ImportKind;
   added: number;
   updated: number;
-}
-
-/** The periods the client's visits tab can show. */
-export const CLIENT_VISIT_RANGES = ["all", "authorization", "90d"] as const;
-export type ClientVisitRange = (typeof CLIENT_VISIT_RANGES)[number];
-
-/** GET /api/v1/clients/:id/visits?range=&page= (VISIT, CLIENT-01). Newest first. */
-export interface ClientVisits {
-  range: ClientVisitRange;
-  /** The first day counted, or null for every visit. */
-  since: string | null;
-  /** The authorization the default range follows: the open one that ends first. */
-  authorization: { id: string; number: string; unitsAuthorized: number; unitsUsed: number; unit: ServiceUnit } | null;
-  summary: {
-    /** Visits that started, not counting cancelled or missed ones. */
-    visits: number;
-    units: number;
-    /** Percent of checked-out visits that passed every check, or null with none. */
-    verifiedFirstPass: number | null;
-    cancelled: number;
-    /** VISIT-01 (D-55): visits that were due and did not happen. Not in `visits`. */
-    missed: number;
-  };
-  items: VisitSummary[];
-  total: number;
-  page: number;
-  pages: number;
 }
 
 /** GET /api/v1/clients/:id/plans: every version of every plan, newest version first within each plan. */
