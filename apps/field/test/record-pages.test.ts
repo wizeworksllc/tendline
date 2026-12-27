@@ -4,6 +4,7 @@
 // visit's bars (VISIT-21, VISIT-22). Read from the source.
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { MY_CLIENT_TABS, MY_PLACE_TABS } from "@tendline/contracts";
 
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
 
@@ -11,8 +12,7 @@ const RECORDS = [
   "app/individuals/[id]/(record)/layout.tsx",
   "app/individuals/[id]/goals/[goalId]/page.tsx",
   "app/plans/[id]/page.tsx",
-  "app/community-partners/[id]/page.tsx",
-  "app/regional-centers/[id]/page.tsx",
+  "components/place-record.tsx",
   "app/library/[id]/page.tsx",
 ];
 
@@ -59,31 +59,42 @@ describe("D-131 the individual's record", () => {
     expect(actions).toContain("t.home.reportIncident");
     expect(actions).toContain('<CrisisLine number={crisisLine} label={t.home.crisisLine} className="max-lg:hidden" />');
     expect(layout).toContain("bar={<CrisisLine");
-    expect(layout.indexOf("<RecordHeader")).toBeLessThan(layout.indexOf("<PersonTabs"));
+    expect(layout.indexOf("<RecordHeader")).toBeLessThan(layout.indexOf("<PageTabs"));
   });
 
-  it("VISIT-23 each tab is the record's columns, the side column after the main one", () => {
-    expect(read("components/individual/record-grid.tsx")).toContain("<RecordColumns main={children} side={side} />");
+  it("VISIT-23 D-161 Overview has the coming visits, then the newest of each list, with the side column after them", () => {
     const overview = read("app/individuals/[id]/(record)/page.tsx");
     expect(overview).toContain("<RecordColumns");
-    expect(overview.indexOf("<NextVisitCard")).toBeLessThan(overview.indexOf("side={"));
+    const order = ["<ComingVisits", "<RecentLogs", "<RecentNotes", "<GoalsTable", "<PersonIncidents", "side={", "<HoursLeft", "<WhereToFind", "<CallsSection", "<PlansTable"].map((x) => overview.indexOf(x));
+    expect(order).toEqual(order.toSorted((a, b) => a - b));
+    expect(order[0]).toBeGreaterThan(0);
+  });
+
+  it("D-161 has a tab for each list and none for visits; the old address goes to Service logs", () => {
+    expect(MY_CLIENT_TABS).toEqual(["overview", "service-logs", "notes", "goals", "plans", "incidents", "profile"]);
+    for (const tab of MY_CLIENT_TABS.slice(1)) expect(read(`app/individuals/[id]/(record)/${tab}/page.tsx`)).toContain("export default");
+    expect(read("app/individuals/[id]/(record)/visits/page.tsx")).toContain("/service-logs`);");
+  });
+
+  it("D-161 the same lists are on an individual, a Regional Center and a community partner", () => {
+    expect(read("components/place-record.tsx")).toContain("<RecentLogs scope={at.scope}");
+    for (const place of ["community-partners", "regional-centers"])
+      for (const tab of MY_PLACE_TABS.slice(1)) expect(read(`app/${place}/[id]/(record)/${tab}/page.tsx`)).toMatch(/<(RecordLogs|RecordNotes|PlacePeopleTab) /);
   });
 });
 
 describe("D-131 places and plans put their side column first on a phone", () => {
-  it.each(["app/community-partners/[id]/page.tsx", "app/regional-centers/[id]/page.tsx", "app/plans/[id]/page.tsx"])("VISIT-18 VISIT-15 %s", (file) => {
+  it.each(["app/community-partners/[id]/(record)/page.tsx", "app/regional-centers/[id]/(record)/page.tsx", "app/plans/[id]/page.tsx"])("VISIT-18 VISIT-15 %s", (file) => {
     expect(read(file)).toMatch(/<RecordColumns\s+sideFirst/);
   });
 
   it("VISIT-18 a place shows initials in a rounded square", () => {
-    for (const file of ["app/community-partners/[id]/page.tsx", "app/regional-centers/[id]/page.tsx"]) {
-      expect(read(file)).toContain('size="lg" shape="rounded" label={false}');
-    }
+    expect(read("components/place-record.tsx")).toContain('size="lg" shape="rounded" label={false}');
   });
 
   it("D-131 sideFirst is the shared part's, and only reorders one column", () => {
     const shared = readFileSync(new URL("../../../packages/ui/src/components/record-parts/record-parts.tsx", import.meta.url), "utf8");
-    expect(shared).toContain('sideFirst ? "@max-5xl:order-2" : ""');
+    expect(shared).toContain('sideFirst ? "@max-[62rem]:order-2" : ""');
   });
 });
 

@@ -1,8 +1,8 @@
 // The consultant app's individuals (VISIT-15, VISIT-23): the list, and one
-// person's page in five tabs. Only what the field needs: the age and never the
+// person's page in its tabs. Only what the field needs: the age and never the
 // birth date, and no authorization numbers.
-import type { ClientContact, ClientDiagnosis, ClientService, CaseRole, FacilityType, Goal, GoalChange, GoalPoint, Language, LocalTime, PlanStep, PlanType, ServiceUnit, VisitSummary } from "./index.ts";
-import type { LastNote } from "./visit-context.ts";
+import type { ClientContact, ClientDiagnosis, ClientService, CaseRole, FacilityType, Goal, GoalChange, GoalPoint, Language, LocalTime, PlanStep, PlanType, ServiceUnit, VisitLocation, VisitSummary } from "./index.ts";
+import type { IncidentSort } from "./incidents.ts";
 
 /**
  * GET /api/v1/me/clients (VISIT-15): the consultant's own clients, the ones
@@ -41,8 +41,8 @@ export interface MyClientList {
   today: string;
 }
 
-/** The person's page, under its header. "overview" is the page itself; each other one adds its name to the address. */
-export const MY_CLIENT_TABS = ["overview", "goals", "plans", "visits", "profile"] as const;
+/** D-161: the person's page, under its header. "overview" is the page itself; each other one adds its name to the address. */
+export const MY_CLIENT_TABS = ["overview", "service-logs", "notes", "goals", "plans", "incidents", "profile"] as const;
 export type MyClientTab = (typeof MY_CLIENT_TABS)[number];
 
 /** A place with an address. The point is for the small map drawn in the app; null until geocoded. */
@@ -58,6 +58,12 @@ export interface MyClient {
   /** The reader's today, to show visit times against. */
   today: string;
   client: { id: string; firstName: string; lastName: string };
+  /** For the header. The age, never the birth date; center: the Regional Center's short name. */
+  age: number;
+  center: string;
+  language: Language;
+  /** D-161: how many rows each tab lists. null: the reader's role does not read them, so there is no tab. serviceLogs: the reader's own. */
+  counts: { serviceLogs: number; notes: number | null; goals: number | null; plans: number | null; incidents: number };
   /** The service of the open authorization that ends first; null with none open. */
   service: string | null;
   /** The home on file. It never goes to a map app. */
@@ -77,10 +83,6 @@ export interface MyClient {
    * after its booked end. `first`: nobody has visited this person before. `facility`: where it is, when it is at one.
    */
   next: { visit: VisitSummary; facility: string | null; first: boolean } | null;
-  /** APPR-03: the reader's newest note about this person that was sent back, with the reviewer's words. */
-  sentBack: { visitId: string; start: LocalTime; by: string | null; words: string | null } | null;
-  /** VISIT-20: the newest submitted note by anyone on the team; null for a role that does not read whole notes. */
-  lastNote: LastNote | null;
   /** What is left on each open authorization, the one that ends first on top. */
   units: Array<{ service: string; unit: ServiceUnit; left: number; authorized: number; endDate: string }>;
 }
@@ -98,6 +100,18 @@ export interface MyClientGoal extends Pick<Goal, "id" | "name" | "measure" | "me
   points: (GoalPoint & { noteId: string | null })[];
   changes: Pick<GoalChange, "on" | "kind">[];
 }
+
+/** D-161: what the Goals and Plans tabs sort by. Goals start with the ones to look at. */
+export const MY_CLIENT_GOAL_SORTS = ["name", "last", "state"] as const;
+export type MyClientGoalSort = (typeof MY_CLIENT_GOAL_SORTS)[number];
+export const MY_CLIENT_PLAN_SORTS = ["title", "state"] as const;
+export type MyClientPlanSort = (typeof MY_CLIENT_PLAN_SORTS)[number];
+/** Where a plan's version stands, the one to follow first. */
+export const MY_CLIENT_PLAN_STAGES = ["current", "signing", "draft"] as const;
+/** The goals the page shows and counts; a paused one is the office's. */
+export const MY_CLIENT_GOALS_SHOWN = ["active", "met"] as const;
+/** What one individual's incidents sort by: the page says whose they are. */
+export const MY_CLIENT_INCIDENT_SORTS = ["when", "kind", "state"] as const satisfies readonly IncidentSort[];
 
 /** GET /api/v1/me/clients/:id/goals: active goals first, then met ones. A paused goal is not shown. */
 export interface MyClientGoals {
@@ -123,42 +137,15 @@ export interface MyClientPlans {
   coming: { id: string; title: string; version: number; stage: "draft" | "signing"; by: string | null; inUse: number | null }[];
 }
 
-/** ?who= on the visits and notes of a person: everyone on the team, or the reader alone. */
+/** ?who= on the notes of a person: everyone on the team, or the reader alone. */
 export const NOTE_WRITERS = ["everyone", "mine"] as const;
 export type NoteWriter = (typeof NOTE_WRITERS)[number];
 
-/** One visit that is over, with what was written about it. */
-export interface MyClientPastVisit {
-  id: string;
-  start: LocalTime;
-  status: VisitSummary["status"];
-  /** Check-in to check-out; null when the visit has no times. */
-  minutes: number | null;
-  staff: string;
-  mine: boolean;
-  /** D-146: its service in full, the billable units and what was done, from its service log. */
-  service: { name: string; unit: ServiceUnit };
-  units: number | null;
-  servicesPerformed: string | null;
-  /** Its submitted note, which anyone on the team opens; null when there is none. */
-  noteId: string | null;
-  /** The start of the submitted note's longest answer. */
-  words: string | null;
-  /** APPR-03: what the reviewer wrote, on the reader's own note that was sent back. */
-  sentBack: { by: string | null; words: string } | null;
-}
-
-/** GET /api/v1/me/clients/:id/visits?who=everyone|mine. */
+/** D-161: GET /api/v1/me/clients/:id/visits: the team's visits still to come or under way, soonest first. What is over is in the reader's service logs and the team's notes. */
 export interface MyClientVisits {
   today: string;
-  /** The team's next visits, soonest first. `mine`: only these open. */
-  coming: { id: string; start: LocalTime; end: LocalTime; service: string; staff: string; mine: boolean; underWay: boolean; late: boolean }[];
-  /** The last visits with a submitted note, and the reader's own without one. Newest first. Empty for a role that does not read whole notes. */
-  past: MyClientPastVisit[];
-  /** How many submitted notes there are, notes with no visit too, for the whole list at /notes. */
-  notes: number;
-  /** CLIENT-05: the BCBA and everyone on the team now but the reader, with their work phone. */
-  team: { id: string; name: string; role: CaseRole; phone: string | null }[];
+  /** `mine`: only these open. facility: where it is, when it is at one. */
+  coming: { id: string; start: LocalTime; end: LocalTime; service: string; staff: string; mine: boolean; location: VisitLocation; facility: string | null; underWay: boolean; late: boolean }[];
 }
 
 /** GET /api/v1/me/clients/:id/profile (CLIENT-09): who the person is. The age, never the birth date. */
@@ -178,4 +165,6 @@ export interface MyClientProfile {
   services: ClientService[];
   /** `open`: the same for the facility. */
   facilityOpen: boolean;
+  /** CLIENT-05: the BCBA and everyone on the team now but the reader, with their work phone. */
+  team: { id: string; name: string; role: CaseRole; phone: string | null }[];
 }

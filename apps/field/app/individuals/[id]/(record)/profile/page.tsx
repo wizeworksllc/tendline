@@ -3,9 +3,9 @@ import type { ReactNode } from "react";
 import { Button, Card, CardBody, List, ListRow, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
 import { MessagesSquare } from "@tendline/ui/icons";
 import { person, personProfile } from "@/app/individuals/data";
-import { CallsCard } from "@/components/call-rows";
+import { CallRows, CallsCard } from "@/components/call-rows";
 import { CardHead } from "@/components/card-head";
-import { RecordGrid } from "@/components/individual/record-grid";
+import { RecordColumns } from "@/components/record-parts";
 import { addressText, allCalls } from "@/lib/individual";
 import { getWords } from "@/lib/lang";
 
@@ -26,10 +26,21 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
   const there = at ? addressText(at) : "";
 
   return (
-    <RecordGrid
+    <RecordColumns
       side={
         <>
           <CallsCard title={t.visit.calls.title} rows={allCalls(k, words)} words={words} />
+          {/* CLIENT-05: the team, to ring a colleague about them. */}
+          <Card>
+            <CardBody className="gap-1">
+              <CardHead title={t.clients.visits.team(k.client.firstName)} />
+              {p.team.length ? (
+                <CallRows rows={p.team.map((x) => ({ key: x.id, name: x.name, who: terms.caseRole[x.role], phone: x.phone }))} words={words} />
+              ) : (
+                <p className="text-sm text-secondary">{t.clients.visits.noTeam}</p>
+              )}
+            </CardBody>
+          </Card>
           <Card>
             <CardBody className="gap-2">
               <CardHead title={w.wrong} />
@@ -42,7 +53,8 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
           </Card>
         </>
       }
-    >
+      main={
+        <>
       {/* D-89: no card for a role that does not read diagnoses. */}
       {p.diagnoses && (
         <Card>
@@ -88,7 +100,9 @@ export default async function ProfilePage({ params }: { params: Promise<{ id: st
           [w.bcba, k.bcba?.name ?? none],
         ]}
       />
-    </RecordGrid>
+        </>
+      }
+    />
   );
 }
 

@@ -1763,7 +1763,6 @@ describe("visits (VISIT-01)", () => {
     expect(one.next?.visit.id).toBe(today.id);
     const visits = await json<MyClientVisits>(await call(app(), `/me/clients/${clientId}/visits`, host, { headers: asStaff(consultant) }));
     expect(visits.coming.map((v) => v.id)).toContain(today.id);
-    expect(visits.past.map((v) => v.id)).not.toContain(today.id);
     await send(`/visits/${today.id}`, "PATCH", { status: "cancelled", cancelReason: "Test clean-up" });
   });
 

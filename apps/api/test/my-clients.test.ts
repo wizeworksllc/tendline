@@ -1,11 +1,11 @@
-// VISIT-23: the consultant app's page for one individual, in five tabs: what
+// VISIT-23: the consultant app's page for one individual, in its tabs: what
 // each tab holds, who sees it and what never goes in it. Synthetic people only.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
-import type { ClientDetail, FacilityList, MyClient, MyClientGoals, MyClientPlans, MyClientProfile, MyClientVisits, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, TeamNotes } from "@tendline/contracts";
+import type { ClientDetail, FacilityList, MyClient, MyClientGoals, MyClientPlans, MyClientProfile, MyClientVisits, MyPartner, MyServiceLogs, RegionalCenterDetail, RegionalCenterSummary, ServiceLogAttention, StaffDetail, TeamNotes } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
 let t: TestDatabase;
@@ -26,6 +26,7 @@ let billing: string;
 let outsider: string;
 let ana: string;
 let newcomer: string;
+let maple: string;
 let template: string;
 let goal: string;
 const visit: Record<string, string> = {};
@@ -75,7 +76,7 @@ beforeAll(async () => {
   };
   ana = await client("Ana", "Fixture", "55500301");
   newcomer = await client("Nia", "Newcomer", "55500302");
-  const maple = (await json<FacilityList>(send("/settings/facilities", "POST", { name: "Maple Day Program", type: "day_program", addressLine: "1 Fake Lane", city: "Fresno", zip: "93701" }))).items.find((f) => f.name === "Maple Day Program")!.id;
+  maple = (await json<FacilityList>(send("/settings/facilities", "POST", { name: "Maple Day Program", type: "day_program", addressLine: "1 Fake Lane", city: "Fresno", zip: "93701" }))).items.find((f) => f.name === "Maple Day Program")!.id;
   await run(sql`update app.clients set facility_id = ${maple}, address_line = '2 Fake Street', city = 'Clovis', coordinator_name = 'Cora Coordinator', coordinator_phone = '559-555-0100' where id = ${ana}`);
   template = (await run<{ id: string }>(sql`insert into app.note_templates (service, name, version, fields)
     select 'consulting', 'Test note', coalesce(max(version), 0) + 1, ${JSON.stringify([{ key: "what", label: "What happened", kind: "long_text", required: true }])}::jsonb
@@ -109,7 +110,7 @@ afterAll(async () => {
 });
 
 describe("VISIT-23 one individual's page in the consultant app", () => {
-  it("VISIT-23 the overview holds the next visit, the note sent back, the newest note and who to call", async () => {
+  it("VISIT-23 D-161 the overview holds the next visit, who to call, the header's facts and the tabs' numbers", async () => {
     const k = await read<MyClient>("");
     expect(k).toMatchObject({
       client: { firstName: "Ana" },
@@ -118,18 +119,22 @@ describe("VISIT-23 one individual's page in the consultant app", () => {
       bcba: { name: "Bo Boss" },
       coordinator: { name: "Cora Coordinator", phone: "559-555-0100" },
       next: { visit: { id: visit.next }, facility: null, first: false },
-      sentBack: { visitId: visit.back, by: "Bo Boss", words: "Say how long." },
-      lastNote: { noteId: expect.any(String), visitId: visit.mate, staff: "Tia Teammate", words: "Ana asked for a break.", minutes: 50, total: 2 },
+      language: "en",
+      // The reader's own two finished visits; the team's two notes; the goal that is not paused; both plans and the new version.
+      counts: { serviceLogs: 2, notes: 2, goals: 1, plans: 3, incidents: 0 },
     });
+    expect(k.center).toBeTruthy();
+    const age = new Date().getUTCFullYear() - 2001;
+    expect([age - 1, age]).toContain(k.age);
     expect(k.crisisPlanId).not.toBeNull();
     expect(k.units[0]).toMatchObject({ left: 80, authorized: 80 });
   });
 
   it("VISIT-23 someone nobody has visited yet says so, with nothing made up", async () => {
-    expect(await read<MyClient>("", me, newcomer)).toMatchObject({ next: { visit: { id: visit.first }, first: true }, lastNote: null, sentBack: null, crisisPlanId: null, facility: null });
+    expect(await read<MyClient>("", me, newcomer)).toMatchObject({ next: { visit: { id: visit.first }, first: true }, counts: { serviceLogs: 0, notes: 0, goals: 0, plans: 0, incidents: 0 }, crisisPlanId: null, facility: null });
     expect((await read<MyClientGoals>("/goals", me, newcomer)).items).toEqual([]);
     expect(await read<MyClientPlans>("/plans", me, newcomer)).toEqual({ items: [], coming: [] });
-    expect(await read<MyClientVisits>("/visits", me, newcomer)).toMatchObject({ past: [], notes: 0 });
+    expect(await read<MyClientVisits>("/visits", me, newcomer)).toMatchObject({ coming: [{ id: visit.first, mine: true }] });
   });
 
   it("VISIT-23 GOAL-04 the goals have their values from the whole team, without paused ones", async () => {
@@ -143,25 +148,50 @@ describe("VISIT-23 one individual's page in the consultant app", () => {
     expect(p.coming).toMatchObject([{ title: "Support plan", version: 2, stage: "draft", by: "Bo Boss", inUse: 1 }]);
   });
 
-  it("VISIT-20 VISIT-23 the visits are the whole team's; a teammate's draft stays theirs", async () => {
+  it("VISIT-20 D-161 the coming visits are the whole team's, with who goes and where, and nothing that is over", async () => {
     const v = await read<MyClientVisits>("/visits");
-    expect(v.coming.map((x) => [x.id, x.mine])).toEqual([[visit.mateNext, false], [visit.next, true]]);
-    expect(v.past.map((x) => x.id)).toEqual([visit.mate, visit.back, visit.owed]);
-    expect(v.past).toMatchObject([
-      { mine: false, noteId: expect.any(String), words: "Ana asked for a break.", sentBack: null },
-      { mine: true, noteId: expect.any(String), sentBack: { by: "Bo Boss", words: "Say how long." } },
-      { mine: true, noteId: null, words: null },
+    expect(v.coming).toMatchObject([
+      { id: visit.mateNext, mine: false, staff: "Tia Teammate", location: "home", facility: null },
+      { id: visit.next, mine: true, staff: "Dana Doe" },
     ]);
-    expect(v.notes).toBe(2);
-    expect(v.team.map((p) => [p.name, p.role])).toEqual([["Bo Boss", "bcba"], ["Tia Teammate", "consultant"]]);
-    expect(JSON.stringify(v)).not.toContain("Half a thought");
+    expect(JSON.stringify(v)).not.toContain(visit.owed);
   });
 
-  it("VISIT-23 \"Mine\" keeps only the reader's own, here and in the whole list of notes", async () => {
-    const v = await read<MyClientVisits>("/visits?who=mine");
-    expect(v.past.map((x) => x.id)).toEqual([visit.back, visit.owed]);
-    expect(v.notes).toBe(1);
-    expect((await read<TeamNotes>("/notes?who=mine")).items.map((x) => x.visitId)).toEqual([visit.back]);
+  it("CLIENT-05 the profile has the team without the reader", async () => {
+    expect((await read<MyClientProfile>("/profile")).team.map((p) => [p.name, p.role])).toEqual([["Bo Boss", "bcba"], ["Tia Teammate", "consultant"]]);
+  });
+
+  it("VISIT-20 D-161 the notes are the whole team's submitted ones, and \"You\" keeps the reader's own, also when words are typed", async () => {
+    const all = await read<TeamNotes>("/notes");
+    expect(all.items.map((x) => x.visitId)).toEqual([visit.mate, visit.back]);
+    expect(JSON.stringify(all)).not.toContain("Half a thought");
+    const mine = await read<TeamNotes>("/notes?who=mine");
+    expect(mine).toMatchObject({ total: 1, items: [{ visitId: visit.back }] });
+    const find = (body: object, who = me) => send("/me/team-notes/search", "POST", { of: "client", id: ana, q: "Ana", ...body }, who);
+    expect((await json<TeamNotes>(find({}))).total).toBe(2);
+    expect((await json<TeamNotes>(find({ who: "mine" }))).items.map((x) => x.visitId)).toEqual([visit.back]);
+    expect((await find({}, outsider)).status).toBe(404);
+  });
+
+  it("VISIT-19 D-161 the service logs of a record, and what is owed there, are only the reader's own", async () => {
+    const about = (path: string, who: string) => json<MyServiceLogs & ServiceLogAttention>(send(`${path}?client=${ana}`, "GET", undefined, who));
+    expect((await about("/me/service-logs", me)).items.map((x) => x.visit.id).toSorted()).toEqual([visit.back, visit.owed].toSorted());
+    expect((await about("/me/service-logs", mate)).items.map((x) => x.visit.id)).not.toContain(visit.back);
+    expect((await about("/me/service-logs", outsider)).items).toEqual([]);
+    const owed = JSON.stringify(await about("/me/service-logs/attention", me));
+    expect(owed).toContain(visit.back);
+    expect(JSON.stringify(await json(send(`/me/service-logs/attention?client=${newcomer}`, "GET", undefined, me)))).not.toContain(visit.back);
+    expect(JSON.stringify(await about("/me/service-logs/attention", outsider))).not.toContain(visit.back);
+  });
+
+  it("VISIT-18 D-161 a place gives the reader's own last and next visit with each of their individuals, never a teammate's", async () => {
+    const at = async (who: string) => (await json<MyPartner>(send(`/me/places/partners/${maple}`, "GET", undefined, who))).clients.mine[0]!;
+    const [mine, theirs] = [await at(me), await at(mate)];
+    expect(mine).toMatchObject({ id: ana, nextVisit: { day: expect.any(String) } });
+    expect(mine.nextVisit).not.toEqual(theirs.nextVisit);
+    expect(mine.lastVisit).not.toBeNull();
+    expect(mine.lastVisit).not.toEqual(theirs.lastVisit);
+    expect((await send(`/me/places/partners/${maple}`, "GET", undefined, outsider)).status).toBe(404);
   });
 
   it("VISIT-15 CLIENT-09 the profile has the age and the diagnoses, and no birth date", async () => {
@@ -186,8 +216,8 @@ describe("VISIT-23 one individual's page in the consultant app", () => {
   it("D-89 VISIT-20 billing gets no goals, plans, notes or diagnoses, even with the person on their list", async () => {
     await run(sql`insert into app.client_team (client_id, staff_id, role) values (${ana}, ${billing}, 'consultant')`);
     for (const tab of ["/goals", "/plans"]) expect((await send(`/me/clients/${ana}${tab}`, "GET", undefined, billing)).status, tab).toBe(403);
-    expect(await read<MyClient>("", billing)).toMatchObject({ lastNote: null, crisisPlanId: null });
-    expect(await read<MyClientVisits>("/visits", billing)).toMatchObject({ past: [], notes: 0 });
+    expect(await read<MyClient>("", billing)).toMatchObject({ crisisPlanId: null, counts: { notes: null, goals: null, plans: null } });
+    expect((await send(`/me/clients/${ana}/notes`, "GET", undefined, billing)).status).toBe(403);
     expect((await read<MyClientProfile>("/profile", billing)).diagnoses).toBeNull();
   });
 });

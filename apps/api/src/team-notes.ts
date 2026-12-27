@@ -21,9 +21,6 @@ import { local, minutesApart, split, viewerToday } from "./time.ts";
 const NOT_FOUND = "No individual notes of yours with that ID";
 const NOT_YOUR_ROLE = "Your role does not read whole individual notes";
 
-/** The visit has a submitted note. Plain SQL, so the column keeps its table's name in a count too. */
-export const SUBMITTED_NOTE = sql`exists (select 1 from app.individual_notes n where n.visit_id = visits.id and n.submitted_at is not null)`;
-
 /**
  * A submitted note, at its newest submitted version. A visit's note written before D-128 can have older versions,
  * one for each change after a send-back; those stay as they were and are not listed.
@@ -66,9 +63,9 @@ export async function submittedNotes(tx: Tx, visitIds: string[]): Promise<Map<st
 
 const aboutClient = (clientId: string, by?: string) => and(eq(individualNotes.clientId, clientId), by ? eq(individualNotes.submittedBy, by) : undefined)!;
 
-/** How many submitted notes there are about a person; with `by`, only those that person wrote. */
-export async function submittedCount(tx: Tx, clientId: string, by?: string): Promise<number> {
-  const [n] = await tx.select({ n: sql<number>`count(*)::int` }).from(individualNotes).where(and(NEWEST, aboutClient(clientId, by)));
+/** How many submitted notes there are about a person. */
+export async function submittedCount(tx: Tx, clientId: string): Promise<number> {
+  const [n] = await tx.select({ n: sql<number>`count(*)::int` }).from(individualNotes).where(and(NEWEST, aboutClient(clientId)));
   return n!.n;
 }
 
@@ -118,11 +115,14 @@ interface Asks {
   size: number;
   page: number;
   q?: string;
+  /** Only the notes the reader wrote. */
+  mine: boolean;
 }
 const asksOf = (get: (key: string) => string | undefined, q?: string): Asks => ({
   sort: listSort(get("sort"), TEAM_NOTE_SORTS, TEAM_NOTE_SORT_START),
   size: get("size") ? listSize(get("size")) : TEAM_NOTES_PAGE,
   page: listPage(get("page")),
+  mine: get("who") === "mine",
   ...(q ? { q } : {}),
 });
 
@@ -203,8 +203,7 @@ export function teamNoteRoutes(db: Db) {
     const body = await inTenant(c, async (tx): Promise<TeamNotes | null> => {
       const mine = await seen(tx, [id]);
       if (!mine.size) return null;
-      const by = c.req.query("who") === "mine" ? c.var.userId! : undefined;
-      const { rows, total, page } = await pageOf(tx, aboutClient(id, by), asks);
+      const { rows, total, page } = await pageOf(tx, aboutClient(id, asks.mine ? c.var.userId! : undefined), asks);
       await tx.insert(auditEvents).values(audit(c, "view", "individual_note", null, id, { list: "team_notes", count: rows.length }));
       const templates = (await startableTemplates(tx, c.var.userId!, c.var.roles, id)).map((t) => ({ id: t.id, name: t.name }));
       return { items: rows.map((x) => out(x, mine)), total, page, today: await todayOf(tx), templates };

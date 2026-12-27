@@ -113,6 +113,8 @@ export function placeRoutes(db: Db) {
         firstName: clients.firstName,
         lastName: clients.lastName,
         city: clients.city,
+        last: sql<string | null>`(select ${local(sql`max(v.scheduled_start)`)} from ${visits} v
+          where v.client_id = clients.id and v.staff_id = ${me} and v.check_in_at is not null)`,
         // clients.id in plain SQL: in a one-table select Drizzle writes the column alone, and "id" here would be the visit's.
         next: sql<string | null>`(select ${local(sql`min(v.scheduled_start)`)} from ${visits} v
           where v.client_id = clients.id and v.staff_id = ${me} and v.status = 'scheduled' and v.scheduled_end >= now())`,
@@ -129,7 +131,7 @@ export function placeRoutes(db: Db) {
         .where(and(where, eq(clients.status, "active"))),
     );
     const others = all.filter((x) => !ids.has(x.id)).map((x) => x.initials).sort((a, b) => a.localeCompare(b));
-    return { mine: mine.map(({ next, ...x }) => ({ ...x, nextVisit: split(next) })), others: others.slice(0, PLACE_OTHERS_SHOWN), othersTotal: others.length };
+    return { mine: mine.map(({ last, next, ...x }) => ({ ...x, lastVisit: split(last), nextVisit: split(next) })), others: others.slice(0, PLACE_OTHERS_SHOWN), othersTotal: others.length };
   }
   const todayOf = async (tx: Tx) => (await tx.execute<{ d: string }>(sql`select ${viewerToday} as d`))[0]!.d;
 

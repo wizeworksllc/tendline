@@ -20,8 +20,10 @@ const k: MyClient = {
   coordinator: { name: "Cora Coordinator", phone: null },
   crisisPlanId: null,
   next: null,
-  sentBack: null,
-  lastNote: null,
+  age: 9,
+  center: "FXC",
+  language: "en",
+  counts: { serviceLogs: 0, notes: 0, goals: 0, plans: 0, incidents: 0 },
   units: [],
 };
 

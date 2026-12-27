@@ -107,6 +107,7 @@ import type {
   SupervisionState,
   MySupervisionState,
   GoalStatus,
+  GoalStanding,
   GoalDirection,
   GoalChangeKind,
   SignInState,
@@ -353,6 +354,8 @@ export interface Terms {
   goalMethod: Record<GoalMethod, string>;
   /** GOAL-01: a goal's state, as a one-word badge. */
   goalStatus: Record<GoalStatus, string>;
+  /** D-161: how it is going, worked out from its last values (`goalStanding`). */
+  goalStanding: Record<GoalStanding, string>;
   /** GOAL-01: which side of the target counts as reached. */
   goalDirection: Record<GoalDirection, string>;
   /** GOAL-04: a change marked on the chart. */
@@ -1108,6 +1111,7 @@ const en: Terms = {
   seriesEnd: { until: "On a day", count: "After a number of visits" },
   goalMethod: { count: "Count", rate: "Rate per hour", duration: "Minutes", trials: "Percent of trials correct" },
   goalStatus: { active: "Active", paused: "Paused", met: "Met" },
+  goalStanding: { behind: "Behind", new: "New", on_track: "On track", met: "Met" },
   goalDirection: { at_least: "At or above", at_most: "At or below" },
   goalChange: { added: "Added", target: "New target", edited: "Edited", paused: "Paused", resumed: "Resumed", met: "Met" },
   goalUnit: { count: "", rate: "/h", duration: " min", trials: "%" },
@@ -1861,6 +1865,7 @@ const es: Terms = {
   seriesEnd: { until: "En una fecha", count: "Después de un número de visitas" },
   goalMethod: { count: "Conteo", rate: "Tasa por hora", duration: "Minutos", trials: "Porcentaje de intentos correctos" },
   goalStatus: { active: "Activa", paused: "En pausa", met: "Cumplida" },
+  goalStanding: { behind: "Atrasada", new: "Nueva", on_track: "Va bien", met: "Cumplida" },
   goalDirection: { at_least: "En o sobre", at_most: "En o bajo" },
   goalChange: { added: "Agregada", target: "Nueva meta", edited: "Editada", paused: "En pausa", resumed: "Reanudada", met: "Cumplida" },
   goalUnit: { count: "", rate: "/h", duration: " min", trials: "%" },

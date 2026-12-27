@@ -76,7 +76,7 @@ export function RecordHeader({
 
 /**
  * D-131: a record's main column and side column. Two thirds and one third from
- * 64rem of page width, one column below it with the side column after the
+ * 62rem of page width (a 1366 px window beside the sidebar), one column below it with the side column after the
  * main one. The side column holds the record's facts (Details, Team,
  * Authorization): each a card with its heading and one small button.
  * `sideFirst` puts the side column first in one column, for a side column a
@@ -86,8 +86,8 @@ export function RecordColumns({ main, side, sideFirst = false }: { main: ReactNo
   if (!side) return <div className="flex min-w-0 flex-col gap-page">{main}</div>;
   return (
     <div className="@container">
-      <div className="grid grid-cols-1 items-start gap-page @5xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className={`flex min-w-0 flex-col gap-page ${sideFirst ? "@max-5xl:order-2" : ""}`}>{main}</div>
+      <div className="grid grid-cols-1 items-start gap-page @min-[62rem]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className={`flex min-w-0 flex-col gap-page ${sideFirst ? "@max-[62rem]:order-2" : ""}`}>{main}</div>
         <div className="flex min-w-0 flex-col gap-page">{side}</div>
       </div>
     </div>

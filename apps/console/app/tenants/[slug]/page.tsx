@@ -16,12 +16,13 @@ import { approveLines, requestState } from "@/lib/requests";
 import { tenantState } from "@/lib/tenant-state";
 import { EditTenantDialog, FlagSwitch, GoLiveButton, InviteOwnerDialog, TenantMore } from "./parts";
 import { TenantDomains } from "./domains";
+import { PastRequests } from "./requests";
 
 const t = consoleWords;
 const w = consoleWords.tenant;
 const language = terms("en").language;
 
-type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<{ domain?: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams?: Promise<{ domain?: string; sort?: string; page?: string; size?: string }> };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const tenant = await getJson<TenantDetail>(`/platform/tenants/${(await params).slug}`);
@@ -31,7 +32,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 /** TEN-06 to TEN-09: one agency's addresses, add-ons, data placement, branding, contract and status. */
 export default async function TenantPage({ params, searchParams }: Props) {
   const { slug } = await params;
-  const { domain: selected } = (await searchParams) ?? {};
+  const { domain: selected, sort, page, size } = (await searchParams) ?? {};
   const [tenant, me, c] = await Promise.all([getJson<TenantDetail>(`/platform/tenants/${slug}`), currentOperator(), clock()]);
   if (!tenant || !me) notFound();
   const isAdmin = me.roles.includes("platform_admin");
@@ -39,7 +40,7 @@ export default async function TenantPage({ params, searchParams }: Props) {
   // TEN-02: only a connected address answers, so setup counts a connected staff app address.
   const hasApp = tenant.domains.some((d) => d.kind === "app" && d.verifiedAt);
   const open = tenant.requests.find((r) => r.state === "waiting");
-  const past = tenant.requests.filter((r) => r !== open).slice(0, 4);
+  const past = tenant.requests.filter((r) => r !== open);
   const ratio = tenant.branding.primary ? contrastRatio(tenant.branding.primary, TENDLINE_COLORS["primary-content"]) : null;
 
   const canAsk = isAdmin && !open && (tenant.status === "active" || tenant.status === "suspended");
@@ -49,7 +50,7 @@ export default async function TenantPage({ params, searchParams }: Props) {
     D-131, a record: the breadcrumb, the agency's header (its mark, name and state, one line of facts, and its
     buttons: Go live while it is set up, Request access while it is live, and Suspend or Resume behind More, last),
     then the set-up (Status first, as a request may wait on this operator; Domains; Features) beside its facts.
-    One column under 64rem of page width, the facts after the set-up.
+    One column under 62rem of page width, the facts after the set-up.
   */
   return (
     <article aria-labelledby="tenant-name" className="flex flex-col gap-page">
@@ -151,24 +152,10 @@ export default async function TenantPage({ params, searchParams }: Props) {
                   </div>
                 )}
                 {!isAdmin && !open && (tenant.status === "active" || tenant.status === "suspended") && <p className="text-sm text-secondary">Only a platform admin can ask for this.</p>}
-                {past.length > 0 && (
-                  <ul className="flex flex-col gap-2 border-t border-base-300 pt-3 text-sm">
-                    {past.map((r) => (
-                      <li key={r.id} className="flex flex-col">
-                        <span>
-                          <span className="font-semibold">{t.requestKind[r.kind]}</span> · {t.requestState[r.state].toLowerCase()}
-                          {r.decidedAt ? `, ${c.day(r.decidedAt)}` : ""}
-                        </span>
-                        <span className="text-secondary">
-                          {r.requestedBy.name}
-                          {r.decidedBy ? `, ${r.state === "declined" ? "declined" : "approved"} by ${r.decidedBy.name}` : ""}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
               </CardBody>
             </RecordSection>
+
+            <PastRequests items={past} sort={sort} page={page} size={size} />
 
             <RecordSection id="domains" title="Domains">
               <CardBody className="gap-4">

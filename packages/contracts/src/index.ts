@@ -4401,6 +4401,7 @@ export * from "./usage.ts";
 export * from "./team-notes.ts";
 export * from "./visit-context.ts";
 export * from "./my-client.ts";
+export * from "./goal-standing.ts";
 import type { VisitGoal } from "./clinical.ts";
 import type { CourseStatus, LessonBody } from "./courses.ts";
 import type { MyTravel } from "./my-work.ts";
@@ -6424,6 +6425,9 @@ export interface TenantList {
 export type TenantDomainRow = DomainSetupRow;
 
 /** withdrawn: the asker took it back. expired: nobody answered within OPERATOR_REQUEST_WAIT_HOURS. */
+/** D-161: what an agency's settled requests sort by. */
+export const OPERATOR_REQUEST_SORTS = ["asked", "kind", "by", "state"] as const;
+export type OperatorRequestSort = (typeof OPERATOR_REQUEST_SORTS)[number];
 export type OperatorRequestState = "waiting" | "approved" | "declined" | "withdrawn" | "expired" | "running" | "ended";
 
 export interface OperatorRequest {

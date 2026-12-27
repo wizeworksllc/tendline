@@ -43,7 +43,15 @@ describe("console records (D-131)", () => {
     expect(page).toContain("<PageCrumbs");
     expect(page).toContain("<RecordColumns");
     for (const id of ["agencies", "about", "lessons", "who"]) expect(page).toContain(`id="${id}"`);
-    expect(consoleWords.training.seeAll(12)).toBe("All 12 agencies");
+  });
+
+  it("D-161 a record's tables sort by their columns: a course's agencies and an agency's past requests", () => {
+    const course = read("app/training/[id]/page.tsx");
+    for (const key of ["name", "sent", "finished"]) expect(course).toContain(`{head("${key}")}`);
+    expect(course).toContain("<ListFoot page={at}");
+    const past = read("app/tenants/[slug]/requests.tsx");
+    for (const key of ["asked", "kind", "by", "state"]) expect(past).toContain(`{head("${key}")}`);
+    expect(read("app/tenants/[slug]/page.tsx")).toContain("<PastRequests items={past}");
   });
 
   it("PLAT-08 a dialog is 460 px, names the thing under its title, opens on its first field and asks before it drops typing", () => {
