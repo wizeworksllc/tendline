@@ -12,7 +12,7 @@ export function HoursLeft({ units, words: { t, f } }: { units: MyClient["units"]
   return (
     <RecordSection id="hours-left" title={units.every((u) => unitsText(u, f).time) ? w.hours : w.units} card={false}>
       <Card>
-        <CardBody className="gap-3 py-3">
+        <CardBody className="gap-3">
           {units.length === 0 && (
             <div className="flex flex-col gap-0.5">
               <span className="font-semibold">{w.none}</span>

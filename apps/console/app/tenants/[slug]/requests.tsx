@@ -34,7 +34,7 @@ export async function PastRequests({ items, sort, page, size }: { items: Operato
     <RecordSection id="requests" title={w.title} card={false}>
       <IndexList>
       <Card className="@container">
-        <Table size="sm" stack="lg">
+        <Table size="sm" stack="xl">
           <caption className="sr-only">{w.title}</caption>
           <thead>
             <tr>
@@ -50,8 +50,8 @@ export async function PastRequests({ items, sort, page, size }: { items: Operato
                 <th scope="row" className="whitespace-nowrap">{c.day(r.requestedAt)}</th>
                 <td data-label={w.request}>{consoleWords.requestKind[r.kind]}</td>
                 <td data-label={w.by}>{r.requestedBy.name}</td>
-                <td className="@max-lg:basis-full">
-                  <span className="flex flex-col items-start gap-0.5 @max-lg:flex-row @max-lg:flex-wrap @max-lg:items-center @max-lg:gap-2">
+                <td className="@max-xl:basis-full">
+                  <span className="flex flex-col items-start gap-0.5 @max-xl:flex-row @max-xl:flex-wrap @max-xl:items-center @max-xl:gap-2">
                     <StateLabel {...requestState(r)} />
                     {r.decidedBy && r.decidedAt && <span className="text-sm text-secondary">{w.decided(r.decidedBy.name, c.day(r.decidedAt))}</span>}
                   </span>

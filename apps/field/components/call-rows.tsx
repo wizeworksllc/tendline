@@ -59,7 +59,7 @@ export function CallsSection({ rows, all, total = rows.length, words }: { rows: 
   return (
     <RecordSection id="calls" title={words.t.visit.calls.title} all={all && total > PANEL_ROWS ? { href: all, label: listPageWords(words.lang).record.seeAll(total) } : null} card={false}>
       <Card>
-        <CardBody className="py-2">
+        <CardBody>
           <CallRows rows={all ? rows.slice(0, PANEL_ROWS) : rows} words={words} />
         </CardBody>
       </Card>

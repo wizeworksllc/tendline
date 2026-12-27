@@ -194,7 +194,7 @@ function Lessons({ course }: { course: PlatformCourseDetail }) {
   return (
     <RecordSection id="lessons" title={t.lessons} card={false}>
       <Card className="@container">
-        <Table size="sm">
+        <Table size="sm" stack="xl">
           <caption className="sr-only">{t.lessonsText}</caption>
           <thead>
             <tr>
@@ -208,7 +208,7 @@ function Lessons({ course }: { course: PlatformCourseDetail }) {
               const Icon = LESSON_ICON[l.kind];
               const name = t.lessonName(l.position, l.title.en);
               return (
-                <tr key={l.id} className={course.published ? "row-link-host" : undefined}>
+                <tr key={l.id} className={course.published ? "row-link-host @max-xl:pe-10" : undefined}>
                   <th scope="row" className="w-full font-normal">
                     <span className="flex min-w-0 items-center gap-3">
                       <Icon aria-hidden className="size-5 shrink-0 text-primary" />
@@ -219,7 +219,7 @@ function Lessons({ course }: { course: PlatformCourseDetail }) {
                     </span>
                   </th>
                   {course.assigned > 0 && <td className="whitespace-nowrap tabular-nums">{t.done(l.done, course.assigned)}</td>}
-                  {course.published && <td className="w-px"><ChevronRight aria-hidden className="size-4 text-secondary" /></td>}
+                  {course.published && <td aria-hidden className="w-px @max-xl:absolute @max-xl:top-1/2 @max-xl:right-4 @max-xl:-translate-y-1/2 @max-xl:p-0"><ChevronRight className="size-4 text-secondary" /></td>}
                 </tr>
               );
             })}

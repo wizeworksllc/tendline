@@ -10,7 +10,7 @@ export const FACT_LINES = "gap-x-0 [&>dd]:ps-4";
 export function Facts({ rows, children }: { rows: FactRow[]; children?: React.ReactNode }) {
   return (
     <Card>
-      <CardBody className="gap-3 py-3">
+      <CardBody className="gap-3">
         <MetadataList className={FACT_LINES}>
           {rows.filter((r) => r !== false).map(([label, value]) => (
             <MetadataItem key={label} label={label}>{value}</MetadataItem>

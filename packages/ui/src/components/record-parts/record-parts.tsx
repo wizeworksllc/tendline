@@ -55,8 +55,9 @@ export function RecordHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-start justify-between gap-4 md:flex-nowrap">
-      <div className="flex min-w-0 items-start gap-3.5">
+    <header className="flex flex-wrap items-start gap-4">
+      {/* The name keeps 20rem; buttons that leave it less go under it, also beside an open panel. */}
+      <div className="flex min-w-0 flex-1 basis-80 items-start gap-3.5">
         {photo && <span className="flex shrink-0 max-sm:hidden">{photo}</span>}
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -69,7 +70,7 @@ export function RecordHeader({
           {facts && <p className="text-secondary">{facts}</p>}
         </div>
       </div>
-      {actions && <div className="flex max-w-full shrink-0 flex-wrap gap-2 max-sm:w-full max-sm:*:min-h-11 max-sm:*:flex-1 sm:ms-auto">{actions}</div>}
+      {actions && <div className="flex max-w-full shrink-0 flex-wrap gap-2 max-sm:w-full max-sm:*:min-h-11 max-sm:*:flex-1">{actions}</div>}
     </header>
   );
 }
