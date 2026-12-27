@@ -159,7 +159,7 @@ export async function IncidentsTable({ items, today, view = "all", short = false
                 <th scope="row" className="max-w-64 font-normal @max-xl:max-w-none">
                   <span className="flex min-w-0 items-center gap-3">
                     {x.client && <PersonAvatar name={`${x.client.firstName} ${x.client.lastName}`} photoId={null} size="sm" label={false} className="flex-none" />}
-                    <Link href={`/incidents/${x.id}`} className="row-link min-w-0 truncate font-semibold" aria-label={t.openIncident(kind, when)}>{clientLabel(x, words.quality.incidents)}</Link>
+                    <Link href={`/incidents/${x.id}`} className="row-link min-w-0 truncate font-semibold" aria-label={`${clientLabel(x, words.quality.incidents)}: ${t.openIncident(kind, when)}`}>{clientLabel(x, words.quality.incidents)}</Link>
                   </span>
                 </th>
                 <td className="w-full max-w-0 min-w-36 @max-xl:max-w-none @max-xl:basis-full">

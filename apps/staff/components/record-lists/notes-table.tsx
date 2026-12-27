@@ -41,7 +41,7 @@ export function RecordNotesTable({ scope, items, short = false }: { scope: NoteS
             const day = f.label(f.shortDay(n.start.day));
             const name = n.client ? `${n.client.firstName} ${n.client.lastName}` : n.initials;
             const open = (children: React.ReactNode, className: string) => (
-              <Link href={noteHref(scope, n.noteId)} scroll={false} className={`row-link ${className}`} aria-label={w.openNote(day, n.staff.name)}>{children}</Link>
+              <Link href={noteHref(scope, n.noteId)} scroll={false} className={`row-link ${className}`} aria-label={person ? `${name}: ${w.openNote(day, n.staff.name)}` : w.openNote(day, n.staff.name)}>{children}</Link>
             );
             return (
               <tr key={n.noteId} className="row-link-host">

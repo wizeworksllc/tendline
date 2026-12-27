@@ -1,0 +1,22 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {},
+    "field": {},
+    "console": {}
+  },
+  "requirements": [
+    "CLIENT-01",
+    "PLAT-07",
+    "VISIT-17",
+    "VISIT-23"
+  ],
+  "en": {
+    "title": "Service logs and notes on every record",
+    "text": "Individuals, Regional Centers, community partners and staff have tabs for service logs, notes and more. The first tab shows the newest three of each. Search and sort the rest."
+  },
+  "es": {
+    "title": "Registros de servicio y notas en cada ficha",
+    "text": "Personas, Centros Regionales, socios y personal tienen pestañas con registros, notas y más. La primera muestra los tres más nuevos de cada lista. Busque y ordene el resto."
+  }
+}
