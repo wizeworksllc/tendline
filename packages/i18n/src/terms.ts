@@ -706,7 +706,7 @@ const en: Terms = {
   clientTab: {
     overview: "Overview",
     profile: "Profile",
-    visits: "Visits",
+    "service-logs": "Service logs",
     notes: "Notes",
     plans: "Plans",
     goals: "Goals",
@@ -1459,7 +1459,7 @@ const es: Terms = {
   clientTab: {
     overview: "Resumen",
     profile: "Perfil",
-    visits: "Visitas",
+    "service-logs": "Registros de servicio",
     notes: "Notas",
     plans: "Planes",
     goals: "Metas",

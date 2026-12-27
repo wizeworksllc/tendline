@@ -148,7 +148,7 @@ export async function ClientRecord({
         <RecordSection
           id="recent"
           title={w.recentVisits}
-          all={client.counts.visits > 0 ? { href: `${base}/visits`, label: w.allVisits(client.counts.visits) } : null}
+          all={client.counts.visits > 0 ? { href: `${base}/service-logs`, label: w.allVisits(client.counts.visits) } : null}
           card={false}
         >
           {client.nextVisit && (

@@ -31,6 +31,7 @@ let placed: string;
 let outsider: string;
 let maple: string;
 let pine: string;
+let center: string;
 let ana: string;
 let bea: string;
 let template: string;
@@ -73,6 +74,7 @@ beforeAll(async () => {
   maple = await facility("Maple Home");
   pine = await facility("Pine Home");
   const centerId = (await json<{ items: RegionalCenterSummary[] }>(send("/settings/regional-centers"))).items[0]!.id;
+  center = centerId;
   const service = (await json<RegionalCenterDetail>(send(`/settings/regional-centers/${centerId}`))).services[0]!.id;
   const client = async (firstName: string, lastName: string, number: string) => {
     const id = (await json<ClientDetail>(send("/clients", "POST", { firstName, lastName, dob: "2012-03-03", regionalCenterId: centerId, services: ["consulting"] }))).id;
@@ -143,6 +145,28 @@ describe("VISIT-20 individual notes for the whole team (D-93)", () => {
     await send(`/place-assignments/${made.items.find((x) => x.staff.id === placed)!.id}/end`, "POST", undefined, ops);
     expect((await json<TeamNotes>(as(placed, `/me/places/partners/${maple}/notes`))).total).toBe(0);
     expect((await as(placed, `/me/team-notes/${note.ana}`)).status).toBe(404);
+  });
+
+  it("VISIT-20 D-161 sorts, pages and searches a record's notes, and never finds someone by a name the reader does not see", async () => {
+    const by = async (path: string) => (await json<TeamNotes>(as(owner, path))).items.map((x) => x.noteId);
+    expect(await by(`/me/places/partners/${maple}/notes?sort=date`)).toEqual([note.bea, note.ana]);
+    expect(await by(`/me/places/partners/${maple}/notes?sort=-client`)).toEqual([note.bea, note.ana]);
+    expect(await json<TeamNotes>(as(owner, `/me/places/centers/${center}/notes?size=10`))).toMatchObject({ total: 2, items: [{ words: "Ana asked for a break." }, { client: { firstName: "Bea" } }] });
+    expect((await json<TeamNotes>(as(teammate, `/me/places/centers/${center}/notes`))).items.map((x) => x.noteId)).toEqual([note.ana]);
+    expect((await as(billing, `/me/places/centers/${center}/notes`)).status).toBe(403);
+    expect((await as(owner, "/me/places/centers/00000000-0000-4000-8000-000000000000/notes")).status).toBe(404);
+
+    const find = async (who: string, body: object) => (await json<TeamNotes>(send("/me/team-notes/search", "POST", body, who))).items.map((x) => x.noteId);
+    expect(await find(owner, { of: "center", id: center, q: "bea" })).toEqual([note.bea]);
+    expect(await find(owner, { of: "client", id: ana, q: "wren" })).toEqual([note.ana]);
+    expect(await find(owner, { of: "client", id: ana, q: "nobody" })).toEqual([]);
+    expect((await send("/me/team-notes/search", "POST", { of: "client", id: ana, q: "" }, owner)).status).toBe(400);
+    expect((await send("/me/team-notes/search", "POST", { of: "agency", id: ana, q: "ana" }, owner)).status).toBe(404);
+
+    const made = await json<PlaceStaffList>(send("/place-assignments", "POST", { kind: "facility", placeId: maple, staffId: placed }, ops));
+    expect(await find(placed, { of: "facility", id: maple, q: "Bea" })).toEqual([]);
+    expect((await find(placed, { of: "facility", id: maple, q: "wren" })).length).toBe(2);
+    await send(`/place-assignments/${made.items.find((x) => x.staff.id === placed)!.id}/end`, "POST", undefined, ops);
   });
 
   it("VISIT-20 closes an individual's notes when they leave the facility", async () => {

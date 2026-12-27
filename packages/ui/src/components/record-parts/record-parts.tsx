@@ -121,11 +121,11 @@ export function RecordSection({
     <section aria-labelledby={id} className="flex flex-col gap-3">
       <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <Heading level={2} size={5} id={id}>{title}</Heading>
-        {/* layout.md, Section headers: the link first, then the button, so buttons line up at the row's end. */}
+        {/* layout.md, Section headers: the button, then the way to the whole list at the row's end. */}
         {(all || action) && (
           <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
-            {all && <Link href={all.href} className="link link-hover inline-flex min-h-11 items-center text-sm font-semibold sm:min-h-0">{all.label}</Link>}
             {action}
+            {all && <Link href={all.href} className="link link-hover inline-flex min-h-11 items-center text-sm font-semibold sm:min-h-0">{all.label}</Link>}
           </div>
         )}
       </div>

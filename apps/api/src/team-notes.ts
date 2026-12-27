@@ -10,12 +10,12 @@
 // authorization. Someone they do not work with keeps their initials (D-91).
 import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
-import { auditEvents, authorizations, clients, facilities, individualNotes, noteTemplates, placeAssignments, staff, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { LAST_NOTE_WORDS, listPage, listSize, listSort, MY_NOTE_FILTERS, MY_NOTE_SORT_START, MY_NOTE_SORTS, TEAM_NOTES_PAGE, type MyNoteSearch, type MyNoteSort, type LastNote, type MyNoteRow, type MyNotes, type NoteAnswers, type NoteField, type TeamNote, type TeamNoteRow, type TeamNotes } from "@tendline/contracts";
+import { auditEvents, authorizations, clients, facilities, individualNotes, noteTemplates, placeAssignments, regionalCenters, staff, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { LAST_NOTE_WORDS, listPage, listSize, listSort, MY_NOTE_FILTERS, MY_NOTE_SORT_START, MY_NOTE_SORTS, NOTE_SCOPES, TEAM_NOTE_SORT_START, TEAM_NOTE_SORTS, TEAM_NOTES_PAGE, type NoteScope, type TeamNoteSort, type MyNoteSearch, type MyNoteSort, type LastNote, type MyNoteRow, type MyNotes, type NoteAnswers, type NoteField, type TeamNote, type TeamNoteRow, type TeamNotes } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { addendaOf, readsWholeNote, startableTemplates } from "./individual-notes.ts";
-import { parseSearchWords } from "./parse.ts";
+import { parseListSearch, parseSearchWords } from "./parse.ts";
 import { local, minutesApart, split, viewerToday } from "./time.ts";
 
 const NOT_FOUND = "No individual notes of yours with that ID";
@@ -75,7 +75,15 @@ export async function submittedCount(tx: Tx, clientId: string, by?: string): Pro
 /** Notes about the people who are at these facilities now. */
 const thereNow = (ids: string[]): SQL => and(inArray(clients.facilityId, ids), ne(clients.status, "discharged"))!;
 
-function rowsQuery(tx: Tx, where: SQL | undefined) {
+/** D-161: what a record's notes are sorted by. Equal ones run newest first. */
+const NOTE_ORDER: Record<TeamNoteSort, SQL> = {
+  date: WHEN,
+  client: sql`lower(${clients.firstName} || ' ' || ${clients.lastName})`,
+  service: sql`lower(coalesce(${vendorServices.name}, ${noteTemplates.name}))`,
+  writer: sql`lower(${staff.name})`,
+};
+
+function rowsQuery(tx: Tx, where: SQL | undefined, sort?: { key: TeamNoteSort; down: boolean }) {
   return tx
     .select({
       noteId: individualNotes.id,
@@ -86,6 +94,8 @@ function rowsQuery(tx: Tx, where: SQL | undefined) {
       service: sql<string>`coalesce(${vendorServices.name}, ${noteTemplates.name})`,
       start: local(WHEN),
       status: visits.status,
+      answers: individualNotes.answers,
+      fields: noteTemplates.fields,
     })
     .from(individualNotes)
     .innerJoin(clients, eq(clients.id, individualNotes.clientId))
@@ -95,17 +105,44 @@ function rowsQuery(tx: Tx, where: SQL | undefined) {
     .leftJoin(authorizations, eq(authorizations.id, visits.authorizationId))
     .leftJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
     .where(and(NEWEST, where))
-    .orderBy(desc(WHEN), desc(individualNotes.id));
+    .orderBy(...(sort ? [sort.down ? desc(NOTE_ORDER[sort.key]) : asc(NOTE_ORDER[sort.key])] : []), desc(WHEN), desc(individualNotes.id));
 }
 type Row = Awaited<ReturnType<typeof rowsQuery>>[number];
 
-const out = ({ start, client, ...r }: Row, mine: ReadonlySet<string>): TeamNoteRow => ({ ...r, client: mine.has(client.id) ? client : null, start: split(start)! });
+/** Someone the reader does not work with has initials only, and no words: a note's words can hold the name. */
+const out = ({ start, client, answers, fields, ...r }: Row, mine: ReadonlySet<string>): TeamNoteRow => ({ ...r, client: mine.has(client.id) ? client : null, start: split(start)!, words: mine.has(client.id) ? wordsOf(fields, answers) : null });
 
-async function pageOf(tx: Tx, where: SQL, asked: number): Promise<{ rows: Row[]; total: number; page: number }> {
+/** How a request wants the list: its sort, its page and the words typed. A list that names no size has TEAM_NOTES_PAGE rows. */
+interface Asks {
+  sort: { key: TeamNoteSort; down: boolean };
+  size: number;
+  page: number;
+  q?: string;
+}
+const asksOf = (get: (key: string) => string | undefined, q?: string): Asks => ({
+  sort: listSort(get("sort"), TEAM_NOTE_SORTS, TEAM_NOTE_SORT_START),
+  size: get("size") ? listSize(get("size")) : TEAM_NOTES_PAGE,
+  page: listPage(get("page")),
+  ...(q ? { q } : {}),
+});
+
+/** The notes that hold these words: who it is about, who wrote it, or the service. named: the reader sees these people's names; anyone else's is not searched. */
+function holding(tx: Tx, q: string, named: SQL | undefined): SQL {
+  const like = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+  return or(
+    and(named, or(ilike(sql`${clients.firstName} || ' ' || ${clients.lastName}`, like), ilike(clients.uci, like))),
+    inArray(individualNotes.submittedBy, tx.select({ id: staff.id }).from(staff).where(ilike(staff.name, like))),
+    inArray(individualNotes.templateId, tx.select({ id: noteTemplates.id }).from(noteTemplates).where(ilike(noteTemplates.name, like))),
+    inArray(individualNotes.visitId, tx.select({ id: visits.id }).from(visits).innerJoin(authorizations, eq(authorizations.id, visits.authorizationId)).innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId)).where(ilike(vendorServices.name, like))),
+  )!;
+}
+
+async function pageOf(tx: Tx, scope: SQL, asks: Asks, named?: SQL): Promise<{ rows: Row[]; total: number; page: number }> {
+  const where = and(scope, asks.q ? holding(tx, asks.q, named) : undefined);
   const [n] = await tx.select({ n: sql<number>`count(*)::int` }).from(individualNotes).innerJoin(clients, eq(clients.id, individualNotes.clientId)).where(and(NEWEST, where));
   const total = n!.n;
-  const page = Math.min(asked, Math.max(1, Math.ceil(total / TEAM_NOTES_PAGE)));
-  return { rows: await rowsQuery(tx, where).limit(TEAM_NOTES_PAGE).offset((page - 1) * TEAM_NOTES_PAGE), total, page };
+  const page = Math.min(asks.page, Math.max(1, Math.ceil(total / asks.size)));
+  return { rows: await rowsQuery(tx, where, asks.sort).limit(asks.size).offset((page - 1) * asks.size), total, page };
 }
 
 /** A submitted note's answers, on its own template version. */
@@ -143,26 +180,37 @@ export function teamNoteRoutes(db: Db) {
   /** Past the person's client scope on purpose. Call it only with the facilities they are assigned to. */
   const atPlace = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, zone: zoneOf(c) }, fn);
   const todayOf = async (tx: Tx) => (await tx.execute<{ d: string }>(sql`select ${viewerToday} as d`))[0]!.d;
-  const asked = (c: Context<Env>) => Math.max(1, Number.parseInt(c.req.query("page") ?? "1", 10) || 1);
   /** Which of these people the reader sees by name anyway. */
   const seen = async (tx: Tx, ids: string[]) =>
     new Set(ids.length ? (await tx.select({ id: clients.id }).from(clients).where(inArray(clients.id, ids))).map((x) => x.id) : []);
 
-  r.get("/me/clients/:id/notes", async (c) => {
-    const id = c.req.param("id");
+  r.get("/me/clients/:id/notes", (c) => notesOf(c, { of: "client", id: c.req.param("id") }, asksOf((k) => c.req.query(k))));
+  r.get("/me/places/partners/:id/notes", (c) => notesOf(c, { of: "facility", id: c.req.param("id") }, asksOf((k) => c.req.query(k))));
+  r.get("/me/places/centers/:id/notes", (c) => notesOf(c, { of: "center", id: c.req.param("id") }, asksOf((k) => c.req.query(k))));
+
+  // D-161: the same three lists by words typed. They go in the body, never a URL.
+  r.post("/me/team-notes/search", async (c) => {
+    const { q, get } = parseListSearch(await c.req.json().catch(() => null));
+    const of = NOTE_SCOPES.find((x) => x === get("of"));
+    return of ? notesOf(c, { of, id: get("id") ?? "" }, asksOf(get, q)) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  const notesOf = (c: Context<Env>, scope: NoteScope, asks: Asks) => (scope.of === "client" ? aboutOne(c, scope.id, asks) : scope.of === "facility" ? atFacility(c, scope.id, asks) : ofCenter(c, scope.id, asks));
+
+  async function aboutOne(c: Context<Env>, id: string, asks: Asks) {
     if (!c.var.userId || !UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
     if (!readsWholeNote(c.var.roles)) return fail(c, 403, "FORBIDDEN", NOT_YOUR_ROLE);
     const body = await inTenant(c, async (tx): Promise<TeamNotes | null> => {
       const mine = await seen(tx, [id]);
       if (!mine.size) return null;
       const by = c.req.query("who") === "mine" ? c.var.userId! : undefined;
-      const { rows, total, page } = await pageOf(tx, aboutClient(id, by), asked(c));
+      const { rows, total, page } = await pageOf(tx, aboutClient(id, by), asks);
       await tx.insert(auditEvents).values(audit(c, "view", "individual_note", null, id, { list: "team_notes", count: rows.length }));
       const templates = (await startableTemplates(tx, c.var.userId!, c.var.roles, id)).map((t) => ({ id: t.id, name: t.name }));
       return { items: rows.map((x) => out(x, mine)), total, page, today: await todayOf(tx), templates };
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
-  });
+  }
 
   // VISIT-24: the reader's own notes. Every draft they can still finish, then their submitted notes a page at a time.
   r.get("/me/notes", async (c) => {
@@ -231,9 +279,22 @@ export function teamNoteRoutes(db: Db) {
     });
   }
 
-  r.get("/me/places/partners/:id/notes", async (c) => {
+  /** The notes about one Regional Center's individuals, inside the reader's own access. */
+  async function ofCenter(c: Context<Env>, id: string, asks: Asks) {
+    if (!c.var.userId || !UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    if (!readsWholeNote(c.var.roles)) return fail(c, 403, "FORBIDDEN", NOT_YOUR_ROLE);
+    const body = await inTenant(c, async (tx): Promise<TeamNotes | null> => {
+      const [known] = await tx.select({ id: regionalCenters.id }).from(regionalCenters).where(eq(regionalCenters.id, id)).limit(1);
+      if (!known) return null;
+      const { rows, total, page } = await pageOf(tx, eq(clients.regionalCenterId, id), asks, sql`true`);
+      await tx.insert(auditEvents).values(audit(c, "view", "regional_center", id, null, { list: "team_notes", count: rows.length }));
+      return { items: rows.map((x) => out(x, new Set(rows.map((r) => r.client.id)))), total, page, today: await todayOf(tx), templates: [] };
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  }
+
+  async function atFacility(c: Context<Env>, id: string, asks: Asks) {
     const me = c.var.userId;
-    const id = c.req.param("id");
     if (!me || !UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
     if (!readsWholeNote(c.var.roles)) return fail(c, 403, "FORBIDDEN", NOT_YOUR_ROLE);
     // VISIT-20 (D-93): someone the office assigned here reads every note about the people here now. Anyone else,
@@ -241,9 +302,11 @@ export function teamNoteRoutes(db: Db) {
     const where = await inTenant(c, async (tx) => ({
       assigned: (await assignedFacilities(tx, me)).includes(id),
       known: (await tx.select({ id: facilities.id }).from(facilities).where(eq(facilities.id, id)).limit(1)).length > 0,
+      // Only the people whose names this reader sees anyway are found by name.
+      named: asks.q ? (await tx.select({ id: clients.id }).from(clients).where(eq(clients.facilityId, id))).map((x) => x.id) : [],
     }));
     if (!where.known) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
-    const list = (tx: Tx) => pageOf(tx, thereNow([id]), asked(c));
+    const list = (tx: Tx) => pageOf(tx, thereNow([id]), asks, inArray(clients.id, where.named));
     const { rows, total, page } = where.assigned ? await atPlace(c, list) : await inTenant(c, list);
     const body = await inTenant(c, async (tx): Promise<TeamNotes> => {
       const mine = await seen(tx, [...new Set(rows.map((x) => x.client.id))]);
@@ -251,7 +314,7 @@ export function teamNoteRoutes(db: Db) {
       return { items: rows.map((x) => out(x, mine)), total, page, today: await todayOf(tx), templates: [] };
     });
     return c.json(body);
-  });
+  }
 
   r.get("/me/team-notes/:id", async (c) => {
     const me = c.var.userId;

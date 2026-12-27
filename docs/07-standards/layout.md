@@ -192,7 +192,7 @@ Status: **Locked** (D-131). From the [dialogs, drawers and pages standard](https
 2. **Header** (`RecordHeader`): the photo or two initials for a person or place (64 px, hidden on a phone), the name with its state badge, one line of facts joined by " · ", and at most three buttons at the right: the main job primary, Edit plain, rare or destructive ones behind More (`MoreMenu`), last.
 3. **Tabs** when the record has parts that are pages of their own (each tab its own URL, with its count): `LinkTabs` as on the individual's record. A record with one part has no tabs.
 4. **Columns** (`RecordColumns`): the main column (two thirds) and the side column (one third) from 64rem of page width; one column below it, the side column after the main one.
-   - **Main column**: up to four numbers (`StatStrip`) when they help (D-133), then sections (`RecordSection`): a heading with "All N" at its right, and a card of three rows at most (the whole row opens its record).
+   - **Main column**: up to four numbers (`StatStrip`) when they help (D-133), then sections (`RecordSection`): a heading with "See all N" at its right, and a card of three rows at most (the whole row opens its record).
    - **Side column**: the record's facts as cards (Details, Team, Authorization), each with its heading and one small button (Edit, Change) that opens a dialog of one to four fields.
 5. A change opens a **modal** over the record (D-152).
 
@@ -242,9 +242,9 @@ Tasks (D-137, drawings: [All apps: Tasks](https://claude.ai/artifact/EXJdbcZHeXR
 
 A section's heading row (a record's sections, a card's title row) holds its actions at the right, `flex flex-wrap items-center justify-end gap-x-4 gap-y-1`:
 
-- A link that goes somewhere is a text link: "All 21 visits", "Every version", "All contacts", "Ended", "Who opened this record". On a phone it is a 44 px tap target (`min-h-11`).
+- A link that goes somewhere is a text link: "See all 21", "Every version", "All contacts", "Ended", "Who opened this record". On a phone it is a 44 px tap target (`min-h-11`).
 - A thing that changes data or opens a dialog is `<Button size="sm">` (or a `Link` with `btn btn-sm` when it opens the page that does it): "Edit", "Change", "Print or replace", "Add authorization", "Add". 44 px tall on a phone (`max-sm:min-h-11`).
-- Links come first, then the buttons, so the buttons line up at the row's end on every section.
+- The button comes first, then the link, so "See all N" is at the row's end on every section (D-161).
 
 ## Key and value lists
 

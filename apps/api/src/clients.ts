@@ -235,6 +235,9 @@ async function countsOf(tx: Tx, id: string): Promise<ClientDetail["counts"]> {
   const [row] = await tx.execute<ClientDetail["counts"]>(sql`
     select
       (select count(*)::int from app.visits where client_id = ${id} and status <> 'cancelled' and scheduled_start <= now()) as "visits",
+      (select count(*)::int from app.visits where client_id = ${id} and (status in ('submitted', 'sent_back', 'approved', 'billed', 'locked') or (status = 'in_progress' and check_out_at is not null))) as "serviceLogs",
+      (select count(*)::int from app.individual_notes n where n.client_id = ${id} and n.submitted_at is not null
+        and not exists (select 1 from app.individual_notes newer where newer.visit_id = n.visit_id and newer.version > n.version and newer.submitted_at is not null)) as "notes",
       (select count(*)::int from app.plans where client_id = ${id}) as "plans",
       (select count(*)::int from app.crisis_calls where client_id = ${id}) as "crisisCalls",
       -- The Documents tab lists signed plans beside the files, so its count is both (CLIENT-07).

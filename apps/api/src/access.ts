@@ -114,7 +114,7 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [["POST"], p("/visits/:id/(approve|send-back|reopen|save-place)"), need("approve_visits", "approve")],
   // D-146: the agency's service logs, read by those who book for others (the handler checks); deciding stays with the approvers above.
   [READ, p("/approvals(/attention)?"), need("schedule", "read")],
-  [["POST"], p("/approvals/search"), need("schedule", "read")],
+  [["POST"], p("/approvals/(search|list)"), need("schedule", "read")],
   // VISIT-31: the agency's usage by month, for the same people (the handler checks). Units, never money.
   [READ, p("/usage(/:id)?"), need("schedule", "read")],
   // VISIT-30: a service log with typed times. A consultant types only their own (the handler checks).

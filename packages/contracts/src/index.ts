@@ -710,8 +710,8 @@ export interface ClientDetail extends ClientSummary {
   places: ClientPlace[];
   dischargedAt: string | null;
   authorizations: Authorization[];
-  /** The numbers on the record's tabs: visits that were due (not cancelled), plan versions, crisis calls. */
-  counts: { visits: number; plans: number; crisisCalls: number; documents: number };
+  /** The numbers on the record's tabs: visits that were due (not cancelled), service logs, submitted notes, plan versions, crisis calls. */
+  counts: { visits: number; serviceLogs: number; notes: number; plans: number; crisisCalls: number; documents: number };
   /** The newest final crisis plan, for the header's "Open crisis plan"; null when there is none. */
   crisisPlanId: string | null;
   /** PLAT-12: the client's photo, for staff who see the client; null shows initials. Never sent to the portal. */
@@ -723,7 +723,7 @@ export interface ClientDetail extends ClientSummary {
 }
 
 /** The tabs of a client's record (CLIENT-01, CLIENT-09). Each is its own URL under the record's. */
-export const CLIENT_TABS = ["overview", "profile", "visits", "notes", "plans", "goals", "authorizations", "documents", "crisis-calls", "incidents", "team", "contacts"] as const;
+export const CLIENT_TABS = ["overview", "profile", "service-logs", "notes", "plans", "goals", "authorizations", "documents", "crisis-calls", "incidents", "team", "contacts"] as const;
 export type ClientTab = (typeof CLIENT_TABS)[number];
 
 /** CLIENT-04, CLIENT-06: why a visit code (a row in cards) stopped working. */
@@ -2032,6 +2032,11 @@ export type ApprovalListQuery = Partial<Record<(typeof APPROVAL_LIST_QUERY)[numb
 export interface ServiceLogSearch {
   q: string;
 }
+/** D-161: the record a list of service logs is about. facility and center: the people there now, and the authorizations of that center. */
+export const SERVICE_LOG_SCOPES = ["client", "staff", "facility", "center"] as const;
+export type ServiceLogScope = { of: (typeof SERVICE_LOG_SCOPES)[number]; id: string };
+/** POST /api/v1/approvals/list and /me/service-logs/list: the list by the words typed: a name, a UCI, the consultant, the service or what was done. */
+export type ServiceLogListSearch = ApprovalListQuery & { facility?: string; center?: string; q: string };
 /** An individual with a service log, to narrow the list to (D-154). */
 export type ServiceLogPerson = VisitSummary["client"];
 /** The first ones that match, by name. */
