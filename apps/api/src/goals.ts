@@ -161,7 +161,7 @@ async function clientGoals(tx: Tx, clientId: string): Promise<ClientGoals> {
  */
 export async function familyGoalsOf(tx: Tx, clientIds: readonly string[]): Promise<PortalGoals> {
   const { today, items } = await chartedGoals(tx, clientIds, PORTAL_GOAL_MONTHS, eq(goals.shownToFamily, true));
-  return { today, items: items.map(({ goal, clientId, ...g }): PortalGoal => ({ ...goal, ...g, clientId, points: g.points.map((p) => ({ day: p.day, value: p.value, of: p.of })) })) };
+  return { today, items: items.map(({ goal, clientId, status, from, metOn, changes, points }): PortalGoal => ({ ...goal, status, from, metOn, changes, clientId, points: points.map((p) => ({ day: p.day, value: p.value, of: p.of })) })) };
 }
 
 /** VISIT-23: the same for a consultant's own individual, whether or not the family sees the goal. */
@@ -170,7 +170,7 @@ export async function fieldGoalsOf(tx: Tx, clientId: string): Promise<MyClientGo
   const notes = await submittedNotes(tx, [...new Set(items.flatMap((g) => g.points.map((p) => p.visitId)))]);
   return {
     today,
-    items: items.map(({ goal, status, from, metOn, changes, points }): MyClientGoal => ({ ...goal, status, from, metOn, changes, points: points.map((p) => ({ ...p, noteId: notes.get(p.visitId)?.noteId ?? null })) })),
+    items: items.map(({ goal, status, from, metOn, changes, points, reached }): MyClientGoal => ({ ...goal, status, from, metOn, changes, reached, points: points.map((p) => ({ ...p, noteId: notes.get(p.visitId)?.noteId ?? null })) })),
   };
 }
 
@@ -199,6 +199,7 @@ async function chartedGoals(tx: Tx, clientIds: readonly string[], months: number
       return {
         goal: { id: g.id, name: g.name, measure: g.measure, method: g.method, target: g.target, direction: g.direction },
         clientId: g.clientId,
+        reached: reachedOf(list[i]!, mine),
         status: g.status === "met" ? ("met" as const) : ("active" as const),
         from,
         metOn: g.status === "met" ? (all.findLast((c) => c.kind === "met")?.on ?? null) : null,

@@ -21,7 +21,6 @@ function badges(lang: Lang): Record<string, string> {
   add("visitPinState", k.visitPinState);
   add("clientStatus", k.clientStatus);
   add("planStatus", k.planStatus);
-  add("goalStanding", k.goalStanding);
   add("referralStatus", k.referralStatus);
   add("referralRiskShort", k.referralRiskShort);
   add("billingState", k.billingState);

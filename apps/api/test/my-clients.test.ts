@@ -139,7 +139,7 @@ describe("VISIT-23 one individual's page in the consultant app", () => {
 
   it("VISIT-23 GOAL-04 the goals have their values from the whole team, without paused ones", async () => {
     const { items } = await read<MyClientGoals>("/goals");
-    expect(items).toMatchObject([{ id: goal, name: "Asks for a break", status: "active", target: 80, points: [{ visitId: visit.mate, value: 60, of: 5, noteId: expect.any(String) }] }]);
+    expect(items).toMatchObject([{ id: goal, name: "Asks for a break", status: "active", target: 80, reached: false, points: [{ visitId: visit.mate, value: 60, of: 5, noteId: expect.any(String) }] }]);
   });
 
   it("VISIT-23 the plans in use come crisis first with their steps, and a new version names the one to follow", async () => {

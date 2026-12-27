@@ -1,21 +1,19 @@
 import Link from "next/link";
 import { Card, Table } from "@wizeworks/silicaui-react";
-import type { GoalStanding } from "@tendline/contracts";
+import type { MyClientGoal } from "@tendline/contracts";
 import { RowShown } from "@tendline/ui/list-rows";
 import { SortHead } from "@/components/list-parts";
 import { ROW_ROOM, RowOpen, RowOpenHead } from "@/components/row-open";
-import { StateLabel, type Tone } from "@/components/state-label";
+import { StateLabel } from "@/components/state-label";
 import type { Words } from "@/components/today/top-card";
-import { GOAL_START, goalColumns, goalHow, goalTrend, type GoalRow } from "@/lib/individual";
+import { GOAL_START, goalColumns, goalHow, goalTrend } from "@/lib/individual";
 import { TrendLine } from "./trend-line";
 
-const TONE = { behind: "warning", new: "muted", on_track: "ok", met: "ok" } satisfies Record<GoalStanding, Tone>;
-
 /**
- * GOAL-04, D-161: the goals: what is measured and its target, the last score with its day, and how it is going. A row
+ * GOAL-04, D-161: the goals: what is measured and its target, the last score with its day, and its state, in the office's words. A row
  * opens the goal's own page, with its chart and every value. short: the first few on Overview, with no sorting.
  */
-export function GoalsTable({ id, goals, words, short = false }: { id: string; goals: GoalRow[]; words: Words; short?: boolean }) {
+export function GoalsTable({ id, goals, words, short = false }: { id: string; goals: MyClientGoal[]; words: Words; short?: boolean }) {
   const { t, f, terms } = words;
   const w = t.clients.goals;
   const columns = goalColumns(words);
@@ -64,7 +62,7 @@ export function GoalsTable({ id, goals, words, short = false }: { id: string; go
                       <span className="text-sm text-secondary">{w.noValues}</span>
                     )}
                   </td>
-                  <td className="@max-xl:order-1"><StateLabel text={terms.goalStanding[g.standing]} tone={TONE[g.standing]} /></td>
+                  <td className="@max-xl:order-1"><StateLabel text={g.status === "active" && g.reached ? w.reached : terms.goalStatus[g.status]} tone={g.status === "met" || g.reached ? "ok" : "muted"} /></td>
                   <RowOpen />
                 </tr>
               </RowShown>

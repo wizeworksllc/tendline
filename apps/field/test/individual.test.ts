@@ -1,8 +1,8 @@
 // VISIT-23: who to call and why, how a goal reads, and the hours left on one individual's page.
 import { describe, expect, it } from "vitest";
-import type { MyClient } from "@tendline/contracts";
+import type { MyClient, MyClientGoal, MyClientVisits } from "@tendline/contracts";
 import { fieldFormat, fieldWords, terms } from "@tendline/i18n";
-import { addressText, allCalls, crisisCalls, goalHow, goalTrend, quickCalls, reviewerSaid, unitsText } from "@/lib/individual";
+import { addressText, allCalls, comingRows, crisisCalls, goalHow, goalRows, goalTrend, quickCalls, reviewerSaid, unitsText } from "@/lib/individual";
 
 const words = { t: fieldWords("en"), f: fieldFormat("en"), terms: terms("en") };
 const home = { addressLine: "2 Fake Street", city: "Clovis", zip: "93611", point: null };
@@ -53,6 +53,20 @@ describe("one individual's page", () => {
     expect(trend).toMatchObject({ now: "90%", then: { amount: "20%", day: "2026-12-03" } });
     expect(goalTrend({ method: "trials", points: points.slice(0, 1) }, words)).toMatchObject({ now: "0%", then: null });
     expect(goalTrend({ method: "trials", points: [] }, words)).toBeNull();
+  });
+
+  it("GOAL-04 D-161 the goals not reached yet come first, then the reached ones, then the met ones", () => {
+    const goal = (name: string, status: MyClientGoal["status"], reached: boolean): MyClientGoal => ({ id: name, name, measure: "Tries", method: "trials", target: 80, direction: "at_least", status, reached, from: "2026-12-01", metOn: null, points: [], changes: [] });
+    const goals = [goal("Met", "met", true), goal("Reached", "active", true), goal("Active", "active", false)];
+    expect(goalRows(goals, undefined).map((g) => g.name)).toEqual(["Active", "Reached", "Met"]);
+  });
+
+  it("VISIT-20 D-161 the coming visits start with the next one, and sort by who goes and where", () => {
+    const visit = (id: string, day: string, time: string, staff: string, facility: string | null): MyClientVisits["coming"][number] => ({ id, start: { day, time }, end: { day, time }, service: "S", staff, mine: false, location: "home", facility, underWay: false, late: false });
+    const rows = [visit("b", "2026-12-28", "13:00", "Ann", "Maple"), visit("a", "2026-12-28", "09:00", "Zoe", null), visit("c", "2027-01-02", "08:00", "Bea", "Alder")];
+    expect(comingRows(rows, undefined, words).map((v) => v.id)).toEqual(["a", "b", "c"]);
+    expect(comingRows(rows, "-who", words).map((v) => v.id)).toEqual(["a", "c", "b"]);
+    expect(comingRows(rows, "where", words).map((v) => v.id)).toEqual(["c", "a", "b"]);
   });
 
   it("GOAL-01 the target says which way is better", () => {

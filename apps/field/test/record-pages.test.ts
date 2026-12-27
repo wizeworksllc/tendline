@@ -74,6 +74,8 @@ describe("D-131 the individual's record", () => {
     expect(MY_CLIENT_TABS).toEqual(["overview", "service-logs", "notes", "goals", "plans", "incidents", "profile"]);
     for (const tab of MY_CLIENT_TABS.slice(1)) expect(read(`app/individuals/[id]/(record)/${tab}/page.tsx`)).toContain("export default");
     expect(read("app/individuals/[id]/(record)/visits/page.tsx")).toContain("/service-logs`);");
+    expect(read("components/individual/coming-visits.tsx")).toContain("/coming-visits`, label: seeAll }");
+    expect(read("app/individuals/[id]/(record)/coming-visits/page.tsx")).toContain("<ListFoot");
   });
 
   it("D-161 the same lists are on an individual, a Regional Center and a community partner", () => {

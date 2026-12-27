@@ -52,6 +52,8 @@ const en = {
     lastVisits: "Last visits",
     open: "Open",
     noMatch: "No goal with that name",
+    /** Its last values met the target; the BCBA has not closed it. The office says the same. */
+    reached: "Reached",
     /** How a goal is measured, before its target. */
     how: { trials: "Correct tries", duration: "Minutes", count: "Count each time", rate: "Times an hour" } satisfies Record<GoalMethod, string> as Record<GoalMethod, string>,
     /** "Target 80% or more", "Target 2 times or fewer". */
@@ -105,6 +107,9 @@ const en = {
     where: "Where",
     /** A teammate's visit, which does not open. */
     with: (name: string) => `With ${name}`,
+    who: "Who goes",
+    you: "You",
+    noMatch: "No visits match",
     openVisit: (when: string) => `Open the visit of ${when}`,
     team: (firstName: string) => `Who works with ${firstName}`,
     noTeam: "No one else yet.",
@@ -200,6 +205,7 @@ const es: typeof en = {
     lastVisits: "Últimas visitas",
     open: "Abrir",
     noMatch: "Ninguna meta con ese nombre",
+    reached: "Alcanzada",
     how: { trials: "Intentos correctos", duration: "Minutos", count: "Contar cada vez", rate: "Veces por hora" },
     target: (amount, direction) => `Meta: ${amount} o ${direction === "at_least" ? "más" : "menos"}`,
     on: (day) => `el ${day}`,
@@ -247,6 +253,9 @@ const es: typeof en = {
     service: "Servicio",
     where: "Dónde",
     with: (name) => `Con ${name}`,
+    who: "Quién va",
+    you: "Usted",
+    noMatch: "Ninguna visita coincide",
     openVisit: (when) => `Abrir la visita del ${when}`,
     team: (firstName) => `Quién trabaja con ${firstName}`,
     noTeam: "Aún no hay nadie más.",

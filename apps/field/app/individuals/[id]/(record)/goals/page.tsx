@@ -8,7 +8,7 @@ import { NoRows, ONE_PAGE, type Asked } from "@/components/record-lists/record-l
 import { GOAL_START, goalColumns, goalRows } from "@/lib/individual";
 import { getWords } from "@/lib/lang";
 
-/** GOAL-04, D-161: every goal worked on now or met, with how it is going. Each opens its own page, with the chart. */
+/** GOAL-04, D-161: every goal worked on now or met, with its state. Each opens its own page, with the chart. */
 export default async function GoalsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Asked> }) {
   const [{ id }, asked] = await Promise.all([params, searchParams]);
   const [, goals, words] = await Promise.all([person(id), personGoals(id), getWords()]);

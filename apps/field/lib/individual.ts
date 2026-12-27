@@ -1,6 +1,6 @@
 // VISIT-23: how one individual's page reads: who to call and why, how a goal
 // is doing, and the hours left. Pure, so the tests check it without a page.
-import { LEGAL_REPRESENTATIVES, type Language, listSort, GOAL_STANDINGS, goalStanding, MY_CLIENT_GOAL_SORTS, sortRows, type ClientContact, type GoalStanding, type MyClient, type MyClientGoal, type MyClientGoalSort, type MyClientPlace, type ServiceUnit, type VisitCall } from "@tendline/contracts";
+import { LEGAL_REPRESENTATIVES, type Language, listSort, MY_CLIENT_COMING_SORTS, MY_CLIENT_GOAL_SORTS, sortRows, type ClientContact, type MyClient, type MyClientGoal, type MyClientComingSort, type MyClientGoalSort, type MyClientVisits, type MyClientPlace, type ServiceUnit, type VisitCall } from "@tendline/contracts";
 import type { FieldFormat, FieldWords, Terms } from "@tendline/i18n";
 import type { SortColumn } from "@tendline/ui/list-sort";
 import { goalAmount } from "./visit-record";
@@ -80,20 +80,38 @@ export function goalHow(g: Pick<MyClientGoal, "method" | "target" | "direction">
   return `${w.how[g.method]}. ${w.target(goalAmount(g.method, g.target, words), g.direction, g.method)}`;
 }
 
-/** D-161: what the goals sort by. The ones to look at are first. */
+/** D-161: what the goals sort by. The ones not reached yet are first. */
 export const GOAL_START: MyClientGoalSort = "state";
 export const goalColumns = ({ t }: Pick<Words, "t">): Record<MyClientGoalSort, SortColumn<MyClientGoalSort>> => ({
   name: { key: "name", label: t.clients.goals.goal, holds: "text" },
   last: { key: "last", label: t.clients.goals.lastScore, holds: "date" },
   state: { key: "state", label: t.clients.goals.state, holds: "status" },
 });
-export type GoalRow = MyClientGoal & { standing: GoalStanding };
-/** The goals with how each is going, in the order asked. One never measured is last by its score. */
-export const goalRows = (goals: readonly MyClientGoal[], sort: string | undefined): GoalRow[] =>
-  sortRows(goals.map((g) => ({ ...g, standing: goalStanding(g) })), listSort(sort, MY_CLIENT_GOAL_SORTS, GOAL_START), {
+/** The goals in the order asked. One never measured is last by its score. */
+export const goalRows = (goals: readonly MyClientGoal[], sort: string | undefined): MyClientGoal[] =>
+  sortRows(goals, listSort(sort, MY_CLIENT_GOAL_SORTS, GOAL_START), {
     name: (g) => g.name,
     last: (g) => g.points.at(-1)?.day,
-    state: (g) => GOAL_STANDINGS.indexOf(g.standing),
+    state: (g) => (g.status === "met" ? 2 : g.reached ? 1 : 0),
+  });
+
+/** D-161: what the coming visits sort by. The next one is first. */
+export const COMING_START: MyClientComingSort = "when";
+export const comingColumns = ({ t }: Pick<Words, "t">): Record<MyClientComingSort, SortColumn<MyClientComingSort>> => ({
+  when: { key: "when", label: t.clients.visits.visit, holds: "date" },
+  service: { key: "service", label: t.clients.visits.service, holds: "text" },
+  who: { key: "who", label: t.clients.visits.who, holds: "text" },
+  where: { key: "where", label: t.clients.visits.where, holds: "text" },
+});
+export type ComingVisit = MyClientVisits["coming"][number];
+export const visitPlace = (v: ComingVisit, terms: Words["terms"]) => v.facility ?? terms.visitLocation[v.location];
+/** The coming visits in the order asked; the ones of one service, person or place stay by time. */
+export const comingRows = (visits: readonly ComingVisit[], sort: string | undefined, { terms }: Pick<Words, "terms">): ComingVisit[] =>
+  sortRows(visits, listSort(sort, MY_CLIENT_COMING_SORTS, COMING_START), {
+    when: (v) => `${v.start.day} ${v.start.time}`,
+    service: (v) => v.service,
+    who: (v) => v.staff,
+    where: (v) => visitPlace(v, terms),
   });
 
 /** What is left on one authorization: in hours where the unit is time, else in its own unit. */

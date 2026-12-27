@@ -4401,7 +4401,6 @@ export * from "./usage.ts";
 export * from "./team-notes.ts";
 export * from "./visit-context.ts";
 export * from "./my-client.ts";
-export * from "./goal-standing.ts";
 import type { VisitGoal } from "./clinical.ts";
 import type { CourseStatus, LessonBody } from "./courses.ts";
 import type { MyTravel } from "./my-work.ts";

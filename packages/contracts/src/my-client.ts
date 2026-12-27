@@ -98,12 +98,17 @@ export interface MyClientGoal extends Pick<Goal, "id" | "name" | "measure" | "me
   metOn: string | null;
   /** `noteId`: the visit's submitted note, so it opens; null when there is none. */
   points: (GoalPoint & { noteId: string | null })[];
+  /** The last values met the target as often as the goal asks: the same rule as the office. */
+  reached: boolean;
   changes: Pick<GoalChange, "on" | "kind">[];
 }
 
-/** D-161: what the Goals and Plans tabs sort by. Goals start with the ones to look at. */
+/** D-161: what the Goals and Plans tabs sort by. Goals start with the ones not reached yet. */
 export const MY_CLIENT_GOAL_SORTS = ["name", "last", "state"] as const;
 export type MyClientGoalSort = (typeof MY_CLIENT_GOAL_SORTS)[number];
+/** D-161: what the coming visits sort by, and whose they are. */
+export const MY_CLIENT_COMING_SORTS = ["when", "service", "who", "where"] as const;
+export type MyClientComingSort = (typeof MY_CLIENT_COMING_SORTS)[number];
 export const MY_CLIENT_PLAN_SORTS = ["title", "state"] as const;
 export type MyClientPlanSort = (typeof MY_CLIENT_PLAN_SORTS)[number];
 /** Where a plan's version stands, the one to follow first. */

@@ -11,7 +11,7 @@ import { HoursLeft } from "@/components/individual/hours-left";
 import { PersonIncidents } from "@/components/individual/incidents-table";
 import { NoCrisisPlanAlert, WhereToFind } from "@/components/individual/overview-cards";
 import { PlansTable } from "@/components/individual/plans-table";
-import { NoRows, OwedLogs, RecentLogs, RecentNotes, SHORT_ROWS, type Asked } from "@/components/record-lists/record-lists";
+import { NoRows, OwedLogs, RecentLogs, RecentNotes, SHORT_ROWS } from "@/components/record-lists/record-lists";
 import { RecordColumns, RecordSection } from "@/components/record-parts";
 import { allCalls, goalRows, quickCalls } from "@/lib/individual";
 import { reportHref } from "@/lib/incidents";
@@ -23,8 +23,8 @@ import { signedIn } from "@/lib/session";
  * them from 62rem (after them below it) the hours used, where they are, who to call and the plans. The reader's own
  * service logs, the team's notes, and no money.
  */
-export default async function OverviewPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Asked> }) {
-  const [{ id }, asked] = await Promise.all([params, searchParams]);
+export default async function OverviewPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
   const [k, me, words] = await Promise.all([person(id), signedIn(), getWords()]);
   const [visits, goals, plans, incidents] = await Promise.all([personVisits(id), k.counts.goals === null ? null : personGoals(id), k.counts.plans === null ? null : personPlans(id), getIncidents(id)]);
   const { t, lang } = words;
@@ -38,7 +38,7 @@ export default async function OverviewPage({ params, searchParams }: { params: P
         main={
           <>
             {plans && !k.crisisPlanId && <NoCrisisPlanAlert words={words} />}
-            <ComingVisits id={id} visits={visits} all={asked.coming === "all"} book={roleCan(me.roles, "schedule", "write")} seeAll={seeAll(visits.coming.length)} words={words} />
+            <ComingVisits id={id} visits={visits} book={roleCan(me.roles, "schedule", "write")} seeAll={seeAll(visits.coming.length)} words={words} />
             <RecentLogs scope={scope} allHref={`${base}/service-logs`} />
             <RecentNotes scope={scope} allHref={`${base}/notes`} />
             {goals && goals.items.length > 0 && (
