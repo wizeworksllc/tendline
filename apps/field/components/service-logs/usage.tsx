@@ -6,7 +6,7 @@ import { MY_LOG_SORT_START, MY_LOG_SORTS, SERVICE_LOG_OWED_GROUPS, SERVICE_LOG_V
 import { listPageWords, usageWords } from "@tendline/i18n";
 import { ListFoot, type SortColumn } from "@tendline/ui/list-page";
 import { ServiceLogBar, ServiceLogNotices } from "@tendline/ui/service-log-list";
-import { UsageList, UsageStrip, type UsageApp } from "@tendline/ui/usage";
+import { UsageList, UsageTiles, type UsageApp } from "@tendline/ui/usage";
 import { findMyLogPeople } from "@/app/service-logs/actions";
 import { useWords } from "@/components/lang";
 import { usePageAddress } from "@/components/page-behind";
@@ -69,7 +69,7 @@ export function LogsTop({ usage, list, attention }: { usage: UsageMonth; list: P
         uci={false}
         find={findMyLogPeople}
       />
-      <UsageStrip usage={usage} app={app} />
+      <UsageTiles usage={usage} app={app} name={clientName} logs={{ submit: count.todo ? "todo" : null, review: count.review ? "review" : null }} />
     </>
   );
 }

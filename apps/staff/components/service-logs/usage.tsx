@@ -6,7 +6,7 @@ import { APPROVAL_SORT_START, approvalSorts, APPROVAL_VIEWS, CLIENT_SERVICES, ty
 import { listPageWords, usageWords } from "@tendline/i18n";
 import { ListFoot, type SortColumn } from "@tendline/ui/list-page";
 import { ServiceLogBar, ServiceLogNotices } from "@tendline/ui/service-log-list";
-import { UsageList, UsageStrip, type UsageApp } from "@tendline/ui/usage";
+import { UsageList, UsageTiles, type UsageApp } from "@tendline/ui/usage";
 import { findServiceLogPeople } from "@/app/approvals/actions";
 import { useWords } from "@/components/lang";
 import { usePageAddress } from "@/components/page-behind";
@@ -70,7 +70,8 @@ export function LogsTop({ usage, list, attention, staff, view }: { usage: UsageM
         uci={true}
         find={findServiceLogPeople}
       />
-      <UsageStrip usage={usage} app={app} />
+      {/* Sent back has its own status in the office, so its hours open there when nothing else is left to submit. */}
+      <UsageTiles usage={usage} app={app} name={fullName} logs={{ submit: list.counts.todo ? "todo" : list.counts.sent_back ? "sent_back" : null, review: list.counts.review ? "review" : null }} />
     </>
   );
 }

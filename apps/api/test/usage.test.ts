@@ -107,6 +107,21 @@ describe("VISIT-31 D-153 the month's usage", () => {
     expect(find(m, benSupervisor)).toMatchObject({ who: "supervisor", staff: [], result: "short", gap: 1 });
   });
 
+  it("VISIT-31 D-156 the logs follow whose hours the tiles show, in the office and for a consultant", async () => {
+    await addVisit(anaSupervisor, ana, bea, `${YEAR}-05-04`, "submitted");
+    await addVisit(anaRegular, ana, cam, `${YEAR}-05-05`, "submitted");
+    // One visit by a supervisor among a consultant's: the month stays the consultants'.
+    await addVisit(anaRegular, ana, cam, `${YEAR}-05-06`, "submitted");
+    await addVisit(anaRegular, ana, bea, `${YEAR}-05-07`, "submitted");
+    const logs = async (path: string, who: string, staff?: string) => (await json<{ total: number }>(send(`${path}?view=all&month=${YEAR}-05${who}`, "GET", undefined, staff))).total;
+    expect(await logs("/approvals", "")).toBe(4);
+    expect(await logs("/approvals", "&who=supervisor")).toBe(1);
+    expect(await logs("/approvals", "&who=consultant")).toBe(3);
+    expect(await logs("/approvals", "&who=nobody")).toBe(4);
+    expect(await logs("/me/service-logs", "&who=consultant", cam)).toBe(2);
+    expect(await logs("/me/service-logs", "&who=supervisor", cam)).toBe(0);
+  });
+
   it("puts what is short first", async () => {
     const order = (await month()).rows.map((r) => r.result);
     expect(order).toEqual([...order].sort((a, b) => ["short", "over", "on_track"].indexOf(a) - ["short", "over", "on_track"].indexOf(b)));

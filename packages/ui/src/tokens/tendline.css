@@ -531,6 +531,24 @@
   --spacing-page: 1.5rem;
 }
 
+/* D-156: the colour tiles over a list (UsageTiles). The large tile and the steps
+   follow the agency's own primary; amber, red and green keep one meaning in every
+   agency. Each pair is 5.5:1 or better. */
+@theme inline {
+  --color-tile-main: color-mix(in srgb, var(--color-primary) 55%, black);
+  --color-tile-main-content: #ffffff;
+  --color-tile-step: color-mix(in srgb, var(--color-primary) 18%, white);
+  --color-tile-step-content: color-mix(in srgb, var(--color-primary) 45%, black);
+  --color-tile-short: #f3d3ae;
+  --color-tile-short-content: #5a3009;
+  --color-tile-over: #f6c6c2;
+  --color-tile-over-content: #7a1712;
+  --color-tile-approved: #cfe8d8;
+  --color-tile-approved-content: #134d2f;
+  --color-tile-none: color-mix(in srgb, var(--color-base-300) 55%, var(--color-base-200));
+  --color-tile-none-content: #5f5f64;
+}
+
 /* Type scale: ratio 1.2 from 16 px (do-not-do §2). Replaces Tailwind's default. */
 @theme {
   --text-xs: 0.8125rem;

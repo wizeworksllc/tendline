@@ -5,7 +5,7 @@
 import { Hono, type Context } from "hono";
 import { sql, type SQL } from "drizzle-orm";
 import { auditEvents, withTenant, type Db, type Tx } from "@tendline/db";
-import { booksOnlyOwn, type ClientService, type ServiceUnit, type UsageDetail, type UsageMonth, type UsageNumbers, type UsageLine } from "@tendline/contracts";
+import { booksOnlyOwn, type ClientService, type ServiceUnit, type UsageDetail, type UsageMonth, type UsageNumbers, type UsageLine, type UsageWho } from "@tendline/contracts";
 import { authorizedInMonth, monthsCovered, nextMonth, unitsFor, usageResult } from "@tendline/domain";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
@@ -30,6 +30,19 @@ const CHAIN = sql`chain as (
 
 /** The month a visit counts in: the agency's day it starts on, the day it is billed for (D-26). */
 const VISIT_MONTH = sql`to_char(v.scheduled_start, 'YYYY-MM')`;
+
+/**
+ * The visits on one side of the month's usage (D-156), so the logs under the tiles are the ones the tiles count: an
+ * authorization's month is the supervisors' when they do most of its visits, as in `bySupervisors`.
+ */
+export const visitsBy = (who: UsageWho) => sql`(
+  with recursive ${CHAIN}
+  select x.id from (
+    select v.id, count(*) filter (where 'bcba' = any (p.roles)) over w * 2 > count(*) over w as supervisor
+    from app.visits v join chain c on c.id = v.authorization_id join app.staff p on p.id = v.staff_id
+    where v.status not in ('cancelled', 'missed')
+    window w as (partition by c.head, ${VISIT_MONTH})
+  ) x where x.supervisor = ${who === "supervisor"})`;
 
 interface Head extends Record<string, unknown> {
   id: string; number: string; start_date: string; end_date: string; units: string; status: string;

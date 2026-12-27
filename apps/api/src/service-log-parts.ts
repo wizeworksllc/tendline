@@ -7,6 +7,7 @@ import {
   CLIENT_SERVICES,
   SERVICE_LOG_NOTICE_ROWS,
   SERVICE_LOG_PEOPLE_MAX,
+  USAGE_WHO,
   type ApprovalEntry,
   type ServiceLogNotice,
   type ServiceLogNoticeKey,
@@ -14,6 +15,7 @@ import {
 } from "@tendline/contracts";
 import { UUID } from "./http.ts";
 import { local } from "./time.ts";
+import { visitsBy } from "./usage.ts";
 import { entryOut, HAS_SERVICE_LOG, rowsQuery, summaryOut } from "./visits.ts";
 
 const MONTH = /^20\d{2}-(0[1-9]|1[0-2])$/;
@@ -23,16 +25,20 @@ export interface NarrowedTo {
   service?: string | undefined;
   staff?: string | undefined;
   client?: string | undefined;
+  /** Whose work it is: consultants or supervisors, as the usage tiles split it (D-156). */
+  who?: string | undefined;
 }
 
 /** The visits these filters leave. The month is the one a visit's usage counts in (VISIT-31). A value it can't read narrows nothing. */
 export function narrowed(tx: Tx, by: NarrowedTo): SQL | undefined {
   const kind = CLIENT_SERVICES.find((x) => x === by.service);
+  const who = USAGE_WHO.find((x) => x === by.who);
   return and(
     by.month && MONTH.test(by.month) ? sql`to_char(${visits.scheduledStart}, 'YYYY-MM') = ${by.month}` : undefined,
     kind ? inArray(visits.authorizationId, tx.select({ id: authorizations.id }).from(authorizations).innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId)).where(eq(vendorServices.kind, kind))) : undefined,
     by.staff && UUID.test(by.staff) ? eq(visits.staffId, by.staff) : undefined,
     by.client && UUID.test(by.client) ? eq(visits.clientId, by.client) : undefined,
+    who ? sql`${visits.id} in ${visitsBy(who)}` : undefined,
   );
 }
 

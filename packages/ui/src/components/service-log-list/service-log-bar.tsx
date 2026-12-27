@@ -6,7 +6,7 @@ import { ChevronsUpDown, Check, Eye, Tag, Target, UserRound, Users } from "../..
 import { ALL_MONTHS, FilterBar, type BarFilter, type BarOption } from "../filter-bar/filter-bar";
 import { sortOptions, type SortColumn } from "../list-page/list-page";
 import { usageColumns, USAGE_SORT_START } from "../usage/usage-list";
-import { usageRows, type UsageApp } from "../usage/usage-strip";
+import { usageRows, type UsageApp } from "../usage/usage-tiles";
 
 export interface ServiceLogBarProps {
   usage: UsageMonth;
@@ -43,19 +43,22 @@ export function ServiceLogBar({ usage, app, words: w, status, services, consulta
   const rows = usageRows(usage, params);
   const staff = [...new Map(usage.rows.flatMap((r) => r.staff).map((s) => [s.id, s.name]))].sort((a, b) => a[1].localeCompare(b[1])).map(([value, label]) => ({ value, label }));
   const service: BarFilter = { key: "service", label: u.service, icon: Tag, options: [{ value: "", label: u.allServices }, ...services] };
+  // The same choice as the buttons on the large tile (D-156): the logs follow it too.
+  const who: BarFilter = { key: "who", label: u.who, icon: Users, options: [{ value: "", label: u.everyone }, ...USAGE_WHO.map((x) => ({ value: x, label: u.cards[x] }))] };
   const filters: BarFilter[] = [
     // The choices of one list mean nothing in the other.
-    { key: "show", label: u.show, icon: Eye, menu: true, resets: ["view", "result", "who", "sort", ...(consultants ? [] : ["staff"])], options: [{ value: "", label: u.logs }, { value: "usage", label: u.usage }] },
+    { key: "show", label: u.show, icon: Eye, menu: true, resets: ["view", "result", "sort", ...(consultants ? [] : ["staff"])], options: [{ value: "", label: u.logs }, { value: "usage", label: u.usage }] },
     ...(showUsage
       ? [
           service,
           { key: "staff", label: u.consultant, icon: UserRound, options: [{ value: "", label: u.allConsultants }, ...staff] },
-          { key: "who", label: u.who, icon: Users, options: [{ value: "", label: u.everyone }, ...USAGE_WHO.map((x) => ({ value: x, label: u.cards[x] }))] },
+          who,
           { key: "result", label: u.result, icon: Target, options: [{ value: "", label: u.results.all, count: rows.length }, ...USAGE_RESULTS.map((r) => ({ value: r, label: u.results[r], count: rows.filter((x) => x.result === r).length }))] },
         ]
       : [
           service,
           ...(consultants ? [{ key: "staff", label: consultants.label, icon: UserRound, options: [{ value: "", label: consultants.all }, ...consultants.options] }] : []),
+          who,
           { key: "view", label: status.label, icon: Check, start: "all", options: status.options },
         ]),
   ];

@@ -63,7 +63,7 @@ export default async function ServiceLogsPage({ searchParams }: { searchParams: 
     const q = new URLSearchParams(Object.entries({ ...f, ...changes }).filter(([, v]) => v) as [string, string][]);
     return `${LOGS}${q.size ? `?${q}` : ""}`;
   };
-  const narrowed = !!(f.staff || f.service || f.client);
+  const narrowed = !!(f.staff || f.service || f.client || f.who);
 
   return (
     <div className="flex flex-col gap-page">

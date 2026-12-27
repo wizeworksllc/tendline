@@ -53,13 +53,13 @@ export function approvalRoutes(db: Db) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
 
-  // ?view=review|todo|sent_back|auto|all  ?month=YYYY-MM  ?service=<kind>  ?staff=<id>  ?client=<id>  ?sort=  ?size=  ?page= (D-155).
+  // ?view=review|todo|sent_back|auto|all  ?month=YYYY-MM  ?service=<kind>  ?staff=<id>  ?client=<id>  ?who=consultant|supervisor  ?sort=  ?size=  ?page= (D-155).
   // Without a sort, what waits longest is first, so nothing waits at the bottom; without a size, every row comes.
   // All is every service log, however old, the newest first (D-139). It holds the reader's own too.
   r.get("/approvals", async (c) => {
     if (booksOnlyOwn(c.var.roles) && c.var.userId) return fail(c, 403, "FORBIDDEN", "Your role can't open the agency's service logs");
     const view = APPROVAL_VIEWS.find((x) => x === c.req.query("view")) ?? "review";
-    return c.json(await list(c, view, { month: c.req.query("month"), staff: c.req.query("staff"), service: c.req.query("service"), client: c.req.query("client") }, listSort(c.req.query("sort"), approvalSorts(view), APPROVAL_SORT_START[view]), pageOf(c.req.query("page"), c.req.query("size"))));
+    return c.json(await list(c, view, { month: c.req.query("month"), staff: c.req.query("staff"), service: c.req.query("service"), client: c.req.query("client"), who: c.req.query("who") }, listSort(c.req.query("sort"), approvalSorts(view), APPROVAL_SORT_START[view]), pageOf(c.req.query("page"), c.req.query("size"))));
   });
 
   // D-154: what the notice pill lists: the visits with no submitted log and the ones sent back, whatever month they are in.

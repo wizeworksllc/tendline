@@ -9,13 +9,18 @@ test("VISIT-31 the office goes from a card's shortage to the person, the month b
   await english(context);
   const page = await context.newPage();
   await open(page, `${originOf(LOGINS.owner)}/approvals`);
-  for (const who of ["Total", "Consultants", "Supervisors"]) await expect(page.getByRole("group", { name: who, exact: true })).toBeVisible();
-  // VISIT-32: the strip is one thin row; a name opens the five numbers.
-  await page.getByRole("group", { name: "Total", exact: true }).getByRole("button", { name: /Total/ }).click();
-  await expect(page.getByText("Authorized", { exact: true }).first()).toBeVisible();
-  await page.keyboard.press("Escape");
+  // D-156: whose hours the tiles show is a filter of the bar, so the list follows it.
+  const whose = page.getByRole("group", { name: "Whose hours" });
+  await expect(whose.getByRole("button", { name: /^Total/ })).toHaveAttribute("aria-pressed", "true");
+  await whose.getByRole("button", { name: /^Supervisors/ }).click();
+  await expect(page).toHaveURL(/who=supervisor/);
+  await expect(whose.getByRole("button", { name: /^Supervisors/ })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator("[data-usage-card=supervisor]")).toBeVisible();
+  await expectAccessible(page);
+  await whose.getByRole("button", { name: /^Total/ }).click();
+  await expect(page).not.toHaveURL(/who=/);
 
-  await page.getByRole("group", { name: "Total", exact: true }).getByRole("link", { name: /short/ }).click();
+  await page.locator("main").getByRole("link", { name: /^Short/ }).click();
   await expect(page).toHaveURL(/show=usage/);
   await expect(page).toHaveURL(/result=short/);
   const rows = page.locator("tr[data-result]");
@@ -92,7 +97,7 @@ test("VISIT-31 a consultant sees their own individuals by first name and initial
   const page = await context.newPage();
   await page.setViewportSize({ width: 390, height: 844 });
   await open(page, `${originOf(LOGINS.consultant)}/service-logs?show=usage`);
-  await expect(page.getByRole("group", { name: "Consultants", exact: true })).toBeVisible();
+  await expect(page.getByRole("group", { name: "Whose hours" }).getByRole("button", { name: /^Consultants/ })).toBeVisible();
   const name = page.locator("tr[data-result] a").first();
   await expect(name).toHaveText(/^\S+.* \p{L}\.$/u);
   await name.click();
@@ -127,8 +132,8 @@ test("VISIT-33 Service logs sort by a column's name and turn their pages, and th
   await english(context);
   const page = await context.newPage();
   await open(page, `${originOf(LOGINS.owner)}/approvals?month=all`);
-  const strip = page.locator("[data-usage-card]");
-  const numbers = await strip.allInnerTexts();
+  const tiles = page.getByRole("region", { name: /^Usage, / });
+  const numbers = await tiles.allInnerTexts();
   const rows = page.locator("main tbody tr");
   await expect(rows).toHaveCount(10);
   await expect(page.getByRole("columnheader", { name: "Visit", exact: true })).toHaveAttribute("aria-sort", "descending");
@@ -144,13 +149,25 @@ test("VISIT-33 Service logs sort by a column's name and turn their pages, and th
   await foot.getByRole("button", { name: /2/ }).click();
   await expect(page).toHaveURL(/page=2/);
   await expect(foot).toContainText("Showing 11–");
-  expect(await strip.allInnerTexts()).toEqual(numbers);
+  expect(await tiles.allInnerTexts()).toEqual(numbers);
   await foot.getByRole("combobox", { name: "Rows on a page" }).click();
   await page.getByRole("option", { name: "25" }).click();
   await expect(page).toHaveURL(/size=25/);
   await expect(page).not.toHaveURL(/page=/);
   await expect(foot).toContainText("Showing 1–");
   await expectAccessible(page);
+  await context.close();
+});
+
+test("VISIT-31 D-156 the hours to review open the logs that wait, in the same month", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, storageState: stateFile("owner") });
+  await english(context);
+  const page = await context.newPage();
+  await open(page, `${originOf(LOGINS.owner)}/approvals`);
+  await page.locator("main").getByRole("link", { name: /^Approved.*to review/ }).click();
+  await expect(page).toHaveURL(/view=review/);
+  await expect(page).not.toHaveURL(/month=all/);
+  await expect(page.locator("main tbody tr").first()).toContainText("To review");
   await context.close();
 });
 

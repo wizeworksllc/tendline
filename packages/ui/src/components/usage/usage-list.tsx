@@ -5,7 +5,7 @@ import { listSize, listSort, USAGE_SORTS, type ListSort, type UsageLine, type Us
 import type { UsageWords } from "@tendline/i18n";
 import { ChevronRight } from "../../icons";
 import { ListFoot, SortHead, type SortColumn } from "../list-page/list-page";
-import { usageRows, type UsageApp } from "./usage-strip";
+import { usageRows, type UsageApp } from "./usage-tiles";
 import { staffLine, UsageBadge } from "./usage-facts";
 
 export interface UsageLinks {
