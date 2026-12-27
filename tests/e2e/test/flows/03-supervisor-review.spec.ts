@@ -33,7 +33,7 @@ test.describe("flow 3: supervisor review", () => {
     const review = await bcba.newPage();
 
     // APPR-02: the queue lists only visits that need a person, each with its reason.
-    await review.goto(`${ORIGINS.staff}/approvals?view=review&month=all`);
+    await review.goto(`${ORIGINS.staff}/approvals?view=review&month=all&size=100`);
     const link = review.locator(`a[href^="/approvals/${visitId}"]`);
     const row = review.getByRole("row").filter({ has: link });
     await expect(row).toContainText("Code not scanned: manual check-in");
@@ -46,7 +46,7 @@ test.describe("flow 3: supervisor review", () => {
     await dialog.getByRole("textbox", { name: "What needs fixing" }).fill(comment);
     await dialog.getByRole("button", { name: "Send back" }).click();
     await expect(dialog).toBeHidden();
-    await review.goto(`${ORIGINS.staff}/approvals?view=sent_back&month=all`);
+    await review.goto(`${ORIGINS.staff}/approvals?view=sent_back&month=all&size=100`);
     await expect(review.getByRole("row").filter({ has: review.locator(`a[href^="/approvals/${visitId}"]`) })).toBeVisible();
 
     // The consultant gets the comment and submits the visit again. The submitted note stays as it was (D-128).
