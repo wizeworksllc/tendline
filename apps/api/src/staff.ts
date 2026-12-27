@@ -183,7 +183,7 @@ export async function requiredCredentials(tx: Tx) {
 }
 
 /** STAFF-01: the ids of the clients one person works on: as their BCBA, or on the client's team today. */
-const workingOn = (person: SQL) => sql`
+export const workingOn = (person: SQL) => sql`
   select c.id from app.clients c where c.bcba_id = ${person}
   union
   select t.client_id from app.client_team t where t.staff_id = ${person} and t.ended_on is null`;

@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
-import type { ClientDetail, CustomerDetail, CustomerList, FacilityAdded, FacilityList, FacilitySession, FacilitySessionList, MyDay, HoursReport, MySession, PartnerDetail, PartnerPlaces, PayPeriodDetail, PrivateInvoiceDetail, PrivatePayOverview, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, VisitDetail, VisitOptions } from "@tendline/contracts";
+import type { ApprovalList, ClientDetail, CustomerDetail, CustomerList, FacilityAdded, FacilityList, FacilitySession, FacilitySessionList, MyDay, HoursReport, MySession, PartnerDetail, PartnerPlaces, PayPeriodDetail, PrivateInvoiceDetail, PrivatePayOverview, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, VisitDetail, VisitOptions } from "@tendline/contracts";
 import type { GeocodingAdapter } from "@tendline/adapter-geocoding";
 import { memoryStorage } from "@tendline/adapter-storage";
 import { createApp } from "../src/app.ts";
@@ -519,6 +519,20 @@ describe("community partners for the office (VISIT-17, D-111)", () => {
     expect(one.onShift).toMatchObject([{ name: "Renata Fixture" }]);
     expect(one.incidents).toEqual({ open: [], last90: 0 });
     expect(one.visits).not.toBeNull();
+  });
+
+  it("VISIT-32 D-161 a private-pay customer's service logs are those of the people at the places it pays for", async () => {
+    const logs = async (by: string) => json<ApprovalList>(await call(`/approvals?view=all&${by}`));
+    const { id: customer } = await json<{ id: string }>(await call("/private-pay/customers", { method: "POST", body: { name: "Juniper Family Trust (fictional)" } }));
+    await call(`/settings/facilities/${place}`, { method: "PATCH", body: { customerId: customer } });
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`insert into app.visits (client_id, staff_id, authorization_id, scheduled_start, scheduled_end, check_in_at, check_out_at, status)
+        select ${clientId}, ${consultant}, ${authorizationId}, d, d + interval '1 hour', d, d + interval '1 hour', 'submitted' from (select now() - interval '20 days' as d) x`),
+    );
+    const theirs = await logs(`client=${clientId}`);
+    expect(theirs.total).toBeGreaterThan(0);
+    expect((await logs(`customer=${customer}`)).items.map((x) => x.id)).toEqual(theirs.items.map((x) => x.id));
+    expect((await logs("customer=00000000-0000-4000-8000-000000000000")).total).toBe(0);
   });
 
   it("PLAT-01 VISIT-17 leaves the schedule, assignments and incidents out for Billing, and is closed to consultants", async () => {

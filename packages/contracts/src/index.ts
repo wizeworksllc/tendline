@@ -678,7 +678,11 @@ export const CLIENT_EXPORT_QUERY = ["status", "rc", "bcba", "attention", "sort"]
  */
 export const CLIENT_FILTERS = ["status", "attention", "rc", "bcba"] as const;
 /** POST /api/v1/clients/search: the same filters plus the words typed, sent in the body so no URL or log holds them. */
-export type ClientSearch = ClientListQuery & { q?: string };
+export type ClientSearch = ClientListQuery & ClientListScope & { q?: string };
+/** D-161: ?staff=<id>: only those this person works on, as their BCBA or on their team. For a list inside their record, never a filter of the page. */
+export interface ClientListScope {
+  staff?: string;
+}
 
 /** GET /api/v1/clients/:id (CLIENT-01). Every read is audited (PLAT-03). */
 /** VISIT-03, APPR-02: a community place the client goes, saved from a visit checked in there. */
@@ -1457,7 +1461,7 @@ export interface PartnerContact {
 /** GET /api/v1/partners/:id (D-111). Visits and incidents are null for a reader who may not see them. */
 export interface PartnerDetail {
   facility: PartnerPlace;
-  individuals: { id: string; firstName: string; lastName: string; consultants: string[]; lastVisit: string | null; nextVisit: LocalTime | null }[];
+  individuals: { id: string; firstName: string; lastName: string; uci: string | null; consultants: string[]; lastVisit: string | null; nextVisit: LocalTime | null }[];
   /** Visits at the place this month, and how many of its individuals had one in the last seven days. */
   visits: { done: number; booked: number; seenThisWeek: number } | null;
   /** Incidents of the individuals here: those the office has not reviewed, and how many in 90 days. */
@@ -2032,11 +2036,14 @@ export type ApprovalListQuery = Partial<Record<(typeof APPROVAL_LIST_QUERY)[numb
 export interface ServiceLogSearch {
   q: string;
 }
-/** D-161: the record a list of service logs is about. facility and center: the people there now, and the authorizations of that center. */
-export const SERVICE_LOG_SCOPES = ["client", "staff", "facility", "center"] as const;
+/**
+ * D-161: the record a list of service logs is about. facility and center: the people there now, and the authorizations of
+ * that center. customer: the people at the community partners this private-pay customer pays for.
+ */
+export const SERVICE_LOG_SCOPES = ["client", "staff", "facility", "center", "customer"] as const;
 export type ServiceLogScope = { of: (typeof SERVICE_LOG_SCOPES)[number]; id: string };
 /** POST /api/v1/approvals/list and /me/service-logs/list: the list by the words typed: a name, a UCI, the consultant, the service or what was done. */
-export type ServiceLogListSearch = ApprovalListQuery & { facility?: string; center?: string; q: string };
+export type ServiceLogListSearch = ApprovalListQuery & { facility?: string; center?: string; customer?: string; q: string };
 /** An individual with a service log, to narrow the list to (D-154). */
 export type ServiceLogPerson = VisitSummary["client"];
 /** The first ones that match, by name. */
@@ -2414,6 +2421,19 @@ export interface PersonWeek {
   week: MyWeek;
   today: string;
 }
+
+/** D-161: one line of a person's time: a day's visits and sessions together, or one entry of other work. */
+export type PersonTimeRow =
+  | { kind: "visits"; day: string; minutes: number; visits: number; sessions: number; /** Logs still to submit or sent back, and those that wait for review. */ todo: number; review: number }
+  | { kind: "entry"; day: string; minutes: number; entry: TimeEntry };
+/** GET /api/v1/time/people/:id/days: their time over the last PERSON_TIME_DAYS days, newest first. */
+export interface PersonTime {
+  today: string;
+  items: PersonTimeRow[];
+}
+export const PERSON_TIME_DAYS = 90;
+export const PERSON_TIME_SORTS = ["day", "hours", "status"] as const;
+export const PERSON_TIME_SORT_START = "-day";
 
 /** GET /api/v1/time/:id: one entry, with the rest of that person's day around it. */
 export interface TimeEntryView {

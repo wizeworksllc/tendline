@@ -14,7 +14,7 @@ import { fullName } from "@/lib/clients";
 import { logState, openLogHref } from "@/lib/service-logs";
 
 /** Whose page it is: that person has no column. */
-const MISSING = { client: "client", staff: "staff", facility: null, center: null } satisfies Record<ServiceLogScope["of"], ApprovalSort | null>;
+const MISSING = { client: "client", staff: "staff", facility: null, center: null, customer: null } satisfies Record<ServiceLogScope["of"], ApprovalSort | null>;
 
 /**
  * D-161: the service logs inside a record, as rows of the Service logs page without the column the page itself says.

@@ -43,6 +43,9 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
 
   // PLAT-07 (D-114): Regional Centers for the office. The handler leaves out what the reader's roles do not see.
   [READ, p("/centers(/:id)?"), need("settings", "read")],
+  // D-161: the lists behind two of its tabs. They need what the same lists elsewhere need, too.
+  [READ, p("/centers/:id/authorizations"), needAll("authorizations", "read")],
+  [READ, p("/centers/:id/invoices"), need("billing_worksheets", "read")],
 
   // VISIT-17 (D-111): Community partners for the office. The handler leaves out what the reader's roles do not see.
   [READ, p("/partners(/:id)?"), need("settings", "read")],
@@ -189,7 +192,7 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   // TIME-03 (D-70): time outside visits to approve. Logging one's own is under /me.
   [READ, p("/time"), need("staff_time", "approve")],
   // D-103: the office's week, one person's week or entry, and their mileage. Approving several at once.
-  [READ, p("/time/(team|people/:id|:id)"), need("staff_time", "approve")],
+  [READ, p("/time/(team|people/:id(/days)?|:id)"), need("staff_time", "approve")],
   [["POST"], p("/time/approve"), need("staff_time", "approve")],
   [READ, p("/travel/(team|people/:id)"), need("staff_time", "approve")],
   // PTO: the company calendar reads who is off (names only); deciding needs approve.

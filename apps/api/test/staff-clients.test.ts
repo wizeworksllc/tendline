@@ -198,6 +198,16 @@ describe("BCBA filter on Clients (CLIENT-01)", () => {
     const found = (await (await send("/clients/search", "POST", { q: "Fixture", bcba: otherBcba })).json()) as ClientList;
     expect(names(found)).toEqual(["Elsewhere"]);
   });
+
+  it("STAFF-01 D-161 ?staff= keeps those one person works on, as their BCBA or on their team, and never past the reader's own", async () => {
+    const names = (l: ClientList) => l.items.map((c) => c.firstName).sort();
+    expect(names(await get<ClientList>(`/clients?staff=${otherBcba}`))).toEqual(["Elsewhere"]);
+    expect(names(await get<ClientList>(`/clients?staff=${ops}`))).toEqual([]);
+    expect((await get<ClientList>(`/clients?staff=${otherBcba}`, asStaff(bcba))).total).toBe(0);
+    expect((await get<ClientList>("/clients?staff=not-an-id")).total).toBe(0);
+    const found = (await (await send("/clients/search", "POST", { q: "Fixture", staff: bcba })).json()) as ClientList;
+    expect(names(found)).toEqual(["Renewal"]);
+  });
 });
 
 describe("a client's Visits tab (VISIT-01, APPR-01)", () => {

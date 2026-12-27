@@ -2,7 +2,7 @@
 // service and individual a list is narrowed to, the individuals words match, and
 // the visits the notice pill lists.
 import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
-import { approvals, authorizations, clients, staff, vendorServices, visits, type Tx } from "@tendline/db";
+import { approvals, authorizations, clients, facilities, staff, vendorServices, visits, type Tx } from "@tendline/db";
 import {
   CLIENT_SERVICES,
   SERVICE_LOG_NOTICE_ROWS,
@@ -28,6 +28,8 @@ export interface NarrowedTo {
   /** D-161: the visits of the people at this community partner now, and those authorized by this Regional Center. */
   facility?: string | undefined;
   center?: string | undefined;
+  /** The people at the community partners this private-pay customer pays for. */
+  customer?: string | undefined;
   /** Words typed: a name, a UCI, the consultant, the service or what was done. */
   q?: string | undefined;
   /** Whose work it is: consultants or supervisors, as the usage tiles split it (D-156). */
@@ -45,6 +47,9 @@ export function narrowed(tx: Tx, by: NarrowedTo): SQL | undefined {
     by.client && UUID.test(by.client) ? eq(visits.clientId, by.client) : undefined,
     by.facility && UUID.test(by.facility) ? inArray(visits.clientId, tx.select({ id: clients.id }).from(clients).where(eq(clients.facilityId, by.facility))) : undefined,
     by.center && UUID.test(by.center) ? inArray(visits.authorizationId, tx.select({ id: authorizations.id }).from(authorizations).innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId)).where(eq(vendorServices.regionalCenterId, by.center))) : undefined,
+    by.customer && UUID.test(by.customer)
+      ? inArray(visits.clientId, tx.select({ id: clients.id }).from(clients).innerJoin(facilities, eq(facilities.id, clients.facilityId)).where(eq(facilities.customerId, by.customer)))
+      : undefined,
     by.q ? holding(tx, by.q) : undefined,
     who ? sql`${visits.id} in ${visitsBy(who)}` : undefined,
   );
@@ -64,7 +69,7 @@ function holding(tx: Tx, q: string): SQL {
 }
 
 /** What a request narrows the list to; from the address, or from a search's body. */
-export const narrowOf = (get: (key: string) => string | undefined): NarrowedTo => ({ month: get("month"), staff: get("staff"), service: get("service"), client: get("client"), who: get("who"), facility: get("facility"), center: get("center") });
+export const narrowOf = (get: (key: string) => string | undefined): NarrowedTo => ({ month: get("month"), staff: get("staff"), service: get("service"), client: get("client"), who: get("who"), facility: get("facility"), center: get("center"), customer: get("customer") });
 
 const PERSON = { id: clients.id, firstName: clients.firstName, lastName: clients.lastName, uci: clients.uci };
 const withLog = (tx: Tx, where: SQL | undefined) => inArray(clients.id, tx.select({ id: visits.clientId }).from(visits).where(and(HAS_SERVICE_LOG, where)));
