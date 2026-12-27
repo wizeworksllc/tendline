@@ -83,11 +83,12 @@ describe("All hides nothing (D-139)", () => {
     );
     const first = await get<WebsiteMessageList>("/website-messages?view=all");
     expect(first.counts.all).toBe(first.counts.open + first.counts.done);
-    expect(first.items).toHaveLength(ALL_VIEW_PAGE);
+    expect(first.items).toHaveLength(10);
+    expect(first.total).toBe(ALL_VIEW_PAGE + 5);
     expect(first.items[0]!.name).toBe("Visitor 1");
-    const last = await get<WebsiteMessageList>("/website-messages?view=all&page=99");
-    expect(last.page).toBe(2);
-    expect(last.items).toHaveLength(5);
+    const last = await get<WebsiteMessageList>("/website-messages?view=all&size=100&page=99");
+    expect(last.page).toBe(Math.ceil((ALL_VIEW_PAGE + 5) / 100));
+    expect(last.items).toHaveLength((ALL_VIEW_PAGE + 5) % 100);
   });
 
   it("D-139 every other list answers its All view with a count of everything", async () => {

@@ -4499,21 +4499,36 @@ export interface WebsiteMessage {
   topic: MessageTopic;
   body: string;
   lang: "en" | "es";
-  receivedAt: string;
+  receivedAt: LocalTime;
+  /** Whole days it has waited for an answer. Null once it is done. */
+  waitedDays: number | null;
   /** When someone marked it done, and who. Null while it waits. */
-  doneAt: string | null;
+  doneAt: LocalTime | null;
   doneBy: string | null;
 }
+/** WEB-16 (D-160): a message that has waited this many whole days needs a look. */
+export const MESSAGE_LATE_DAYS = 3;
 
 export const MESSAGE_VIEWS = ["all", "open", "done"] as const;
 export type MessageView = (typeof MESSAGE_VIEWS)[number];
 
-/** WEB-16: GET /website-messages?view=open|done|all&page. Open ones oldest first, done ones newest first, 200 at most; all of them newest first, by page. */
+export const MESSAGE_SORTS = ["name", "about", "received", "status"] as const;
+export type MessageSort = (typeof MESSAGE_SORTS)[number];
+/** Waiting ones start with the longest wait; the other views with the newest. */
+export const messageSortStart = (view: MessageView): string => (view === "open" ? "received" : "-received");
+/** WEB-16 (D-160): GET /website-messages, and POST /website-messages/search with `q` in the body. */
+export const MESSAGE_LIST_QUERY = ["view", "topic", "sort", "size", "page"] as const;
+export type MessageListQuery = Partial<Record<(typeof MESSAGE_LIST_QUERY)[number], string>>;
+
 export interface WebsiteMessageList {
   items: WebsiteMessage[];
+  /** Every message, whatever the topic or the words. */
   counts: Record<MessageView, number>;
-  /** The page of the `all` view shown (D-139); 1 on the others. */
+  /** How many the filters and the words leave. */
+  total: number;
   page: number;
+  /** The ones that have waited MESSAGE_LATE_DAYS or more, longest first. */
+  late: { id: string; name: string; topic: MessageTopic; waitedDays: number }[];
 }
 
 /** WEB-15: who said it. The words for each are in @tendline/i18n. */

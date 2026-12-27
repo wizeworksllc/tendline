@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { CONTENT_AUDIENCES, CONTENT_FILTER_AUDIENCES, QUESTION_VIEWS, questionSortStart } from "@tendline/contracts";
+import { CONTENT_AUDIENCES, CONTENT_FILTER_AUDIENCES, MESSAGE_LATE_DAYS, QUESTION_VIEWS, questionSortStart } from "@tendline/contracts";
 import { staffWords } from "@tendline/i18n";
+import { lateGroups, messageState } from "../app/messages/messages";
 import { visitPeriod, weekOf } from "../app/visits/~/list/filters";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
@@ -18,6 +19,17 @@ describe("list pages follow the index page standard (D-131)", () => {
   it("CONTENT-10 D-131 Questions start on Waiting with the longest wait first; the other views start with the newest", () => {
     expect(read("app/library/questions/page.tsx")).toContain('start: "open"');
     expect(QUESTION_VIEWS.map(questionSortStart)).toEqual(["-asked", "-asked", "asked", "-asked"]);
+  });
+
+  it("WEB-16 D-160 Messages: 3 days waiting is late in the badge and in the pill, and a done one never is", () => {
+    const state = (waitedDays: number | null) => messageState({ waitedDays }, "en");
+    expect([state(2).tone, state(MESSAGE_LATE_DAYS).tone, state(null).tone]).toEqual(["waiting", "warning", "ok"]);
+    const [late] = lateGroups(Array.from({ length: 7 }, (_, i) => ({ id: `m${i}`, name: "Ann Lee", topic: "services" as const, waitedDays: 9 - i })), "en");
+    expect(late!.title).toBe("7 messages have waited 3 days or more");
+    // What was dismissed is kept in the browser: ids, never a name.
+    expect(late!.ids).toEqual(["m0", "m1", "m2", "m3", "m4", "m5", "m6"]);
+    expect(late!.items).toHaveLength(5);
+    expect(lateGroups([], "es")[0]!.ids).toEqual([]);
   });
 
   it("PLAT-03 D-131 Audit log: the period, the kind of action, the individual once picked and the person are all in the search bar", () => {

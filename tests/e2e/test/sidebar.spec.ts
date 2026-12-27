@@ -29,7 +29,7 @@ test("NAV-03 NAV-04 folds to a 68 px rail and back by the button and by Ctrl+[, 
   await page.keyboard.press("Control+BracketLeft");
   await expectWidth(page, 264);
 
-  const field = page.getByRole("searchbox").or(page.getByRole("textbox")).first();
+  const field = page.getByRole("combobox", { name: "Find a person or add a filter" });
   await field.focus();
   await page.keyboard.press("Control+BracketLeft");
   // Give a toggle the time it would take, then check nothing moved.

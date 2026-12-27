@@ -34,3 +34,26 @@ test("PLAT-08 CLIENT-01 Individuals: sort, page, a tile, and a search that stays
   expect(decodeURIComponent(page.url())).not.toContain(last);
   await context.close();
 });
+
+test("WEB-16 D-160 Messages: a row opens beside the list, and Mark done closes it and takes it off the waiting ones", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, storageState: stateFile("owner") });
+  await english(context);
+  const page = await context.newPage();
+  await open(page, `${originOf(LOGINS.owner)}/messages`);
+  const before = await rows(page).count();
+  const link = rows(page).first().getByRole("link");
+  const name = (await link.innerText()).trim();
+  await link.click();
+  await expect(page).toHaveURL(/\/messages\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { name })).toBeVisible();
+  await page.getByRole("button", { name: "Mark done" }).click();
+  await expect(page).toHaveURL(/\/messages$/);
+  await expect(rows(page)).toHaveCount(before - 1);
+
+  // Put it back, so the test can run again.
+  await open(page, `${originOf(LOGINS.owner)}/messages?view=done`);
+  await rows(page).getByRole("link", { name: new RegExp(`^${name},`) }).click();
+  await page.getByRole("button", { name: "Mark waiting" }).click();
+  await expect(page.getByRole("button", { name: "Mark done" })).toBeVisible();
+  await context.close();
+});
