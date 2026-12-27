@@ -129,10 +129,10 @@ Status: **Locked** (D-131, the toolbar moved into the card by D-143). Brandon si
 
 - `FilterBar` (`@tendline/ui/filter-bar`) is under the page header and is the only place that sets a filter, for the numbers and the list together. What is on shows in it, each with an X. A click lists quick picks and every filter; typing finds a person or a choice. The words typed never go into the address.
 - Filters and the view buttons are joined onto the bar's right end (`SEGMENT`), never inside it. The bar and its segments have the border every card has (`base-300`); only focus changes it. Under 48rem the tags go below the bar; on a phone the menu fills the screen.
-- The numbers are one thin strip (`UsageStrip` on Service logs). A name opens the rest; a number that is a problem links to its list by setting the bar.
+- The numbers on Service logs are colour tiles (`UsageTiles`, D-156): the one to read first is the large tile, a problem is amber or red, what is done is green, and a tile at 0 is grey. A tile opens its list by setting the bar. Other pages keep one thin strip until their numbers are drawn.
 - What needs a look is the `NoticePill`, not an `Alert` above the list.
 - The list's card holds only the list and its foot, `ListFoot` (D-155): "Showing 1–10 of 38", Rows, and the pages. A list starts at 10 rows. Column names sort it (`SortHead`), and the bar's menu has Sort for a phone.
-- Pages, rows and sorting change only the list, never the numbers in the strip or the counts in the bar. A new sort, size or filter starts again at page 1. All three live in the address (`page`, `size`, `sort`, with a minus in front for last to first), and Clear leaves the sort and the size.
+- Pages, rows and sorting change only the list, never the numbers on top or the counts in the bar. A new sort, size or filter starts again at page 1. All three live in the address (`page`, `size`, `sort`, with a minus in front for last to first), and Clear leaves the sort and the size.
 
 Rules:
 

@@ -2015,7 +2015,7 @@ export type ApprovalSort = (typeof APPROVAL_SORTS)[number];
 export const APPROVAL_SORT_START = { all: "-visit", review: "-waiting", todo: "visit", sent_back: "visit", auto: "-visit" } as const satisfies Record<ApprovalView, string>;
 export const approvalSorts = (view: ApprovalView): ApprovalSort[] => APPROVAL_SORTS.filter((k) => k !== "waiting" || view === "review");
 /** The query keys GET /api/v1/approvals reads, also the approvals page's URL. Never a client name. */
-export const APPROVAL_LIST_QUERY = ["view", "month", "service", "staff", "client", "sort", "size", "page"] as const;
+export const APPROVAL_LIST_QUERY = ["view", "month", "service", "staff", "client", "who", "sort", "size", "page"] as const;
 export type ApprovalListQuery = Partial<Record<(typeof APPROVAL_LIST_QUERY)[number], string>>;
 /** POST /api/v1/approvals/search and /me/service-logs/search: a name or a UCI. The words go in the body, never a URL. */
 export interface ServiceLogSearch {

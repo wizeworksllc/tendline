@@ -151,7 +151,7 @@ export function myWorkRoutes(db: Db) {
     const me = c.var.userId;
     if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in to see your service logs");
     const view = SERVICE_LOG_VIEWS.find((v) => v === c.req.query("view")) ?? "all";
-    return c.json(await myLogs(c, me, view, { month: c.req.query("month"), service: c.req.query("service"), client: c.req.query("client") }, listSort(c.req.query("sort"), MY_LOG_SORTS, MY_LOG_SORT_START[view]), pageOf(c.req.query("page"), c.req.query("size"))));
+    return c.json(await myLogs(c, me, view, { month: c.req.query("month"), service: c.req.query("service"), client: c.req.query("client"), who: c.req.query("who") }, listSort(c.req.query("sort"), MY_LOG_SORTS, MY_LOG_SORT_START[view]), pageOf(c.req.query("page"), c.req.query("size"))));
   });
 
   // D-154: what the notice pill lists: the person's visits not submitted and the ones sent back, whatever month they are in.
