@@ -1,8 +1,9 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Button, Checkbox } from "@wizeworks/silicaui-react";
+import { Button, Checkbox } from "@wizeworks/silicaui-react";
 import { guardAction } from "@tendline/ui/app-updated";
 import { useKeepFields } from "@tendline/ui/keep-fields";
 import { refreshAfterClose } from "@tendline/ui/page-behind";
@@ -76,17 +77,17 @@ export function PageForm({
             </FieldErrorsProvider>
             <div ref={errorBox} tabIndex={-1} className="flex flex-col gap-3 outline-none empty:hidden">
               {state.warning && (
-                <Alert role="alert" color="warning" variant="soft" className="flex-col items-start gap-3">
+                <PageNote role="alert" color="warning" className="flex-col items-start gap-3">
                   <span className="whitespace-pre-line">{state.warning}</span>
                   <Checkbox name="acknowledge" value="yes" checked={understood === state} onChange={(e) => setUnderstood(e.target.checked ? state : null)} required color="warning">
                     {t.shared.form.understand}
                   </Checkbox>
-                </Alert>
+                </PageNote>
               )}
               {state.error && (
-                <Alert role="alert" color="error" variant="soft">
+                <PageNote role="alert" color="error">
                   {state.error}
-                </Alert>
+                </PageNote>
               )}
             </div>
       </FormModalBody>

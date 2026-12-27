@@ -2,27 +2,10 @@
 
 // STAFF-05, STAFF-06: the controls on a staff record's Documents and
 // onboarding and offboarding panels, and on Settings: Profile.
+import { PageNote } from "@tendline/ui/page-note";
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Alert,
-  Button,
-  Checkbox,
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  Field,
-  FieldControl,
-  FieldLabel,
-  Label,
-  NativeSelect,
-  Progress,
-} from "@wizeworks/silicaui-react";
+import { Button, Checkbox, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Field, FieldControl, FieldLabel, Label, NativeSelect, Progress } from "@wizeworks/silicaui-react";
 import { FileDrop } from "@tendline/ui/file-drop";
 import { DateField } from "@tendline/ui/date-field";
 import { DOCUMENT_MAX_BYTES, STAFF_DOCUMENT_KINDS, type ApiError, type ChecklistKind, type StaffDocument, type StaffDocumentKind } from "@tendline/contracts";
@@ -156,9 +139,9 @@ export function StaffUploadDialog({ staffId, name }: { staffId: string; name: st
             <p id="staff-document-expires-hint" className="field-description">{w.expiresHint}</p>
           </div>
           {error && (
-            <Alert role="alert" color="error" variant="soft">
+            <PageNote role="alert" color="error">
               {error}
-            </Alert>
+            </PageNote>
           )}
           <DialogFooter>
             {uploading ? (

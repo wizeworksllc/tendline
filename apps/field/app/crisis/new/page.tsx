@@ -1,8 +1,9 @@
+import { PageNote } from "@tendline/ui/page-note";
 import { redirect } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, List, ListRow } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Card, CardBody, List, ListRow } from "@wizeworks/silicaui-react";
 import { initials } from "@tendline/ui";
 import { dial } from "@tendline/ui/call-for-help";
-import { AlertTriangle, Phone } from "@tendline/ui/icons";
+import { Phone } from "@tendline/ui/icons";
 import { CallsCard } from "@/components/call-rows";
 import { CardHead } from "@/components/card-head";
 import type { Caller } from "@/components/crisis/picks";
@@ -67,8 +68,7 @@ export default async function CrisisCallPage({ searchParams }: { searchParams: P
       goers={screen.goers}
       staff={staff}
       noPlan={
-        <Alert color="warning" variant="soft">
-          <AlertTriangle aria-hidden />
+        <PageNote color="warning">
           <AlertContent className="gap-3">
             <div className="flex flex-col gap-1">
               <AlertTitle>{w.noPlanTitle}</AlertTitle>
@@ -83,7 +83,7 @@ export default async function CrisisCallPage({ searchParams }: { searchParams: P
               </a>
             )}
           </AlertContent>
-        </Alert>
+        </PageNote>
       }
       help={
         <>

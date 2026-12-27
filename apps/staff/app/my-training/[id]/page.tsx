@@ -1,10 +1,12 @@
+import { PageNote } from "@tendline/ui/page-note";
+import { ArrivalToast } from "@tendline/ui/alerts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Heading } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Heading } from "@wizeworks/silicaui-react";
 import { localize, portalWords } from "@tendline/i18n";
 import { LessonList, lessonMeta, nextLesson } from "@tendline/ui/course-parts";
-import { CircleCheck, Download } from "@tendline/ui/icons";
+import { Download } from "@tendline/ui/icons";
 import { PageCrumbs, RecordHeader } from "@/components/record-parts";
 import { getWords } from "@/lib/lang";
 import { getMyTraining } from "../data";
@@ -50,8 +52,7 @@ export default async function MyCoursePage({ params, searchParams }: Props) {
       <RecordHeader titleId="course-title" title={title} facts={course.summary && localize(course.summary, lang)} />
 
       {course.completedOn ? (
-        <Alert color="success" variant="soft" role="status">
-          <CircleCheck aria-hidden />
+        <PageNote color="success" role="status">
           <AlertContent>
             <AlertTitle>{mine.finished(title, f.date(course.completedOn))}</AlertTitle>
             <AlertDescription className="flex flex-col items-start gap-2">
@@ -62,16 +63,9 @@ export default async function MyCoursePage({ params, searchParams }: Props) {
               </a>
             </AlertDescription>
           </AlertContent>
-        </Alert>
+        </PageNote>
       ) : (
-        justDone && (
-          <Alert color="success" variant="soft" role="status">
-            <CircleCheck aria-hidden />
-            <AlertContent>
-              <AlertTitle>{t.lessonDoneNext(localize(lesson.title, lang))}</AlertTitle>
-            </AlertContent>
-          </Alert>
-        )
+        justDone && <ArrivalToast params={["done"]} title={t.lessonDoneNext(localize(lesson.title, lang))} />
       )}
 
       {/* From a tablet the lesson is on the left and the list of lessons beside it; on a wide screen the video stops growing. */}

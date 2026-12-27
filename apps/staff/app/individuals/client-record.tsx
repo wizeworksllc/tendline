@@ -1,7 +1,7 @@
+import { PageNote } from "@tendline/ui/page-note";
+import { PageAlerts } from "@tendline/ui/alerts";
 import Link from "next/link";
-import {
-  Alert, AlertActions, AlertContent, AlertDescription, AlertTitle, Button, Card, CardBody, EmptyState, List, ListRow,
-} from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Button, Card, CardBody, EmptyState, List, ListRow } from "@wizeworks/silicaui-react";
 import { type Authorization, type ClientAvailability, type ClientContacts, type ClientDetail, type ClientDiagnoses, type ClientOverview, type ClientTeam, type VendorService } from "@tendline/contracts";
 import { hoursWords } from "@tendline/i18n";
 import { clientWeekLines } from "@tendline/ui/week-lines";
@@ -38,24 +38,32 @@ export async function needsRenewal(a: Authorization, pace: ClientOverview["pace"
   return renewalNote(a, pace, today, lang) !== null;
 }
 
-/** AUTH-06: the renewal warning, on Overview and on the Authorizations tab. Its link opens the renewal request panel. */
+/** AUTH-06: the renewal warning, in the pill on Overview and on the Authorizations tab. Its link opens the renewal request panel. */
 export async function RenewalAlert({ client, pace, today }: { client: ClientDetail; pace: ClientOverview["pace"]; today: string }) {
   const { lang, t } = await getWords();
   const first = client.authorizations.find((a) => a.status !== "ended");
   const note = first ? renewalNote(first, pace, today, lang) : null;
   if (!note || !first) return null;
   return (
-    <Alert color="warning" variant="soft" className="max-sm:flex-col max-sm:items-start">
-      <AlertContent>
-        <AlertTitle>{t.clients.record.renewalTitle}</AlertTitle>
-        <AlertDescription>{note}</AlertDescription>
-      </AlertContent>
-      <AlertActions>
-        <Link href={`/individuals/${client.id}/authorizations#renewal-${first.id}`} className="btn btn-sm">
-          {first.renewalRequests.length ? t.clients.renewal.open : t.clients.renewal.write}
-        </Link>
-      </AlertActions>
-    </Alert>
+    <PageAlerts
+      name={`renewal-${client.id}`}
+      groups={[
+        {
+          key: "renewal",
+          title: t.clients.record.renewalTitle,
+          tone: "warning",
+          ids: [first.id],
+          items: [
+            {
+              id: first.id,
+              title: t.clients.record.renewalTitle,
+              text: note,
+              act: { label: first.renewalRequests.length ? t.clients.renewal.open : t.clients.renewal.write, href: `/individuals/${client.id}/authorizations#renewal-${first.id}` },
+            },
+          ],
+        },
+      ]}
+    />
   );
 }
 
@@ -291,21 +299,21 @@ export async function ClientRecord({
   return (
     <div className="flex flex-col gap-page">
       {crisisOnly && (
-        <Alert color="info" variant="soft">
+        <PageNote color="info">
           <AlertContent>
             <AlertTitle>{w.crisisOnlyTitle}</AlertTitle>
             <AlertDescription>{w.crisisOnlyText}</AlertDescription>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
       {/* The visit code page prints the crisis line, but on-call staff only see crisis-service clients (packages/db/src/tenant.ts). */}
       {overview.card && client.status !== "discharged" && !client.services.includes("crisis") && !crisisOnly && (
-        <Alert color="warning" variant="soft">
+        <PageNote color="warning">
           <AlertContent>
             <AlertTitle>{w.offLineTitle(client.firstName)}</AlertTitle>
             <AlertDescription>{w.offLineText(terms.serviceLong.crisis)}</AlertDescription>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
       {can.authorizations && <RenewalAlert client={client} pace={overview.pace} today={today} />}
 

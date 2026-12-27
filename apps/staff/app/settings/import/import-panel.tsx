@@ -3,9 +3,10 @@
 // all of them. A file with one problem imports nothing: it is fixed in the
 // spreadsheet and chosen again. The file stays in the browser until sent and
 // is never kept.
+import { PageNote } from "@tendline/ui/page-note";
 import { useState } from "react";
 import Link from "next/link";
-import { Alert, Badge, Button, Card, Heading, Table } from "@wizeworks/silicaui-react";
+import { Badge, Button, Card, Heading, Table } from "@wizeworks/silicaui-react";
 import { FileDrop } from "@tendline/ui/file-drop";
 import { IMPORT_MAX_BYTES, type ApiError, type ImportKind, type ImportPreview, type ImportResult } from "@tendline/contracts";
 import { useWords } from "@/components/lang";
@@ -93,14 +94,14 @@ export function ImportPanel({ kind }: { kind: ImportKind }) {
       <Heading level={2} size={5} id="file-title">{w.file}</Heading>
 
       {done ? (
-        <Alert color="success" variant="soft" role="status">
+        <PageNote color="success" role="status">
           <span>{w.done(done.added, done.updated)}</span>
           <span className="flex flex-wrap gap-2.5">
             <Button type="button" onClick={again}>{w.another}</Button>
             {/* The Customers list sent the reader here, so the way back is one step. */}
             {done.kind === "customers" && <Link href={`${BASE}/customers`} className="btn">{w.seeCustomers}</Link>}
           </span>
-        </Alert>
+        </PageNote>
       ) : (
         <FileDrop
           lang={lang}
@@ -122,13 +123,13 @@ export function ImportPanel({ kind }: { kind: ImportKind }) {
       )}
 
       {error && (
-        <Alert role="alert" color="error" variant="soft">
+        <PageNote role="alert" color="error">
           <span>{error}</span>
-        </Alert>
+        </PageNote>
       )}
 
       {preview && preview.fileProblems.length > 0 && (
-        <Alert role="alert" color="error" variant="soft">
+        <PageNote role="alert" color="error">
           <div className="flex flex-col gap-1">
             <span className="font-semibold">{w.fileProblems}</span>
             <ul className="list-disc ps-5">
@@ -137,7 +138,7 @@ export function ImportPanel({ kind }: { kind: ImportKind }) {
               ))}
             </ul>
           </div>
-        </Alert>
+        </PageNote>
       )}
 
       {preview && !preview.fileProblems.length && (

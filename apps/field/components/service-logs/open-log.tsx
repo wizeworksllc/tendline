@@ -1,9 +1,10 @@
+import { PageNote } from "@tendline/ui/page-note";
 import { redirect } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, AlertTitle, EmptyState } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, EmptyState } from "@wizeworks/silicaui-react";
 import { VISIT_OPEN_STATUSES, type IndividualNotePage, type MyVisit } from "@tendline/contracts";
 import { logAnswers, placeNeedsWords, unfinishedLogFields } from "@tendline/domain";
 import { logFieldLabel, logPlaceText } from "@tendline/i18n";
-import { AlertTriangle, CircleAlert, ClipboardList } from "@tendline/ui/icons";
+import { CircleAlert, ClipboardList } from "@tendline/ui/icons";
 import { SidePanelAnswers, SidePanelBody, SidePanelRows, SidePanelSection } from "@tendline/ui/side-panel";
 import { NoteCard } from "@/components/note/note-card";
 import { StateLabel, statusTone } from "@/components/state-label";
@@ -79,8 +80,7 @@ export async function OpenLog({ id }: { id: string }) {
     >
       <SidePanelBody>
         {asked && (
-          <Alert color="warning" variant="soft">
-            <CircleAlert aria-hidden />
+          <PageNote color="warning" icon={<CircleAlert aria-hidden />}>
             <AlertContent>
               <AlertTitle>{`${asked.by ? t.submit.sentBackBy(asked.by.name) : t.submit.sentBackOffice}, ${f.shortDay(asked.at.day)}`}</AlertTitle>
               <AlertDescription>
@@ -89,16 +89,15 @@ export async function OpenLog({ id }: { id: string }) {
               </AlertDescription>
             </AlertContent>
             {asked.by && <MessageButton staffId={asked.by.id} />}
-          </Alert>
+          </PageNote>
         )}
         {open &&
           v.flags.map((flag) => (
-            <Alert key={flag.code} color="warning" variant="soft">
-              <AlertTriangle aria-hidden />
+            <PageNote key={flag.code} color="warning">
               <AlertContent>
                 <AlertDescription>{flagLine(flag, v.scheduledStart, words)}</AlertDescription>
               </AlertContent>
-            </Alert>
+            </PageNote>
           ))}
         {/* The flag already says the visit goes past the units. */}
         {open && mine.unitsLeft <= 0 && !v.flags.some((x) => x.code === "UNITS_EXCEEDED") && <UnitsFact mine={mine} words={words} />}

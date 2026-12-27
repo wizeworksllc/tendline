@@ -1,8 +1,10 @@
+import { PageNote } from "@tendline/ui/page-note";
+import { ArrivalToast } from "@tendline/ui/alerts";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, EmptyState, Heading } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, EmptyState, Heading } from "@wizeworks/silicaui-react";
 import { roleCan, type OnCallShift, type OnCallWeek } from "@tendline/contracts";
-import { AlertTriangle, ChevronLeft, ChevronRight, CircleCheck, PhoneCall } from "@tendline/ui/icons";
+import { AlertTriangle, ChevronLeft, ChevronRight, PhoneCall } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { listStaff } from "@/app/individuals/data";
 import { at, handoffs, phoneStart, rosterColumns, spanLines, weekLabel } from "@/lib/crisis";
@@ -60,25 +62,16 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
         }
       />
 
-      {raw.logged && (
-        <Alert color="success" variant="soft" role="status">
-          <CircleCheck aria-hidden />
-          <AlertContent>
-            <AlertTitle>{w.logged}</AlertTitle>
-            <AlertDescription>{w.loggedText}</AlertDescription>
-          </AlertContent>
-        </Alert>
-      )}
+      {raw.logged && <ArrivalToast params={["logged"]} title={w.logged} text={w.loggedText} />}
       {!now && (
-        <Alert color="error" variant="soft">
-          <AlertTriangle aria-hidden />
+        <PageNote color="error" icon={<AlertTriangle aria-hidden />}>
           <AlertContent>
             <AlertTitle>{w.nobody}</AlertTitle>
             <AlertDescription>
               {w.nobodyText} {canRoster ? w.addShift : w.tellOwner}
             </AlertDescription>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
 
       <Roster week={week} thisWeek={thisWeek} />

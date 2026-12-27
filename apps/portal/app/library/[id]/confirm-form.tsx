@@ -1,6 +1,7 @@
 "use client";
+import { PageNote } from "@tendline/ui/page-note";
 import { useActionState, useState } from "react";
-import { Alert, AlertDescription, Button, Checkbox } from "@wizeworks/silicaui-react";
+import { AlertDescription, Button, Checkbox } from "@wizeworks/silicaui-react";
 import { portalWords, type Lang } from "@tendline/i18n";
 import { confirmItem } from "./actions";
 import { guardAction } from "@tendline/ui/app-updated";
@@ -15,9 +16,9 @@ export function ConfirmForm({ id, again, lang }: { id: string; again: boolean; l
       <p id="confirm-title" className="font-semibold">{t.confirmTitle}</p>
       {!again && <p className="text-sm text-secondary">{t.confirmText}</p>}
       {state?.error && (
-        <Alert color="error" variant="soft" role="alert">
+        <PageNote color="error" role="alert">
           <AlertDescription>{state.error}</AlertDescription>
-        </Alert>
+        </PageNote>
       )}
       {/* The 44 px row is the label's: a height on the checkbox itself would stretch the box. */}
       <div className="flex min-h-11 items-center">

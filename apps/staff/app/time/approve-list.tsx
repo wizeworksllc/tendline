@@ -1,8 +1,9 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import Link from "next/link";
 import { useActionState, useEffect, useState } from "react";
-import { Alert, Button, Card, Checkbox, Heading, List, ListRow } from "@wizeworks/silicaui-react";
+import { Button, Card, Checkbox, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import { hoursWords } from "@tendline/i18n";
 import { guardAction } from "@tendline/ui/app-updated";
 import { Check } from "@tendline/ui/icons";
@@ -84,7 +85,7 @@ export function ApproveList({ groups, select }: { groups: ApproveGroup[]; select
               </Button>
             </span>
           )}
-          {state.error && <Alert role="alert" color="error" variant="soft" className="basis-full">{state.error}</Alert>}
+          {state.error && <PageNote role="alert" color="error" className="basis-full">{state.error}</PageNote>}
         </form>
       )}
       {groups.map((g) => (

@@ -103,7 +103,7 @@ export function centerTodo(c: CenterPage, may: { settings: boolean }, lang: Lang
   }));
   const ask = c.ending.filter((e) => !e.asked);
   if (ask.length) {
-    out.push({ key: "ending", label: w.endingSoon, text: w.todo.ending(ask.length, f.dateShort(ask.at(-1)!.endDate)), act: w.todo.review, href: `/individuals?rc=${c.id}&attention=ending` });
+    out.push({ key: `ending-${ask.length}`, label: w.endingSoon, text: w.todo.ending(ask.length, f.dateShort(ask.at(-1)!.endDate)), act: w.todo.review, href: `/individuals?rc=${c.id}&attention=ending` });
   }
   for (const m of [...c.months].reverse()) {
     if (!m.held || m.invoice) continue;

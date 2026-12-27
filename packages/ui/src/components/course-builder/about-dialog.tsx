@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "../page-note/page-note";
 import { useState, useTransition } from "react";
-import { Alert, Button, Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle, Field, FieldControl, FieldLabel, Textarea } from "@wizeworks/silicaui-react";
+import { Button, Dialog, DialogClose, DialogContent, DialogFooter, DialogHeader, DialogTitle, Field, FieldControl, FieldLabel, Textarea } from "@wizeworks/silicaui-react";
 import { COURSE_LIMITS as L, type CourseEditor } from "@tendline/contracts";
 import { courseBuilderWords } from "@tendline/i18n";
 import type { BuilderApp } from "./app";
@@ -67,9 +68,9 @@ function AboutForm({ course, app, onSaved }: { course: CourseEditor; app: Builde
         <FieldControl render={<Textarea rows={2} className="field-sizing-content" />} value={v.aboutEs} onChange={set("aboutEs")} maxLength={L.about} lang="es" />
       </Field>
       {error && (
-        <Alert role="alert" color="error" variant="soft">
+        <PageNote role="alert" color="error">
           {error}
-        </Alert>
+        </PageNote>
       )}
       <DialogFooter>
         <DialogClose>

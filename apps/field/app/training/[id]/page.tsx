@@ -1,9 +1,11 @@
+import { PageNote } from "@tendline/ui/page-note";
+import { ArrivalToast } from "@tendline/ui/alerts";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Heading } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Heading } from "@wizeworks/silicaui-react";
 import { localize, portalWords } from "@tendline/i18n";
 import { LessonList, lessonMeta, nextLesson } from "@tendline/ui/course-parts";
-import { CircleCheck, Download } from "@tendline/ui/icons";
+import { Download } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { PageCrumbs, RecordColumns } from "@/components/record-parts";
@@ -55,8 +57,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
       />
       <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
         {course.completedOn ? (
-          <Alert color="success" variant="soft" role="status">
-            <CircleCheck aria-hidden />
+          <PageNote color="success" role="status">
             <AlertContent>
               <AlertTitle>{t.training.finished(title, f.shortDay(course.completedOn))}</AlertTitle>
               <AlertDescription className="flex flex-col items-start gap-2">
@@ -67,16 +68,9 @@ export default async function CoursePage({ params, searchParams }: Props) {
                 </a>
               </AlertDescription>
             </AlertContent>
-          </Alert>
+          </PageNote>
         ) : (
-          justDone && (
-            <Alert color="success" variant="soft" role="status">
-              <CircleCheck aria-hidden />
-              <AlertContent>
-                <AlertTitle>{portal.lessonDoneNext(localize(lesson.title, lang))}</AlertTitle>
-              </AlertContent>
-            </Alert>
-          )
+          justDone && <ArrivalToast params={["done"]} title={portal.lessonDoneNext(localize(lesson.title, lang))} />
         )}
 
         <RecordColumns

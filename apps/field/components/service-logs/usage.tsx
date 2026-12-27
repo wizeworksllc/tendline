@@ -76,7 +76,7 @@ export function LogsTop({ usage, list, attention }: { usage: UsageMonth; list: P
 }
 
 /** D-154: what needs a look, in the pill over the page. */
-export function LogNotices({ attention, person }: { attention: ServiceLogAttention; person: string }) {
+export function LogNotices({ attention }: { attention: ServiceLogAttention }) {
   const { lang, terms, f } = useWords();
   const place = (v: VisitSummary) => {
     const at = v.serviceLogLocation;
@@ -85,10 +85,8 @@ export function LogNotices({ attention, person }: { attention: ServiceLogAttenti
   return (
     <ServiceLogNotices
       attention={attention}
-      person={person}
       words={listPageWords(lang)}
       f={f}
-      link={Link}
       name={clientName}
       place={place}
       openHref={(id) => openLogHref(id)}

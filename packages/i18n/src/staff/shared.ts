@@ -314,7 +314,7 @@ const en = {
     },
     /** The "Needs a look" box and the badge on the page's row. */
     attention: {
-      title: "Needs a look",
+      left: (n: number) => (n === 1 ? "1 setup step left" : `${n} setup steps left`),
       domainWaiting: (host: string) => `${host} waits for a DNS step. Your other addresses work.`,
       domainWrong: (host: string) => `${host} is not set up right.`,
       domainAct: "See the steps",
@@ -734,7 +734,7 @@ const es: Words = {
       retention: (years, held) => (held ? `${years} años después del alta · ${held} retenidos` : `${years} años después del alta`),
     },
     attention: {
-      title: "Necesita revisión",
+      left: (n) => (n === 1 ? "Falta 1 paso de configuración" : `Faltan ${n} pasos de configuración`),
       domainWaiting: (host) => `${host} espera un paso de DNS. Sus otras direcciones funcionan.`,
       domainWrong: (host) => `${host} no está bien configurado.`,
       domainAct: "Ver los pasos",

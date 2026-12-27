@@ -1,17 +1,14 @@
 "use client";
 
-import type { ElementType } from "react";
 import type { ServiceLogAttention, ServiceLogNoticeKey, VisitSummary } from "@tendline/contracts";
 import type { FieldFormat, ListPageWords } from "@tendline/i18n";
-import { NoticePill } from "../notice-pill/notice-pill";
+import { PageAlerts } from "../alerts/alerts";
 
 /** D-154: the notice pill of Service logs: the visits with no submitted log and the ones sent back, in any month. */
 export function ServiceLogNotices({
   attention,
-  person,
   words: w,
   f,
-  link,
   name,
   place,
   openHref,
@@ -19,11 +16,8 @@ export function ServiceLogNotices({
   consultant,
 }: {
   attention: ServiceLogAttention;
-  /** Who is signed in: what they dismiss is theirs. */
-  person: string;
   words: ListPageWords;
   f: FieldFormat;
-  link: ElementType;
   name: (client: VisitSummary["client"]) => string;
   place: (v: VisitSummary) => string;
   openHref: (id: string) => string;
@@ -37,10 +31,8 @@ export function ServiceLogNotices({
       ? comment ? [{ label: l.fix, value: comment, warn: true }] : []
       : [{ label: l.missing, value: v.servicesPerformed ? l.submit : l.servicesPerformed, warn: true }];
   return (
-    <NoticePill
-      name={`service-logs:${person}`}
-      words={w.pill}
-      link={link}
+    <PageAlerts
+      name="service-logs"
       groups={attention.groups.map((g) => ({
         key: g.key,
         label: l.group[g.key],
@@ -49,8 +41,8 @@ export function ServiceLogNotices({
         text: l.text[g.key](g.ids.length),
         tone: g.key === "todo" ? "warning" : "error",
         ids: g.ids,
-        listHref: listHref[g.key],
-        listLabel: l.inList(g.ids.length),
+        list: { href: listHref[g.key], label: l.inList(g.ids.length) },
+        over: true,
         items: g.items.map(({ visit: v, comment }) => ({
           id: v.id,
           title: name(v.client),
@@ -63,8 +55,7 @@ export function ServiceLogNotices({
             { label: l.times, value: v.checkIn ? (v.checkOut ? l.and(f.clock(v.checkIn.time), f.clock(v.checkOut.time)) : f.clock(v.checkIn.time)) : l.notCheckedIn },
             ...missing(v, g.key, comment),
           ],
-          href: openHref(v.id),
-          open: l.open,
+          act: { label: l.open, href: openHref(v.id) },
         })),
       }))}
     />

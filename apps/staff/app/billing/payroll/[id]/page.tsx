@@ -1,10 +1,12 @@
+import { ArrivalToast } from "@tendline/ui/alerts";
+import { PageNote } from "@tendline/ui/page-note";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, Heading, Table } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, Heading, Table } from "@wizeworks/silicaui-react";
 import type { StaffFormat, StaffWords } from "@tendline/i18n";
 import { isSessionLine, type PayPeriodDetail } from "@tendline/contracts";
-import { AlertTriangle, CircleCheck, Clock, Download, Lock, Send } from "@tendline/ui/icons";
+import { Clock, Download, Lock, Send } from "@tendline/ui/icons";
 import { PageCrumbs, RecordHeader } from "@/components/record-parts";
 import { StateLabel } from "@/components/state-label";
 import { dollars } from "@/lib/format";
@@ -20,31 +22,26 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** What the period needs next, in one box above the totals. */
-function StatusAlert({ p, justExported, t, f }: { p: PayPeriodDetail; justExported: boolean; t: StaffWords; f: StaffFormat }) {
+function StatusAlert({ p, t, f }: { p: PayPeriodDetail; t: StaffWords; f: StaffFormat }) {
   const w = t.office.period;
   if (p.status === "exported") {
     return (
-      <Alert color={justExported ? "success" : undefined} variant="soft">
-        {justExported ? <CircleCheck aria-hidden /> : <Lock aria-hidden />}
+      <PageNote icon={<Lock aria-hidden />}>
         <AlertContent>
-          <AlertTitle>{justExported ? w.exportedLocked : w.exportedOn(f.date(p.exportedOn!), p.exportedBy?.name ?? null)}</AlertTitle>
-          <AlertDescription>
-            {justExported ? w.downloadImport : ""}
-            {w.lockedText}
-          </AlertDescription>
+          <AlertTitle>{w.exportedOn(f.date(p.exportedOn!), p.exportedBy?.name ?? null)}</AlertTitle>
+          <AlertDescription>{w.lockedText}</AlertDescription>
         </AlertContent>
-      </Alert>
+      </PageNote>
     );
   }
   if (!hasEnded(p, p.today)) {
     return (
-      <Alert color="info" variant="soft">
-        <Clock aria-hidden />
+      <PageNote color="info" icon={<Clock aria-hidden />}>
         <AlertContent>
           <AlertTitle>{w.openUntil(f.date(p.endsOn))}</AlertTitle>
           <AlertDescription>{w.openUntilText}</AlertDescription>
         </AlertContent>
-      </Alert>
+      </PageNote>
     );
   }
   // D-108: a period that has ended shows Before you export in place of an alert.
@@ -120,7 +117,8 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
         }
       />
 
-      <StatusAlert p={p} justExported={raw.exported === "1" && !open} t={t} f={f} />
+      {raw.exported === "1" && !open && p.status === "exported" && <ArrivalToast params={["exported"]} title={w.exportedLocked} text={w.downloadImport.trim()} />}
+      <StatusAlert p={p} t={t} f={f} />
 
       {ended && (
         <>
@@ -134,25 +132,23 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
       )}
 
       {open && !ended && p.unratedMiles > 0 && (
-        <Alert color="warning" variant="soft">
-          <AlertTriangle aria-hidden />
+        <PageNote color="warning">
           <AlertContent>
             <AlertTitle>{w.unratedTitle(milesText(p.unratedMiles))}</AlertTitle>
             <AlertDescription>
               {w.unratedText} <Link href="/settings/mileage" className="link font-semibold">{w.setRate}</Link>
             </AlertDescription>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
 
       {p.pushed && (
-        <Alert color="success" variant="soft">
-          <Send aria-hidden />
+        <PageNote color="success" icon={<Send aria-hidden />}>
           <AlertContent>
             <AlertTitle>{w.pushed(p.pushed.provider, f.date(p.pushed.on), p.pushed.by?.name ?? null)}</AlertTitle>
             <AlertDescription>{w.pushedRef(p.pushed.reference)}</AlertDescription>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
 
       {p.lines.length ? (

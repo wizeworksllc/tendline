@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useActionState } from "react";
-import { Alert, Button } from "@wizeworks/silicaui-react";
+import { Button } from "@wizeworks/silicaui-react";
 import { CLIENT_PLACE_NAME_MAX } from "@tendline/contracts";
 import { FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
@@ -35,7 +36,7 @@ export function ApproveButton({ id, next }: { id: string; next: string | null })
         {t.approve}
       </Button>
       {state.error && (
-        <Alert role="alert" color="error" variant="soft" className="basis-full">{state.error}</Alert>
+        <PageNote role="alert" color="error" className="basis-full">{state.error}</PageNote>
       )}
     </form>
   );

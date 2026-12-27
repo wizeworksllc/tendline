@@ -46,6 +46,8 @@ const rules = [
     msg: "Hand-made chip or pill. Use Silica's Badge, Filter or Tabs." },
   { id: "hand-made-surface", section: "3. Layout and components", exts: MARKUP, re: /\brounded-(box|field)\b[^"'`]*\bborder\b|\bborder\b[^"'`]*\brounded-(box|field)\b|\bborder-dashed\b/,
     msg: "Hand-made box. Use Silica's Card, EmptyState or field components." },
+  { id: "hand-made-alert", section: "3. Layout and components", exts: new Set([".tsx", ".jsx"]), skipPath: /^packages\/ui\/src\/components\/page-note\//, re: /<Alert\b/,
+    msg: "Hand-made alert. What needs a look goes in the pill (useAlerts), what just happened in a toast (useToast), and safety, mistakes and facts in a PageNote (D-158)." },
   { id: "hand-made-nav", section: "3. Layout and components", exts: new Set([".tsx", ".jsx"]), re: /aria-label="Breadcrumb"|<details\b/,
     msg: "Hand-made breadcrumb or disclosure. Use Silica's Breadcrumb or Collapse." },
   { id: "heading-override", section: "3. Layout and components", exts: new Set([".tsx", ".jsx"]), re: /<h[1-6]\b[^>]*className="[^"]*\b(text-(xs|sm|base|lg|xl|[2-4]xl)|font-(semibold|bold|medium))\b/,

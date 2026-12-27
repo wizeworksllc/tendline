@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useState, useTransition } from "react";
-import { Alert, Card, CardBody, Filter, FilterItem } from "@wizeworks/silicaui-react";
+import { Card, CardBody, Filter, FilterItem } from "@wizeworks/silicaui-react";
 import { TITLE_FORMS, type TitleForm } from "@tendline/contracts";
 import type { Lang } from "@tendline/i18n";
 import { useWords } from "@/components/lang";
@@ -54,7 +55,7 @@ export function LanguageSetting() {
             </FilterItem>
           ))}
         </Filter>
-        {failed && <Alert role="alert" color="error" variant="soft">{t.language.failed}</Alert>}
+        {failed && <PageNote role="alert" color="error">{t.language.failed}</PageNote>}
       </CardBody>
     </Card>
   );
@@ -102,7 +103,7 @@ export function TitleFormSetting({ saved }: { saved: TitleForm }) {
             </FilterItem>
           ))}
         </Filter>
-        {failed && <Alert role="alert" color="error" variant="soft">{t.language.titleFormFailed}</Alert>}
+        {failed && <PageNote role="alert" color="error">{t.language.titleFormFailed}</PageNote>}
       </CardBody>
     </Card>
   );

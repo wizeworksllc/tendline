@@ -1,7 +1,8 @@
+import { PageNote } from "@tendline/ui/page-note";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert, AlertActions, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
+import { AlertActions, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import { PLAN_TYPES, type PlanSummary } from "@tendline/contracts";
 import { FileText } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
@@ -63,7 +64,7 @@ export default async function ClientPlansPage({ params }: { params: Promise<{ id
       </TabLede>
 
       {note && (
-        <Alert color="info" variant="soft">
+        <PageNote color="info">
           <AlertContent>
             <AlertTitle>{note.title}</AlertTitle>
             <AlertDescription>{note.text}</AlertDescription>
@@ -74,7 +75,7 @@ export default async function ClientPlansPage({ params }: { params: Promise<{ id
               {w.showChanges}
             </Link>
           </AlertActions>
-        </Alert>
+        </PageNote>
       )}
 
       {list.items.length ? (

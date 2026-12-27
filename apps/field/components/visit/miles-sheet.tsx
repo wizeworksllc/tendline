@@ -1,8 +1,9 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert, AlertContent, AlertDescription, Button, Field, FieldControl, FieldDescription, FieldLabel, FieldStatus, Input, Textarea } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, Button, Field, FieldControl, FieldDescription, FieldLabel, FieldStatus, Input, Textarea } from "@wizeworks/silicaui-react";
 import type { VisitTrip } from "@tendline/contracts";
 import { mileageCents, mileageEdited } from "@tendline/domain";
 import { UserRoundCheck } from "@tendline/ui/icons";
@@ -105,12 +106,11 @@ export function MilesSheet({ visitId, trip, flagPercent, open, onClose }: { visi
         </p>
       )}
       {big && (
-        <Alert color="warning" variant="soft">
-          <UserRoundCheck aria-hidden />
+        <PageNote color="warning" icon={<UserRoundCheck aria-hidden />}>
           <AlertContent>
             <AlertDescription>{w.bigChange}</AlertDescription>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
       {error?.at === "send" && <FieldStatus status="error" attached={false} role="alert">{error.text}</FieldStatus>}
     </FormSheet>

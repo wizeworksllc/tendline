@@ -1,8 +1,9 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert, AlertDescription, Button } from "@wizeworks/silicaui-react";
+import { AlertDescription, Button } from "@wizeworks/silicaui-react";
 import type { Task } from "@tendline/contracts";
 import { ConsequenceDialog } from "@tendline/ui/consequence-dialog";
 import { MessagesSquare } from "@tendline/ui/icons";
@@ -72,9 +73,9 @@ export function TaskActions({ task, me, today, back }: { task: Task; me: string;
       )}
       <MoreMenu label={w.more} items={more} />
       {error && !asking && (
-        <Alert color="error" variant="soft" role="alert" className="order-last basis-full">
+        <PageNote color="error" role="alert" className="order-last basis-full">
           <AlertDescription>{error}</AlertDescription>
-        </Alert>
+        </PageNote>
       )}
       {form.options && <TaskSheet task={task} options={form.options} me={me} today={today} onClose={form.close} />}
       <ConsequenceDialog

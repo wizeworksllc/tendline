@@ -1,22 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useRef, useState } from "react";
-import {
-  Alert,
-  Button,
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Field,
-  FieldControl,
-  FieldDescription,
-  FieldLabel,
-  Progress,
-} from "@wizeworks/silicaui-react";
+import { Button, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, FieldControl, FieldDescription, FieldLabel, Progress } from "@wizeworks/silicaui-react";
 import { FileDrop } from "@tendline/ui/file-drop";
 import { CONTENT_LIMITS, CONTENT_MEDIA_LIMITS, type ApiError, type ContentLanguage, type ContentMedia, type ContentMediaKind } from "@tendline/contracts";
 import { useWords } from "@/components/lang";
@@ -144,9 +130,9 @@ export function MediaDialog({
             {image && <FieldDescription>{ew.altHint}</FieldDescription>}
           </Field>
           {error && (
-            <Alert role="alert" color="error" variant="soft">
+            <PageNote role="alert" color="error">
               {error}
-            </Alert>
+            </PageNote>
           )}
           <DialogFooter>
             {uploading ? (

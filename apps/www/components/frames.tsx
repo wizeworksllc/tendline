@@ -1,7 +1,8 @@
 // Pictures of Tendline's own screens, drawn with the same Silica parts the apps
 // use. Every name in them is synthetic (do-not-do §6); every state is one the
 // product really shows.
-import { Alert, Avatar, Badge, Card, CardBody, CardTitle, List, ListColGrow, ListRow, MockupBrowser, MockupPhone, Progress } from "@wizeworks/silicaui-react";
+import { PageNote } from "@tendline/ui/page-note";
+import { Avatar, Badge, Card, CardBody, CardTitle, List, ListColGrow, ListRow, MockupBrowser, MockupPhone, Progress } from "@wizeworks/silicaui-react";
 import { VISIT_CHECKS, type VisitCheck } from "@tendline/contracts";
 import { terms } from "@tendline/i18n";
 import { ClipboardCheck, Clock, MapPin, PhoneCall, QrCode, type LucideIcon } from "@tendline/ui/icons";
@@ -237,7 +238,7 @@ export function ConsultantPhone() {
               <span className="btn btn-primary btn-sm btn-block mt-1">Check in</span>
             </CardBody>
           </Card>
-          <Alert color="warning" variant="soft" role="note">Read and confirm: new mileage rate</Alert>
+          <PageNote color="warning" role="note">Read and confirm: new mileage rate</PageNote>
           <List>
             <ListRow><span className="font-mono">10:30</span><ListColGrow>J.R. at school</ListColGrow></ListRow>
             <ListRow><span className="font-mono">1:00</span><ListColGrow>L.M. at home</ListColGrow></ListRow>
@@ -256,7 +257,7 @@ export function PortalPhone() {
         <div className="flex min-h-[26rem] flex-col gap-3 bg-base-200 p-4 pt-10 text-sm">
           <span className="text-base font-semibold">Mateo’s plans and visits</span>
           <span className="btn btn-primary btn-block">Call crisis line</span>
-          <Alert color="warning" variant="soft" role="note">Sign the updated crisis plan</Alert>
+          <PageNote color="warning" role="note">Sign the updated crisis plan</PageNote>
           <Card className="bg-base-100"><CardBody className="gap-0.5 p-3"><span className="font-semibold">Next visit</span><span className="text-secondary">Wednesday, 8:00 AM</span></CardBody></Card>
           <Card className="bg-base-100">
             <CardBody className="gap-2 p-3">

@@ -1,7 +1,8 @@
 "use client";
+import { PageNote } from "@tendline/ui/page-note";
 import { useEffect, useRef, useState, useTransition, type PointerEvent } from "react";
 import Link from "next/link";
-import { Alert, AlertContent, AlertTitle, Button, Checkbox, Field, FieldControl, FieldLabel, FieldStatus } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertTitle, Button, Checkbox, Field, FieldControl, FieldLabel, FieldStatus } from "@wizeworks/silicaui-react";
 import type { PortalPlanChange } from "@tendline/contracts";
 import { portalWords, type Lang } from "@tendline/i18n";
 import { ChangeItem } from "@/components/plan-changes";
@@ -120,11 +121,11 @@ export function SignForm({
         <p className="max-w-prose text-sm text-secondary md:text-base">{sub}</p>
 
         {failure && (
-          <Alert color="error" variant="soft" role="alert">
+          <PageNote color="error" role="alert">
             <AlertContent>
               <AlertTitle>{failure}</AlertTitle>
             </AlertContent>
-          </Alert>
+          </PageNote>
         )}
 
         <FormSection id="agree-title" title={t.agreeTitle}>

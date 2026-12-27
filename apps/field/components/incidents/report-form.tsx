@@ -1,15 +1,16 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useEffect, useRef, useState, useTransition, type FormEvent, type ReactNode } from "react";
-import { Alert, AlertDescription, Button, Field, FieldControl, FieldDescription, FieldLabel, Fieldset, FieldsetLegend, Input, Label, MultiSelect, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
+import { AlertDescription, Button, Field, FieldControl, FieldDescription, FieldLabel, Fieldset, FieldsetLegend, Input, Label, MultiSelect, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
 import { INCIDENT_MAX, SIR_ANSWERS, type Incident, type IncidentAnswer, type IncidentInput, type IncidentOptions, type SirAnswer } from "@tendline/contracts";
 import { FormModalBody, FormModalFoot, useFormModal, useTypedForm } from "@tendline/ui/form-modal";
 import { DateField } from "@tendline/ui/date-field";
-import { AlertTriangle, CircleAlert, PhoneCall, Send } from "@tendline/ui/icons";
+import { CircleAlert, PhoneCall, Send } from "@tendline/ui/icons";
 import { sendIncident } from "@/app/incidents/actions";
 import { kindName } from "@/app/incidents/kind";
 import { ManyPick, OnePick } from "@/components/crisis/picks";
-import { useDoneBar } from "@/components/done-bar";
+import { useSentToast } from "@/components/done-toast";
 import { useWords } from "@/components/lang";
 import { OptionalMark } from "@/components/optional-mark";
 import { clientName } from "@/lib/format";
@@ -38,7 +39,7 @@ function Miss({ id, show, children }: { id: string; show: boolean; children: Rea
 export function ReportForm({ options, was, about }: { options: IncidentOptions; was: Incident | null; about: string | null }) {
   const { lang, t, terms } = useWords();
   const w = t.incidents;
-  const bar = useDoneBar();
+  const sent = useSentToast();
   const form = useRef<HTMLFormElement>(null);
   const fields = useTypedForm(form);
   const [pending, start] = useTransition();
@@ -117,7 +118,7 @@ export function ReportForm({ options, was, about }: { options: IncidentOptions; 
         return;
       }
       const open = incidentsHref("waiting", { open: r.id });
-      bar?.show({ title: was ? w.savedTitle : w.sentTitle, text: w.sentText(r.supervisor), href: open });
+      sent.show({ title: was ? w.savedTitle : w.sentTitle, text: w.sentText(r.supervisor), href: open });
       close();
     });
   }
@@ -125,10 +126,9 @@ export function ReportForm({ options, was, about }: { options: IncidentOptions; 
   return (
     <form ref={form} onSubmit={send} noValidate className="flex min-h-0 flex-auto flex-col">
       <FormModalBody>
-          <Alert color="error" variant="soft">
-            <PhoneCall aria-hidden />
+          <PageNote color="error" icon={<PhoneCall aria-hidden />}>
             <AlertDescription>{w.danger}</AlertDescription>
-          </Alert>
+          </PageNote>
           <Field>
             <FieldLabel className="font-semibold">{w.client}</FieldLabel>
             <FieldControl render={<NativeSelect />} name="clientId" value={clientId} onChange={(e) => setClientId(e.currentTarget.value)}>
@@ -180,10 +180,9 @@ export function ReportForm({ options, was, about }: { options: IncidentOptions; 
             <ManyPick label={w.sirQuestion} value={sir} choices={[...SIR_ANSWERS.map((a) => ({ value: a, text: terms.sirAnswer[a] })), { value: "none" as const, text: w.sirNone }]} onPick={pickSir} />
             <Miss id="incident-sir-miss" show={miss("sir")}>{w.chooseSir}</Miss>
             {flagged && (
-              <Alert color="warning" variant="soft">
-                <AlertTriangle aria-hidden />
+              <PageNote color="warning">
                 <AlertDescription>{w.sirNote}</AlertDescription>
-              </Alert>
+              </PageNote>
             )}
           </Fieldset>
           <Field>
@@ -194,7 +193,7 @@ export function ReportForm({ options, was, about }: { options: IncidentOptions; 
             <Label htmlFor="incident-staff" className="font-semibold">{w.staff} <OptionalMark /></Label>
             <MultiSelect id="incident-staff" name="staffIds" items={people} defaultValue={was?.staff.map((s) => s.id) ?? []} color="primary" emptyMessage={w.noMatch} placeholder={w.staffPick} />
           </div>
-          {error && <Alert color="error" variant="soft" role="alert">{error}</Alert>}
+          {error && <PageNote color="error" role="alert">{error}</PageNote>}
           {stop && <p role="status" className="text-sm font-semibold text-error">{missing.length > 1 ? w.missingN(missing.length) : w.answerFirst(w.answer[missing[0]!])}</p>}
       </FormModalBody>
       <FormModalFoot>

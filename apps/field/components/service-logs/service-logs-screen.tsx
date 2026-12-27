@@ -6,7 +6,6 @@ import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { IndexList } from "@/components/index-parts";
 import { getWords } from "@/lib/lang";
 import { read } from "@/lib/read";
-import { signedIn } from "@/lib/session";
 import { AddLogLink } from "./add-log-link";
 import { LogNotices, LogsFoot, LogsTop, UsageView } from "./usage";
 import { LogsTable } from "./logs-table";
@@ -24,7 +23,7 @@ export async function ServiceLogsScreen({ view, page, size, sort, service, clien
   // The month's numbers say which month it is on the reader's clock, so they come first.
   const usage = await read<UsageMonth>(`/me/usage${month && month !== "all" ? `?${new URLSearchParams({ month })}` : ""}`);
   const q = new URLSearchParams({ view, page: String(page), size: String(size), ...(sort ? { sort } : {}), ...(month === "all" ? {} : { month: usage.month }), ...(service ? { service } : {}), ...(client ? { client } : {}), ...(who ? { who } : {}) });
-  const [list, attention, me, { t, f, lang }] = await Promise.all([read<MyServiceLogs>(`/me/service-logs?${q}`), read<ServiceLogAttention>("/me/service-logs/attention"), signedIn(), getWords()]);
+  const [list, attention, { t, f, lang }] = await Promise.all([read<MyServiceLogs>(`/me/service-logs?${q}`), read<ServiceLogAttention>("/me/service-logs/attention"), getWords()]);
   const l = listPageWords(lang).logs;
   const w = t.serviceLogs;
   const owed = SERVICE_LOG_OWED_GROUPS.filter((g) => list.owed[g] > 0).map((g) => w.owed[g](list.owed[g])).join(", ");
@@ -53,7 +52,7 @@ export async function ServiceLogsScreen({ view, page, size, sort, service, clien
             )}
           </IndexList>
         )}
-        <LogNotices attention={attention} person={me.id} />
+        <LogNotices attention={attention} />
       </main>
     </>
   );

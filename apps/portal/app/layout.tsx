@@ -1,6 +1,9 @@
+import { createHash } from "node:crypto";
 import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
-import { EmptyState, ToastProvider } from "@wizeworks/silicaui-react";
+import { EmptyState } from "@wizeworks/silicaui-react";
+import { AlertPill } from "@tendline/ui/alerts";
+import { AppAlerts } from "@/components/app-alerts";
 import { PortalDock } from "@/components/portal-dock";
 import { PortalSidebar, type PortalSidebarData } from "@/components/portal-sidebar";
 import { TimeZone } from "@/components/time-zone";
@@ -90,7 +93,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body className="font-sans text-base-content antialiased">
         <Hud on={hudOn()} />
-        <ToastProvider>
+        <AppAlerts person={me ? personKey(me.email) : ""} lang={lang}>
           {bare ? (
             children
           ) : (
@@ -98,7 +101,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               {/* Under 1024 px the dock is at the bottom; from 1024 px the sidebar is on the left and the page is a panel beside it. */}
               <div className="app-frame min-h-dvh lg:flex" data-nav="side">
                 <PortalSidebar data={await sidebarData(branding, me, lang, t, places, access, counts)} />
-                <div className="app-canvas app-compact flex min-h-dvh min-w-0 flex-1 flex-col lg:min-h-0">{children}</div>
+                <div className="app-canvas app-compact flex min-h-dvh min-w-0 flex-1 flex-col lg:min-h-0">
+                  {children}
+                  <AlertPill />
+                </div>
               </div>
               <PortalDock label={t.mainNav} labels={places} access={access} counts={counts} />
               {/* PLAT-01 automatic logoff. */}
@@ -108,13 +114,16 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <TimeZone />
           {/* REL-16: "A new version is ready" once a newer release is live. */}
           <UpdateReady />
-        </ToastProvider>
+        </AppAlerts>
         {/* REL-02 P07: "The app was updated" when a button on an old page fails after a release. */}
         <AppUpdatedDialog />
       </body>
     </html>
   );
 }
+
+/** Keeps what one person dismissed apart from the next on a shared computer, without their address in it. */
+const personKey = (email: string) => createHash("sha256").update(email.toLowerCase()).digest("hex").slice(0, 12);
 
 /** The sidebar's words, the agency and the person, read on the server. */
 async function sidebarData(branding: Branding, me: PortalMe | null, lang: Lang, t: PortalWords, places: PortalSidebarData["places"], access: PortalSidebarData["access"], counts: PlaceCounts): Promise<PortalSidebarData> {

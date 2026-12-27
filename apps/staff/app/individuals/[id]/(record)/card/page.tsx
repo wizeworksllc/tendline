@@ -1,6 +1,7 @@
+import { PageNote } from "@tendline/ui/page-note";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Heading } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Heading } from "@wizeworks/silicaui-react";
 import type { Branding } from "@tendline/contracts";
 import { staffWords } from "@tendline/i18n";
 import { getBranding } from "@/lib/api";
@@ -63,12 +64,12 @@ export default async function HelpCardPage({ params }: { params: Promise<{ id: s
       </div>
 
       {!help && !discharged && (
-        <Alert color="info" variant="soft">
+        <PageNote color="info">
           <AlertContent>
             <AlertTitle>{w.noStepsTitle}</AlertTitle>
             <AlertDescription>{w.noStepsText}</AlertDescription>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
       {help && !line && <NoLineAlert title={w.noLineTitle} text={w.noLineText} link={w.noLineLink} canSet={can.settings} />}
       {help && line && (

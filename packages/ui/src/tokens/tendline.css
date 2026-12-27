@@ -823,18 +823,36 @@
   color: var(--color-primary);
 }
 
-/* Bottom centre of the page, over the notice pill when there is one. */
+/* D-158: the bottom right corner; the notice pill has the middle. A phone has no corner to spare, so there it is the top. */
 .toast-viewport {
-  inset-inline: 0;
-  align-items: center;
+  align-items: flex-end;
   width: fit-content;
-  max-width: min(36rem, 100vw - 2rem);
-  margin-inline: auto;
+  max-width: min(24rem, 100vw - 2rem);
+  inset-inline-end: 1.5rem;
+  inset-block-end: var(--toast-end);
+  --toast-end: 1.5rem;
 }
-/* At the top on a phone: at the bottom they cover the dock. */
 @media (width < 64rem) {
+  .toast-viewport { --toast-end: calc(var(--dock-h, 4rem) + 0.5rem); }
+}
+/* Where the pill leaves no room beside it, the toast is over it. */
+@media (width < 90rem) {
+  :root:has([data-notice-pill]) .toast-viewport { inset-block-end: calc(var(--toast-end) + var(--pill-h, 3rem) + 0.5rem); }
+}
+@media (width < 102rem) {
+  :root:has([data-notice-pill="open"]) .toast-viewport { inset-block-end: calc(var(--toast-end) + var(--pill-h, 3rem) + 0.5rem); }
+}
+/* An open side panel has its buttons in that corner. */
+@media (width >= 40rem) {
+  :root:has([data-side-panel]) .toast-viewport { inset-block-end: calc(var(--toast-end) + 5rem); }
+}
+@media (width < 40rem) {
   :root .toast-viewport {
+    align-items: center;
+    inset-inline: 0;
     inset-block: calc(env(safe-area-inset-top) + 4.5rem) auto;
+    max-width: calc(100vw - 2rem);
+    margin-inline: auto;
   }
 }
 /* On a phone the words take the width, and a button goes on its own line under them. */
@@ -847,11 +865,21 @@
   .toast > .toast-action { grid-area: 2 / 2; justify-self: start; padding-inline: 0; }
   .toast > .toast-close { grid-area: 1 / 3; align-self: start; }
 }
-@media (width >= 64rem) {
-  :root:has([data-notice-pill]) .toast-viewport { inset-block-end: 5rem; }
-  /* The page starts after the sidebar. */
-  :root:has(.app-frame[data-nav="side"]) .toast-viewport { inset-inline-start: 16.5rem; }
+/* D-158: a message in the page (page-note.tsx): the pill's shape and order on white, the colour only on its icon. */
+.page-note {
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.625rem 1rem;
+  color: var(--color-base-content);
+  background-color: var(--color-base-100);
+  border-color: var(--color-base-300);
 }
+.page-note > svg { transform: none; color: var(--color-secondary); }
+.page-note[data-tone="info"] > svg { color: var(--color-primary); }
+.page-note[data-tone="success"] > svg { color: var(--color-success); }
+.page-note[data-tone="warning"] > svg { color: var(--color-warning); }
+.page-note[data-tone="error"] { border-color: var(--color-error); }
+.page-note[data-tone="error"] > svg { color: var(--color-error); }
 
 /* The notice pill (notice-pill.tsx): no left or right is set, so it stays centred on the page's own column, beside an
    open side panel too. On a phone it is over the dock. */

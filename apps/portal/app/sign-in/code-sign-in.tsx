@@ -1,6 +1,8 @@
 "use client";
+import { PageNote } from "@tendline/ui/page-note";
+import { useToast } from "@tendline/ui/alerts";
 import { useState, type FormEvent } from "react";
-import { Alert, AlertContent, AlertTitle, Button, Field, FieldControl, FieldLabel, Heading, PinInput } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertTitle, Button, Field, FieldControl, FieldLabel, Heading, PinInput } from "@wizeworks/silicaui-react";
 import { authWords, portalWords, type Lang } from "@tendline/i18n";
 import { authCall, EMAIL, markUse } from "@tendline/ui/auth";
 import { FieldMessage } from "@tendline/ui/field-message";
@@ -24,7 +26,7 @@ export function CodeSignIn({ agency, lang, minutes, idleMinutes, next, note, tex
   const [code, setCode] = useState("");
   const [codeError, setCodeError] = useState<string | undefined>();
   const [failure, setFailure] = useState<string | null>(null);
-  const [resent, setResent] = useState(false);
+  const { add } = useToast();
   const [busy, setBusy] = useState(false);
 
   const checkEmail = (value: string) => (!value.trim() ? t.emailMissing : EMAIL.test(value.trim()) ? undefined : t.emailBad);
@@ -58,7 +60,6 @@ export function CodeSignIn({ agency, lang, minutes, idleMinutes, next, note, tex
       setStage("code");
       setCode("");
       setCodeError(undefined);
-      setResent(false);
     }
   };
 
@@ -79,11 +80,11 @@ export function CodeSignIn({ agency, lang, minutes, idleMinutes, next, note, tex
   };
 
   const problem = failure && (
-    <Alert color="error" variant="soft" role="alert">
+    <PageNote color="error" role="alert">
       <AlertContent>
         <AlertTitle>{failure}</AlertTitle>
       </AlertContent>
-    </Alert>
+    </PageNote>
   );
 
   if (stage === "code") {
@@ -102,13 +103,6 @@ export function CodeSignIn({ agency, lang, minutes, idleMinutes, next, note, tex
           <p className="text-sm text-secondary">{via === "email" ? t.codeLede(email.trim(), minutes) : t.codeLedeText(phone.trim(), minutes)}</p>
         </div>
         {problem}
-        {resent && !failure && (
-          <Alert color="success" variant="soft" role="status">
-            <AlertContent>
-              <AlertTitle>{t.codeSent}</AlertTitle>
-            </AlertContent>
-          </Alert>
-        )}
         <div className="flex flex-col gap-2">
           <span id="code-label" className="text-sm font-medium">{t.codeLabel}</span>
           <PinInput
@@ -139,7 +133,7 @@ export function CodeSignIn({ agency, lang, minutes, idleMinutes, next, note, tex
             onClick={async () => {
               setCode("");
               setCodeError(undefined);
-              setResent(await sendCode());
+              if (await sendCode()) add({ title: t.codeSent, type: "success" });
             }}
           >
             {t.newCode}
@@ -167,11 +161,11 @@ export function CodeSignIn({ agency, lang, minutes, idleMinutes, next, note, tex
         <p className="text-sm text-secondary">{via === "email" ? t.signInLede(agency) : t.textLede(agency)}</p>
       </div>
       {note && !failure && (
-        <Alert color={note === "ended" ? "warning" : note === "idle" ? "info" : "success"} variant="soft" role="status">
+        <PageNote color={note === "ended" ? "warning" : note === "idle" ? "info" : "success"} role="status">
           <AlertContent>
             <AlertTitle>{note === "ended" ? t.ended(agency) : note === "idle" ? authWords(lang).idleNote(idleMinutes) : t.signedOut}</AlertTitle>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
       {problem}
       {via === "text" ? (

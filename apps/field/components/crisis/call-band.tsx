@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import Link from "next/link";
-import { Alert, AlertContent, Button, Status } from "@wizeworks/silicaui-react";
+import { AlertContent, Button, Status } from "@wizeworks/silicaui-react";
 import { crisisFrameWords } from "@tendline/i18n";
 import { callClock, callDuration, clockTime } from "@tendline/ui/crisis-frame";
 import { Check, ChevronLeft, PhoneOff, Siren, Undo2, UserPlus, WifiOff } from "@tendline/ui/icons";
@@ -104,8 +105,7 @@ export function DangerStrip({ call, set }: CallProps) {
   const at = call.emergencyCalledAt;
   return (
     <div className="bg-base-100">
-      <Alert color="error" variant="soft" role="region" aria-label={w.dangerAsk} className="flex min-h-15 flex-row items-center gap-3 rounded-none border-x-0 border-t-0 px-4 py-2 md:px-8 lg:px-10">
-        <Siren aria-hidden className="size-5.5 shrink-0" />
+      <PageNote color="error" role="region" aria-label={w.dangerAsk} className="flex min-h-15 flex-row items-center gap-3 rounded-none border-x-0 border-t-0 px-4 py-2 md:px-8 lg:px-10" icon={<Siren aria-hidden />}>
         <AlertContent className="min-w-0 flex-1">
           <p role="status">
             <strong className="font-semibold">{at ? w.calledAt(f.clock(at.time)) : w.dangerAsk}</strong> {at ? w.calledLogged : w.dangerTell}
@@ -114,7 +114,7 @@ export function DangerStrip({ call, set }: CallProps) {
         <Button variant="outline" color="error" aria-label={at ? w.undoCalled : w.markCalledLong} onClick={() => set(mark911(call, at ? null : callTime(call, Date.now())))} className="shrink-0 [&:not(:hover)]:bg-base-100">
           {at ? w.undo : w.markCalled}
         </Button>
-      </Alert>
+      </PageNote>
     </div>
   );
 }

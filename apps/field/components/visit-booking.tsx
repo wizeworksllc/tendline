@@ -1,26 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useId, useState } from "react";
-import {
-  Alert,
-  AlertContent,
-  AlertDescription,
-  AlertTitle,
-  Checkbox,
-  CheckboxGroup,
-  CheckboxOption,
-  Field,
-  FieldControl,
-  FieldDescription,
-  FieldLabel,
-  Fieldset,
-  FieldsetLegend,
-  Input,
-  Label,
-  NativeSelect,
-  RadioGroup,
-  RadioOption,
-} from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Checkbox, CheckboxGroup, CheckboxOption, Field, FieldControl, FieldDescription, FieldLabel, Fieldset, FieldsetLegend, Input, Label, NativeSelect, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
 import { SERIES_ENDS, SERIES_EVERY, SERIES_MAX_WEEKS, VISIT_CHANGE_SCOPES, VISIT_LOCATIONS, WEEKDAYS, type ClientAvailabilityWindow, type SeriesEnd, type VisitChangeScope, type VisitLocation, type VisitOptions } from "@tendline/contracts";
 import { ClientTimes } from "@tendline/ui/client-times";
 import { FacilityOpen } from "@tendline/ui/facility-open";
@@ -218,8 +200,7 @@ export function ScopeField({ later, scope, onChange }: { later: number; scope: V
  */
 export function AskFirst({ warning, title, label }: { warning: string; title: string; label: string }) {
   return (
-    <Alert color="warning" variant="soft" role="alert">
-      <AlertTriangle aria-hidden />
+    <PageNote color="warning" role="alert">
       <AlertContent className="gap-3">
         <div className="flex flex-col gap-1">
           <AlertTitle>{title}</AlertTitle>
@@ -231,18 +212,17 @@ export function AskFirst({ warning, title, label }: { warning: string; title: st
           </Checkbox>
         </div>
       </AlertContent>
-    </Alert>
+    </PageNote>
   );
 }
 
 /** A refused save: the API's words say what to fix. */
 export function Refused({ error }: { error: string }) {
   return (
-    <Alert color="error" variant="soft" role="alert">
-      <AlertTriangle aria-hidden />
+    <PageNote color="error" role="alert" icon={<AlertTriangle aria-hidden />}>
       <AlertContent>
         <AlertDescription className="whitespace-pre-line">{error}</AlertDescription>
       </AlertContent>
-    </Alert>
+    </PageNote>
   );
 }

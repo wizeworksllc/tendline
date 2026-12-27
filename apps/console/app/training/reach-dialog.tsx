@@ -1,24 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useEffect, useRef, useState, useTransition } from "react";
-import {
-  Alert,
-  AlertContent,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  Checkbox,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Fieldset,
-  FieldsetLegend,
-  RadioGroup,
-  RadioOption,
-} from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Button, Checkbox, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Fieldset, FieldsetLegend, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
 import { STAFF_ROLES, type PlatformCourseCount, type PlatformCourseReach, type TenantRef } from "@tendline/contracts";
 import { consoleWords, terms } from "@tendline/i18n";
 import { Send, X } from "@tendline/ui/icons";
@@ -74,7 +58,7 @@ export function ReachDialog({ open, onOpenChange, ...p }: ReachProps & { open: b
         </DialogHeader>
         {p.description && <DialogDescription>{p.description}</DialogDescription>}
         {asking && (
-          <Alert role="alert" color="warning" variant="soft" className="mt-4 flex-col items-start gap-3">
+          <PageNote role="alert" color="warning" className="mt-4 flex-col items-start gap-3">
             <AlertContent>
               <AlertTitle>{w.discardAsk}</AlertTitle>
               <AlertDescription>{w.discardText}</AlertDescription>
@@ -83,7 +67,7 @@ export function ReachDialog({ open, onOpenChange, ...p }: ReachProps & { open: b
               <Button ref={keep} type="button" size="sm" className="max-sm:min-h-11" onClick={() => setAsking(false)}>{w.keepEditing}</Button>
               <Button type="button" size="sm" className="max-sm:min-h-11" onClick={close}>{w.discard}</Button>
             </span>
-          </Alert>
+          </PageNote>
         )}
         {/* Mounted only while open, so each opening starts from what is saved. */}
         <div ref={body}>{open && <ReachForm {...p} onChanged={setChanged} onCancel={leave} close={close} />}</div>
@@ -142,12 +126,12 @@ function countWords(count: PlatformCourseCount | null | undefined, byRole: boole
 function CountLine({ count, byRole }: { count: PlatformCourseCount | null | undefined; byRole: boolean }) {
   const { lead, rest } = countWords(count, byRole);
   return (
-    <Alert color="info" variant="soft" aria-live="polite">
+    <PageNote color="info" aria-live="polite">
       <span>
         {lead && <strong className="font-semibold">{lead} </strong>}
         {rest}
       </span>
-    </Alert>
+    </PageNote>
   );
 }
 
@@ -206,9 +190,9 @@ function ReachForm({ courseId, reach, agencies, publish, done, close, onCancel, 
       </Fieldset>
       <CountLine count={count} byRole={byRole} />
       {error && (
-        <Alert role="alert" color="error" variant="soft">
+        <PageNote role="alert" color="error">
           {error}
-        </Alert>
+        </PageNote>
       )}
       <DialogFooter className="max-sm:*:min-h-11 max-sm:*:flex-1">
         <Button type="button" onClick={onCancel}>

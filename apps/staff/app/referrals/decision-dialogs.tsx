@@ -1,9 +1,10 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useState } from "react";
-import { Alert, Button, Checkbox, Fieldset, FieldsetLegend } from "@wizeworks/silicaui-react";
+import { Button, Checkbox, Fieldset, FieldsetLegend } from "@wizeworks/silicaui-react";
 import { DECLINE_REASONS, REFERRAL_CONTACT_STEPS, WAITLIST_REASONS, type ReferralContactHow, type ReferralContactWho, type ReferralDetail } from "@tendline/contracts";
-import { Check, Info } from "@tendline/ui/icons";
+import { Check } from "@tendline/ui/icons";
 import { MoreMenu } from "@tendline/ui/more-menu";
 import { CheckboxesField, ChoiceField, DateTextField, FormDialog, RadiosField, TextAreaField, picked } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
@@ -85,10 +86,9 @@ function TellCoordinator({ r, v }: { r: ReferralDetail; v: Sent }) {
   const w = useWords().t.clients.referrals;
   if (!r.coordinator.email) {
     return (
-      <Alert color="info" variant="soft" role="note">
-        <Info aria-hidden />
+      <PageNote color="info" role="note">
         {w.noEmail(r.coordinator.name)}
-      </Alert>
+      </PageNote>
     );
   }
   return (
@@ -144,10 +144,9 @@ function AcceptFields({ r, v }: { r: ReferralDetail; v: Sent }) {
         <TellCoordinator r={r} v={v} />
       </Fieldset>
       {carries && (
-        <Alert color="info" variant="soft" role="note">
-          <Info aria-hidden />
+        <PageNote color="info" role="note">
           {carries}
-        </Alert>
+        </PageNote>
       )}
     </>
   );

@@ -4,7 +4,7 @@ import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { CENTER_LIST_STATUSES } from "@tendline/contracts";
 import { Landmark, Plus } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
-import { ActList } from "@/components/act-list";
+import { ActAlerts } from "@/components/act-list";
 import { IndexList } from "@/components/index-parts";
 import { RowResults, RowSearchProvider } from "@/components/row-search";
 import { SetUp } from "@/components/settings/set-up";
@@ -51,7 +51,7 @@ export default async function RegionalCentersPage({ searchParams }: { searchPara
             )}
           </>
         } />
-      <ActList title={t.office.billing.home.todo.title} lines={listTodo(list, can, lang)} />
+      <ActAlerts name="centers" lines={listTodo(list, can, lang)} />
       {list.items.length ? (
         <RowSearchProvider>
           {/* D-143: the toolbar is the top of the list's card. */}

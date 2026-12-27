@@ -1,9 +1,11 @@
 // VISIT-23: the Overview tab's own cards.
+import { PageNote } from "@tendline/ui/page-note";
+import { PageAlerts } from "@tendline/ui/alerts";
 import Link from "next/link";
 import { facilityMapHref, tilesFromEnv } from "@tendline/adapter-map";
-import { Alert, AlertActions, AlertContent, AlertDescription, AlertTitle, Button, Card, CardBody, List, ListRow } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Button, Card, CardBody, List, ListRow } from "@wizeworks/silicaui-react";
 import type { IncidentList, MyClient, MyClientGoals } from "@tendline/contracts";
-import { ArrowRight, Car, ChevronRight, MapPin, Navigation, Pencil, Undo2 } from "@tendline/ui/icons";
+import { ArrowRight, Car, ChevronRight, MapPin, Navigation } from "@tendline/ui/icons";
 import { kindName } from "@/app/incidents/kind";
 import { CardHead } from "@/components/card-head";
 import { PlaceMap } from "@/components/place-map";
@@ -64,31 +66,38 @@ export function SentBackAlert({ k, words: { t, f } }: { k: MyClient; words: Word
   const back = k.sentBack;
   if (!back) return null;
   return (
-    <Alert color="error" variant="soft" className="max-sm:flex-wrap">
-      <Undo2 aria-hidden className="size-5 shrink-0" />
-      <AlertContent className="max-sm:min-w-0 max-sm:flex-1 max-sm:basis-0">
-        <AlertTitle>{t.clients.noteBack(f.shortDay(back.start.day))}</AlertTitle>
-        {back.words && <AlertDescription className="line-clamp-3">{reviewerSaid({ by: back.by, words: back.words }, t)}</AlertDescription>}
-      </AlertContent>
-      <AlertActions className="max-sm:ms-0 max-sm:w-full">
-        <Button render={<Link href={`/visits/${back.visitId}/service-log`} />} className="max-sm:min-h-11 max-sm:w-full">
-          <Pencil aria-hidden />
-          {t.clients.fixNote}
-        </Button>
-      </AlertActions>
-    </Alert>
+    <PageAlerts
+      name="sent-back"
+      groups={[
+        {
+          key: "log",
+          title: t.clients.noteBack(f.shortDay(back.start.day)),
+          tone: "error",
+          ids: [back.visitId],
+          over: true,
+          items: [
+            {
+              id: back.visitId,
+              title: t.clients.noteBack(f.shortDay(back.start.day)),
+              text: back.words ? reviewerSaid({ by: back.by, words: back.words }, t) : "",
+              act: { label: t.clients.fixNote, href: `/visits/${back.visitId}/service-log` },
+            },
+          ],
+        },
+      ]}
+    />
   );
 }
 
 /** CRISIS-01: nobody has written a crisis plan, so the page says what to do instead. */
 export function NoCrisisPlanAlert({ words: { t } }: { words: Pick<Words, "t"> }) {
   return (
-    <Alert color="warning" variant="soft">
+    <PageNote color="warning">
       <AlertContent>
         <AlertTitle>{t.clients.noCrisisPlan}</AlertTitle>
         <AlertDescription>{t.clients.noCrisisPlanText}</AlertDescription>
       </AlertContent>
-    </Alert>
+    </PageNote>
   );
 }
 

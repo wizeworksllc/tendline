@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
-import { ToastProvider } from "@wizeworks/silicaui-react";
+import { AlertPill } from "@tendline/ui/alerts";
+import { AppAlerts } from "@/components/app-alerts";
 import { LangProvider } from "@/components/lang";
 import { StaffSidebar } from "@/components/sidebar/staff-sidebar";
 import { SupportBanner } from "@/components/support-banner";
@@ -85,7 +86,7 @@ export default async function RootLayout({ children, panel, modal }: { children:
       <body className="font-sans text-base-content antialiased">
         <LangProvider lang={lang}>
         {/* Every page may call useToast (components.md: background work finishing). */}
-        <ToastProvider>
+        <AppAlerts person={user?.id ?? ""} lang={lang}>
         {/* REL-16: "A new version is ready" once a newer release is live. */}
         <UpdateReady />
         <Hud on={hudOn()} />
@@ -111,6 +112,7 @@ export default async function RootLayout({ children, panel, modal }: { children:
                   {panel}
                   {modal}
                 </OverPage>
+                <AlertPill />
             </main>
           </div>
           </PageBehind>
@@ -118,7 +120,7 @@ export default async function RootLayout({ children, panel, modal }: { children:
           // Signed out: the sign-in pages draw their own frame (PLAT-01).
           children
         )}
-        </ToastProvider>
+        </AppAlerts>
         </LangProvider>
         {/* REL-02 P07: "The app was updated" when a button on an old page fails after a release. */}
         <AppUpdatedDialog />

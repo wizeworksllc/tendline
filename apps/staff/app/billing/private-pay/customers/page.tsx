@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Breadcrumb, Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { Building2, Plus, Upload } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
-import { ActList } from "@/components/act-list";
+import { ActAlerts } from "@/components/act-list";
 import { IndexList } from "@/components/index-parts";
 import { getWords } from "@/lib/lang";
 import { BASE } from "@/lib/private-pay";
@@ -57,7 +57,7 @@ export default async function CustomersPage({ searchParams }: { searchParams: Pr
         <li><span aria-current="page">{w.title}</span></li>
       </Breadcrumb>
       <PageHeader title={w.title} description={w.text} actions={customers.length > 0 && (can.billing || can.dataImport) && actions} />
-      {can.billing && <ActList title={w.setup.title} lines={setupLines(customers, lang)} />}
+      {can.billing && <ActAlerts name="customers" lines={setupLines(customers, lang)} />}
       {customers.length ? (
         <CustomerSearch>
           {/* D-143: the toolbar is the top of the list's card. */}

@@ -1,6 +1,7 @@
+import { PageNote } from "@tendline/ui/page-note";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Alert, Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { VISIT_RANGE_PAGE, VISIT_RANGE_QUERY, VISIT_VIEWS, type VisitRangeQuery } from "@tendline/contracts";
 import { MapPin } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
@@ -40,9 +41,9 @@ export default async function VisitsListPage({ searchParams }: { searchParams: P
     return (
       <div className="flex flex-col gap-page">
         <PageHeader title={day.title} description={t.lede} />
-        <Alert color="error" variant="soft" role="alert">
+        <PageNote color="error" role="alert">
           {result.error}. <Link href="/visits/list" className="link">{t.showThisMonth}</Link>
-        </Alert>
+        </PageNote>
       </div>
     );
   }

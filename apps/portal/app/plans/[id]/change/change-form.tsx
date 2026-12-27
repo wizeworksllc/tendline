@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useEffect, useState, useTransition } from "react";
-import { Alert, AlertContent, AlertTitle, Button, Field, FieldControl, FieldDescription, FieldLabel, Textarea } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertTitle, Button, Field, FieldControl, FieldDescription, FieldLabel, Textarea } from "@wizeworks/silicaui-react";
 import { PLAN_CHANGE_NOTE_MAX } from "@tendline/contracts";
 import { portalWords, type Lang } from "@tendline/i18n";
 import { FormModalBody, FormModalFoot, useFormModal } from "@tendline/ui/form-modal";
@@ -47,11 +48,11 @@ export function ChangeForm({ lang, planId }: { lang: Lang; planId: string }) {
       <FormModalBody>
       <p>{t.askChangeText}</p>
       {failure && (
-        <Alert role="alert" color="error" variant="soft">
+        <PageNote role="alert" color="error">
           <AlertContent>
             <AlertTitle>{failure}</AlertTitle>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
       <Field {...(missing ? { status: "error" as const } : {})}>
         <FieldLabel>{t.changeLabel}</FieldLabel>

@@ -64,7 +64,6 @@ export async function TasksScreen({ id, tab: asked, page }: { id?: string; tab?:
               chosenId={open?.id ?? null}
               page={page}
               words={{ tasks: w.title, find: w.find, noMatch: w.noSearchMatch, clearSearch: w.clearSearch, markDone: w.markDone, markOne }}
-              undoLabel={w.undo}
               toolbar={
                 <IndexFilters
                   path="/tasks"

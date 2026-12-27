@@ -69,7 +69,7 @@ Exceptions: the title of a record open beside a list (`ListAndPanel`: Referrals,
 - **Every table in a card starts and ends at the card's padding (D-149)**: 24 px in the office and console, 20 px in the consultant app and portal (16 px on a phone). `tendline.css` does it for every `.card`, so a page adds nothing and never sets its own edge padding. A title, the toolbar, the rows and the pager share one left and one right edge (`--card-edge`), also when the last column hides. A table inside the title's `CardBody` works too.
 - Field and portal cards: one padding, 14 by 16 px on a phone and 16 by 20 px from 768 px. The shells are marked `app-compact` and `tendline.css` pads every `card-body` inside, so a `CardBody` never sets its own `px-*`/`py-*`. It may trim one side (`pb-2` above a list) or take `p-0` for a list that fills the card.
 - Field and portal: a client's name at the top of a screen or a card is `text-xl font-semibold`.
-- No coloured card backgrounds. A card that needs attention gets a `StateLabel` or an `Alert` inside it.
+- No coloured card backgrounds. A card that needs attention gets a `StateLabel` or a `PageNote` inside it.
 
 ## Tables
 
@@ -117,7 +117,7 @@ One place in staff, field, portal and console:
 Status: **Locked** (D-131, the toolbar moved into the card by D-143). Brandon signed off the [index page standard](https://claude.ai/artifact/EXJdbcZHeXRrzqtpMp3s6x#page-std-index) on Dec 23, 2026. Every list page in every app has these parts, in this order:
 
 1. **Page header** (`PageHeader`): the title, one line under it, at most three buttons.
-2. **Needs a look**: one `Alert`, only when something needs a person. One line per problem, three at most, then "See all N".
+2. **Needs a look**: the app's pill (`useAlerts`, D-158), only when something needs a person. One row per problem, and nothing above the content.
 3. **Number strip** (`StatStrip`): up to four numbers. Each is a link that sets the filters; the one that matches is marked.
 4. **The toolbar** (`ListToolbar`): the filters at the left, the search and the view switch at the right. It is inside a card (D-143), never bare on the page.
 5. **The list**: a table in a card, or the same rows as cards.
@@ -130,7 +130,7 @@ Status: **Locked** (D-131, the toolbar moved into the card by D-143). Brandon si
 - `FilterBar` (`@tendline/ui/filter-bar`) is under the page header and is the only place that sets a filter, for the numbers and the list together. What is on shows in it, each with an X. A click lists quick picks and every filter; typing finds a person or a choice. The words typed never go into the address.
 - Filters and the view buttons are joined onto the bar's right end (`SEGMENT`), never inside it. The bar and its segments have the border every card has (`base-300`); only focus changes it. Under 48rem the tags go below the bar; on a phone the menu fills the screen.
 - The numbers on Service logs are colour tiles (`UsageTiles`, D-156): the one to read first is the large tile, a problem is amber or red, what is done is green, and a tile at 0 is grey. Every tile opens a list by setting the bar, a grey one too, and each has the same arrow (D-157): if one has an action, all do. Other pages keep one thin strip until their numbers are drawn.
-- What needs a look is the `NoticePill`, not an `Alert` above the list.
+- What needs a look is the app's pill (`useAlerts`), not a box above the list.
 - The list's card holds only the list and its foot, `ListFoot` (D-155): "Showing 1–10 of 38", Rows, and the pages. A list starts at 10 rows. Column names sort it (`SortHead`), and the bar's menu has Sort for a phone.
 - Pages, rows and sorting change only the list, never the numbers on top or the counts in the bar. A new sort, size or filter starts again at page 1. All three live in the address (`page`, `size`, `sort`, with a minus in front for last to first), and Clear leaves the sort and the size.
 
@@ -166,7 +166,7 @@ Rules:
 
 Status: **Locked** (D-132). Brandon signed off the [settings standard](https://claude.ai/artifact/EXJdbcZHeXRrzqtpMp3s6x#page-std-settings) on Dec 23, 2026. It covers every page under Settings in every app, and each person's own settings (Profile, Language, Security).
 
-**The Settings home**: the title with a find box at its right; one "Needs a look" `Alert` with the setup steps left, each with one link; then the groups as cards, two columns from 64rem. Each row is a page with what it is set to now ("38 people · 6 roles"), and opens it.
+**The Settings home**: the title with a find box at its right; the setup steps left in the app's pill, each with one link; then the groups as cards, two columns from 64rem. Each row is a page with what it is set to now ("38 people · 6 roles"), and opens it.
 
 **A settings page** (`SettingsPage`):
 

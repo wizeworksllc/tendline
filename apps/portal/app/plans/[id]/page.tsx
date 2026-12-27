@@ -1,7 +1,9 @@
+import { PageNote } from "@tendline/ui/page-note";
+import { ArrivalToast } from "@tendline/ui/alerts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import { LEGAL_REPRESENTATIVES, PLAN_REPORT_KIND, type ContactRelationship, type PlanRow, type PlanSectionTemplate, type PlanSectionValue, type PlanStep, type PortalPlan } from "@tendline/contracts";
 import { terms as termsIn, type PortalWords } from "@tendline/i18n";
 import { CallForHelp } from "@tendline/ui/call-for-help";
@@ -129,27 +131,19 @@ export default async function PlanPage({ params, searchParams }: Params & { sear
           }
         />
 
-        {signed === "1" && !plan.mySigner && (
-          <Alert color="success" variant="soft" role="status">
-            <CircleCheck aria-hidden />
-            <AlertContent>
-              <AlertTitle>{t.signedThanks}</AlertTitle>
-              <AlertDescription>{t.signedThanksBody}</AlertDescription>
-            </AlertContent>
-          </Alert>
-        )}
+        {signed === "1" && !plan.mySigner && <ArrivalToast params={["signed"]} title={t.signedThanks} text={t.signedThanksBody} />}
+        {asked === "1" && plan.myChange && <ArrivalToast params={["asked"]} title={t.changeSent} text={t.changeSentBody} />}
 
         {plan.myChange && (
-          <Alert color={asked === "1" ? "success" : "info"} variant="soft" role="status">
-            <Send aria-hidden />
+          <PageNote color="info" icon={<Send aria-hidden />}>
             <AlertContent>
-              <AlertTitle>{asked === "1" ? t.changeSent : t.youAsked(day(plan.myChange.askedOn))}</AlertTitle>
+              <AlertTitle>{t.youAsked(day(plan.myChange.askedOn))}</AlertTitle>
               <AlertDescription className="flex flex-col gap-1">
                 <span className="whitespace-pre-line italic">{plan.myChange.note}</span>
-                <span>{asked === "1" ? t.changeSentBody : t.youAskedBody}</span>
+                <span>{t.youAskedBody}</span>
               </AlertDescription>
             </AlertContent>
-          </Alert>
+          </PageNote>
         )}
 
           <RecordColumns

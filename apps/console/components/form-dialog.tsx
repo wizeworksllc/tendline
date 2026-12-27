@@ -1,28 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
-import {
-  Alert,
-  AlertContent,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  Field,
-  FieldControl,
-  FieldDescription,
-  FieldError,
-  FieldLabel,
-  Label,
-  NativeSelect,
-  Textarea,
-} from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Button, Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Field, FieldControl, FieldDescription, FieldError, FieldLabel, Label, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
 import { consoleWords } from "@tendline/i18n";
 import { X } from "@tendline/ui/icons";
 import { DateField } from "@tendline/ui/date-field";
@@ -93,7 +73,7 @@ export function FormDialog({ trigger, title, subject, description, action, submi
         </DialogHeader>
         {description && <DialogDescription>{description}</DialogDescription>}
         {asking && (
-          <Alert role="alert" color="warning" variant="soft" className="mt-4 flex-col items-start gap-3">
+          <PageNote role="alert" color="warning" className="mt-4 flex-col items-start gap-3">
             <AlertContent>
               <AlertTitle>{w.discardAsk}</AlertTitle>
               <AlertDescription>{w.discardText}</AlertDescription>
@@ -102,7 +82,7 @@ export function FormDialog({ trigger, title, subject, description, action, submi
               <Button ref={keep} type="button" size="sm" className="max-sm:min-h-11" onClick={() => setAsking(false)}>{w.keepEditing}</Button>
               <Button type="button" size="sm" className="max-sm:min-h-11" onClick={close}>{w.discard}</Button>
             </span>
-          </Alert>
+          </PageNote>
         )}
         {/* Mounted only while open, so each opening starts clean. */}
         <div ref={body} onInput={() => setTyped(true)} onChange={() => setTyped(true)}>
@@ -126,9 +106,9 @@ function DialogForm({ action, submitLabel, onCancel, onSaved, children }: Pick<P
     <form action={formAction} className="mt-4 flex flex-col gap-4">
       {children(state.values)}
       {state.error && (
-        <Alert role="alert" color="error" variant="soft">
+        <PageNote role="alert" color="error">
           {state.error}
-        </Alert>
+        </PageNote>
       )}
       <DialogFooter className="max-sm:*:min-h-11 max-sm:*:flex-1">
         <Button type="button" onClick={onCancel}>{w.cancel}</Button>

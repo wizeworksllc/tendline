@@ -1,4 +1,5 @@
-import { Alert, AlertContent, AlertDescription, Badge, Table } from "@wizeworks/silicaui-react";
+import { PageNote } from "../page-note/page-note";
+import { AlertContent, AlertDescription, Badge, Table } from "@wizeworks/silicaui-react";
 import { USAGE_STEPS, type UsageDetail, type UsageLine, type UsageNumbers, type UsageResult } from "@tendline/contracts";
 import type { FieldFormat, UsageWords } from "@tendline/i18n";
 import { AlertTriangle, ArrowDown, ArrowUp, CircleCheck } from "../../icons";
@@ -78,14 +79,13 @@ export function UsageFacts({ usage, words: w, f }: { usage: UsageDetail; words: 
       <SidePanelSection first title={f.label(f.month(usage.month))} action={<span className="text-sm text-secondary">{w.rowUnit[unit]}</span>}>
         <UsageBars numbers={row.numbers} words={w} f={f} />
         {row.result !== "on_track" && (
-          <Alert color={LOOK[row.result].color} variant="soft">
-            <AlertTriangle aria-hidden />
+          <PageNote color={LOOK[row.result].color} icon={<AlertTriangle aria-hidden />}>
             <AlertContent>
               <AlertDescription>
                 <strong className="font-semibold">{row.result === "short" ? w.shortBy(f.units(row.gap, unit)) : w.overBy(f.units(row.gap, unit))}</strong> {w.against(f.number(row.numbers.authorized, 2), f.number(row.numbers.scheduled, 2))}{usage.month === usage.today.slice(0, 7) && ` ${w.daysLeft(daysLeftIn(usage.today))}.`}
               </AlertDescription>
             </AlertContent>
-          </Alert>
+          </PageNote>
         )}
       </SidePanelSection>
       {months.length > 0 && (

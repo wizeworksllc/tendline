@@ -1,6 +1,7 @@
+import { PageNote } from "@tendline/ui/page-note";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Card, CardBody, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
 import { CALENDAR_PROVIDERS, type CalendarSyncSettings } from "@tendline/contracts";
 import { calendarSyncWords } from "@tendline/i18n";
 import { Definitions, Muted } from "@/components/definitions";
@@ -40,12 +41,12 @@ export default async function CalendarSyncSettingsPage() {
   return (
     <SettingsPage title={nav.label} description={w.lede}>
       {settings.available.length === 0 && (
-        <Alert color="warning" variant="soft" role="status">
+        <PageNote color="warning" role="status">
           <AlertContent>
             <AlertTitle>{w.noProvider}</AlertTitle>
             <AlertDescription>{w.noProviderText}</AlertDescription>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
       <SettingsSection id="staff-calendars" title={w.staff} actions={can.settings ? <EditCalendarSyncDialog settings={settings} choices={choices} /> : undefined}>
         <Definitions

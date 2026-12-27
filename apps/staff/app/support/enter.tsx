@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useEffect, useRef, useState } from "react";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Heading, Loading } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Heading, Loading } from "@wizeworks/silicaui-react";
 import { useWords } from "@/components/lang";
 import { enterSupport } from "./actions";
 
@@ -31,12 +32,12 @@ export function EnterSupport({ agency }: { agency: string }) {
     return (
       <>
         <Heading level={1} size={4}>{t.title}</Heading>
-        <Alert role="alert" color="error" variant="soft">
+        <PageNote role="alert" color="error">
           <AlertContent>
             <AlertTitle>{t.notIn(agency)}</AlertTitle>
             <AlertDescription>{problem}.</AlertDescription>
           </AlertContent>
-        </Alert>
+        </PageNote>
       </>
     );
   }

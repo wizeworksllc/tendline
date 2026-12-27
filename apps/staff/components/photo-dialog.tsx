@@ -1,22 +1,9 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Alert,
-  Button,
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Field,
-  FieldLabel,
-  NativeSelect,
-  Progress,
-} from "@wizeworks/silicaui-react";
+import { Button, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, FieldLabel, NativeSelect, Progress } from "@wizeworks/silicaui-react";
 import { DateField } from "@tendline/ui/date-field";
 import { FileDrop } from "@tendline/ui/file-drop";
 import { MoreMenu, type MoreItem } from "@tendline/ui/more-menu";
@@ -185,9 +172,9 @@ export function PhotoDialog({ whose, open, onOpenChange }: { whose: Whose; open:
             />
           )}
           {error && (
-            <Alert role="alert" color="error" variant="soft">
+            <PageNote role="alert" color="error">
               {error}
-            </Alert>
+            </PageNote>
           )}
           <DialogFooter className="flex-wrap">
             {whose.photoId && !uploading && (

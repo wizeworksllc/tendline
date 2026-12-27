@@ -1,6 +1,7 @@
+import { PageAlerts } from "@tendline/ui/alerts";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Alert, Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import { AUDIT_RANGES, AUDIT_VIEWS, type AuditLog } from "@tendline/contracts";
 import { Download, ShieldCheck } from "@tendline/ui/icons";
 import { IndexList } from "@/components/index-parts";
@@ -144,19 +145,29 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
   );
 }
 
-/** PLAT-03: Tendline support's emergency access, always in view when it happened. */
+/** PLAT-03: Tendline support's emergency access, in the pill when it happened. */
 async function BreakGlass({ log, href }: { log: AuditLog; href: string }) {
   const { t, f } = await getWords();
   const w = t.settings.audit;
   const { count, last, days } = log.breakGlass;
   return (
-    <Alert color="warning" variant="soft" role="status">
-      <span>
-        {w.breakGlass(count, days)}
-        {last ? w.lastUse(f.dateShort(last.day), f.clock(last.time)) : ""}
-        {w.eachUse}{" "}
-        {log.view !== "break_glass" && <Link href={href} className="link">{w.showUses(count)}</Link>}
-      </span>
-    </Alert>
+    <PageAlerts
+      name="audit-log"
+      groups={[
+        {
+          key: "break-glass",
+          tone: "warning",
+          ids: [`${count}:${last?.day ?? ""}T${last?.time ?? ""}`],
+          items: [
+            {
+              id: "uses",
+              title: w.breakGlass(count, days),
+              text: `${last ? w.lastUse(f.dateShort(last.day), f.clock(last.time)).replace(/^, /, "") : ""}${w.eachUse}`,
+              ...(log.view !== "break_glass" ? { act: { label: w.showUses(count), href } } : {}),
+            },
+          ],
+        },
+      ]}
+    />
   );
 }

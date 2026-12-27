@@ -1,8 +1,9 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useRouter } from "next/navigation";
 import { useId, useMemo, useState, useTransition } from "react";
-import { Alert, Button, Field, FieldControl, FieldLabel, FieldStatus, Label, NativeSelect } from "@wizeworks/silicaui-react";
+import { Button, Field, FieldControl, FieldLabel, FieldStatus, Label, NativeSelect } from "@wizeworks/silicaui-react";
 import { SERVICE_LOG_PLACE_DETAIL_MAX, SERVICE_LOG_PLACES, type ServiceLogPlace, type UnloggedVisit, type VisitOptions } from "@tendline/contracts";
 import { placeNeedsWords } from "@tendline/domain";
 import { DateField } from "@tendline/ui/date-field";
@@ -178,7 +179,7 @@ export function AddLogForm({ options, unlogged, staffId, start, today }: { optio
         </FieldPair>
         <p className="text-sm text-secondary">{w.typed}</p>
       </FormModalBody>
-      {error && <Alert role="alert" color="error" variant="soft" className="mx-4 mb-3 shrink-0 sm:mx-6">{error}</Alert>}
+      {error && <PageNote role="alert" color="error" className="mx-4 mb-3 shrink-0 sm:mx-6">{error}</PageNote>}
       <FormModalFoot>
         <Button type="button" onClick={leave}>{t.cancel}</Button>
         <Button type="submit" color="primary" loading={sending}>{w.next}</Button>

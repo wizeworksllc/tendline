@@ -1,9 +1,10 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { startTransition, useActionState, useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Alert, Badge, Button, Card, Checkbox, Field, FieldControl, FieldDescription, FieldLabel, Heading, Label, List, ListRow, NativeSelect } from "@wizeworks/silicaui-react";
+import { Badge, Button, Card, Checkbox, Field, FieldControl, FieldDescription, FieldLabel, Heading, Label, List, ListRow, NativeSelect } from "@wizeworks/silicaui-react";
 import { NOTE_CHOICE_KINDS, NOTE_TEMPLATE_LIMITS as L, type NoteField, type NoteFieldKind } from "@tendline/contracts";
 import { guardAction } from "@tendline/ui/app-updated";
 import { ArrowDown, ArrowUp, ChevronLeft, GripVertical, Lock, Plus, Trash2, X } from "@tendline/ui/icons";
@@ -163,9 +164,9 @@ export function TemplateEditor({
         />
       </div>
       {state.error && (
-        <Alert role="alert" color="error" variant="soft">
+        <PageNote role="alert" color="error">
           {state.error}
-        </Alert>
+        </PageNote>
       )}
       <div className="flex flex-col gap-page lg:flex-row lg:items-start">
         <Card className={`w-full min-w-0 overflow-clip lg:min-w-[20rem] lg:grow-2 lg:basis-0 ${phoneOpen ? "max-lg:hidden" : ""}`}>

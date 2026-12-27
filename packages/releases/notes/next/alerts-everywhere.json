@@ -1,0 +1,21 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {},
+    "field": {},
+    "portal": {},
+    "console": {}
+  },
+  "requirements": [
+    "PLAT-08",
+    "VISIT-32"
+  ],
+  "en": {
+    "title": "Alerts and messages look the same everywhere",
+    "text": "What needs a look is in one dark bar at the bottom of the page, and you can close it. What just happened shows in the corner. Safety notices stay in the page."
+  },
+  "es": {
+    "title": "Avisos y mensajes iguales en todas partes",
+    "text": "Lo que hay que revisar está en una barra oscura al pie de la página, y se puede cerrar. Lo que acaba de pasar sale en la esquina. Los avisos de seguridad se quedan en la página."
+  }
+}

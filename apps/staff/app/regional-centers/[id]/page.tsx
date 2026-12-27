@@ -5,7 +5,7 @@ import { Badge, Card, CardBody, EmptyState, MetadataItem, MetadataList, Stat, St
 import type { CenterPage } from "@tendline/contracts";
 import { ExternalLink, Phone, ShieldAlert, UserRound } from "@tendline/ui/icons";
 import { StatStrip } from "@tendline/ui/stat-strip";
-import { ActList } from "@/components/act-list";
+import { ActAlerts } from "@/components/act-list";
 import { AddLogLink } from "@/components/add-log-link";
 import { SetUp } from "@/components/settings/set-up";
 import { PersonAvatar } from "@/components/person-avatar";
@@ -66,7 +66,7 @@ export default async function RegionalCenterPage({ params, searchParams }: Props
         }
       />
 
-      <ActList title={t.office.billing.home.todo.title} lines={centerTodo(c, can, lang)} />
+      <ActAlerts name={`center-${c.id}`} lines={centerTodo(c, can, lang)} />
       {can.settings && <LayoutDialog center={c} month={monthShort(last, lang)} sheet={`/billing/${c.id}?month=${last}`} />}
 
       <RecordColumns
@@ -322,7 +322,7 @@ async function WhoToCall({ c, canEdit }: { c: CenterPage; canEdit: boolean }) {
       title={w.call}
       action={
         canEdit && (
-          <Link href={centerForm.contacts(c.id)} className="btn btn-sm max-sm:min-h-11" aria-label={t.office.records.center.contactsTitle}>
+          <Link href={centerForm.contacts(c.id)} className="btn btn-sm max-sm:min-h-11" aria-label={`${t.common.edit}: ${t.office.records.center.contactsTitle}`}>
             {t.common.edit}
           </Link>
         )

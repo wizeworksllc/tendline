@@ -2,10 +2,11 @@
 
 // What every check-in screen shares (VISIT-22): the scan, a facility, by hand,
 // and a facility session. So they read the same.
+import { PageNote } from "@tendline/ui/page-note";
 import type { ComponentProps } from "react";
-import { Alert, AlertContent, AlertDescription, Button } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, Button } from "@wizeworks/silicaui-react";
 import type { MyVisit } from "@tendline/contracts";
-import { CircleAlert, CircleCheck, RefreshCw } from "@tendline/ui/icons";
+import { CircleCheck, RefreshCw } from "@tendline/ui/icons";
 import { useWords } from "@/components/lang";
 import { CheckCard } from "@/components/visit/check-rows";
 import { FOOTER_MAIN } from "@/components/visit/footer";
@@ -47,12 +48,11 @@ export function BeforeCheckIn({ mine, place, className }: { mine: MyVisit; place
 export function Problem({ text, className = "" }: { text: string | null; className?: string }) {
   if (!text) return null;
   return (
-    <Alert color="error" variant="soft" role="alert" className={className}>
-      <CircleAlert aria-hidden />
+    <PageNote color="error" role="alert" className={className}>
       <AlertContent>
         <AlertDescription>{text}</AlertDescription>
       </AlertContent>
-    </Alert>
+    </PageNote>
   );
 }
 

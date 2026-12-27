@@ -1,6 +1,8 @@
 "use client";
+import { PageNote } from "../page-note/page-note";
+import { useToast } from "@wizeworks/silicaui-react";
 import { useEffect, useState, type FormEvent } from "react";
-import { Alert, AlertContent, AlertTitle, Button, Field, FieldControl, FieldLabel, Heading } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertTitle, Button, Field, FieldControl, FieldLabel, Heading } from "@wizeworks/silicaui-react";
 import { RESEND_WAIT_SECONDS, SET_PASSWORD_HOURS } from "@tendline/contracts";
 import { authWords, type Lang } from "@tendline/i18n";
 import { MailCheck } from "../../icons";
@@ -21,7 +23,7 @@ export function ForgotForm({ lang }: { lang: Lang }) {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [wait, setWait] = useState(0);
-  const [sentAgain, setSentAgain] = useState(false);
+  const { add } = useToast();
 
   // "Send it again" counts down to zero, one second at a time, after each send.
   useEffect(() => {
@@ -54,8 +56,7 @@ export function ForgotForm({ lang }: { lang: Lang }) {
   };
 
   const sendAgain = async () => {
-    setSentAgain(false);
-    if (sentTo && (await request(sentTo))) setSentAgain(true);
+    if (sentTo && (await request(sentTo))) add({ title: t.sentAgain, type: "success" });
   };
 
   const startOver = () => {
@@ -63,16 +64,15 @@ export function ForgotForm({ lang }: { lang: Lang }) {
     setEmail("");
     setError(undefined);
     setFailure(null);
-    setSentAgain(false);
     setWait(0);
   };
 
   const problem = failure && (
-    <Alert color="error" variant="soft" role="alert">
+    <PageNote color="error" role="alert">
       <AlertContent>
         <AlertTitle>{failure}</AlertTitle>
       </AlertContent>
-    </Alert>
+    </PageNote>
   );
 
   if (sentTo) {
@@ -86,13 +86,6 @@ export function ForgotForm({ lang }: { lang: Lang }) {
           <p className="text-sm text-secondary">{t.forgotSent(sentTo, SET_PASSWORD_HOURS)}</p>
         </div>
         {problem}
-        {sentAgain && !failure && (
-          <Alert color="success" variant="soft" role="status">
-            <AlertContent>
-              <AlertTitle>{t.sentAgain}</AlertTitle>
-            </AlertContent>
-          </Alert>
-        )}
         <div className="flex flex-col gap-3">
           <p className="text-center text-sm text-secondary">{t.forgotNotGot}</p>
           <Button type="button" block loading={busy} disabled={wait > 0} onClick={() => void sendAgain()}>

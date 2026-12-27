@@ -1,34 +1,8 @@
 "use client";
 
+import { PageNote } from "../page-note/page-note.tsx";
 import { useCallback, useEffect, useId, useRef, useState, useTransition, type ElementType, type FormEvent } from "react";
-import {
-  Alert,
-  AlertDescription,
-  Badge,
-  Button,
-  Card,
-  CardBody,
-  Collapse,
-  CollapseContent,
-  CollapseTitle,
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Field,
-  FieldControl,
-  FieldDescription,
-  FieldLabel,
-  Fieldset,
-  FieldsetLegend,
-  Heading,
-  RadioGroup,
-  RadioOption,
-  Table,
-} from "@wizeworks/silicaui-react";
+import { AlertDescription, Badge, Button, Card, CardBody, Collapse, CollapseContent, CollapseTitle, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, FieldControl, FieldDescription, FieldLabel, Fieldset, FieldsetLegend, Heading, RadioGroup, RadioOption, Table } from "@wizeworks/silicaui-react";
 import type { DomainInput, DomainKind, DomainRecord, DomainSetupRow } from "@tendline/contracts";
 import type { DomainSetupWords } from "@tendline/i18n";
 import { AlertTriangle, Check, CircleCheck, Clock, Copy, Plus } from "../../icons.ts";
@@ -392,9 +366,9 @@ function DomainPanel(
         </div>
       )}
       {error && (
-        <Alert color="error" variant="soft" role="alert">
+        <PageNote color="error" role="alert">
           <AlertDescription>{error}</AlertDescription>
-        </Alert>
+        </PageNote>
       )}
 
       {row.records.length > 0 && (

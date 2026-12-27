@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useId, useState, useTransition, type FormEvent } from "react";
-import { Alert, Button, Field, FieldControl, FieldDescription, FieldLabel, FieldStatus, Input, Label, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
+import { Button, Field, FieldControl, FieldDescription, FieldLabel, FieldStatus, Input, Label, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
 import { LOG_KEYS, SERVICE_LOG_PLACE_DETAIL_MAX, SERVICE_LOG_PLACES, SERVICE_LOG_TEXT_MAX, type FacilityName, type NoteAnswer, type NoteAnswers, type ServiceLogDetails, type ServiceLogForm, type ServiceLogLocation, type ServiceLogPlace, type VisitTrip } from "@tendline/contracts";
 import { logAnswers, logDetails, mileageCents, mileageEdited, placeNeedsWords, unfinishedLogFields } from "@tendline/domain";
 import { logFieldLabel } from "@tendline/i18n";
@@ -170,9 +171,9 @@ export function EditLogForm({ visitId, details, form, location, facilities, trip
               {error?.at === "reason" && <FieldStatus status="error" attached={false}>{error.text}</FieldStatus>}
             </Field>
           )}
-          {big && <Alert color="warning" variant="soft">{m.bigChange}</Alert>}
+          {big && <PageNote color="warning">{m.bigChange}</PageNote>}
         </FormSection>
-        {error?.at === "send" && <Alert role="alert" color="error" variant="soft">{error.text}</Alert>}
+        {error?.at === "send" && <PageNote role="alert" color="error">{error.text}</PageNote>}
       </FormModalBody>
       <FormModalFoot>
         <Button type="button" onClick={leave}>{t.cancel}</Button>

@@ -1,8 +1,9 @@
 "use client";
 
+import { PageAlerts } from "@tendline/ui/alerts";
 import Link from "next/link";
 import { useState } from "react";
-import { Alert, AlertContent, AlertTitle, Badge, Card, EmptyState, Heading, List, ListColGrow, ListRow, SearchInput } from "@wizeworks/silicaui-react";
+import { Badge, Card, EmptyState, Heading, List, ListColGrow, ListRow, SearchInput } from "@wizeworks/silicaui-react";
 import { Building2, ChevronRight, Clock, SearchX, ShieldCheck, Stethoscope, Users, type LucideIcon } from "@tendline/ui/icons";
 import { matches } from "@tendline/ui/matches";
 import { useWords } from "@/components/lang";
@@ -36,22 +37,18 @@ export function SettingsHomeView({ home, title, lede }: { home: SettingsHome; ti
         <SearchInput aria-label={w.home.find} placeholder={w.home.find} value={q} onValueChange={setQ} className="w-full sm:w-72" />
       </header>
 
-      {!typed && home.attention.length > 0 && (
-        <Alert color="warning" variant="soft">
-          <AlertContent>
-            <AlertTitle>{w.attention.title}</AlertTitle>
-            <ul className="flex flex-col gap-1">
-              {home.attention.map((x) => (
-                <li key={x.slug} className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                  <span className="font-semibold">{x.label}</span>
-                  <span className="min-w-0 flex-1 basis-64">{x.text}</span>
-                  <Link href={`/settings/${x.slug}`} className="link font-semibold">{x.act}</Link>
-                </li>
-              ))}
-            </ul>
-          </AlertContent>
-        </Alert>
-      )}
+      <PageAlerts
+        name="settings"
+        groups={[
+          {
+            key: "setup",
+            title: w.attention.left(home.attention.length),
+            tone: "warning",
+            ids: home.attention.map((x) => x.slug),
+            items: home.attention.map((x) => ({ id: x.slug, title: x.label, text: x.text, act: { label: x.act, href: `/settings/${x.slug}` } })),
+          },
+        ]}
+      />
 
       {typed && found > 0 && <p role="status" className="text-secondary">{w.home.found(found, typed)}</p>}
       {typed && found === 0 && (

@@ -1,27 +1,11 @@
+import { PageNote } from "@tendline/ui/page-note";
+import { ArrivalToast } from "@tendline/ui/alerts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  Alert,
-  AlertContent,
-  AlertDescription,
-  AlertTitle,
-  Card,
-  CardBody,
-  EmptyState,
-  Stat,
-  StatDesc,
-  StatTitle,
-  StatValue,
-  Table,
-  Timeline,
-  TimelineEnd,
-  TimelineItem,
-  TimelineMiddle,
-  TimelineStart,
-} from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, Stat, StatDesc, StatTitle, StatValue, Table, Timeline, TimelineEnd, TimelineItem, TimelineMiddle, TimelineStart } from "@wizeworks/silicaui-react";
 import type { PrivateInvoiceDetail } from "@tendline/contracts";
-import { AlertTriangle, CircleCheck, Download, FileText, Lock, Receipt } from "@tendline/ui/icons";
+import { AlertTriangle, Download, FileText, Lock, Receipt } from "@tendline/ui/icons";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import { Definitions } from "@/components/definitions";
 import { PageCrumbs, RecordColumns, RecordHeader, RecordSection } from "@/components/record-parts";
@@ -39,34 +23,28 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getWords()).t.office.invoice.title };
 }
 
-/** What just happened, from the redirect after issuing or emailing. */
+/** What just happened, from the redirect after issuing or emailing. No address in it: the page lists the emails. */
 function Flash({ i, raw, name, t }: { i: PrivateInvoiceDetail; raw: Record<string, string | undefined>; name: string; t: StaffWords }) {
   const w = t.office.invoice;
   const lower = name.toLowerCase();
   // Once paid or void, the advice from issuing no longer fits.
   const fresh = i.status === "issued";
   const shown = raw.reminded
-    ? { tone: "success" as const, title: w.reminderSent, text: w.reminderWent(i.emails.findLast((e) => e.kind === "reminder")?.to ?? i.customer.email ?? "") }
+    ? { tone: "success" as const, title: w.reminderSent, text: undefined }
     : !fresh && !raw.emailed
       ? null
       : raw.email === "failed"
       ? { tone: "warning" as const, title: w.issuedNotEmailed(lower), text: w.tryAgain }
       : raw.issued === "emailed"
-        ? { tone: "success" as const, title: w.issuedEmailed(lower), text: `${w.wentTo(i.emailedTo!)} ${w.recordWhen}` }
+        ? { tone: "success" as const, title: w.issuedEmailed(lower), text: w.recordWhen }
         : raw.issued
           ? { tone: "success" as const, title: w.issued(lower), text: `${i.customer.email ? w.useEmail : w.downloadSend} ${w.recordWhen}` }
           : raw.emailed
-            ? { tone: "success" as const, title: w.emailed, text: w.wentTo(i.emailedTo!) }
+            ? { tone: "success" as const, title: w.emailed, text: undefined }
             : null;
   if (!shown) return null;
   return (
-    <Alert color={shown.tone} variant="soft" role="status">
-      {shown.tone === "success" ? <CircleCheck aria-hidden /> : <AlertTriangle aria-hidden />}
-      <AlertContent>
-        <AlertTitle>{shown.title}</AlertTitle>
-        <AlertDescription>{shown.text}</AlertDescription>
-      </AlertContent>
-    </Alert>
+    <ArrivalToast params={["reminded", "email", "issued", "emailed"]} type={shown.tone} title={shown.title} text={shown.text} />
   );
 }
 
@@ -75,8 +53,7 @@ function StatusAlert({ i, t, f }: { i: PrivateInvoiceDetail; t: StaffWords; f: S
   const w = t.office.invoice;
   if (i.status === "draft" && !i.rates.length) {
     return (
-      <Alert color="warning" variant="soft">
-        <AlertTriangle aria-hidden />
+      <PageNote color="warning">
         <AlertContent>
           <AlertTitle>{w.noRates(i.customer.name)}</AlertTitle>
           <AlertDescription>
@@ -84,30 +61,28 @@ function StatusAlert({ i, t, f }: { i: PrivateInvoiceDetail; t: StaffWords; f: S
             <Link href={`${BASE}/customers/${i.customer.id}`} className="link font-semibold">{w.addRate}</Link>{w.comeBack}
           </AlertDescription>
         </AlertContent>
-      </Alert>
+      </PageNote>
     );
   }
   // The numbers under the title say it is late and Send reminder is the next step; with no email to send to, a call is.
   if (i.overdue && !i.customer.email) {
     return (
-      <Alert color="error" variant="soft">
-        <AlertTriangle aria-hidden />
+      <PageNote color="error" icon={<AlertTriangle aria-hidden />}>
         <AlertContent>
           <AlertTitle>{w.overdueSince(f.date(i.dueOn!))}</AlertTitle>
           <AlertDescription>{w.followUp(i.customer.contactName)}</AlertDescription>
         </AlertContent>
-      </Alert>
+      </PageNote>
     );
   }
   if (i.status === "void") {
     return (
-      <Alert variant="soft">
-        <Lock aria-hidden />
+      <PageNote icon={<Lock aria-hidden />}>
         <AlertContent>
           <AlertTitle>{w.voidSince(f.date(i.voidedOn!))}</AlertTitle>
           <AlertDescription>{i.voidReason}. {w.nothingOwed}</AlertDescription>
         </AlertContent>
-      </Alert>
+      </PageNote>
     );
   }
   return null;
@@ -269,13 +244,13 @@ export default async function PrivateInvoicePage({ params, searchParams }: { par
       <StatusAlert i={i} t={t} f={f} />
       {live && <InvoiceStats i={i} t={t} f={f} />}
       {draft && edit && i.sessions.length > 0 && (
-        <Alert color="info" variant="soft">
+        <PageNote color="info">
           <AlertContent>
             <AlertTitle>{w.sessionsWaiting(i.sessions.length)}</AlertTitle>
             <AlertDescription>{w.sessionsText(c.name)}</AlertDescription>
           </AlertContent>
           <SessionsDialog invoice={i} />
-        </Alert>
+        </PageNote>
       )}
 
       <RecordColumns

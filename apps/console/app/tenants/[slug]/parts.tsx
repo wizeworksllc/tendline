@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useActionState, useEffect, useRef, useState, useId } from "react";
-import { Alert, Badge, Button, Switch } from "@wizeworks/silicaui-react";
+import { Badge, Button, Switch } from "@wizeworks/silicaui-react";
 import type { TenantDetail, TenantFlag } from "@tendline/contracts";
 import { consoleWords } from "@tendline/i18n";
 import { AlertTriangle } from "@tendline/ui/icons";
@@ -168,7 +169,7 @@ export function FlagSwitch({
           onCheckedChange={(next) => (next ? save(true) : setAsking(true))}
         />
       </label>
-      {state.error && <Alert role="alert" color="error" variant="soft">{state.error}</Alert>}
+      {state.error && <PageNote role="alert" color="error">{state.error}</PageNote>}
       <ConsequenceDialog
         open={asking}
         onOpenChange={setAsking}

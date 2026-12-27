@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { startTransition, useActionState, useId, useMemo, useState } from "react";
-import { Alert, Button, Combobox, EmptyState, Field, FieldControl, FieldLabel, FieldStatus, Label, NativeSelect } from "@wizeworks/silicaui-react";
+import { Button, Combobox, EmptyState, Field, FieldControl, FieldLabel, FieldStatus, Label, NativeSelect } from "@wizeworks/silicaui-react";
 import {
   SERVICE_LOG_PLACE_DETAIL_MAX,
   SERVICE_LOG_PLACES,
@@ -262,7 +263,7 @@ export function AddLogForm({
         )}
         <p className="text-sm text-secondary">{w.typed}</p>
       </FormModalBody>
-      {state.error && <Alert role="alert" color="error" variant="soft" className="mx-4 mb-3 shrink-0 sm:mx-6">{state.error}</Alert>}
+      {state.error && <PageNote role="alert" color="error" className="mx-4 mb-3 shrink-0 sm:mx-6">{state.error}</PageNote>}
       <FormModalFoot>
         <Button type="button" onClick={leave}>{t.common.cancel}</Button>
         <Button type="submit" value="save" disabled={pending}>{w.save}</Button>

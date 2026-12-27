@@ -1,10 +1,10 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, Button, List, ListRow, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
+import { Button, List, ListRow, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
 import type { ClientService, ServiceGap, VendorService } from "@tendline/contracts";
-import { AlertTriangle } from "@tendline/ui/icons";
 import { ConfirmButton } from "@/components/confirm-button";
 import { ChoiceField, DateTextField, TextField } from "@/components/form-dialog";
 import { PageForm } from "@/components/form-page";
@@ -195,10 +195,9 @@ export function ServiceForm({ service: s, gap, back }: { service: VendorService;
           </FormSection>
           <FormSection id="service-rates" title={t.office.centers.rates}>
             {gap && (
-              <Alert color="warning" variant="soft">
-                <AlertTriangle aria-hidden />
+              <PageNote color="warning">
                 <span>{gap.rated ? w.noRateThen(gap.visits, f.dateShort(gap.since!)) : w.noRateYet(gap.visits, gap.since && f.dateShort(gap.since))}</span>
-              </Alert>
+              </PageNote>
             )}
             {s.rates.length > 0 && <Rates service={s} canEdit />}
             <FieldPair>

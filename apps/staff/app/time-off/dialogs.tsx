@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useActionState, useState } from "react";
-import { Alert, Button } from "@wizeworks/silicaui-react";
+import { Button } from "@wizeworks/silicaui-react";
 import { TIME_NOTE_MAX, type TimeOff, type TimeOffKind } from "@tendline/contracts";
 import { hoursWords, timeOffKindName } from "@tendline/i18n";
 import { guardAction } from "@tendline/ui/app-updated";
@@ -79,7 +80,7 @@ export function ApproveTimeOffButton({ id }: { id: string }) {
   return (
     <form action={action} className="contents">
       <Button type="submit" size="sm" color="primary" loading={pending} className="max-sm:min-h-11">{w.approve}</Button>
-      {state.error && <Alert role="alert" color="error" variant="soft" className="basis-full">{state.error}</Alert>}
+      {state.error && <PageNote role="alert" color="error" className="basis-full">{state.error}</PageNote>}
     </form>
   );
 }

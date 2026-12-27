@@ -1,6 +1,7 @@
 "use client";
+import { PageNote } from "@tendline/ui/page-note";
 import { useRef, useState } from "react";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Button, Field, FieldControl, FieldDescription, FieldLabel, Textarea } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Button, Field, FieldControl, FieldDescription, FieldLabel, Textarea } from "@wizeworks/silicaui-react";
 import { WALKTHROUGH_MAX } from "@tendline/contracts";
 import { contactForm as t } from "@/content/contact";
 import { FieldMessage } from "@tendline/ui/field-message";
@@ -73,12 +74,12 @@ export function ContactForm() {
   if (sentTo) {
     return (
       <div ref={alertRef} tabIndex={-1} className="outline-none">
-        <Alert color="success" variant="soft">
+        <PageNote color="success">
           <AlertContent>
             <AlertTitle>{t.sentTitle}</AlertTitle>
             <AlertDescription>{t.sent(sentTo)}</AlertDescription>
           </AlertContent>
-        </Alert>
+        </PageNote>
       </div>
     );
   }
@@ -95,11 +96,11 @@ export function ContactForm() {
     >
       {failure && (
         <div ref={alertRef} tabIndex={-1} className="outline-none">
-          <Alert color="error" variant="soft">
+          <PageNote color="error">
             <AlertContent>
               <AlertTitle>{failure}</AlertTitle>
             </AlertContent>
-          </Alert>
+          </PageNote>
         </div>
       )}
 

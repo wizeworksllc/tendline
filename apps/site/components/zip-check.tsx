@@ -1,15 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useId, useState } from "react";
-import {
-  Alert,
-  Button,
-  Card,
-  CardBody,
-  Heading,
-  Input,
-  Label,
-} from "@wizeworks/silicaui-react";
+import { Button, Card, CardBody, Heading, Input, Label } from "@wizeworks/silicaui-react";
 import { zipServed } from "@tendline/contracts";
 
 /**
@@ -75,19 +68,19 @@ export function ZipCheck({
         </form>
         <div role="status" aria-live="polite">
           {result === "yes" && (
-            <Alert color="success" variant="soft">
+            <PageNote color="success">
               {words.yes}
-            </Alert>
+            </PageNote>
           )}
           {result === "no" && (
-            <Alert color="neutral" variant="soft">
+            <PageNote color="neutral">
               {words.no}
-            </Alert>
+            </PageNote>
           )}
           {result === "invalid" && (
-            <Alert color="warning" variant="soft">
+            <PageNote color="warning">
               {words.invalid}
-            </Alert>
+            </PageNote>
           )}
         </div>
       </CardBody>

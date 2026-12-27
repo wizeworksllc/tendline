@@ -1,19 +1,7 @@
 "use client";
+import { PageNote } from "../page-note/page-note";
 import { useState, type FormEvent } from "react";
-import {
-  Alert,
-  AlertContent,
-  AlertTitle,
-  Button,
-  Field,
-  FieldControl,
-  FieldLabel,
-  Heading,
-  PasswordInput,
-  PinInput,
-  Step,
-  Steps,
-} from "@wizeworks/silicaui-react";
+import { AlertContent, AlertTitle, Button, Field, FieldControl, FieldLabel, Heading, PasswordInput, PinInput, Step, Steps } from "@wizeworks/silicaui-react";
 import { authWords, type Lang } from "@tendline/i18n";
 import { Copy, Download, Smartphone } from "../../icons";
 import { QrImage } from "../qr-image/qr-image";
@@ -125,11 +113,11 @@ export function TwoStepSetup({ lang, home }: { lang: Lang; /** Where the app sta
       </Steps>
 
       {failure && (
-        <Alert color="error" variant="soft" role="alert">
+        <PageNote color="error" role="alert">
           <AlertContent>
             <AlertTitle>{failure}</AlertTitle>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
 
       {stage === "password" && (

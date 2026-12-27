@@ -4,7 +4,7 @@ import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { clientScopeOf, PLAN_LIST_QUERY, PLAN_TYPES, PLAN_VIEWS, roleCan } from "@tendline/contracts";
 import { FileText } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
-import { ActList } from "@/components/act-list";
+import { ActAlerts } from "@/components/act-list";
 import { IndexList } from "@/components/index-parts";
 import { currentUser } from "@/lib/session";
 import { SetUp } from "@/components/settings/set-up";
@@ -61,7 +61,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   // Needs a look: the plans that reach their review date soon, of every type, unless the list shows just those.
   const coming =
     due.counts.due > 0 && !(view === "due" && !type)
-      ? [{ key: "due", label: w.comingDue, text: `${w.dueNext(due.counts.due)}${canWrite ? w.reviewCopies : ""}`, act: w.seeThem, href: href({ view: "due", type: undefined }) }]
+      ? [{ key: `due-${due.counts.due}`, label: w.comingDue, text: `${w.dueNext(due.counts.due)}${canWrite ? w.reviewCopies : ""}`, act: w.seeThem, href: href({ view: "due", type: undefined }) }]
       : [];
 
   return (
@@ -75,7 +75,7 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
           }
         />
 
-        <ActList title={w.needsLook} lines={coming} />
+        <ActAlerts name="plans" lines={coming} />
 
         {/* D-143: the toolbar is the top of the list's card. */}
         <div className="flex flex-col gap-3">

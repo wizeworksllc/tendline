@@ -1,6 +1,7 @@
 "use client";
+import { PageNote } from "../page-note/page-note";
 import { useState, type FormEvent } from "react";
-import { Alert, AlertContent, AlertTitle, Button, Field, FieldControl, FieldDescription, FieldLabel, Heading, PasswordInput } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertTitle, Button, Field, FieldControl, FieldDescription, FieldLabel, Heading, PasswordInput } from "@wizeworks/silicaui-react";
 import { MIN_PASSWORD_LENGTH } from "@tendline/contracts";
 import { authWords, type AuthWords, type Lang } from "@tendline/i18n";
 import { CircleAlert, CircleCheck } from "../../icons";
@@ -70,11 +71,11 @@ export function SetPasswordForm({ lang, token, link }: { lang: Lang; token: stri
         <p className="text-sm text-secondary">{t.setLede}</p>
       </div>
       {failure && (
-        <Alert color="error" variant="soft" role="alert">
+        <PageNote color="error" role="alert">
           <AlertContent>
             <AlertTitle>{failure}</AlertTitle>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
       {/* Lets a password manager save the new password against the right account. */}
       <input type="text" name="username" autoComplete="username" hidden readOnly value={link.valid === true ? link.email : ""} />

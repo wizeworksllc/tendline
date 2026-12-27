@@ -1,17 +1,9 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
-import {
-  Alert,
-  AlertContent,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  Card,
-  CardBody,
-  Heading,
-} from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Button, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import { type IndividualNote, type LocalTime, type NoteAnswer, type NoteAnswers, type NoteLock, type NotePlanChoices, type NoteTemplate } from "@tendline/contracts";
 import { needsAnswer, tooShort } from "@tendline/domain";
 import { ConsequenceDialog, type ConsequenceLine } from "@tendline/ui/consequence-dialog";
@@ -200,8 +192,7 @@ export function NoteEditor<P extends EditorPage>({ initial, today, about, flagSh
     const at = note?.submittedAt;
     return (
       <>
-        <Alert color={lock === "submitted" ? "success" : "info"} variant="soft">
-          {lock === "submitted" ? <CircleCheck aria-hidden /> : <Lock aria-hidden />}
+        <PageNote color={lock === "submitted" ? "success" : "info"} icon={lock === "submitted" ? <CircleCheck aria-hidden /> : <Lock aria-hidden />}>
           <AlertContent>
             <AlertTitle>
               {lock === "submitted" && at
@@ -214,7 +205,7 @@ export function NoteEditor<P extends EditorPage>({ initial, today, about, flagSh
             </AlertTitle>
             <AlertDescription>{lock === "submitted" ? t.note.submittedText : terms.noteLock[lock]}</AlertDescription>
           </AlertContent>
-        </Alert>
+        </PageNote>
         {template && note && <ReadOnlyNote fields={fields} answers={note.answers} title={t.note.title} />}
         {lock === "submitted" && afterLock?.(page)}
       </>
@@ -239,13 +230,12 @@ export function NoteEditor<P extends EditorPage>({ initial, today, about, flagSh
           <SaveState saving={saving} savedAt={note?.savedAt ?? null} idle={t.note.notStarted} today={today} />
         </div>
         {saving.state === "failed" && (
-          <Alert color="error" variant="soft" role="alert">
-            <CircleAlert aria-hidden />
+          <PageNote color="error" role="alert">
             <AlertContent>
               <AlertTitle>{t.note.notSavedTitle}</AlertTitle>
               <AlertDescription>{saving.error}</AlertDescription>
             </AlertContent>
-          </Alert>
+          </PageNote>
         )}
         {note?.aiDrafted && <p className="text-sm text-secondary">{t.note.aiDrafted}</p>}
         {dictate &&

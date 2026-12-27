@@ -1,10 +1,11 @@
 "use client";
 
 import { useState, type ElementType, type ReactNode } from "react";
-import { Alert, AlertContent, AlertTitle, Badge, Button, Card, CardBody, EmptyState, Pagination, SearchInput, Table, Tabs, TabsList, TabsTab } from "@wizeworks/silicaui-react";
+import { Badge, Card, CardBody, EmptyState, Pagination, SearchInput, Table, Tabs, TabsList, TabsTab } from "@wizeworks/silicaui-react";
 import { COURSE_VIEWS, type CourseStatus, type CourseView, type Localized } from "@tendline/contracts";
 import { courseBuilderWords, localize, type Lang } from "@tendline/i18n";
 import { ChevronRight, GraduationCap } from "../../icons";
+import { PageAlerts } from "../alerts/alerts";
 import { ListToolbar } from "../list-toolbar/list-toolbar";
 import { courseHref, editHref } from "./app";
 import { CourseBadge } from "./badges";
@@ -29,44 +30,32 @@ export interface CourseListRow {
 }
 
 const PER_PAGE = 25;
-const SHOWN = 3;
 
 const inView = (c: CourseListRow, view: CourseView) => (view === "retired" ? c.status === "retired" : view === "drafts" ? c.status === "draft" : c.status !== "retired");
 /** A course nobody has yet opens on its builder, for someone who may write it; any other on its own page. */
 const open = (c: CourseListRow, edits: boolean) => (edits && c.status === "draft" ? editHref(c.id) : courseHref(c.id));
 
 /** What is waiting for someone: a draft to finish, or saved changes nobody sees. */
-function ToDo({ rows, lang, Link }: { rows: CourseListRow[]; lang: Lang; Link: ElementType }) {
+function ToDo({ rows, lang }: { rows: CourseListRow[]; lang: Lang }) {
   const t = courseBuilderWords(lang).list;
-  const [all, setAll] = useState(false);
   const waiting = rows.filter((c) => c.status === "draft" || c.status === "changed");
-  if (!waiting.length) return null;
   return (
-    <Alert color="warning" variant="soft">
-      <AlertContent>
-        <AlertTitle>{t.toDo}</AlertTitle>
-        <ul className="flex flex-col gap-1">
-          {(all ? waiting : waiting.slice(0, SHOWN)).map((c) => {
-            const title = localize(c.title, lang);
-            const act = c.status === "changed" ? t.review : c.unfinished ? t.finish : t.publish;
-            return (
-              <li key={c.id} className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                <span className="font-semibold">{title}</span>
-                <span className="min-w-0 flex-1 basis-64">{c.status === "changed" ? t.waiting(c.changedOn) : t.draftLeft(c.unfinished)}</span>
-                <Link href={editHref(c.id)} className="link font-semibold" aria-label={`${act}: ${title}`}>
-                  {act}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-        {!all && waiting.length > SHOWN && (
-          <Button type="button" size="sm" variant="link" className="self-start px-0" onClick={() => setAll(true)}>
-            {t.seeMore}
-          </Button>
-        )}
-      </AlertContent>
-    </Alert>
+    <PageAlerts
+      name="training"
+      groups={[
+        {
+          key: "courses",
+          tone: "warning",
+          ids: waiting.map((c) => `${c.id}:${c.status}`),
+          items: waiting.map((c) => ({
+            id: c.id,
+            title: localize(c.title, lang),
+            text: c.status === "changed" ? t.waiting(c.changedOn) : t.draftLeft(c.unfinished),
+            act: { label: c.status === "changed" ? t.review : c.unfinished ? t.finish : t.publish, href: editHref(c.id) },
+          })),
+        },
+      ]}
+    />
   );
 }
 
@@ -153,7 +142,7 @@ export function CourseList({ rows, view, builds, edits = builds, lang, linkAs: L
   const nothing = view === "drafts" ? [t.noDrafts, t.noDraftsText] : view === "retired" ? [t.noRetired, t.noRetiredText] : [t.noMatch, t.noMatchText];
   return (
     <>
-      {edits && <ToDo rows={rows} lang={lang} Link={Link} />}
+      {edits && <ToDo rows={rows} lang={lang} />}
       <div className="flex flex-col gap-4">
         <ListToolbar
           start={

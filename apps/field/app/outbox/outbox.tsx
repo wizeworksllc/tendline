@@ -1,9 +1,10 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { PAGE } from "@/components/app-bar";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Button, Card, CardBody, EmptyState, Heading, List, ListRow, Skeleton } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Badge, Button, Card, CardBody, EmptyState, Heading, List, ListRow, Skeleton } from "@wizeworks/silicaui-react";
 import { ConsequenceDialog, type ConsequenceLine } from "@tendline/ui/consequence-dialog";
 import type { CheckInRequest } from "@tendline/contracts";
 import type { FieldFormat, FieldWords } from "@tendline/i18n";
@@ -111,8 +112,7 @@ export function Outbox({ preview = false }: { preview?: boolean }) {
         {side && (
           <div className="flex min-w-0 flex-col gap-4">
             {!online && (
-              <Alert color="warning" variant="soft">
-                <CloudOff aria-hidden />
+              <PageNote color="warning" icon={<CloudOff aria-hidden />}>
                 <AlertContent>
                   <AlertTitle>{t.outbox.noSignal}</AlertTitle>
                   <AlertDescription>
@@ -120,7 +120,7 @@ export function Outbox({ preview = false }: { preview?: boolean }) {
                     {t.outbox.noSignalText}
                   </AlertDescription>
                 </AlertContent>
-              </Alert>
+              </PageNote>
             )}
 
             {visits.map((e) => (

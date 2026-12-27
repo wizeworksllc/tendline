@@ -13,7 +13,6 @@ import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { LOGS, openLogHref } from "@/lib/service-logs";
 import { readerToday } from "@/lib/zone";
-import { currentUser } from "@/lib/session";
 import { LogNotices, LogsFoot, LogsTop, UsageView } from "@/components/service-logs/usage";
 import { visitOptions } from "@/app/visits/data";
 import { ApprovalsTable } from "./approvals-table";
@@ -46,13 +45,12 @@ export default async function ServiceLogsPage({ searchParams }: { searchParams: 
   const showUsage = raw.show === "usage";
   const today = await readerToday();
   const month = raw.month && MONTH.test(raw.month) ? raw.month : undefined;
-  const [list, options, { t: words, terms, f: format, lang }, usage, attention, user] = await Promise.all([
+  const [list, options, { t: words, terms, f: format, lang }, usage, attention] = await Promise.all([
     listApprovals({ ...f, view, size: String(listSize(f.size)), month: raw.month === "all" ? undefined : (month ?? today.slice(0, 7)) }),
     visitOptions(),
     getWords(),
     getUsage(month),
     getAttention(),
-    currentUser(),
   ]);
   const { items, counts, ownWaiting, page, total } = list;
   const t = words.visits.approvals;
@@ -111,7 +109,7 @@ export default async function ServiceLogsPage({ searchParams }: { searchParams: 
           <Link href={href({ view: "auto", page: undefined })} className="link link-primary font-semibold">{t.viewThem}</Link>
         </p>
       )}
-      <LogNotices attention={attention} person={user?.id ?? ""} />
+      <LogNotices attention={attention} />
     </div>
   );
 }

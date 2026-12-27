@@ -1,9 +1,10 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
-import { Alert, Button, Field, Fieldset, FieldsetLegend, Label, NativeSelect, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
+import { Button, Field, Fieldset, FieldsetLegend, Label, NativeSelect, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
 import { CRISIS_CONCERNS, CRISIS_OUTCOMES, FOLLOW_UP_KINDS, LANGUAGES, type FollowUpKind, type LocalTime, type PlanStep } from "@tendline/contracts";
 import { crisisFrameWords } from "@tendline/i18n";
 import { CrisisFrame, useOnline, type TriedSteps } from "@tendline/ui/crisis-frame";
@@ -235,9 +236,9 @@ export function CallForm({
           </FormSection>
           </FieldErrorsProvider>
           {(endedOffline || state.error) && (
-            <Alert role="alert" color="error" variant="soft">
+            <PageNote role="alert" color="error">
               {endedOffline ? crisisFrameWords(lang).endOffline("screen") : state.error}
-            </Alert>
+            </PageNote>
           )}
           <FormActions>
             <Link href="/crisis" className="btn btn-ghost">{t.common.cancel}</Link>

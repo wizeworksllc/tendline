@@ -1,6 +1,7 @@
 "use client";
+import { PageNote } from "../page-note/page-note";
 import { useEffect, useRef, useState, useTransition, type ElementType } from "react";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Button, Card, CardBody, FieldStatus, Heading, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Button, Card, CardBody, FieldStatus, Heading, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
 import type { PortalLesson, PortalLessonResult } from "@tendline/contracts";
 import { LOCALES, localize, portalWords, type Lang } from "@tendline/i18n";
 import { CircleCheck, Download, ExternalLink, FileText, Lock } from "../../icons";
@@ -125,11 +126,11 @@ export function LessonView({ lang, enrollmentId, lesson, next, doneOn, courseBas
       {onlyEnglish && <p className="text-sm text-secondary">{t.onlyEnglish}</p>}
 
       {failure && (
-        <Alert color="error" variant="soft" role="alert">
+        <PageNote color="error" role="alert">
           <AlertContent>
             <AlertTitle>{failure}</AlertTitle>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
 
       {lesson.kind === "page" && (
@@ -204,12 +205,12 @@ export function LessonView({ lang, enrollmentId, lesson, next, doneOn, courseBas
               <p className="text-sm text-secondary">{t.questionsLede}</p>
             </div>
             {wrongCount > 0 && (
-              <Alert color="warning" variant="soft" role="alert">
+              <PageNote color="warning" role="alert">
                 <AlertContent>
                   <AlertTitle>{t.notQuite(wrongCount)}</AlertTitle>
                   <AlertDescription>{lesson.kind === "video" ? t.tryWrong(lesson.questions.length) : t.tryWrongRead(lesson.questions.length)}</AlertDescription>
                 </AlertContent>
-              </Alert>
+              </PageNote>
             )}
             {lesson.questions.map((q, i) => (
               <fieldset

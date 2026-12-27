@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useEffect, useRef, useState } from "react";
-import { Alert, AlertContent, AlertTitle, Button } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertTitle, Button } from "@wizeworks/silicaui-react";
 import { VOICE_NOTE_LIMITS, type ApiError, type VoiceNoteResult } from "@tendline/contracts";
 import { Mic, Square } from "@tendline/ui/icons";
 import { useWords } from "@/components/lang";
@@ -105,18 +106,18 @@ export function Dictate({ visitId, flush, onFilled }: { visitId: string; flush: 
       {state.at === "idle" && <p className="text-sm text-secondary">{w.dictateHint}</p>}
       <div aria-live="polite">
         {state.at === "done" && (
-          <Alert color={state.filled ? "success" : "info"} variant="soft">
+          <PageNote color={state.filled ? "success" : "info"}>
             <AlertContent>
               <AlertTitle>{state.filled ? w.voiceFilled(state.filled) : w.voiceNothing}</AlertTitle>
             </AlertContent>
-          </Alert>
+          </PageNote>
         )}
         {state.at === "failed" && (
-          <Alert color="error" variant="soft" role="alert">
+          <PageNote color="error" role="alert">
             <AlertContent>
               <AlertTitle>{state.message}</AlertTitle>
             </AlertContent>
-          </Alert>
+          </PageNote>
         )}
       </div>
     </div>

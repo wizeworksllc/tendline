@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useState, useTransition } from "react";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Button } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Button } from "@wizeworks/silicaui-react";
 import type { NoteCheck } from "@tendline/contracts";
 import { ClipboardCheck } from "@tendline/ui/icons";
 import { useWords } from "@/components/lang";
@@ -33,14 +34,14 @@ export function NoteGaps({ id, fields }: { id: string; fields: { key: string; la
       ) : null}
       <div aria-live="polite">
         {result === "failed" && (
-          <Alert color="error" variant="soft">
+          <PageNote color="error">
             <AlertContent>
               <AlertTitle>{t.aiFailed}</AlertTitle>
             </AlertContent>
-          </Alert>
+          </PageNote>
         )}
         {result && result !== "failed" && (
-          <Alert color={result.findings.length ? "warning" : "success"} variant="soft">
+          <PageNote color={result.findings.length ? "warning" : "success"}>
             <AlertContent>
               <AlertTitle>{result.findings.length ? t.aiFound(result.findings.length) : t.aiClean}</AlertTitle>
               {result.findings.length > 0 && (
@@ -54,7 +55,7 @@ export function NoteGaps({ id, fields }: { id: string; fields: { key: string; la
               )}
               <AlertDescription className="text-secondary">{t.aiAbout}</AlertDescription>
             </AlertContent>
-          </Alert>
+          </PageNote>
         )}
       </div>
     </div>

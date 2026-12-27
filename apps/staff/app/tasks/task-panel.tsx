@@ -1,9 +1,10 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Alert, AlertDescription, Button } from "@wizeworks/silicaui-react";
+import { AlertDescription, Button } from "@wizeworks/silicaui-react";
 import type { Task, TaskOptions } from "@tendline/contracts";
 import { ChevronLeft, MessagesSquare } from "@tendline/ui/icons";
 import { MoreMenu } from "@tendline/ui/more-menu";
@@ -74,9 +75,9 @@ export function TaskPanel({ task, options, back, me, today, beside = false }: { 
       )}
       <MoreMenu label={w.more} items={more} />
       {refused && (
-        <Alert color="error" variant="soft" role="alert" className="order-last basis-full">
+        <PageNote color="error" role="alert" className="order-last basis-full">
           <AlertDescription>{refused}</AlertDescription>
-        </Alert>
+        </PageNote>
       )}
     </>
   );

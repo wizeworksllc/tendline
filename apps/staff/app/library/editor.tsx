@@ -1,32 +1,10 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import {
-  Alert,
-  AlertContent,
-  AlertDescription,
-  AlertTitle,
-  Badge,
-  Button,
-  Card,
-  CardBody,
-  Checkbox,
-  Field,
-  FieldControl,
-  FieldDescription,
-  FieldLabel,
-  Fieldset,
-  FieldsetLegend,
-  Heading,
-  RadioGroup,
-  RadioOption,
-  Tabs,
-  TabsList,
-  TabsTab,
-  Textarea,
-} from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Badge, Button, Card, CardBody, Checkbox, Field, FieldControl, FieldDescription, FieldLabel, Fieldset, FieldsetLegend, Heading, RadioGroup, RadioOption, Tabs, TabsList, TabsTab, Textarea } from "@wizeworks/silicaui-react";
 import {
   CONTENT_BLOCK_KINDS,
   CONTENT_LIMITS,
@@ -238,25 +216,23 @@ export function ContentEditor({ draft, regions, today, now, agency }: { draft: C
       <div className="flex min-w-0 flex-col gap-5">
         {error && (
           <div ref={errorRef} tabIndex={-1} className="outline-none">
-            <Alert color="error" variant="soft" role="alert">
-              <CircleAlert aria-hidden />
+            <PageNote color="error" role="alert">
               <AlertContent>
                 <AlertTitle>{ew.notSaved}</AlertTitle>
                 <AlertDescription>{error}</AlertDescription>
               </AlertContent>
-            </Alert>
+            </PageNote>
           </div>
         )}
         {warnings.length > 0 && (
-          <Alert color="warning" variant="soft">
-            <CircleAlert aria-hidden />
+          <PageNote color="warning" icon={<CircleAlert aria-hidden />}>
             <AlertContent>
               <AlertTitle>{ew.mayName}</AlertTitle>
               <AlertDescription>
                 {warnings.map((w) => `${w.kind === "name" ? ew.clientName : ew.clientId}: ${w.text}`).join(" · ")}. {ew.takeOut}
               </AlertDescription>
             </AlertContent>
-          </Alert>
+          </PageNote>
         )}
 
         <Card>
@@ -589,9 +565,9 @@ export function ContentEditor({ draft, regions, today, now, agency }: { draft: C
               </div>
             )}
             {!spanish && audience.some((a) => (OUTSIDE_AUDIENCES as readonly string[]).includes(a)) && (
-              <Alert color="warning" variant="soft">
+              <PageNote color="warning">
                 <AlertDescription>{ew.spanishNote}</AlertDescription>
-              </Alert>
+              </PageNote>
             )}
             {/* Publish and Save side by side, the same width. */}
             <div className="grid grid-cols-2 gap-2">

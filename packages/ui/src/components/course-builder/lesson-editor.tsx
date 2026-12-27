@@ -1,26 +1,8 @@
 "use client";
 
+import { PageNote } from "../page-note/page-note";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
-import {
-  Alert,
-  AlertContent,
-  AlertDescription,
-  AlertTitle,
-  Badge,
-  Breadcrumb,
-  Button,
-  Card,
-  CardBody,
-  Field,
-  FieldControl,
-  FieldDescription,
-  FieldLabel,
-  Heading,
-  Tabs,
-  TabsList,
-  TabsTab,
-  Textarea,
-} from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Badge, Breadcrumb, Button, Card, CardBody, Field, FieldControl, FieldDescription, FieldLabel, Heading, Tabs, TabsList, TabsTab, Textarea } from "@wizeworks/silicaui-react";
 import { COURSE_LIMITS as L, type CaptionLanguage, type ContentWarning, type CourseEditor, type EditorLesson } from "@tendline/contracts";
 import { courseBuilderWords, localize, type Lang } from "@tendline/i18n";
 import { Check, ChevronLeft, CircleAlert, Eye } from "../../icons";
@@ -137,24 +119,22 @@ function Notices({ error, warnings, lang }: { error: string | null; warnings: Co
   return (
     <>
       {error && (
-        <Alert color="error" variant="soft" role="alert">
-          <CircleAlert aria-hidden />
+        <PageNote color="error" role="alert">
           <AlertContent>
             <AlertTitle>{t.notSaved}</AlertTitle>
             <AlertDescription>{error}</AlertDescription>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
       {warnings.length > 0 && (
-        <Alert color="warning" variant="soft" role="alert">
-          <CircleAlert aria-hidden />
+        <PageNote color="warning" role="alert" icon={<CircleAlert aria-hidden />}>
           <AlertContent>
             <AlertTitle>{t.mayName}</AlertTitle>
             <AlertDescription>
               {warnings.map((x) => `${x.kind === "name" ? t.clientName : t.clientId}: ${x.text}`).join(" · ")}. {t.takeOut}
             </AlertDescription>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
     </>
   );

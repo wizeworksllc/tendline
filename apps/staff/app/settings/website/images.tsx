@@ -1,27 +1,9 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Alert,
-  Button,
-  Card,
-  Heading,
-  CardBody,
-  Checkbox,
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  Field,
-  FieldControl,
-  FieldLabel,
-  Progress,
-} from "@wizeworks/silicaui-react";
+import { Button, Card, Heading, CardBody, Checkbox, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Field, FieldControl, FieldLabel, Progress } from "@wizeworks/silicaui-react";
 import { FileDrop } from "@tendline/ui/file-drop";
 import {
   BRAND_IMAGE_MAX_BYTES,
@@ -241,9 +223,9 @@ export function UploadImageDialog({
             </Checkbox>
           )}
           {error && (
-            <Alert role="alert" color="error" variant="soft">
+            <PageNote role="alert" color="error">
               {error}
-            </Alert>
+            </PageNote>
           )}
           <DialogFooter>
             {uploading ? (

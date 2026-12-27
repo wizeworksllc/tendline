@@ -5,7 +5,7 @@ import { Badge, Card, CardBody, EmptyState, MetadataItem, MetadataList, Stat, St
 import { PRIVATE_PAY_SERVICES, type CustomerDetail } from "@tendline/contracts";
 import { Receipt } from "@tendline/ui/icons";
 import { StatStrip } from "@tendline/ui/stat-strip";
-import { ActList } from "@/components/act-list";
+import { ActAlerts } from "@/components/act-list";
 import { PersonAvatar } from "@/components/person-avatar";
 import { PageCrumbs, RecordColumns, RecordHeader, RecordSection } from "@/components/record-parts";
 import { PlacePeopleCard } from "@/components/place-people/place-people";
@@ -77,7 +77,7 @@ export default async function CustomerPage({ params, searchParams }: { params: P
         }
       />
 
-      <ActList title={t.office.billing.home.todo.title} lines={customerTodo(cu, bill, lang)} />
+      <ActAlerts name={`customer-${cu.id}`} lines={customerTodo(cu, bill, lang)} />
       <RecordColumns
         main={
           <>

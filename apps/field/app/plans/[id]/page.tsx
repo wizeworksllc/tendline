@@ -1,6 +1,7 @@
+import { PageNote } from "@tendline/ui/page-note";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert, AlertActions, AlertContent, AlertDescription, AlertTitle, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
+import { AlertActions, AlertContent, AlertDescription, AlertTitle, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import type { MyClient, PlanDetail, PlanRow, PlanSectionTemplate, PlanSectionValue, PlanStep } from "@tendline/contracts";
 import type { FieldWords, Lang, Terms } from "@tendline/i18n";
 import { CallForHelp, type HelpPerson } from "@tendline/ui/call-for-help";
@@ -75,7 +76,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
       />
 
       {plan.status !== "final" && (
-        <Alert color="warning" variant="soft" className="max-sm:flex-col max-sm:items-start">
+        <PageNote color="warning" className="max-sm:flex-col max-sm:items-start">
           <AlertContent>
             <AlertTitle>{t.plan.notFinal}</AlertTitle>
             <AlertDescription>{t.plan.notFinalText}</AlertDescription>
@@ -87,7 +88,7 @@ export default async function PlanPage({ params, searchParams }: { params: Promi
               </Link>
             </AlertActions>
           )}
-        </Alert>
+        </PageNote>
       )}
 
       <RecordColumns

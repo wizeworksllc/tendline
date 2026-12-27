@@ -1,11 +1,12 @@
+import { PageNote } from "@tendline/ui/page-note";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { cache } from "react";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, List, ListRow } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, List, ListRow } from "@wizeworks/silicaui-react";
 import type { ContentDetail } from "@tendline/contracts";
 import { LOCALES, type Lang } from "@tendline/i18n";
 import { ContentBody } from "@tendline/ui/content-body";
-import { AlertTriangle, ChevronRight, CircleAlert, CircleCheck, Languages, Newspaper } from "@tendline/ui/icons";
+import { ChevronRight, CircleAlert, Languages, Newspaper } from "@tendline/ui/icons";
 import { AppBar, PAGE } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
 import { PageCrumbs, RecordColumns, RecordHeader, RecordPage, RecordSection } from "@/components/record-parts";
@@ -92,25 +93,22 @@ export default async function ArticlePage({ params, searchParams }: Props) {
         />
         <RecordColumns main={<>
           {item.fallback && (
-            <Alert color="info" variant="soft">
-              <Languages aria-hidden />
+            <PageNote color="info" icon={<Languages aria-hidden />}>
               <AlertDescription>{t.library.fallback}</AlertDescription>
-            </Alert>
+            </PageNote>
           )}
           {again ? (
-            <Alert color="warning" variant="soft">
-              <AlertTriangle aria-hidden />
+            <PageNote color="warning">
               <AlertContent>
                 <AlertTitle>{t.library.changedSince}</AlertTitle>
                 <AlertDescription>{t.library.changedSinceText(f.shortDay(item.confirmedAt!.day))}</AlertDescription>
               </AlertContent>
-            </Alert>
+            </PageNote>
           ) : (
             item.updated && (
-              <Alert color="info" variant="soft">
-                <CircleAlert aria-hidden />
+              <PageNote color="info" icon={<CircleAlert aria-hidden />}>
                 <AlertDescription>{t.library.changedSinceRead}</AlertDescription>
-              </Alert>
+              </PageNote>
             )
           )}
 
@@ -123,13 +121,12 @@ export default async function ArticlePage({ params, searchParams }: Props) {
           </Card>
 
           {item.requireConfirm && !owed && item.confirmedAt && (
-            <Alert color="success" variant="soft" role="status">
-              <CircleCheck aria-hidden />
+            <PageNote color="success" role="status">
               <AlertContent>
                 <AlertTitle>{t.library.confirmedOn(f.shortDay(item.confirmedAt.day))}</AlertTitle>
                 <AlertDescription>{t.library.confirmedText}</AlertDescription>
               </AlertContent>
-            </Alert>
+            </PageNote>
           )}
           {owed && !again && <p className="text-sm text-secondary">{t.library.confirmText}</p>}
 

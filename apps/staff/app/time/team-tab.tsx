@@ -1,10 +1,11 @@
+import { PageAlerts } from "@tendline/ui/alerts";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert, AlertDescription, Badge, Card, CardBody, EmptyState, Heading, Stat, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
+import { Badge, Card, CardBody, EmptyState, Heading, Stat, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
 import type { StaffRole, TeamWeekRow } from "@tendline/contracts";
 import { hoursWords } from "@tendline/i18n";
 import { StatStrip } from "@tendline/ui/stat-strip";
-import { Undo2, Users } from "@tendline/ui/icons";
+import { Users } from "@tendline/ui/icons";
 import { ListAndPanel, SidePanel } from "@/components/list-and-panel";
 import { StateLabel } from "@/components/state-label";
 import { getPersonWeek, getTeamWeek, getTimeEntry } from "./data";
@@ -203,10 +204,17 @@ async function PersonWeekView({ q, words }: { q: Q; words: Words }) {
         </Stat>
       </StatStrip>
       {back.length > 0 && (
-        <Alert color="warning" variant="soft">
-          <Undo2 aria-hidden />
-          <AlertDescription className="font-semibold">{o.sentBackBar(back[0]!.decided?.by?.name ?? null, back.length, first)}</AlertDescription>
-        </Alert>
+        <PageAlerts
+          name="time-team"
+          groups={[
+            {
+              key: "back",
+              tone: "warning",
+              ids: back.map((e) => e.id),
+              items: [{ id: back[0]!.id, title: person.name, text: o.sentBackBar(back[0]!.decided?.by?.name ?? null, back.length, first) }],
+            },
+          ]}
+        />
       )}
       <WeekDays week={week} today={data.today} shown={opened?.id ?? null} open={here} words={words} />
     </>

@@ -1,11 +1,12 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Alert, Button, List, ListRow } from "@wizeworks/silicaui-react";
+import { Button, List, ListRow } from "@wizeworks/silicaui-react";
 import { worksheetFits, type CenterPage, type RegionalCenter, type UnitRounding, type WorksheetGrouping } from "@tendline/contracts";
-import { AlertTriangle, ChevronRight, Contact } from "@tendline/ui/icons";
+import { ChevronRight, Contact } from "@tendline/ui/icons";
 import { MoreMenu } from "@tendline/ui/more-menu";
 import { ConfirmButton } from "@/components/confirm-button";
 import { PageForm } from "@/components/form-page";
@@ -178,10 +179,9 @@ function Compare({ v, c }: { v: Sent; c: CenterPage }) {
   const [grouping, setGrouping] = useState((v?.worksheetGrouping as WorksheetGrouping | undefined) ?? c.worksheetGrouping);
   const [rounding, setRounding] = useState((v?.unitRounding as UnitRounding | undefined) ?? c.unitRounding);
   const cannot = (
-    <Alert color="warning" variant="soft" role="status">
-      <AlertTriangle aria-hidden />
+    <PageNote color="warning" role="status">
       <span>{w.check.cannot}</span>
-    </Alert>
+    </PageNote>
   );
   return (
     <ol className="flex flex-col gap-4">

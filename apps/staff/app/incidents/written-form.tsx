@@ -1,26 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useId, useMemo, useState, useTransition } from "react";
-import {
-  Alert,
-  AlertDescription,
-  Button,
-  Checkbox,
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Field,
-  FieldControl,
-  FieldDescription,
-  FieldLabel,
-  Label,
-  NativeSelect,
-  Textarea,
-} from "@wizeworks/silicaui-react";
+import { AlertDescription, Button, Checkbox, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, FieldControl, FieldDescription, FieldLabel, Label, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
 import {
   SIR_INJURIES,
   SIR_KINDS,
@@ -131,10 +113,9 @@ export function WrittenForm({ view: first, pdfHref }: { view: SirWrittenView; pd
   return (
     <FormColumn>
       {!edit && (
-        <Alert color="info" variant="soft">
-          <CircleCheck aria-hidden />
+        <PageNote color="info" icon={<CircleCheck aria-hidden />}>
           <AlertDescription>{view.sent ? t.sentNote : t.draftNote}</AlertDescription>
-        </Alert>
+        </PageNote>
       )}
       {/* D-131: one column of sections, the records it starts from first. */}
       <fieldset disabled={!edit} className="contents">
@@ -313,9 +294,9 @@ export function WrittenForm({ view: first, pdfHref }: { view: SirWrittenView; pd
       </fieldset>
 
       {error && (
-        <Alert role="alert" color="error" variant="soft">
+        <PageNote role="alert" color="error">
           {error}
-        </Alert>
+        </PageNote>
       )}
       {/* What is still missing, then the three ways out: copy, print, save. */}
       <div className="flex flex-col gap-3">

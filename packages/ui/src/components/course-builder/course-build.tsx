@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "../page-note/page-note";
 import { useState, useTransition, type ReactNode } from "react";
-import { Alert, AlertContent, AlertTitle, Breadcrumb, Button, Card, CardBody, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, Heading } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertTitle, Breadcrumb, Button, Card, CardBody, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, EmptyState, Heading } from "@wizeworks/silicaui-react";
 import { COURSE_LIMITS as L, LESSON_KINDS, type CourseEditor, type EditorLesson, type LessonKind } from "@tendline/contracts";
 import { courseBuilderWords, localize } from "@tendline/i18n";
 import { AlertTriangle, ArrowDown, ArrowUp, ChevronRight, CircleAlert, CircleCheck, Ellipsis, Eye, GraduationCap } from "../../icons";
@@ -266,12 +267,11 @@ export function CourseBuild({ course, app, publish }: BuildProps & { publish: Re
       </div>
 
       {error && (
-        <Alert color="error" variant="soft" role="alert">
-          <CircleAlert aria-hidden />
+        <PageNote color="error" role="alert">
           <AlertContent>
             <AlertTitle>{error}</AlertTitle>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
 
       <div className="grid grid-cols-1 items-start gap-5 @4xl:grid-cols-[minmax(0,2fr)_minmax(20rem,1fr)]">
