@@ -2,6 +2,7 @@ import { Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-
 import type { PlaceKind, PlaceStaffList } from "@tendline/contracts";
 import { UserPlus } from "@tendline/ui/icons";
 import { api } from "@/lib/api";
+import { PersonAvatar } from "@/components/person-avatar";
 import { RecordSection } from "@/components/record-parts";
 import { getWords } from "@/lib/lang";
 import { AssignDialog, EndAssignmentButton } from "./dialogs";
@@ -32,7 +33,8 @@ export async function PlacePeopleCard({ kind, id, name, path, active }: Place) {
           <ul className="flex flex-col">
             {items.map((x) => (
               <li key={x.id} className="flex items-center justify-between gap-3 border-t border-base-200 py-3 last:pb-0">
-                <span className="flex min-w-0 flex-col gap-0.5">
+                <PersonAvatar name={x.staff.name} photoId={null} size="sm" label={false} className="flex-none" />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="font-semibold">{x.staff.name}</span>
                   <span className="text-sm text-secondary">{x.staff.title} · {w.sinceDay(f.dateShort(x.since))}</span>
                 </span>

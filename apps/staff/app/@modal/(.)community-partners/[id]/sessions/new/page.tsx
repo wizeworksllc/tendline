@@ -1,2 +1,2 @@
 /** D-152: the same form, pressed on another page, over that page. */
-export { default } from "@/app/community-partners/[id]/sessions/new/page";
+export { default } from "@/app/community-partners/[id]/(record)/sessions/new/page";

@@ -9,32 +9,29 @@ import { Muted } from "@/components/definitions";
 import { StateLabel, type Tone } from "@/components/state-label";
 import { fileSize } from "@/lib/format";
 import { getWords } from "@/lib/lang";
-import { EditStaffDocumentDialog, GiveListButton, RemoveStaffDocumentButton, StaffUploadDialog, StepTick } from "./people-controls";
+import { GiveListButton, StepTick } from "./people-controls";
 
 /** Expired, expiring within 30 days, or current: one or two words (D-62). */
-function expiry(daysLeft: number | null, w: { expired: string; expiring: string; current: string }): { text: string; tone: Tone } | null {
+export function expiry(daysLeft: number | null, w: { expired: string; expiring: string; current: string }): { text: string; tone: Tone } | null {
   if (daysLeft === null) return null;
   if (daysLeft < 0) return { text: w.expired, tone: "error" };
   return daysLeft <= 30 ? { text: w.expiring, tone: "warning" } : { text: w.current, tone: "ok" };
 }
 
-/** STAFF-05: the files. `office` adds upload, edit and remove. */
-export async function StaffDocumentsPanel({ list, person, office, mine = false }: { list: StaffDocuments; person: { id: string; name: string }; office: boolean; mine?: boolean }) {
+/** STAFF-05: the reader's own files, on Settings: Profile. The office's view of someone's files is the Documents tab of their record. */
+export async function StaffDocumentsPanel({ list }: { list: StaffDocuments }) {
   const { t, terms, f } = await getWords();
   const w = t.people.documents;
   return (
     <section aria-labelledby="staff-documents" className="flex flex-col gap-3">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-0.5">
-          <Heading level={2} size={5} id="staff-documents">{mine ? w.mineTitle : w.title}</Heading>
-          <p className="max-w-prose text-secondary">{mine ? w.mineLede : w.lede(person.name)}</p>
-        </div>
-        {office && <StaffUploadDialog staffId={person.id} name={person.name} />}
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <Heading level={2} size={5} id="staff-documents">{w.mineTitle}</Heading>
+        <p className="max-w-prose text-secondary">{w.mineLede}</p>
       </div>
       {list.items.length === 0 ? (
         <Card>
           <CardBody>
-            <EmptyState size="sm" icon={<FileText aria-hidden />} title={w.none} description={office ? w.noneOffice : w.noneMine} />
+            <EmptyState size="sm" icon={<FileText aria-hidden />} title={w.none} description={w.noneMine} />
           </CardBody>
         </Card>
       ) : (
@@ -47,7 +44,6 @@ export async function StaffDocumentsPanel({ list, person, office, mine = false }
                   <th scope="col">{w.kind}</th>
                   <th scope="col">{w.expires}</th>
                   <th scope="col">{w.added}</th>
-                  {office && <th scope="col"><span className="sr-only">{w.actions}</span></th>}
                 </tr>
               </thead>
               <tbody>
@@ -81,14 +77,6 @@ export async function StaffDocumentsPanel({ list, person, office, mine = false }
                         <span className="whitespace-nowrap">{f.dateShort(d.uploadedOn)}</span>
                         {d.uploadedBy && <div className="text-secondary">{d.uploadedBy.name}</div>}
                       </td>
-                      {office && (
-                        <td className="whitespace-nowrap text-right">
-                          <span className="flex justify-end gap-2">
-                            <EditStaffDocumentDialog document={d} />
-                            <RemoveStaffDocumentButton document={d} />
-                          </span>
-                        </td>
-                      )}
                     </tr>
                   );
                 })}
@@ -101,17 +89,17 @@ export async function StaffDocumentsPanel({ list, person, office, mine = false }
   );
 }
 
-/** STAFF-06: the person's lists, one card each, steps in order with who ticked each and when. */
-export async function ChecklistsPanel({ data, person, office, mine = false }: { data: StaffChecklists; person: { id: string; name: string }; office: boolean; mine?: boolean }) {
+/** STAFF-06: the person's lists, one card each, steps in order with who ticked each and when. `beside`: in a side panel, which has the title. */
+export async function ChecklistsPanel({ data, person, office, mine = false, beside = false }: { data: StaffChecklists; person: { id: string; name: string }; office: boolean; mine?: boolean; beside?: boolean }) {
   const { t, terms, f } = await getWords();
   const w = t.people.checklists;
   const give = (list: "onboarding" | "offboarding") =>
     data.lists.some((l) => l.list === list) ? w.addNew : list === "onboarding" ? w.startOnboarding : w.startOffboarding;
   return (
-    <section aria-labelledby="staff-checklists" className="flex flex-col gap-3">
+    <section {...(beside ? { "aria-label": w.title } : { "aria-labelledby": "staff-checklists" })} className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
-          <Heading level={2} size={5} id="staff-checklists">{mine ? w.mineTitle : w.title}</Heading>
+          {!beside && <Heading level={2} size={5} id="staff-checklists">{mine ? w.mineTitle : w.title}</Heading>}
           <p className="max-w-prose text-secondary">{mine ? w.mineLede : w.lede}</p>
         </div>
         {office && data.canGive.length > 0 && (
@@ -132,7 +120,7 @@ export async function ChecklistsPanel({ data, person, office, mine = false }: { 
           </CardBody>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className={`grid grid-cols-1 gap-4 ${beside ? "" : "lg:grid-cols-2"}`}>
           {data.lists.map((l) => (
             <Card key={l.list}>
               <CardBody className="gap-3">

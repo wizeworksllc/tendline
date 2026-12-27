@@ -45,7 +45,7 @@ import { audit, changedFields } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { acknowledges, Invalid, parseAuthorization, parseAuthorizationTerms, parseClient } from "./parse.ts";
 import { renewalRequestsFor } from "./renewal-requests.ts";
-import { guardAssignment } from "./staff.ts";
+import { guardAssignment, workingOn } from "./staff.ts";
 import { noGeocoder, type GeocodingAdapter } from "@tendline/adapter-geocoding";
 import { clientPlans, currentPlans } from "./plans.ts";
 import { endCard, issueCard, type CardPlaceOf } from "./cards.ts";
@@ -159,6 +159,9 @@ async function authsFor(tx: Tx, clientIds: string[]): Promise<AuthRow[]> {
   const requests = await renewalRequestsFor(tx, rows.map((r) => r.a.id));
   return rows.map((r) => ({ ...r.a, service: r.service, renewalRequestedOn: r.renewalRequestedOn, renewalRequests: requests.get(r.a.id) ?? [] }));
 }
+
+/** What the list reads from an address or a search's body: the page's filters, and whose record it is inside. */
+const LIST_KEYS = [...CLIENT_LIST_QUERY, "staff"] as const;
 
 function clientQuery(tx: Tx, where: SQL | undefined) {
   return tx
@@ -308,6 +311,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
         : undefined,
       rc && UUID.test(rc) ? eq(clients.regionalCenterId, rc) : undefined,
       f.bcba ? (bcba ? eq(clients.bcbaId, bcba) : sql`false`) : undefined,
+      f.staff ? (UUID.test(f.staff) ? sql`${clients.id} in (${workingOn(sql`${f.staff}::uuid`)})` : sql`false`) : undefined,
     );
     {
       const rows = await clientQuery(tx, and(shared, status === "all" ? undefined : eq(clients.status, status)));
@@ -396,7 +400,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
     });
   }
 
-  // ?status=active|on_hold|discharged|all  ?rc=<Regional Center id>  ?attention=ending|unauthorized|intake (the "No plan" pill)  ?sort=<CLIENT_SORTS, - first for the other way>  ?bcba=me|<staff id>  ?size=10|25|50|100  ?page=1
+  // ?status=active|on_hold|discharged|all  ?rc=<Regional Center id>  ?attention=ending|unauthorized|intake (the "No plan" pill)  ?sort=<CLIENT_SORTS, - first for the other way>  ?bcba=me|<staff id>  ?staff=<id> (D-161)  ?size=10|25|50|100  ?page=1
   // No search words here: they go to POST /clients/search, so no URL or access log holds a client's name.
   // CLIENT-01: the list as a spreadsheet (CSV), with the filters on screen and every page. Audited as an export.
   r.get("/clients/export", async (c) => {
@@ -417,7 +421,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
 
   r.get("/clients", async (c) => {
     if (c.req.query("q") !== undefined) return fail(c, 400, "VALIDATION", "Send search words to POST /clients/search, not in the URL");
-    return c.json(await list(c, Object.fromEntries(CLIENT_LIST_QUERY.map((k) => [k, c.req.query(k)]))));
+    return c.json(await list(c, Object.fromEntries(LIST_KEYS.map((k) => [k, c.req.query(k)]))));
   });
 
   // The same list, filtered by words typed: a name or a UCI.
@@ -427,7 +431,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
     const b = raw as Record<string, unknown>;
     const pick = (k: string) => (typeof b[k] === "string" ? (b[k] as string) : undefined);
     const q = pick("q");
-    return c.json(await list(c, { ...Object.fromEntries(CLIENT_LIST_QUERY.map((k) => [k, pick(k)])), ...(q ? { q } : {}) }));
+    return c.json(await list(c, { ...Object.fromEntries(LIST_KEYS.map((k) => [k, pick(k)])), ...(q ? { q } : {}) }));
   });
 
   r.get("/clients/:id", async (c) => {

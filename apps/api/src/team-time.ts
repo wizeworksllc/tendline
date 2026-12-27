@@ -9,8 +9,11 @@ import { and, asc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { auditEvents, staff, timeEntries, withTenant, type Db, type Tx } from "@tendline/db";
 import {
+  PERSON_TIME_DAYS,
   TIME_APPROVE_MAX,
   TIME_WEEKS_BACK,
+  type PersonTime,
+  type PersonTimeRow,
   type PersonTravel,
   type PersonWeek,
   type StaffRole,
@@ -132,6 +135,39 @@ export function teamTimeRoutes(db: Db) {
       const week = await weekOf(tx, id, now, c.req.query("week"));
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: "staff_week", staff: id, count: week.visits.length }));
       return { person: person(p), week, today: now };
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // D-161: the Time tab of a person's record: each day's visits on one line, each entry of other work on its own. It
+  // names the individual an entry was for, so it is audited.
+  r.get("/time/people/:id/days", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const body = await inTenant(c, async (tx): Promise<PersonTime | null> => {
+      const [p] = await peopleOf(c, tx, id);
+      if (!p) return null;
+      const now = await today(tx);
+      const from = dayStart(addDays(now, 1 - PERSON_TIME_DAYS));
+      const days = await tx.execute<{ day: string; minutes: number; visits: number; sessions: number; todo: number; review: number }>(sql`
+        select w.day, sum(w.m)::int as minutes, (count(*) filter (where w.k = 'visit'))::int as visits, (count(*) filter (where w.k = 'session'))::int as sessions,
+          (count(*) filter (where w.k = 'visit' and w.status in ('scheduled', 'in_progress', 'sent_back')))::int as todo, (count(*) filter (where w.k = 'visit' and w.status = 'submitted'))::int as review
+        from (
+          select 'visit' as k, v.status, to_char(v.check_in_at at time zone app.viewer_zone(), 'YYYY-MM-DD') as day,
+            greatest(0, round(extract(epoch from (coalesce(v.check_out_at, now()) - v.check_in_at)) / 60))::int as m
+          from app.visits v where v.staff_id = ${id}::uuid and v.status not in ('cancelled', 'missed') and v.check_in_at >= ${from}
+          union all
+          select 'session', s.status, to_char(s.check_in_at at time zone app.viewer_zone(), 'YYYY-MM-DD'),
+            greatest(0, round(extract(epoch from (coalesce(s.check_out_at, now()) - s.check_in_at)) / 60))::int
+          from app.facility_sessions s where s.staff_id = ${id}::uuid and s.status <> 'cancelled' and s.check_in_at >= ${from}
+        ) w group by w.day`);
+      const others = await entries(tx, and(eq(timeEntries.staffId, id), sql`${timeEntries.startsAt} >= ${from}`));
+      const items: PersonTimeRow[] = [
+        ...days.map((d): PersonTimeRow => ({ kind: "visits", day: d.day, minutes: d.minutes, visits: d.visits, sessions: d.sessions, todo: d.todo, review: d.review })),
+        ...others.map((e): PersonTimeRow => ({ kind: "entry", day: e.day, minutes: e.minutes, entry: e })),
+      ].sort((a, b) => b.day.localeCompare(a.day) || a.kind.localeCompare(b.kind));
+      await tx.insert(auditEvents).values(audit(c, "view", "time_entry", null, null, { list: "staff_time", staff: id, count: others.length }));
+      return { today: now, items };
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   });

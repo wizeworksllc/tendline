@@ -3,11 +3,16 @@ import { PageNote } from "@tendline/ui/page-note";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, Heading, Table } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, Table } from "@wizeworks/silicaui-react";
 import type { StaffFormat, StaffWords } from "@tendline/i18n";
-import { isSessionLine, type PayPeriodDetail } from "@tendline/contracts";
+import { isSessionLine, listSort, PAY_LINE_SORTS, PAY_LINE_SORT_START, sortRows, type PayLineSort, type PayPeriodDetail } from "@tendline/contracts";
 import { Clock, Download, Lock, Send } from "@tendline/ui/icons";
-import { PageCrumbs, RecordHeader } from "@/components/record-parts";
+import { IndexList } from "@tendline/ui/index-parts";
+import { ListSearch, RowShown } from "@tendline/ui/list-rows";
+import type { SortColumn } from "@tendline/ui/list-sort";
+import { ListRows, SortHead } from "@/components/list-parts";
+import { PersonAvatar } from "@/components/person-avatar";
+import { PageCrumbs, RecordHeader, RecordSection } from "@/components/record-parts";
 import { StateLabel } from "@/components/state-label";
 import { dollars } from "@/lib/format";
 import { getWords } from "@/lib/lang";
@@ -48,8 +53,10 @@ function StatusAlert({ p, t, f }: { p: PayPeriodDetail; t: StaffWords; f: StaffF
   return null;
 }
 
-/** Lines, and people, shown before "Show all" (list cap: the period page is not a list page). */
-const LINES_SHOWN = 10;
+/** People shown before "Show all" (list cap: the period page is not a list page). */
+const PEOPLE_SHOWN = 10;
+/** At a middle width the pay code is under the date, for it has no room of its own. */
+const MIDDLE = "@xl:@max-4xl:hidden";
 
 /**
  * PAY-01, PAY-02: one pay period, by person and line, to review before it is exported.
@@ -67,15 +74,20 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
   const people = byStaff(p.lines);
   const late = p.lines.filter((l) => l.late).length;
   const chosen = people.find((s) => s.staff.id === raw.person) ?? null;
-  const allPeople = raw.people === "all" || (chosen !== null && people.indexOf(chosen) >= LINES_SHOWN);
-  const shownPeople = allPeople ? people : people.slice(0, LINES_SHOWN);
+  const allPeople = raw.people === "all" || (chosen !== null && people.indexOf(chosen) >= PEOPLE_SHOWN);
+  const shownPeople = allPeople ? people : people.slice(0, PEOPLE_SHOWN);
   const ended = p.status === "open" && hasEnded(p, p.today);
   const checks = ended ? checkItems({ ...p, late }, t) : [];
   const showExpenses = p.expensesCents > 0;
   const showSessions = p.sessions > 0;
   const state = periodState(p, p.today, lang, checks.filter((c) => !c.done).length);
   const open = p.status === "open";
-  // The file's lines, or the chosen person's, first ten; "Show all" opens the rest in place (?lines=all), as Billing's held visits do.
+  const avatar = (name: string) => (
+    <span className="flex min-w-0 items-center gap-2 whitespace-nowrap">
+      <PersonAvatar name={name} photoId={null} size="sm" label={false} className="flex-none" />
+      <span className="truncate">{name}</span>
+    </span>
+  );
   const base = `/billing/payroll/${p.id}`;
   const query = (q: Record<string, string | undefined>) => {
     const s = new URLSearchParams(Object.entries(q).filter((e): e is [string, string] => Boolean(e[1]))).toString();
@@ -83,9 +95,19 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
   };
   const keepPeople = raw.people === "all" ? "all" : undefined;
   const ownLines = chosen ? p.lines.filter((l) => l.staff.id === chosen.staff.id) : p.lines;
-  const allLines = raw.lines === "all";
-  const shownLines = allLines ? ownLines : ownLines.slice(0, LINES_SHOWN);
-  const linesHref = `${query({ person: chosen?.staff.id, people: keepPeople, lines: allLines ? undefined : "all" })}#lines`;
+  // D-161: the file's lines, or the chosen person's, sort by a column's name and have pages of ten.
+  const lines = sortRows(ownLines, listSort(raw.sort, PAY_LINE_SORTS, PAY_LINE_SORT_START), {
+    date: (l) => l.day,
+    member: (l) => l.staff.name,
+    code: (l) => l.payCode,
+    visits: (l) => l.visits,
+    hours: (l) => l.hours,
+    miles: (l) => l.miles,
+    mileage: (l) => l.mileageCents,
+    expenses: (l) => l.expensesCents,
+  });
+  const lineHead = (key: PayLineSort, label: string, holds: SortColumn["holds"]) => <SortHead column={{ key, label, holds }} start={PAY_LINE_SORT_START} {...(holds === "number" ? { className: "text-end" } : key === "code" ? { className: MIDDLE } : {})} />;
+  const lineId = (l: (typeof ownLines)[number]) => `${l.staff.id}:${l.day}:${l.payCode}`;
   const summary = `${w.people(p.staff)} · ${w.visits(p.visits)}${showSessions ? ` · ${w.sessions(p.sessions)}` : ""} · ${w.hours(hoursText(p.hours))} · ${w.miles(milesText(p.miles))}`;
 
   return (
@@ -153,130 +175,131 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
 
       {p.lines.length ? (
         <>
-          <Card className="@container">
-            <CardBody className="gap-1 pb-0">
-              <Heading level={2} size={5}>{w.byPerson}</Heading>
-              <p className="text-sm text-secondary">{w.choose}</p>
-            </CardBody>
-            <Table size="sm" stack="xl">
-              <caption className="sr-only">{w.byPersonCaption(label)}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{w.member}</th>
-                  <th scope="col" className="hidden text-end @2xl:table-cell">{w.days}</th>
-                  <th scope="col" className="text-end">{pw.visits}</th>
-                  {showSessions && <th scope="col" className="text-end">{w.sessionsHead}</th>}
-                  <th scope="col" className="text-end">{pw.hours}</th>
-                  <th scope="col" className="text-end">{pw.miles}</th>
-                  <th scope="col" className="text-end">{pw.mileage}</th>
-                  {showExpenses && <th scope="col" className="text-end">{w.expenses}</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {shownPeople.map((s) => (
-                  <tr key={s.staff.id} className={`row-link-host ${s === chosen ? "bg-primary/8 shadow-[inset_3px_0_0_var(--color-primary)]" : ""}`}>
-                    <th scope="row" className="font-normal">
-                      <span className="flex flex-col gap-0.5">
-                        <Link
-                          href={`${query({ person: s === chosen ? undefined : s.staff.id, people: keepPeople })}#lines`}
-                          scroll={false}
-                          aria-current={s === chosen ? "true" : undefined}
-                          className="link link-hover font-semibold row-link"
-                        >
-                          {s.staff.name}
-                        </Link>
-                        {s.late > 0 && <span className="text-sm text-secondary">{w.lateFrom(s.late)}</span>}
-                      </span>
-                    </th>
-                    <td data-label={w.days} className="hidden text-end tabular-nums @2xl:table-cell">{s.days}</td>
-                    <td data-label={pw.visits} className="text-end tabular-nums">{s.visits}</td>
-                    {showSessions && <td data-label={w.sessionsHead} className="text-end tabular-nums">{s.sessions}</td>}
-                    <td data-label={pw.hours} className="text-end tabular-nums">{hoursText(s.hours)}</td>
-                    <td data-label={pw.miles} className="text-end tabular-nums">{milesText(s.miles)}</td>
-                    <td data-label={pw.mileage} className="text-end tabular-nums">{s.unratedMiles > 0 ? <StateLabel text={w.noRate} tone="warning" size="sm" /> : dollars(s.mileageCents)}</td>
-                    {showExpenses && <td data-label={w.expenses} className="text-end tabular-nums">{dollars(s.expensesCents)}</td>}
+          <RecordSection id="people" title={w.byPerson} card={false}>
+            <p className="text-sm text-secondary">{w.choose}</p>
+            <Card className="@container">
+              <Table size="sm" stack="xl">
+                <caption className="sr-only">{w.byPersonCaption(label)}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">{w.member}</th>
+                    <th scope="col" className="hidden text-end @2xl:table-cell">{w.days}</th>
+                    <th scope="col" className="text-end">{pw.visits}</th>
+                    {showSessions && <th scope="col" className="text-end">{w.sessionsHead}</th>}
+                    <th scope="col" className="text-end">{pw.hours}</th>
+                    <th scope="col" className="text-end">{pw.miles}</th>
+                    <th scope="col" className="text-end">{pw.mileage}</th>
+                    {showExpenses && <th scope="col" className="text-end">{w.expenses}</th>}
                   </tr>
-                ))}
-              </tbody>
-              <tfoot>
-                <tr>
-                  <th scope="row">{w.total}</th>
-                  <td data-label={w.days} className="hidden @2xl:table-cell" />
-                  <td data-label={pw.visits} className="text-end tabular-nums">{p.visits}</td>
-                  {showSessions && <td data-label={w.sessionsHead} className="text-end tabular-nums">{p.sessions}</td>}
-                  <td data-label={pw.hours} className="text-end tabular-nums">{hoursText(p.hours)}</td>
-                  <td data-label={pw.miles} className="text-end tabular-nums">{milesText(p.miles)}</td>
-                  <td data-label={pw.mileage} className="text-end tabular-nums">{p.unratedMiles > 0 ? <StateLabel text={w.noRate} tone="warning" size="sm" /> : dollars(p.mileageCents)}</td>
-                  {showExpenses && <td data-label={w.expenses} className="text-end tabular-nums">{dollars(p.expensesCents)}</td>}
-                </tr>
-              </tfoot>
-            </Table>
-            {people.length > LINES_SHOWN && (
-              <CardBody className="pt-3">
-                <Link href={query({ person: chosen?.staff.id, people: allPeople ? undefined : "all" })} scroll={false} className="link link-primary self-start text-sm font-semibold">
-                  {allPeople ? t.office.billing.showFewer : w.showAllPeople(people.length)}
-                </Link>
-              </CardBody>
-            )}
-          </Card>
-
-          <Card id="lines" className="@container">
-            <CardBody className="gap-1 pb-0">
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                <Heading level={2} size={5}>{chosen ? w.personLines(chosen.staff.name, ownLines.length) : w.lines(p.lines.length)}</Heading>
-                {chosen && (
-                  <Link href={`${query({ people: keepPeople })}#lines`} scroll={false} className="link link-primary text-sm font-semibold">
-                    {w.everyone(p.lines.length)}
+                </thead>
+                <tbody>
+                  {shownPeople.map((s) => (
+                    <tr key={s.staff.id} className={`row-link-host ${s === chosen ? "bg-primary/8 shadow-[inset_3px_0_0_var(--color-primary)]" : ""}`}>
+                      <th scope="row" className="font-normal">
+                        <span className="flex items-center gap-3">
+                          <PersonAvatar name={s.staff.name} photoId={null} size="sm" label={false} className="flex-none" />
+                          <span className="flex flex-col gap-0.5">
+                            <Link
+                              href={`${query({ person: s === chosen ? undefined : s.staff.id, people: keepPeople })}#lines`}
+                              scroll={false}
+                              aria-current={s === chosen ? "true" : undefined}
+                              className="row-link font-semibold"
+                            >
+                              {s.staff.name}
+                            </Link>
+                            {s.late > 0 && <span className="text-sm text-secondary">{w.lateFrom(s.late)}</span>}
+                          </span>
+                        </span>
+                      </th>
+                      <td data-label={w.days} className="hidden text-end tabular-nums @2xl:table-cell">{s.days}</td>
+                      <td data-label={pw.visits} className="text-end tabular-nums">{s.visits}</td>
+                      {showSessions && <td data-label={w.sessionsHead} className="text-end tabular-nums">{s.sessions}</td>}
+                      <td data-label={pw.hours} className="text-end tabular-nums">{hoursText(s.hours)}</td>
+                      <td data-label={pw.miles} className="text-end tabular-nums">{milesText(s.miles)}</td>
+                      <td data-label={pw.mileage} className="text-end tabular-nums">{s.unratedMiles > 0 ? <StateLabel text={w.noRate} tone="warning" size="sm" /> : dollars(s.mileageCents)}</td>
+                      {showExpenses && <td data-label={w.expenses} className="text-end tabular-nums">{dollars(s.expensesCents)}</td>}
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <th scope="row">{w.total}</th>
+                    <td data-label={w.days} className="hidden @2xl:table-cell" />
+                    <td data-label={pw.visits} className="text-end tabular-nums">{p.visits}</td>
+                    {showSessions && <td data-label={w.sessionsHead} className="text-end tabular-nums">{p.sessions}</td>}
+                    <td data-label={pw.hours} className="text-end tabular-nums">{hoursText(p.hours)}</td>
+                    <td data-label={pw.miles} className="text-end tabular-nums">{milesText(p.miles)}</td>
+                    <td data-label={pw.mileage} className="text-end tabular-nums">{p.unratedMiles > 0 ? <StateLabel text={w.noRate} tone="warning" size="sm" /> : dollars(p.mileageCents)}</td>
+                    {showExpenses && <td data-label={w.expenses} className="text-end tabular-nums">{dollars(p.expensesCents)}</td>}
+                  </tr>
+                </tfoot>
+              </Table>
+              {people.length > PEOPLE_SHOWN && (
+                <CardBody className="pt-3">
+                  <Link href={query({ person: chosen?.staff.id, people: allPeople ? undefined : "all" })} scroll={false} className="link link-primary self-start text-sm font-semibold">
+                    {allPeople ? t.office.billing.showFewer : w.showAllPeople(people.length)}
                   </Link>
-                )}
-              </div>
-              <p className="text-sm text-secondary">
-                {w.linesText(showSessions)}
-                {!chosen && late > 0 && w.lateText(late)}
-              </p>
-            </CardBody>
-            <Table size="sm" stack="xl">
-              <caption className="sr-only">{w.linesCaption(label)}</caption>
-              <thead>
-                <tr>
-                  <th scope="col">{w.date}</th>
-                  {!chosen && <th scope="col">{w.member}</th>}
-                  <th scope="col">{w.payCode}</th>
-                  <th scope="col" className="text-end">{showSessions ? w.visitsOrSessions : pw.visits}</th>
-                  <th scope="col" className="text-end">{pw.hours}</th>
-                  <th scope="col" className="text-end">{pw.miles}</th>
-                  <th scope="col" className="text-end">{pw.mileage}</th>
-                  {showExpenses && <th scope="col" className="text-end">{w.expenses}</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {shownLines.map((l) => (
-                  <tr key={`${l.staff.id}:${l.day}:${l.payCode}`}>
-                    <th scope="row" className="font-normal whitespace-nowrap">
-                      <span className="flex flex-wrap items-center gap-2">
-                        {f.dateShort(l.day)}
-                        {l.late && <Badge variant="soft" color="warning" size="sm">{w.late}</Badge>}
-                      </span>
-                    </th>
-                    {!chosen && <td data-label={w.member}>{l.staff.name}</td>}
-                    <td data-label={w.payCode} className="font-mono whitespace-nowrap">{l.payCode}</td>
-                    <td data-label={isSessionLine(l) ? w.sessionsHead : pw.visits} className="text-end tabular-nums">{l.visits}</td>
-                    <td data-label={pw.hours} className="text-end tabular-nums">{hoursText(l.hours)}</td>
-                    <td data-label={pw.miles} className="text-end tabular-nums">{milesText(l.miles)}</td>
-                    <td data-label={pw.mileage} className="text-end tabular-nums">{l.unratedMiles > 0 ? <StateLabel text={w.noRate} tone="warning" size="sm" /> : dollars(l.mileageCents)}</td>
-                    {showExpenses && <td data-label={w.expenses} className="text-end tabular-nums">{dollars(l.expensesCents)}</td>}
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-            {ownLines.length > LINES_SHOWN && (
-              <CardBody className="pt-3">
-                <Link href={linesHref} scroll={false} className="link link-primary self-start text-sm font-semibold">
-                  {allLines ? t.office.billing.showFewer : w.showAllLines(ownLines.length)}
-                </Link>
-              </CardBody>
-            )}
-          </Card>
+                </CardBody>
+              )}
+            </Card>
+          </RecordSection>
+
+          <RecordSection
+            id="lines"
+            title={chosen ? w.personLines(chosen.staff.name, ownLines.length) : w.lines(p.lines.length)}
+            card={false}
+            all={chosen ? { href: `${query({ people: keepPeople })}#lines`, label: w.everyone(p.lines.length) } : null}
+          >
+            <p className="text-sm text-secondary">
+              {w.linesText(showSessions)}
+              {!chosen && late > 0 && w.lateText(late)}
+            </p>
+            <ListSearch>
+              <IndexList>
+                <ListRows rows={lines.map((l) => ({ id: lineId(l), text: "" }))} empty={null}>
+                  <Card className="@container">
+                    <Table size="sm" stack="xl">
+                      <caption className="sr-only">{w.linesCaption(label)}</caption>
+                      <thead>
+                        <tr>
+                          {lineHead("date", w.date, "date")}
+                          {!chosen && lineHead("member", w.member, "text")}
+                          {lineHead("code", w.payCode, "text")}
+                          {lineHead("visits", showSessions ? w.visitsOrSessions : pw.visits, "number")}
+                          {lineHead("hours", pw.hours, "number")}
+                          {lineHead("miles", pw.miles, "number")}
+                          {lineHead("mileage", pw.mileage, "number")}
+                          {showExpenses && lineHead("expenses", w.expenses, "number")}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {lines.map((l) => (
+                          <RowShown key={lineId(l)} id={lineId(l)}>
+                            <tr>
+                              <th scope="row" className="font-normal whitespace-nowrap">
+                                <span className="flex flex-wrap items-center gap-2">
+                                  {f.dateShort(l.day)}
+                                  {l.late && <Badge variant="soft" color="warning" size="sm">{w.late}</Badge>}
+                                </span>
+                                <span className="hidden font-mono text-sm text-secondary @xl:@max-4xl:block">{l.payCode}</span>
+                              </th>
+                              {!chosen && <td data-label={w.member} className="@xl:@max-4xl:max-w-40">{avatar(l.staff.name)}</td>}
+                              <td data-label={w.payCode} className={`font-mono whitespace-nowrap ${MIDDLE}`}>{l.payCode}</td>
+                              <td data-label={isSessionLine(l) ? w.sessionsHead : pw.visits} className="text-end tabular-nums">{l.visits}</td>
+                              <td data-label={pw.hours} className="text-end tabular-nums">{hoursText(l.hours)}</td>
+                              <td data-label={pw.miles} className="text-end tabular-nums">{milesText(l.miles)}</td>
+                              <td data-label={pw.mileage} className="text-end tabular-nums">{l.unratedMiles > 0 ? <StateLabel text={w.noRate} tone="warning" size="sm" /> : dollars(l.mileageCents)}</td>
+                              {showExpenses && <td data-label={w.expenses} className="text-end tabular-nums">{dollars(l.expensesCents)}</td>}
+                            </tr>
+                          </RowShown>
+                        ))}
+                      </tbody>
+                    </Table>
+                  </Card>
+                </ListRows>
+              </IndexList>
+            </ListSearch>
+          </RecordSection>
         </>
       ) : (
         <Card>

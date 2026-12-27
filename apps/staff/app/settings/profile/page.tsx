@@ -37,7 +37,7 @@ export default async function ProfileSettingsPage() {
         </Card>
       </SettingsSection>
       {mine && user?.id && <ChecklistsPanel data={mine.checklists} person={{ id: user.id, name }} office={false} mine />}
-      {mine && user?.id && <StaffDocumentsPanel list={mine.documents} person={{ id: user.id, name }} office={false} mine />}
+      {mine && user?.id && <StaffDocumentsPanel list={mine.documents} />}
     </YouPage>
   );
 }

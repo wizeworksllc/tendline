@@ -73,6 +73,7 @@ async function individualsAt(tx: Tx, id: string, seesVisits: boolean): Promise<P
       id: clients.id,
       firstName: clients.firstName,
       lastName: clients.lastName,
+      uci: clients.uci,
       // clients.id in plain SQL: in a one-table select Drizzle writes the column alone, and "id" here would be the visit's.
       last: sql<string | null>`(select ${dayOf(sql`max(v.check_in_at)`)} from ${visits} v where v.client_id = clients.id and v.status <> 'cancelled')`,
       next: sql<string | null>`(select ${local(sql`min(v.scheduled_start)`)} from ${visits} v

@@ -2,7 +2,7 @@
 // (facilities) and the customers billed directly (private pay). A place whose
 // bills go to a customer shows once, as the place. Also what the list and one
 // partner say to do next. Pure, so the test can hold made-up data.
-import type { CustomerSummary, FacilitySession, PartnerDetail, PartnerKind, PartnerPlace, SessionToFix } from "@tendline/contracts";
+import type { CustomerSummary, FacilitySession, PartnerDetail, PartnerTab, PartnerKind, PartnerPlace, SessionToFix } from "@tendline/contracts";
 import { staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
 import type { ActLine } from "@/components/act-list";
 import type { Tone } from "@/components/state-label";
@@ -11,6 +11,8 @@ import { BASE } from "@/lib/private-pay";
 export type Partner = { place: PartnerPlace; customer: null } | { place: null; customer: CustomerSummary };
 
 export const partnerPage = (id: string) => `/community-partners/${id}`;
+/** D-161: a tab's own address. */
+export const partnerTab = (id: string, tab: PartnerTab) => (tab === "overview" ? partnerPage(id) : `${partnerPage(id)}/${tab}`);
 /** The key of a session's line in To do. */
 export const fixForm = (sessionId: string) => `fix-${sessionId}`;
 /** D-131: a session's form pages, ids only: Change for one booked, Fix for one whose day has passed. */
@@ -118,8 +120,15 @@ export function sessionState(s: FacilitySession, lang: Lang): { text: string; to
   return s.flags[0] ? { text: t.visitFlagShort[s.flags[0].code], tone: "warning" } : { text, tone: "ok" };
 }
 
-/** Booked ahead, soonest first; and everything else, newest first. One to fix is never ahead: its day has passed. */
-export function splitSessions(items: FacilitySession[]) {
+/** What a session's row opens for whoever may change one: what happened to one whose day has passed, the form of a booked one, the bill of one billed. */
+export function sessionOpens(s: FacilitySession, canEdit: boolean): string | null {
+  if (canEdit && s.overdue) return sessionForm(s.facility.id, s.id, "fix");
+  if (canEdit && s.status === "scheduled") return sessionForm(s.facility.id, s.id, "edit");
+  return s.invoice ? `${BASE}/${s.invoice.id}` : null;
+}
+
+/** For the record's first tab: the next one booked, then the newest behind it, then any others booked. One to fix is never ahead: its day has passed. */
+export function sessionsFirst(items: FacilitySession[]) {
   const ahead = items.filter((s) => !s.overdue && (s.status === "scheduled" || s.status === "in_progress"));
-  return { ahead, earlier: items.filter((s) => !ahead.includes(s)).reverse() };
+  return [...ahead.slice(0, 1), ...items.filter((s) => !ahead.includes(s)).reverse(), ...ahead.slice(1)];
 }

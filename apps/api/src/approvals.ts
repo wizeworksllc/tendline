@@ -53,7 +53,7 @@ export function approvalRoutes(db: Db) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
 
-  // ?view=review|todo|sent_back|approved|auto|all  ?month=YYYY-MM  ?service=<kind>  ?staff=<id>  ?client=<id>  ?who=consultant|supervisor  ?facility=<id>  ?center=<id> (D-161)  ?sort=  ?size=  ?page= (D-155).
+  // ?view=review|todo|sent_back|approved|auto|all  ?month=YYYY-MM  ?service=<kind>  ?staff=<id>  ?client=<id>  ?who=consultant|supervisor  ?facility=<id>  ?center=<id>  ?customer=<id> (D-161)  ?sort=  ?size=  ?page= (D-155).
   // Without a sort, what waits longest is first, so nothing waits at the bottom; without a size, every row comes.
   // All is every service log, however old, the newest first (D-139). It holds the reader's own too.
   r.get("/approvals", async (c) => {

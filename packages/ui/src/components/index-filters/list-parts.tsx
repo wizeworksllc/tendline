@@ -62,7 +62,7 @@ export function makeListParts(useListApp: () => ListApp) {
     return <Rows {...props} at={app} turn={app.turn} words={listPageWords(app.lang).list} />;
   }
   /** The list's numbers, each opening its rows. */
-  function ListTiles(props: { label: string; tiles: ListTile[] }) {
+  function ListTiles(props: { label: string; tiles: ListTile[]; record?: boolean }) {
     return <Tiles {...props} link={useListApp().link} />;
   }
   return { IndexFilters, IndexViews, ViewMenu, SortHead, ListFoot, ListRows, ListTiles };

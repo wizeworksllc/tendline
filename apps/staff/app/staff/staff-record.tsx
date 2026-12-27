@@ -1,318 +1,190 @@
 import Link from "next/link";
-import { Badge, Card, CardBody, Collapse, CollapseContent, CollapseTitle, EmptyState, Heading, List, ListColGrow, ListRow, Table } from "@wizeworks/silicaui-react";
-import type { Credential, CredentialType, StaffAvailability, StaffChecklists, StaffDetail, StaffDocuments } from "@tendline/contracts";
-import { hoursWords } from "@tendline/i18n";
+import { Card, CardBody, EmptyState, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
+import type { CredentialType, StaffAvailability, StaffChecklists, StaffDetail } from "@tendline/contracts";
+import { hoursWords, listPageWords, type StaffFormat, type StaffWords } from "@tendline/i18n";
+import { ShieldCheck, Clock, FileText } from "@tendline/ui/icons";
+import { InviteDialog } from "@/app/settings/users/dialogs";
+import { Muted } from "@/components/definitions";
+import { RecentLogs, SHORT_ROWS } from "@/components/record-lists/record-lists";
+import { RecentPeople } from "@/components/record-people/record-people";
+import { RecordColumns, RecordSection } from "@/components/record-parts";
+import { SignInState } from "@/components/sign-in-state";
+import { StateLabel } from "@/components/state-label";
 import { WeekHoursDialog } from "@/components/week-hours";
 import { WeekHoursList } from "@/components/week-hours-list";
-import { saveStaffHours } from "./actions";
-import { Definitions, Muted } from "@/components/definitions";
-import { SignInState } from "@/components/sign-in-state";
-import { PersonAvatar } from "@/components/person-avatar";
-import { PageCrumbs, RecordColumns, RecordHeader, RecordSection } from "@/components/record-parts";
-import { InviteDialog } from "@/app/settings/users/dialogs";
-import { StateLabel } from "@/components/state-label";
-import { listName } from "@/lib/clients";
-import { credentialState, credentialWhen, languageList, roleList } from "@/lib/staff";
 import { getWords } from "@/lib/lang";
-import { BOOKABLE_ROLES } from "@tendline/contracts";
-import type { StaffFormat, StaffWords } from "@tendline/i18n";
-import { CredentialDialog, HourTargetDialog, StaffMore } from "./dialogs";
-import { ChecklistsPanel, StaffDocumentsPanel } from "./people-panels";
+import { languageList, roleList } from "@/lib/staff";
+import type { staffFrame } from "./[id]/frame";
+import { saveStaffHours } from "./actions";
+import { credentialRows } from "./credentials";
+import { CredentialDialog, HourTargetDialog } from "./dialogs";
+import { LogOwnTime } from "./log-own-time";
+import { GiveListButton, StaffUploadDialog } from "./people-controls";
+import { CredentialsTable, DocumentsTable, TimeTable } from "./record-tables";
+import { staffLists, staffPage, staffTab } from "./tabs";
 
-const days = (c: Credential | null) => c?.daysLeft ?? null;
-/** Rows a side card shows before "All N" (D-131). */
-const SHOWN = 3;
+type Frame = Awaited<ReturnType<typeof staffFrame>>;
 
 /**
- * STAFF-01, STAFF-02 (D-131): one person's record. The main column holds their
- * credentials first (they decide whether this person can see clients), then
- * their lists and files; the side column holds the facts about them, each card
- * with its one Edit. edit: the reader writes staff records; invite: they manage
- * sign-ins. A BCBA reading their team gets neither.
+ * STAFF-01, STAFF-02 (D-131, D-161): the first tab of a staff record: the first three of each list with the way to its
+ * own tab, beside the facts about the person, each card with its one Edit. A BCBA reading their team gets no Edit.
  */
-export async function StaffRecord({
-  person, types, edit, invite, reports, today, office, hours, allClients,
-}: {
-  person: StaffDetail; types: CredentialType[]; edit: boolean; invite: boolean; reports: boolean; today: string;
-  /** STAFF-05, STAFF-06: the office's view of their files and lists; null for anyone else. */
-  office: { documents: StaffDocuments; checklists: StaffChecklists } | null;
-  /** SCHED-03: the hours they can work; null when the reader may not see them. */
-  hours: StaffAvailability | null;
-  /** "?all=clients": every individual in the side card, not the first three. */
-  allClients: boolean;
-}) {
-  const { lang, t: words, terms, f } = await getWords();
+export async function StaffOverview({ frame, types, today, hours }: { frame: Frame; types: CredentialType[]; today: string; /** SCHED-03: null when the reader may not see them. */ hours: StaffAvailability | null }) {
+  const { lang, t: words, f } = await getWords();
+  const { person, can, user, delivers, people, logs, time, documents, checklists, invite } = frame;
+  const edit = can.staff;
   const t = words.visits.member;
   const s = words.visits.staff;
   const r = words.office.records.staff;
-  const delivers = person.active && person.roles.some((r) => (BOOKABLE_ROLES as readonly string[]).includes(r));
-  const replaced = person.history.filter((c) => !c.latest);
-  const optional = types.filter((t) => !person.required.some((r) => r.type.id === t.id));
-  const problems = person.required.filter((r) => r.state !== "current").length;
-  // STAFF-01: anyone who works with clients (BCBA or a visit role) has an Individuals card, even when it is empty.
-  const showClients = (person.active && (person.roles.includes("bcba") || delivers)) || person.clients.length > 0;
-  const base = `/staff/${person.id}`;
+  const tab = words.office.records.tab;
+  const seeAll = listPageWords(lang).record.seeAll;
+  const id = person.id;
+  const credentials = credentialRows(person);
   const editLink = (label: string) => (
-    <Link href={`${base}/edit`} className="btn btn-sm max-sm:min-h-11" aria-label={label}>{words.common.edit}</Link>
+    <Link href={`${staffPage(id)}/edit`} className="btn btn-sm max-sm:min-h-11" aria-label={label}>{words.common.edit}</Link>
   );
-  const facts = [person.title, person.region, person.startDate && r.started(f.date(person.startDate))].filter(Boolean).join(" · ");
+  const all = (key: "time" | "credentials" | "documents", n: number) => (n ? { href: staffTab(id, key), label: seeAll(n) } : null);
 
   return (
-    <article aria-labelledby="staff-name" className="flex flex-col gap-page">
-      <PageCrumbs items={[{ label: s.title, href: "/staff" }, { label: person.name }]} />
-
-      <RecordHeader
-        titleId="staff-name"
-        title={person.name}
-        photo={<PersonAvatar name={person.name} photoId={person.photoId} size="lg" label={false} />}
-        badge={
-          <>
-            <Badge variant="soft" color={person.active ? "primary" : undefined}>{person.active ? t.active : t.inactive}</Badge>
-            {person.leavesOn && <Badge variant="soft" color="warning">{s.lastDayOn(f.date(person.leavesOn))}</Badge>}
-          </>
-        }
-        facts={facts}
-        actions={
-          edit && (
-            <>
-              <Link href={`${base}/edit`} className="btn">{words.common.edit}</Link>
-              <StaffMore person={person} />
-            </>
-          )
-        }
-      />
-
-      <RecordColumns
-        main={
-          <>
-            <RecordSection
-              id="creds"
-              title={t.credentials}
-              card={false}
-              action={edit && person.active && types.length > 0 ? <CredentialDialog person={person} types={types} label={s.addCredential} /> : undefined}
-            >
-              <p className="-mt-2 text-secondary">
-                {!person.active
-                  ? t.inactiveNote
-                  : person.required.length === 0
-                  ? t.noneRequired
-                  : problems
-                    ? t.needAttention(problems, person.required.length)
-                    : t.allCurrent(person.required.length)}
-              </p>
-
-              {person.required.length > 0 && (
-                <CredentialRows
-                  t={t}
-                  f={f}
-                  rows={person.required.map((r) => ({
-                    key: r.type.id,
-                    name: r.type.name,
-                    credential: r.credential,
-                    state: credentialState(r.state, lang),
-                    when: credentialWhen(r.state, days(r.credential), lang),
-                    // A credential that never expires is added once; there is nothing to renew.
-                    action:
-                      edit && person.active && (!r.credential || r.type.expires) ? (
-                        <CredentialDialog person={person} types={types} renew={r.type} label={r.credential ? s.renew : s.addOne} />
-                      ) : null,
-                  }))}
-                />
-              )}
-
-              {person.history.some((c) => c.latest && optional.some((t) => t.id === c.type.id)) && (
-                <>
-                  <Heading level={3} size={6} className="pt-2">{t.alsoOnFile}</Heading>
-                  <CredentialRows
-                    t={t}
-                    f={f}
-                    rows={person.history
-                      .filter((c) => c.latest && optional.some((t) => t.id === c.type.id))
-                      .map((c) => ({ key: c.id, name: c.type.name, credential: c, state: credentialState(c.state, lang), when: credentialWhen(c.state, days(c), lang), action: null }))}
-                  />
-                </>
-              )}
-
-              {replaced.length > 0 && (
-                <Collapse ghost>
-                  <CollapseTitle>{t.earlier(replaced.length)}</CollapseTitle>
-                  <CollapseContent>
-                    <CredentialRows
-                      t={t}
-                      f={f}
-                      rows={replaced.map((c) => ({ key: c.id, name: c.type.name, credential: c, state: { text: t.replaced, tone: "muted" as const }, when: null, action: null }))}
-                    />
-                  </CollapseContent>
-                </Collapse>
+    <RecordColumns
+      main={
+        <>
+          {people && <RecentPeople scope={{ of: "staff", id }} allHref={staffTab(id, "individuals")} />}
+          {logs && <RecentLogs scope={{ of: "staff", id }} allHref={staffTab(id, "service-logs")} />}
+          {time && (
+            <RecordSection id="time" title={tab.time} card={false} action={user?.id === id ? <LogOwnTime /> : undefined} all={all("time", time.items.length)}>
+              {time.items.length ? <TimeTable short staffId={id} items={time.items.slice(0, SHORT_ROWS)} /> : <Nothing icon={<Clock aria-hidden />} title={r.noTime} text={r.noTimeText} />}
+            </RecordSection>
+          )}
+          <RecordSection
+            id="creds"
+            title={t.credentials}
+            card={false}
+            action={edit && person.active && types.length > 0 ? <CredentialDialog person={person} types={types} label={s.addCredential} /> : undefined}
+            all={all("credentials", credentials.length)}
+          >
+            {credentials.length ? <CredentialsTable short person={person} items={credentials.slice(0, SHORT_ROWS)} types={types} edit={edit} /> : <Nothing icon={<ShieldCheck aria-hidden />} title={r.noCredentials} text={r.noCredentialsText} />}
+          </RecordSection>
+          {documents && (
+            <RecordSection id="staff-documents" title={tab.documents} card={false} action={<StaffUploadDialog staffId={id} name={person.name} />} all={all("documents", documents.items.length)}>
+              {documents.items.length ? (
+                <DocumentsTable short items={documents.items.slice(0, SHORT_ROWS)} />
+              ) : (
+                <Nothing icon={<FileText aria-hidden />} title={words.people.documents.none} text={words.people.documents.noneOffice} />
               )}
             </RecordSection>
+          )}
+        </>
+      }
+      side={
+        <>
+          <RecordSection id="contact" title={t.contact} action={edit ? editLink(s.editContact) : undefined}>
+            <CardBody>
+              <MetadataList>
+                <MetadataItem label={t.email}><a href={`mailto:${person.email}`} className="link link-primary wrap-anywhere">{person.email}</a></MetadataItem>
+                <MetadataItem label={t.phone}>
+                  {person.phone ? <a href={`tel:${person.phone.replace(/[^\d+]/g, "")}`} className="link link-primary whitespace-nowrap">{person.phone}</a> : <Muted>{t.notSet}</Muted>}
+                </MetadataItem>
+                <MetadataItem label={t.languages}>{languageList(person.languages, lang)}</MetadataItem>
+              </MetadataList>
+            </CardBody>
+          </RecordSection>
 
-            {office && <ChecklistsPanel data={office.checklists} person={person} office />}
-            {office && <StaffDocumentsPanel list={office.documents} person={person} office />}
-          </>
-        }
-        side={
-          <>
-            <RecordSection id="contact" title={t.contact} card={false} action={edit ? editLink(s.editContact) : undefined}>
-              <Definitions
-                layout="stack"
-                rows={[
-                  [t.email, <a key="e" href={`mailto:${person.email}`} className="link link-primary break-all">{person.email}</a>],
-                  [
-                    t.phone,
-                    person.phone ? (
-                      <a key="p" href={`tel:${person.phone.replace(/[^\d+]/g, "")}`} className="link link-primary">{person.phone}</a>
-                    ) : (
-                      <Muted key="p">{t.notSet}</Muted>
-                    ),
-                  ],
-                  [t.languages, languageList(person.languages, lang)],
-                  [t.startedLabel, person.startDate ? f.date(person.startDate) : <Muted key="s">{t.notSet}</Muted>],
-                ]}
-              />
-            </RecordSection>
-
-            <RecordSection id="role" title={t.roleAndTeam} card={false} action={edit ? editLink(s.editRole) : undefined}>
-              <Definitions
-                layout="stack"
-                rows={[
-                  [t.roles, roleList(person.roles, lang)],
-                  [
-                    t.supervisor,
-                    person.supervisor ? (
-                      <Link key="s" href={`/staff/${person.supervisor.id}`} className="link link-primary">{person.supervisor.name}</Link>
-                    ) : (
-                      <Muted key="s">{words.common.none}</Muted>
-                    ),
-                  ],
-                  [
-                    t.reports,
-                    person.reports.length ? (
-                      <ul key="r" className="flex flex-col gap-1">
-                        {person.reports.map((p) => (
-                          <li key={p.id}>
-                            <Link href={`/staff/${p.id}`} className="link link-primary">{p.name}</Link>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <Muted key="r">{t.nobody}</Muted>
-                    ),
-                  ],
-                  [t.region, person.region ?? <Muted key="g">{t.notSet}</Muted>],
-                  [t.commute, person.commuteMiles > 0 ? f.miles(person.commuteMiles) : <Muted key="c">{t.notSet}</Muted>],
-                  [t.payrollId, person.payrollId ? <span key="y" className="font-mono">{person.payrollId}</span> : <Muted key="y">{t.notSet}</Muted>],
-                  [
-                    t.signIn,
-                    <div key="i" className="flex flex-wrap items-start justify-between gap-2">
-                      <SignInState person={person} />
-                      {invite && person.active && person.signIn !== "ready" && <InviteDialog person={person} />}
-                    </div>,
-                  ],
-                  ...(delivers ? [[t.hourTarget, <HourTarget key="t" person={person} edit={edit} reports={reports} today={today} t={t} f={f} />] as [string, React.ReactNode]] : []),
-                ]}
-              />
-            </RecordSection>
-
-            {showClients && (
-              <RecordSection
-                id="caseload"
-                title={t.clients}
-                all={
-                  person.clients.length > SHOWN
-                    ? allClients
-                      ? { href: `${base}#caseload`, label: words.office.records.fewer }
-                      : { href: `${base}?all=clients#caseload`, label: r.allClients(person.clients.length) }
-                    : null
-                }
-              >
-                {person.clients.length ? (
-                  <List hover>
-                    {(allClients ? person.clients : person.clients.slice(0, SHOWN)).map((c) => (
-                      <ListRow key={c.id} className="row-link-host">
-                        <ListColGrow>
-                          <Link href={`/individuals/${c.id}`} className="link link-primary row-link">{listName(c)}</Link>
-                        </ListColGrow>
-                        {c.status !== "active" && <Badge color="neutral" variant="soft">{terms.clientStatus[c.status]}</Badge>}
-                      </ListRow>
-                    ))}
-                  </List>
-                ) : (
-                  <CardBody>
-                    <EmptyState size="sm" title={t.noClients} description={t.noClientsText} />
-                  </CardBody>
+          <RecordSection id="role" title={t.roleAndTeam} action={edit ? editLink(s.editRole) : undefined}>
+            <CardBody>
+              <MetadataList>
+                <MetadataItem label={t.roles}>{roleList(person.roles, lang)}</MetadataItem>
+                <MetadataItem label={t.supervisor}>
+                  {person.supervisor ? <Link href={staffPage(person.supervisor.id)} className="link link-primary">{person.supervisor.name}</Link> : <Muted>{words.common.none}</Muted>}
+                </MetadataItem>
+                {person.reports.length > 0 && (
+                  <MetadataItem label={t.reports}>
+                    <ul className="flex flex-col items-end gap-1">
+                      {person.reports.map((p) => (
+                        <li key={p.id}><Link href={staffPage(p.id)} className="link link-primary">{p.name}</Link></li>
+                      ))}
+                    </ul>
+                  </MetadataItem>
                 )}
-              </RecordSection>
-            )}
+                <MetadataItem label={t.region}>{person.region ?? <Muted>{t.notSet}</Muted>}</MetadataItem>
+                {delivers && <MetadataItem label={t.hourTarget}><HourTarget person={person} edit={edit} reports={can.see.reports} today={today} t={t} f={f} /></MetadataItem>}
+                <MetadataItem label={t.commute}>{person.commuteMiles > 0 ? f.miles(person.commuteMiles) : <Muted>{t.notSet}</Muted>}</MetadataItem>
+                <MetadataItem label={t.payrollId}>{person.payrollId ?? <Muted>{t.notSet}</Muted>}</MetadataItem>
+                <MetadataItem label={t.signIn}>
+                  <span className="flex flex-col items-end gap-2">
+                    <SignInState person={person} atEnd />
+                    {invite && person.active && person.signIn !== "ready" && <InviteDialog person={person} />}
+                  </span>
+                </MetadataItem>
+              </MetadataList>
+            </CardBody>
+          </RecordSection>
 
-            {/* SCHED-03: the hours a person who delivers visits can work; booking outside them asks first. */}
-            {delivers && hours && (
-              <RecordSection
-                id="hours"
-                title={hoursWords(lang).staff.title}
-                card={false}
-                action={edit ? <WeekHoursDialog who="staff" windows={hours.windows} zone={hours.zone} action={saveStaffHours.bind(null, person.id)} /> : undefined}
-              >
-                <WeekHoursList windows={hours.windows} empty={hoursWords(lang).staff.none} layout="stack" />
-              </RecordSection>
+          {checklists && <Joining person={person} data={checklists} />}
+
+          {/* SCHED-03: the hours a person who delivers visits can work; booking outside them asks first. */}
+          {delivers && hours && (
+            <RecordSection
+              id="hours"
+              title={hoursWords(lang).staff.title}
+              card={false}
+              action={edit ? <WeekHoursDialog who="staff" windows={hours.windows} zone={hours.zone} action={saveStaffHours.bind(null, id)} /> : undefined}
+            >
+              <WeekHoursList windows={hours.windows} empty={hoursWords(lang).staff.none} />
+            </RecordSection>
+          )}
+        </>
+      }
+    />
+  );
+}
+
+function Nothing({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
+  return (
+    <Card>
+      <CardBody>
+        <EmptyState size="sm" icon={icon} title={title} description={text} />
+      </CardBody>
+    </Card>
+  );
+}
+
+/** STAFF-06: how far each list is; the steps themselves open beside the record. With no list yet, the button that starts one. */
+async function Joining({ person, data }: { person: StaffDetail; data: StaffChecklists }) {
+  const { t, terms, f } = await getWords();
+  const w = t.people.checklists;
+  const r = t.office.records.staff;
+  return (
+    <RecordSection id="staff-checklists" title={r.joining} all={data.lists.length ? { href: staffLists(person.id), label: data.lists.length > 1 ? r.seeLists : r.seeList } : null}>
+      <CardBody className="gap-3">
+        {data.lists.length ? (
+          <ul className="flex flex-col">
+            {data.lists.map((l) => (
+              <li key={l.list} className="flex items-center justify-between gap-3 border-t border-base-200 py-3 first:border-t-0 first:pt-0 last:pb-0">
+                <span className="flex min-w-0 flex-col">
+                  <span className="font-semibold">{terms.checklist[l.list]}</span>
+                  <span className="text-sm text-secondary">{w.started(f.dateShort(l.givenOn))}</span>
+                </span>
+                <StateLabel text={w.progress(l.done, l.items.length)} tone={l.done === l.items.length ? "ok" : "waiting"} />
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <>
+            <p className="text-secondary">{w.noneText}</p>
+            {data.canGive.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {data.canGive.map((list) => <GiveListButton key={list} staffId={person.id} list={list} label={list === "onboarding" ? w.startOnboarding : w.startOffboarding} />)}
+              </div>
             )}
           </>
-        }
-      />
-    </article>
+        )}
+      </CardBody>
+    </RecordSection>
   );
 }
 
 type Member = StaffWords["visits"]["member"];
-
-interface Row {
-  key: string;
-  name: string;
-  credential: Credential | null;
-  state: ReturnType<typeof credentialState> | { text: string; tone: "muted" };
-  /** "in 11 days", "16 days ago": beside the one-word badge (D-62). */
-  when: string | null;
-  action: React.ReactNode;
-}
-
-/** A table that stacks each credential into a block on a narrow screen. */
-function CredentialRows({ rows, t, f }: { rows: Row[]; t: Member; f: StaffFormat }) {
-  return (
-    <Card>
-      <Table size="sm" stack="xl">
-        <thead>
-          <tr>
-            <th scope="col">{t.credential}</th>
-            <th scope="col">{t.number}</th>
-            <th scope="col">{t.issued}</th>
-            <th scope="col">{t.expires}</th>
-            <th scope="col">{t.status}</th>
-            <th scope="col"><span className="sr-only">{t.actions}</span></th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => (
-            <tr key={r.key}>
-              <th scope="row">{r.name}</th>
-              <td data-label={t.number}><span className="font-mono">{r.credential?.number}</span></td>
-              <td data-label={t.issued} className="whitespace-nowrap">{r.credential?.issuedOn && f.date(r.credential.issuedOn)}</td>
-              <td data-label={t.expires} className="whitespace-nowrap">
-                {r.credential && (r.credential.expiresOn ? f.date(r.credential.expiresOn) : <Muted>{t.noExpiry}</Muted>)}
-              </td>
-              <td>
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                  <StateLabel {...r.state} />
-                  {r.when && <span className="text-sm text-secondary">{r.when}</span>}
-                </span>
-              </td>
-              <td className="text-right">{r.action}</td>
-            </tr>
-          ))}
-        </tbody>
-      </Table>
-    </Card>
-  );
-}
 
 /** DASH-04: the target that holds this month, any that start later, and a link to this month's hours. */
 function HourTarget({ person, edit, reports, today, t, f }: { person: StaffDetail; edit: boolean; reports: boolean; today: string; t: Member; f: StaffFormat }) {
@@ -321,8 +193,8 @@ function HourTarget({ person, edit, reports, today, t, f }: { person: StaffDetai
   const later = person.hourTargets.filter((t) => t.startsOn > month).reverse();
   const current = now && now.hours > 0 ? now.hours : null;
   return (
-    <span id="hour-target" className="flex scroll-mt-6 flex-col items-start gap-1">
-      <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+    <span id="hour-target" className="flex scroll-mt-6 flex-col items-end gap-1 text-end">
+      <span className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
         {current === null ? <Muted>{t.notSet}</Muted> : <span>{t.perMonth(current)}</span>}
         {edit && <HourTargetDialog person={person} current={current} />}
       </span>

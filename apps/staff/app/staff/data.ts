@@ -26,19 +26,19 @@ export const listCredentialTypes = cache(async (): Promise<CredentialType[]> => 
   return ((await res.json()) as { items: CredentialType[] }).items;
 });
 
-/** STAFF-05: the files on one person's record, for the office. */
-export async function getStaffDocuments(id: string): Promise<StaffDocuments> {
+/** STAFF-05: the files on one person's record, for the office. Asked once: the frame counts them and the tab shows them. */
+export const getStaffDocuments = cache(async (id: string): Promise<StaffDocuments> => {
   const res = await api(`/staff/${encodeURIComponent(id)}/documents`);
   if (!res.ok) throw new Error(`GET /staff/:id/documents failed with ${res.status}`);
   return (await res.json()) as StaffDocuments;
-}
+});
 
 /** STAFF-06: one person's onboarding and offboarding lists, for the office. */
-export async function getChecklists(id: string): Promise<StaffChecklists> {
+export const getChecklists = cache(async (id: string): Promise<StaffChecklists> => {
   const res = await api(`/staff/${encodeURIComponent(id)}/checklists`);
   if (!res.ok) throw new Error(`GET /staff/:id/checklists failed with ${res.status}`);
   return (await res.json()) as StaffChecklists;
-}
+});
 
 /** STAFF-05, STAFF-06: the reader's own files and lists, for Settings: Profile. */
 export async function getMine(): Promise<{ documents: StaffDocuments; checklists: StaffChecklists }> {

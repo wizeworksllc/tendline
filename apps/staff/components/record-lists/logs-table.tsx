@@ -14,7 +14,7 @@ import { fullName } from "@/lib/clients";
 import { logState, openLogHref } from "@/lib/service-logs";
 
 /** Whose page it is: that person has no column. */
-const MISSING = { client: "client", staff: "staff", facility: null, center: null } satisfies Record<ServiceLogScope["of"], ApprovalSort | null>;
+const MISSING = { client: "client", staff: "staff", facility: null, center: null, customer: null } satisfies Record<ServiceLogScope["of"], ApprovalSort | null>;
 
 /**
  * D-161: the service logs inside a record, as rows of the Service logs page without the column the page itself says.
@@ -71,7 +71,7 @@ export function RecordLogsTable({ of, items, view = "all", short = false }: { of
                 ) : (
                   <th scope="row" className="font-normal">{when}</th>
                 )}
-                <td className="w-full max-w-0 min-w-48 @max-xl:max-w-none @max-xl:basis-full"><ServiceDone visit={v} words={words} f={f} /></td>
+                <td className={`w-full max-w-0 @max-xl:max-w-none @max-xl:basis-full ${short ? "min-w-40" : "min-w-48"}`}><ServiceDone visit={v} words={words} f={f} /></td>
                 {staff && (
                   <td className="@max-4xl:hidden">
                     <span className="flex items-center gap-2 whitespace-nowrap">
