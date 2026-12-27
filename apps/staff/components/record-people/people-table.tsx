@@ -32,7 +32,7 @@ export function RecordPeopleTable({ of, items, today, short = false }: { of: Peo
         <thead>
           <tr>
             {head("name")}
-            {of === "center" && head("used")}
+            {of === "center" && head("used", short ? "" : "@xl:@max-4xl:hidden")}
             {head("visit")}
             {head("ending")}
             <OpenHead label={t.shared.index.open} />
@@ -45,7 +45,7 @@ export function RecordPeopleTable({ of, items, today, short = false }: { of: Peo
             const under = [c.status !== "active" && terms.clientStatus[c.status], c.uci && `UCI ${c.uci}`].filter(Boolean).join(" · ");
             return (
               <tr key={c.id} className="row-link-host">
-                <th scope="row" className="max-w-64 font-normal @max-xl:max-w-none">
+                <th scope="row" className={`font-normal ${short ? "max-w-40" : "max-w-64"} @max-xl:max-w-none`}>
                   <span className="flex min-w-0 items-center gap-3">
                     <PersonAvatar name={fullName(c)} photoId={c.photoId} size="sm" label={false} className="flex-none" />
                     <span className="flex min-w-0 flex-col">
@@ -55,7 +55,7 @@ export function RecordPeopleTable({ of, items, today, short = false }: { of: Peo
                   </span>
                 </th>
                 {of === "center" && (
-                  <td>{next ? <UnitsBar used={next.unitsUsed} authorized={next.unitsAuthorized} unit={next.unit} short /> : <span className="text-secondary">{t.clients.list.noOpenAuth}</span>}</td>
+                  <td className={short ? "" : "@xl:@max-4xl:hidden"}>{next ? <UnitsBar used={next.unitsUsed} authorized={next.unitsAuthorized} unit={next.unit} short /> : <span className="text-secondary">{t.clients.list.noOpenAuth}</span>}</td>
                 )}
                 <td className="whitespace-nowrap">
                   {c.nextVisit ? (
@@ -68,12 +68,20 @@ export function RecordPeopleTable({ of, items, today, short = false }: { of: Peo
                   )}
                 </td>
                 <td>
-                  {next && state ? (
-                    // The day itself, not how far off it is: "Ends Jan 14".
-                    <StateLabel tone={state.tone} text={state.tone === "warning" ? t.clients.list.ends(f.dateShort(next.endDate)) : w.open} />
-                  ) : (
-                    <StateLabel tone={c.status === "active" ? "warning" : "muted"} text={w.noAuthorization} />
-                  )}
+                  <span className="flex flex-col items-start gap-1">
+                    {next && state ? (
+                      // The day itself, not how far off it is: "Ends Jan 14".
+                      <StateLabel tone={state.tone} text={state.tone === "warning" ? t.clients.list.ends(f.dateShort(next.endDate)) : w.open} />
+                    ) : (
+                      <StateLabel tone={c.status === "active" ? "warning" : "muted"} text={w.noAuthorization} />
+                    )}
+                    {/* A middle width: the units are under the badge, for they have no room of their own. */}
+                    {of === "center" && !short && next && (
+                      <span className="hidden @xl:@max-4xl:block">
+                        <UnitsBar used={next.unitsUsed} authorized={next.unitsAuthorized} unit={next.unit} short />
+                      </span>
+                    )}
+                  </span>
                 </td>
                 <OpenCell />
               </tr>

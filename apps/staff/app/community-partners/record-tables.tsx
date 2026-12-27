@@ -162,7 +162,7 @@ export async function IncidentsTable({ items, today, view = "all", short = false
                     <Link href={`/incidents/${x.id}`} className="row-link min-w-0 truncate font-semibold" aria-label={t.openIncident(kind, when)}>{clientLabel(x, words.quality.incidents)}</Link>
                   </span>
                 </th>
-                <td className="max-w-56 @max-xl:max-w-none @max-xl:basis-full">
+                <td className="w-full max-w-0 min-w-36 @max-xl:max-w-none @max-xl:basis-full">
                   <span className="flex min-w-0 flex-col">
                     <span className="truncate font-semibold">{kind}</span>
                     <span className="truncate text-sm text-secondary">{w.writtenBy(x.reportedBy.name)}</span>
@@ -220,7 +220,7 @@ export async function SessionsTable({ items, canEdit, short = false }: { items: 
                       <span className="text-sm whitespace-nowrap text-secondary">{f.clockRange((s.checkIn ?? s.scheduledStart).time, (s.checkOut ?? s.scheduledEnd).time)}</span>
                     </span>
                   </th>
-                  <td className="max-w-56 @max-xl:max-w-none @max-xl:basis-full">
+                  <td className="w-full max-w-0 min-w-36 @max-xl:max-w-none @max-xl:basis-full">
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate font-semibold">{terms.service[s.service]}</span>
                       {s.topic && <span className="truncate text-sm text-secondary" title={s.topic}>{s.topic}</span>}

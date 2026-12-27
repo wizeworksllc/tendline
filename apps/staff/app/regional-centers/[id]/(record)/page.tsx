@@ -216,7 +216,7 @@ async function HowItBills({ c, canEdit }: { c: CenterPage; canEdit: boolean }) {
         <MetadataList>
           <MetadataItem label={w.sentThrough}>{w.eachMonth(terms.invoiceMethod[c.invoiceMethod])}</MetadataItem>
           <MetadataItem label={w.layout}>
-            <span className="flex justify-end">
+            <span className="flex justify-end *:justify-end">
               {c.layoutCheckedOn ? <StateLabel text={w.checked} tone="ok" note={f.date(c.layoutCheckedOn)} /> : <StateLabel text={w.badge.layout} tone="warning" />}
             </span>
           </MetadataItem>

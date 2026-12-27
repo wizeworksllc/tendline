@@ -55,6 +55,8 @@ function StatusAlert({ p, t, f }: { p: PayPeriodDetail; t: StaffWords; f: StaffF
 
 /** People shown before "Show all" (list cap: the period page is not a list page). */
 const PEOPLE_SHOWN = 10;
+/** At a middle width the pay code is under the date, for it has no room of its own. */
+const MIDDLE = "@xl:@max-4xl:hidden";
 
 /**
  * PAY-01, PAY-02: one pay period, by person and line, to review before it is exported.
@@ -81,9 +83,9 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
   const state = periodState(p, p.today, lang, checks.filter((c) => !c.done).length);
   const open = p.status === "open";
   const avatar = (name: string) => (
-    <span className="flex items-center gap-2 whitespace-nowrap">
+    <span className="flex min-w-0 items-center gap-2 whitespace-nowrap">
       <PersonAvatar name={name} photoId={null} size="sm" label={false} className="flex-none" />
-      {name}
+      <span className="truncate">{name}</span>
     </span>
   );
   const base = `/billing/payroll/${p.id}`;
@@ -104,7 +106,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
     mileage: (l) => l.mileageCents,
     expenses: (l) => l.expensesCents,
   });
-  const lineHead = (key: PayLineSort, label: string, holds: SortColumn["holds"]) => <SortHead column={{ key, label, holds }} start={PAY_LINE_SORT_START} {...(holds === "number" ? { className: "text-end" } : {})} />;
+  const lineHead = (key: PayLineSort, label: string, holds: SortColumn["holds"]) => <SortHead column={{ key, label, holds }} start={PAY_LINE_SORT_START} {...(holds === "number" ? { className: "text-end" } : key === "code" ? { className: MIDDLE } : {})} />;
   const lineId = (l: (typeof ownLines)[number]) => `${l.staff.id}:${l.day}:${l.payCode}`;
   const summary = `${w.people(p.staff)} · ${w.visits(p.visits)}${showSessions ? ` · ${w.sessions(p.sessions)}` : ""} · ${w.hours(hoursText(p.hours))} · ${w.miles(milesText(p.miles))}`;
 
@@ -279,9 +281,10 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
                                   {f.dateShort(l.day)}
                                   {l.late && <Badge variant="soft" color="warning" size="sm">{w.late}</Badge>}
                                 </span>
+                                <span className="hidden font-mono text-sm text-secondary @xl:@max-4xl:block">{l.payCode}</span>
                               </th>
-                              {!chosen && <td data-label={w.member}>{avatar(l.staff.name)}</td>}
-                              <td data-label={w.payCode} className="font-mono whitespace-nowrap">{l.payCode}</td>
+                              {!chosen && <td data-label={w.member} className="@xl:@max-4xl:max-w-40">{avatar(l.staff.name)}</td>}
+                              <td data-label={w.payCode} className={`font-mono whitespace-nowrap ${MIDDLE}`}>{l.payCode}</td>
                               <td data-label={isSessionLine(l) ? w.sessionsHead : pw.visits} className="text-end tabular-nums">{l.visits}</td>
                               <td data-label={pw.hours} className="text-end tabular-nums">{hoursText(l.hours)}</td>
                               <td data-label={pw.miles} className="text-end tabular-nums">{milesText(l.miles)}</td>

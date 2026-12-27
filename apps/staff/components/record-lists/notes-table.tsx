@@ -31,7 +31,7 @@ export function RecordNotesTable({ scope, items, short = false }: { scope: NoteS
             {person && head("client")}
             {head("date")}
             {head("service")}
-            {head("writer", person ? "@max-3xl:hidden" : "")}
+            {head("writer", person ? "@max-4xl:hidden" : "")}
             <th scope="col">{w.state}</th>
             <OpenHead label={t.shared.index.open} />
           </tr>
@@ -64,13 +64,18 @@ export function RecordNotesTable({ scope, items, short = false }: { scope: NoteS
                     {n.words && <span className="truncate text-sm text-secondary">{n.words}</span>}
                   </span>
                 </td>
-                <td className={person ? "@xl:@max-3xl:hidden" : ""}>
+                <td className={person ? "@xl:@max-4xl:hidden" : ""}>
                   <span className="flex items-center gap-2 whitespace-nowrap">
                     <PersonAvatar name={n.staff.name} photoId={null} size="sm" label={false} className="flex-none" />
                     {n.staff.name}
                   </span>
                 </td>
-                <td>{n.visitId ? <StateLabel text={w.submitted} tone="ok" /> : <StateLabel text={w.noVisit} tone="muted" />}</td>
+                <td>
+                  <span className="flex flex-col items-start gap-0.5">
+                    {n.visitId ? <StateLabel text={w.submitted} tone="ok" /> : <StateLabel text={w.noVisit} tone="muted" />}
+                    {person && <span className="hidden text-sm whitespace-nowrap text-secondary @xl:@max-4xl:block">{n.staff.name}</span>}
+                  </span>
+                </td>
                 <OpenCell />
               </tr>
             );

@@ -33,7 +33,8 @@ export function PageCrumbs({ items, link: Link }: { items: Crumb[]; link: LinkLi
  * D-131 (record pages): who or what the record is. The photo or initials
  * (64 px; hidden on a phone), the name with its state badge, one line of facts,
  * and at most three buttons at the right: the main job primary, rare ones
- * behind More, last. On a phone the buttons share the width under the name.
+ * behind More, last. They go under the name when the page is narrow, as beside an open
+ * panel; on a phone they share the width there.
  */
 export function RecordHeader({
   titleId,
@@ -55,21 +56,23 @@ export function RecordHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-start justify-between gap-4 md:flex-nowrap">
-      <div className="flex min-w-0 items-start gap-3.5">
-        {photo && <span className="flex shrink-0 max-sm:hidden">{photo}</span>}
-        <div className="flex min-w-0 flex-col gap-1">
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-            <h1 id={titleId}>
-              {title}
-              {aside && <span className="font-normal text-secondary"> {aside}</span>}
-            </h1>
-            {badge}
+    <header className="@container">
+      <div className="flex flex-wrap items-start justify-between gap-4 @3xl:flex-nowrap">
+        <div className="flex min-w-0 items-start gap-3.5">
+          {photo && <span className="flex shrink-0 max-sm:hidden">{photo}</span>}
+          <div className="flex min-w-0 flex-col gap-1">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <h1 id={titleId}>
+                {title}
+                {aside && <span className="font-normal text-secondary"> {aside}</span>}
+              </h1>
+              {badge}
+            </div>
+            {facts && <p className="text-secondary">{facts}</p>}
           </div>
-          {facts && <p className="text-secondary">{facts}</p>}
         </div>
+        {actions && <div className="flex max-w-full shrink-0 flex-wrap gap-2 max-sm:w-full max-sm:*:min-h-11 max-sm:*:flex-1 sm:ms-auto">{actions}</div>}
       </div>
-      {actions && <div className="flex max-w-full shrink-0 flex-wrap gap-2 max-sm:w-full max-sm:*:min-h-11 max-sm:*:flex-1 sm:ms-auto">{actions}</div>}
     </header>
   );
 }
