@@ -10,6 +10,7 @@ import { UsageList, UsageTiles, type UsageApp } from "@tendline/ui/usage";
 import { findMyLogPeople } from "@/app/service-logs/actions";
 import { useWords } from "@/components/lang";
 import { usePageAddress } from "@/components/page-behind";
+import { PersonAvatar } from "@/components/person-avatar";
 import { clientName } from "@/lib/format";
 import { openLogHref } from "@/lib/service-logs";
 import { openUsageHref } from "@/lib/usage";
@@ -99,5 +100,5 @@ export function LogNotices({ attention, person }: { attention: ServiceLogAttenti
 
 /** VISIT-31: Service logs showing usage. */
 export function UsageView({ usage }: { usage: UsageMonth }) {
-  return <UsageList usage={usage} app={useUsageApp()} links={{ open: (id) => openUsageHref(id, usage.month), name: clientName, uci: false }} />;
+  return <UsageList usage={usage} app={useUsageApp()} links={{ open: (id) => openUsageHref(id, usage.month), name: clientName, avatar: (name) => <PersonAvatar name={name} size="sm" label={false} className="flex-none @max-lg:hidden" />, uci: false }} />;
 }

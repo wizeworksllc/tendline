@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Card, EmptyState, Table } from "@wizeworks/silicaui-react";
 import { listSize, listSort, USAGE_SORTS, type ListSort, type UsageLine, type UsageMonth, type UsageSort } from "@tendline/contracts";
 import type { UsageWords } from "@tendline/i18n";
@@ -13,6 +14,8 @@ export interface UsageLinks {
   open: (id: string) => string;
   /** How this app writes a name: the office in full, the consultant app the first name and an initial. */
   name: (client: UsageLine["client"]) => string;
+  /** The individual's avatar, the same as in this app's logs, so a row reads as a person in both views. */
+  avatar: (name: string) => ReactNode;
   /** The office shows the UCI under the name; the consultant app never does. */
   uci: boolean;
 }
@@ -61,7 +64,7 @@ export function UsageList({ usage, app, links }: { usage: UsageMonth; app: Usage
   const col = usageColumns(w);
   const sorting = { now: sort, start: USAGE_SORT_START, at: app };
   const number = (r: UsageLine, step: keyof UsageLine["numbers"], className = "") => (
-    <td data-label={w.step[step]} className={`text-end tabular-nums ${className}`}>{f.number(r.numbers[step], 2)}</td>
+    <td data-label={w.step[step]} className={`text-end tabular-nums @lg:px-2 ${className}`}>{f.number(r.numbers[step], 2)}</td>
   );
   return (
       <Card>
@@ -69,13 +72,13 @@ export function UsageList({ usage, app, links }: { usage: UsageMonth; app: Usage
           <thead>
             <tr>
               <SortHead column={col.client} {...sorting} />
-              <SortHead column={col.service} {...sorting} className="@max-3xl:hidden" />
+              <SortHead column={col.service} {...sorting} className="@max-4xl:hidden" />
               <SortHead column={col.staff} {...sorting} className="@max-6xl:hidden" />
-              <SortHead column={col.authorized} {...sorting} className="text-end" />
-              <SortHead column={col.scheduled} {...sorting} className="text-end" />
-              <SortHead column={col.completed} {...sorting} className="text-end @max-4xl:hidden" />
-              <SortHead column={col.used} {...sorting} className="text-end" />
-              <SortHead column={col.approved} {...sorting} className="text-end @max-4xl:hidden" />
+              <SortHead column={col.authorized} {...sorting} className="text-end @lg:px-2" />
+              <SortHead column={col.scheduled} {...sorting} className="text-end @lg:px-2" />
+              <SortHead column={col.completed} {...sorting} className="text-end @lg:px-2 @max-[63rem]:hidden" />
+              <SortHead column={col.used} {...sorting} className="text-end @lg:px-2" />
+              <SortHead column={col.approved} {...sorting} className="text-end @lg:px-2 @max-[63rem]:hidden" />
               <SortHead column={col.result} {...sorting} />
               <th className="@max-3xl:hidden"><span className="sr-only">{w.open}</span></th>
             </tr>
@@ -86,15 +89,18 @@ export function UsageList({ usage, app, links }: { usage: UsageMonth; app: Usage
               return (
                 <tr key={r.id} data-result={r.result} className={`row-link-host ${r.result === "short" ? "bg-warning/10 shadow-[inset_3px_0_0_var(--color-warning)]" : ""}`}>
                   <th scope="row" className="font-normal">
-                    <div className="flex min-w-0 flex-col">
-                      <LinkAs href={links.open(r.id)} scroll={false} className="row-link font-semibold @3xl:whitespace-nowrap" aria-label={w.row(name, `${r.service.name} ${r.service.code}`)}>{name}</LinkAs>
+                    <div className="flex min-w-0 items-center gap-3">
+                      {links.avatar(name)}
+                      <div className="flex min-w-0 flex-col">
+                      <LinkAs href={links.open(r.id)} scroll={false} className="row-link font-semibold @6xl:whitespace-nowrap" aria-label={w.row(name, `${r.service.name} ${r.service.code}`)}>{name}</LinkAs>
                       {links.uci && r.client.uci && <span className="text-sm whitespace-nowrap text-secondary">UCI {r.client.uci}</span>}
-                      <span className="text-sm text-secondary @3xl:hidden">
+                      <span className="text-sm text-secondary @4xl:hidden">
                         {r.service.name}, <span className="font-mono">{r.service.code}</span>
                       </span>
+                      </div>
                     </div>
                   </th>
-                  <td className="min-w-48 @max-3xl:hidden">
+                  <td className="min-w-40 @max-4xl:hidden">
                     <div className="flex min-w-0 flex-col">
                       <span className="font-semibold">{r.service.name}</span>
                       <span className="text-sm text-secondary">
@@ -110,9 +116,9 @@ export function UsageList({ usage, app, links }: { usage: UsageMonth; app: Usage
                   </td>
                   {number(r, "authorized")}
                   {number(r, "scheduled", r.result === "on_track" ? "" : "font-semibold")}
-                  {number(r, "completed", "@max-4xl:hidden")}
+                  {number(r, "completed", "@max-[63rem]:hidden")}
                   {number(r, "used")}
-                  {number(r, "approved", "@max-4xl:hidden")}
+                  {number(r, "approved", "@max-[63rem]:hidden")}
                   <td><UsageBadge result={r.result} gap={r.gap} words={w} f={f} /></td>
                   <td className="w-8 @max-3xl:hidden"><ChevronRight aria-hidden className="size-4 text-secondary" /></td>
                 </tr>

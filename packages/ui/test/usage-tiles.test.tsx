@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { UsageLine, UsageNumbers } from "@tendline/contracts";
 import { fieldFormat, listPageWords, usageWords } from "@tendline/i18n";
+import { UsageList } from "../src/components/usage/usage-list";
 import { UsageTiles, type UsageApp } from "../src/components/usage/usage-tiles";
 
 const line = (id: string, who: UsageLine["who"], n: Partial<UsageNumbers>, over: Partial<UsageLine> = {}): UsageLine => {
@@ -73,5 +74,13 @@ describe("VISIT-31 D-156 the usage tiles", () => {
   it("VISIT-31 says a past month's missing hours are not done, and names the month beside every month's logs", () => {
     expect(text(show([ana], "month=2026-11", undefined, "2026-11"))).toContain("14 not done");
     expect(text(show([ana], "month=all"))).toContain("Dec 2026");
+  });
+});
+
+describe("PLAT-12 the rows of the Usage view", () => {
+  it("PLAT-12 each row has the individual's avatar, as the logs do", () => {
+    const app: UsageApp = { path: "/approvals", params: new URLSearchParams(), navigate: () => {}, turn: () => {}, link: "a", words: usageWords("en"), listWords: listPageWords("en").list, f: fieldFormat("en") };
+    const html = renderToStaticMarkup(<UsageList usage={{ month: "2026-12", today: "2026-12-23", rows: [ana, ben] }} app={app} links={{ open: (id) => `/${id}`, name: (c) => c.firstName, avatar: (name) => <i data-avatar={name} />, uci: false }} />);
+    expect([...html.matchAll(/data-avatar="([^"]+)"/g)].map((m) => m[1])).toEqual(["First1", "First2"]);
   });
 });
