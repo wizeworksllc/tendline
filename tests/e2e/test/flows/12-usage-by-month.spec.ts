@@ -20,6 +20,11 @@ test("VISIT-31 the office goes from a card's shortage to the person, the month b
   await whose.getByRole("button", { name: /^Total/ }).click();
   await expect(page).not.toHaveURL(/who=/);
 
+  // D-157: every tile opens a list. The large one has everyone, Completed every log.
+  await page.locator("main").getByRole("link", { name: /^Hours scheduled/ }).click();
+  await expect(page).toHaveURL(/show=usage/);
+  await page.locator("main").getByRole("link", { name: /^Completed/ }).click();
+  await expect(page).not.toHaveURL(/show=usage/);
   await page.locator("main").getByRole("link", { name: /^Short/ }).click();
   await expect(page).toHaveURL(/show=usage/);
   await expect(page).toHaveURL(/result=short/);

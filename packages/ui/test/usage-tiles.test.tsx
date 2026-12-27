@@ -42,12 +42,25 @@ describe("VISIT-31 D-156 the usage tiles", () => {
     expect(text(show([ana, { ...ana, id: "3", client: { ...ana.client, id: "3" } }]))).toContain("Short 32 2 individuals");
   });
 
-  it("VISIT-31 opens nothing where there is nothing to open", () => {
+  const opens = (html: string) => [...html.matchAll(/<a href="([^"]*)"/g)].map((m) => m[1]!.replaceAll("&amp;", "&"));
+  it("VISIT-31 D-157 every tile opens a list, a grey one too", () => {
+    expect(opens(show([ana, ben], "service=fbs&view=sent_back"))).toEqual([
+      "/approvals?service=fbs&show=usage",
+      "/approvals?service=fbs&show=usage&result=short",
+      "/approvals?service=fbs&show=usage&result=over",
+      "/approvals?service=fbs",
+      "/approvals?service=fbs&view=todo",
+      "/approvals?service=fbs&view=review",
+    ]);
+    expect(opens(show([]))).toHaveLength(6);
+  });
+
+  it("VISIT-31 D-157 with nothing left to submit or review, Used and Approved open the finished logs", () => {
     const even = line("1", "consultant", { authorized: 10, scheduled: 10, completed: 10, used: 10, approved: 10 });
-    expect(show([even])).not.toContain("<a ");
     expect(text(show([even]))).toContain("Approved 10 all of them");
+    expect(opens(show([even])).slice(4)).toEqual(["/approvals", "/approvals?view=approved"]);
     // The hours are someone else's to submit, so this list has none of them.
-    expect(show([ana], "", { submit: null, review: null })).not.toContain("view=");
+    expect(opens(show([ana], "", { submit: null, review: null })).slice(4)).toEqual(["/approvals", "/approvals?view=approved"]);
   });
 
   it("VISIT-31 gives days their own line, and an empty month its zeros", () => {

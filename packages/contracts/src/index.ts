@@ -2005,14 +2005,14 @@ export interface ApprovalEntry {
 }
 
 /** The views of the approvals page. `all` is every service log: not submitted, in review, sent back, approved and billed, however old (D-139). */
-/** `todo`: the visit happened and has no submitted log, so it can't be billed (D-146). */
-export const APPROVAL_VIEWS = ["all", "review", "todo", "sent_back", "auto"] as const;
+/** `todo`: the visit happened and has no submitted log, so it can't be billed (D-146). `approved`: approved by a person or automatically, billed or not (D-157). */
+export const APPROVAL_VIEWS = ["all", "review", "todo", "sent_back", "approved", "auto"] as const;
 export type ApprovalView = (typeof APPROVAL_VIEWS)[number];
 /** What the office can sort service logs by (D-155). `waiting` only sorts To review. `status` runs from what is still to do to what is done. */
 export const APPROVAL_SORTS = ["visit", "client", "service", "staff", "status", "waiting"] as const;
 export type ApprovalSort = (typeof APPROVAL_SORTS)[number];
 /** What each view starts with: the newest first, or what waits longest first. */
-export const APPROVAL_SORT_START = { all: "-visit", review: "-waiting", todo: "visit", sent_back: "visit", auto: "-visit" } as const satisfies Record<ApprovalView, string>;
+export const APPROVAL_SORT_START = { all: "-visit", review: "-waiting", todo: "visit", sent_back: "visit", approved: "-visit", auto: "-visit" } as const satisfies Record<ApprovalView, string>;
 export const approvalSorts = (view: ApprovalView): ApprovalSort[] => APPROVAL_SORTS.filter((k) => k !== "waiting" || view === "review");
 /** The query keys GET /api/v1/approvals reads, also the approvals page's URL. Never a client name. */
 export const APPROVAL_LIST_QUERY = ["view", "month", "service", "staff", "client", "who", "sort", "size", "page"] as const;
