@@ -33,12 +33,6 @@ export const setupLines = (customers: Setup[], lang: Lang): ActLine[] =>
 export const byMoney = (a: CustomerSummary, b: CustomerSummary) =>
   b.daysLate - a.daysLate || b.openCents - a.openCents || (b.unbilled?.amountCents ?? 0) - (a.unbilled?.amountCents ?? 0) || a.name.localeCompare(b.name);
 
-/** Name, contact or city holds the words typed. */
-export function matchesCustomer(cu: Pick<CustomerSummary, "name" | "contactName" | "city">, q: string): boolean {
-  const s = q.trim().toLowerCase();
-  return !s || [cu.name, cu.contactName ?? "", cu.city ?? ""].some((x) => x.toLowerCase().includes(s));
-}
-
 /**
  * One customer's To do: late invoices, a missing rate, finished work nobody
  * billed, drafts, then a missing email. bill puts the finished sessions on a

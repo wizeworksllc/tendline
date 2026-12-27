@@ -30,7 +30,7 @@ export function ListAndPanel({ chosen, labelledBy, list, panel }: { chosen: bool
 export function SidePanel({ back, backLabel, footer, children }: { back: string; backLabel: string; footer?: React.ReactNode; children: React.ReactNode }) {
   return (
     <Card className="overflow-visible xl:h-full xl:overflow-hidden">
-      <CardBody className="flex min-h-0 flex-col gap-5 xl:overflow-y-auto">
+      <CardBody tabIndex={0} className="flex min-h-0 flex-col gap-5 xl:overflow-y-auto">
         <Link href={back} scroll={false} className="link link-hover flex items-center gap-1 text-sm text-secondary xl:hidden">
           <ChevronLeft aria-hidden className="size-4" />
           {backLabel}

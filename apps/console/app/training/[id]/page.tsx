@@ -3,12 +3,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Card, CardBody, EmptyState, MetadataItem, MetadataList, Progress, Table } from "@wizeworks/silicaui-react";
-import type { PlatformCourseDetail } from "@tendline/contracts";
+import { listSize, pageRows, type PlatformCourseDetail } from "@tendline/contracts";
 import { consoleWords, courseBuilderWords, terms } from "@tendline/i18n";
 import { CourseBadge, LESSON_ICON, editHref, previewHref } from "@tendline/ui/course-builder";
 import { length, longLength } from "@tendline/ui/course-builder/lines";
 import { Building2, ChevronRight, Clock, Eye, Info, Pencil } from "@tendline/ui/icons";
-import { Pager } from "@/components/pager";
+import { ListFoot } from "@/components/list-parts";
 import { PageCrumbs, RecordColumns, RecordHeader, RecordSection } from "@/components/record-parts";
 import { currentOperator } from "@/lib/api";
 import { clock } from "@/lib/format";
@@ -19,13 +19,12 @@ const t = consoleWords.training;
 
 export const metadata: Metadata = { title: t.courseTitle };
 
-/** Agencies shown before "See all" (D-62), and on each page after it. */
+/** Agencies shown before "See all" (D-62). */
 const SHORT = 3;
-const PER_PAGE = 25;
 
 /** LMS-10, LMS-11: one Tendline course: which agencies have it, how far their people are, and who takes it (OTrnConOne). */
-export default async function CoursePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ all?: string; page?: string }> }) {
-  const [{ id }, { all, page }, me] = await Promise.all([params, searchParams, currentOperator()]);
+export default async function CoursePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ all?: string; page?: string; size?: string }> }) {
+  const [{ id }, { all, page, size: rows }, me] = await Promise.all([params, searchParams, currentOperator()]);
   const course = await getCourse(id);
   if (!course) notFound();
   const isAdmin = me?.roles.includes("platform_admin") ?? false;
@@ -68,7 +67,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
       <Notice course={course} retired={retired} isAdmin={isAdmin} />
 
       <RecordColumns
-        main={<Agencies course={course} canSend={canSend} all={all === "1"} page={Math.max(1, Number(page) || 1)} />}
+        main={<Agencies course={course} canSend={canSend} all={all === "1"} page={page} size={listSize(rows)} />}
         side={
           <>
             <RecordSection id="about" title={t.aboutCourse}>
@@ -110,11 +109,11 @@ function Notice({ course, retired, isAdmin }: { course: PlatformCourseDetail; re
   );
 }
 
-async function Agencies({ course, canSend, all, page }: { course: PlatformCourseDetail; canSend: boolean; all: boolean; page: number }) {
+async function Agencies({ course, canSend, all, page, size }: { course: PlatformCourseDetail; canSend: boolean; all: boolean; page: string | undefined; size: number }) {
   const c = await clock();
   const count = course.agencies.length;
-  const at = Math.min(page, Math.max(1, Math.ceil(count / PER_PAGE)));
-  const shown = all ? course.agencies.slice((at - 1) * PER_PAGE, at * PER_PAGE) : course.agencies.slice(0, SHORT);
+  const { items: rows, page: at } = pageRows(course.agencies, page, size);
+  const shown = all ? rows : course.agencies.slice(0, SHORT);
   return (
     <RecordSection
       id="agencies"
@@ -171,7 +170,7 @@ async function Agencies({ course, canSend, all, page }: { course: PlatformCourse
           </CardBody>
         )}
         <CardBody className="gap-3 border-t border-base-300 py-3">
-          {all && <Pager page={at} pageSize={PER_PAGE} total={count} />}
+          {all && <ListFoot page={at} total={count} />}
           <p className="text-sm text-secondary">{t.countsOnly}</p>
         </CardBody>
       </Card>

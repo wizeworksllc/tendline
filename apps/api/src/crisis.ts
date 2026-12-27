@@ -8,6 +8,10 @@ import { auditEvents, cards, clients, clientTeam, crisisCalls, facilities, onCal
 import {
   CRISIS_CALL_VIEWS,
   CRISIS_CALLS_PAGE,
+  CRISIS_CALL_SORT_START,
+  CRISIS_CALL_SORTS,
+  listSize,
+  listSort,
   PLAN_TYPES,
   RECENT_CALL_DAYS,
   type CrisisCall,
@@ -215,7 +219,7 @@ export function crisisRoutes(db: Db) {
     return c.json(body);
   });
 
-  // CRISIS-02, CRISIS-04, CRISIS-05. ?view=open|all  ?bcba=<staff id>  ?client=<client id>  ?mine=1 (the reader took them)  ?page=  ?recent=1 (the last few days, unpaged).
+  // CRISIS-02, CRISIS-04, CRISIS-05. ?view=open|all  ?bcba=<staff id>  ?client=<client id>  ?mine=1 (the reader took them)  ?sort= one of CRISIS_CALL_SORTS  ?size=  ?page=  ?recent=1 (the last few days, unpaged).
   r.get("/crisis-calls", async (c) => {
     const view = CRISIS_CALL_VIEWS.find((v) => v === c.req.query("view")) ?? "open";
     const bcba = c.req.query("bcba");
@@ -223,6 +227,9 @@ export function crisisRoutes(db: Db) {
     const recent = c.req.query("recent") === "1";
     const mine = c.req.query("mine") === "1" ? c.var.userId : undefined;
     const page = Math.max(1, Number.parseInt(c.req.query("page") ?? "1", 10) || 1);
+    // A list inside a record sends no size.
+    const size = c.req.query("size") ? listSize(c.req.query("size")) : CRISIS_CALLS_PAGE;
+    const sort = listSort(c.req.query("sort"), CRISIS_CALL_SORTS, CRISIS_CALL_SORT_START);
     const body = await inTenant(c, async (tx): Promise<CrisisCallList> => {
       const scope: SQL | undefined = and(
         bcba && UUID.test(bcba) ? eq(clients.bcbaId, bcba) : undefined,
@@ -239,11 +246,22 @@ export function crisisRoutes(db: Db) {
         return n!.n;
       };
       const counts = Object.fromEntries(await Promise.all(CRISIS_CALL_VIEWS.map(async (v) => [v, await count(v)] as const))) as Record<CrisisCallView, number>;
-      const pages = recent ? 1 : Math.max(1, Math.ceil(counts[view] / CRISIS_CALLS_PAGE));
+      const pages = recent ? 1 : Math.max(1, Math.ceil(counts[view] / size));
       const q = callsQuery(tx, readerOf(c))
         .where(and(scope, view === "open" ? openFollowUp : undefined))
-        .orderBy(desc(crisisCalls.receivedAt), desc(crisisCalls.createdAt));
-      const rows = recent ? await q : await q.limit(CRISIS_CALLS_PAGE).offset((Math.min(page, pages) - 1) * CRISIS_CALLS_PAGE);
+        .orderBy(
+          sql`${{
+            received: sql`${crisisCalls.receivedAt}`,
+            client: sql`lower(${clients.firstName} || ' ' || ${clients.lastName})`,
+            caller: sql`lower(${crisisCalls.caller})`,
+            outcome: sql`${crisisCalls.outcome}::text`,
+            taker: sql`lower(${takers.name})`,
+            follow: sql`case when ${openFollowUp} then 0 when ${crisisCalls.followUp} <> 'none' then 1 end`,
+          }[sort.key]} ${sql.raw(sort.down ? "desc" : "asc")} nulls last`,
+          desc(crisisCalls.receivedAt),
+          desc(crisisCalls.createdAt),
+        );
+      const rows = recent ? await q : await q.limit(size).offset((Math.min(page, pages) - 1) * size);
       await tx.insert(auditEvents).values(audit(c, "view", "crisis_call", null, client && UUID.test(client) ? client : null, { list: view, recent, count: rows.length }));
       return { items: rows.map(callOut), counts, page: Math.min(page, pages), pages };
     });

@@ -2,12 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wizeworks/silicaui-react";
-import { ROLE_ACCESS, ROLE_CAPABILITIES, ROLE_CLIENT_SCOPE, STAFF_ROLES, USERS_SHOWS, clientScopeOf, type RoleAccess, type StaffList, type StaffRole } from "@tendline/contracts";
+import { listSort, sortRows, ROLE_ACCESS, ROLE_CAPABILITIES, ROLE_CLIENT_SCOPE, STAFF_ROLES, USERS_SHOWS, clientScopeOf, type RoleAccess, type StaffRole, type StaffSummary } from "@tendline/contracts";
 import { Users } from "@tendline/ui/icons";
-import { IndexList, IndexViews } from "@/components/index-parts";
+import { IndexList } from "@tendline/ui/index-parts";
+import { ListSearch, RowShown } from "@tendline/ui/list-rows";
+import { IndexFilters, IndexViews, ListRows, SortHead } from "@/components/list-parts";
 import { PersonAvatar } from "@/components/person-avatar";
 import { RangeSelect } from "@/components/range-select";
-import { RowMatch, RowResults, RowSearchProvider } from "@/components/row-search";
 import { SettingsPage } from "@/components/settings/settings-page";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
@@ -16,7 +17,7 @@ import { LastActive } from "@/components/last-active";
 import { PortalUsersTable } from "./portal-users";
 import { InviteDialog, RolesDialog } from "./dialogs";
 import { SignInState } from "@/components/sign-in-state";
-import { UsersToolbar } from "./filters";
+import { PORTAL_SORTS, USER_SORTS, USER_SORT_START, portalColumns, userColumns, type UserSort } from "./sorts";
 import { UserCards, userText } from "./user-cards";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -28,45 +29,48 @@ const BASE = "/settings/users";
 
 /**
  * PLAT-01, PORTAL-01: who has a staff account, who can sign in to the portal, and what each role can do.
- * D-131, the index page standard: Show is a filter in the toolbar (no tabs), with the search and the
- * Table/Cards switch at its end. The search filters the people in the browser: no name goes in the address.
+ * D-131, D-159, the index page standard: the bar says which list shows (people, portal users or the roles), finds a
+ * person in the browser (no name goes in the address) and narrows the people to one role.
  */
-export default async function UsersPage({ searchParams }: { searchParams: Promise<{ show?: string; view?: string; role?: string }> }) {
+export default async function UsersPage({ searchParams }: { searchParams: Promise<{ show?: string; view?: string; role?: string; sort?: string }> }) {
   const query = await searchParams;
   // Before D-131 the address said ?view=roles or ?view=portal; an old link still opens the same list.
   if (query.view === "roles" || query.view === "portal") redirect(`${BASE}?show=${query.view}`);
   const show = USERS_SHOWS.find((s) => s === query.show) ?? "people";
   const cards = show === "people" && query.view === "cards";
-  const role = STAFF_ROLES.find((r) => r === query.role) ?? "owner";
-  const [people, portalUsers, can, { t }] = await Promise.all([getPeople(), getPortalUsers(), rights(), getWords()]);
+  const role = STAFF_ROLES.find((r) => r === query.role) ?? null;
+  const [people, portalUsers, can, { t, terms }] = await Promise.all([getPeople(), getPortalUsers(), rights(), getWords()]);
   const w = t.settings.users;
+  // Only the people have cards.
   const href = (view?: string) => {
-    const p = new URLSearchParams(Object.entries({ show: show === "people" ? undefined : show, view }).filter(([, v]) => v) as [string, string][]);
+    const p = new URLSearchParams(Object.entries({ view, role: role ?? undefined, sort: query.sort }).filter(([, v]) => v) as [string, string][]);
     return `${BASE}${p.size ? `?${p}` : ""}`;
   };
   const names = { people: w.people, portal: w.portal.tab, roles: w.roles };
+  const seen = sortRows(role ? people.items.filter((p) => p.roles.includes(role)) : people.items, listSort(query.sort, USER_SORTS, USER_SORT_START), { name: (p) => p.name, active: (p) => p.lastActive });
+  const portal = sortRows(portalUsers.items, listSort(query.sort, PORTAL_SORTS, USER_SORT_START), { name: (p) => p.name, language: (p) => terms.language[p.language], active: (p) => p.lastActive });
 
   return (
     <SettingsPage title={t.shared.settingsNav.pages.users.label} description={w.lede} actions={can.staff ? <Link href="/staff/new?from=users" className="btn btn-primary">{t.visits.staff.add}</Link> : undefined}>
-      <RowSearchProvider>
-        {/* D-143: the toolbar is the top of the list's card; in Cards view, and above Roles, a card of its own. */}
+      <Around list={show !== "roles"}>
         <section aria-label={names[show]} className="flex flex-col gap-3">
           {show === "portal" && <p className="max-w-prose text-secondary">{w.portal.lede}</p>}
           <IndexList
             cards={cards || show === "roles"}
             toolbar={
-          <UsersToolbar
-            shows={USERS_SHOWS.map((s) => ({
-              value: s,
-              label: names[s],
-              count: s === "people" ? people.counts.active : s === "portal" ? portalUsers.items.length : undefined,
-            }))}
-            search={show !== "roles"}
-            view={show === "people" && people.items.length > 0 ? <IndexViews cards={cards} tableHref={href()} cardsHref={href("cards")} words={t.shared.index} /> : null}
-          />
+              <IndexFilters
+                {...(show === "roles" ? { find: "findFilter" as const } : {})}
+                filters={[
+                  { key: "show", label: w.show, icon: "show", start: "people", menu: true, resets: ["role", "sort", "view"], options: USERS_SHOWS.map((s) => ({ value: s, label: names[s], ...(s === "roles" ? {} : { count: s === "people" ? people.counts.active : portalUsers.items.length }) })) },
+                  ...(show === "people" ? [{ key: "role", label: w.role, icon: "kind" as const, options: [{ value: "", label: w.allRoles }, ...STAFF_ROLES.map((r) => ({ value: r, label: terms.staffRole[r], count: people.items.filter((p) => p.roles.includes(r)).length }))] }] : []),
+                ]}
+                {...(show === "roles" ? {} : { sorts: { columns: Object.values(show === "people" ? userColumns(t) : portalColumns(t)), start: USER_SORT_START } })}
+              >
+                {show === "people" && people.items.length > 0 && <IndexViews cards={cards} tableHref={href()} cardsHref={href("cards")} />}
+              </IndexFilters>
             }
           >
-            {show === "roles" ? <Roles role={role} /> : show === "portal" ? <PortalUsersTable people={portalUsers.items} /> : <PeopleList people={people} cards={cards} />}
+            {show === "roles" ? <Roles role={role ?? "owner"} /> : show === "portal" ? <PortalUsersTable people={portal} /> : <PeopleList people={seen} cards={cards} />}
           </IndexList>
           {show === "people" && people.items.length > 0 && people.counts.inactive > 0 && (
             <p className="text-secondary">
@@ -75,17 +79,21 @@ export default async function UsersPage({ searchParams }: { searchParams: Promis
             </p>
           )}
         </section>
-      </RowSearchProvider>
+      </Around>
+      {show === "portal" && portalUsers.items.length > 0 && <p className="max-w-prose text-secondary">{w.portal.manage}</p>}
       {show === "roles" && <Rules />}
     </SettingsPage>
   );
 }
 
+/** The words typed find a person; the roles are no list of people. */
+const Around = ({ list, children }: { list: boolean; children: React.ReactNode }) => (list ? <ListSearch>{children}</ListSearch> : children);
+
 /** The staff accounts as a table or as cards, and the search's empty state. The link to inactive staff sits under the card. */
-async function PeopleList({ people, cards }: { people: StaffList; cards: boolean }) {
-  const { t } = await getWords();
+async function PeopleList({ people, cards }: { people: StaffSummary[]; cards: boolean }) {
+  const { t, terms } = await getWords();
   const w = t.settings.users;
-  if (!people.items.length) {
+  if (!people.length) {
     return (
       <Card>
         <CardBody>
@@ -95,8 +103,8 @@ async function PeopleList({ people, cards }: { people: StaffList; cards: boolean
     );
   }
   return (
-      <RowResults
-        texts={people.items.map(userText)}
+      <ListRows
+        rows={people.map((p) => ({ id: p.id, text: `${userText(p)} ${p.roles.map((r) => terms.staffRole[r]).join(" ")}` }))}
         empty={
           <Card>
             <CardBody>
@@ -105,36 +113,39 @@ async function PeopleList({ people, cards }: { people: StaffList; cards: boolean
           </Card>
         }
       >
-        {cards ? <UserCards people={people.items} /> : <PeopleTable people={people} />}
-      </RowResults>
+        {cards ? <UserCards people={people} /> : <PeopleTable people={people} />}
+      </ListRows>
   );
 }
 
-async function PeopleTable({ people }: { people: StaffList }) {
+async function PeopleTable({ people }: { people: StaffSummary[] }) {
   const { t, terms } = await getWords();
   const w = t.settings.users;
+  const columns = userColumns(t);
+  const head = (key: UserSort, className?: string) => <SortHead column={columns[key]} start={USER_SORT_START} {...(className ? { className } : {})} />;
   return (
     <Card>
       {/*
         Compact like Approvals: every row is two short lines at most, and no header wraps. The whole row opens
         the staff record (D-64); Invite and Change roles sit on top of it. The sign-in badge carries its
-        two-step note as a tooltip (the record shows it in full), and the last activity goes under it.
+        two-step note as a tooltip (the record shows it in full), and the last activity goes under it until it has a column.
         PLAT-12, D-131: the person's photo or initials beside their name.
       */}
       <Table size="sm" stack="2xl">
         <thead>
           <tr>
-            <th scope="col">{w.person}</th>
+            {head("name")}
             <th scope="col">{w.roles}</th>
             <th scope="col">{w.signIn}</th>
+            {head("active", "hidden @4xl:table-cell")}
             <th scope="col">
               <span className="sr-only">{t.settings.actions}</span>
             </th>
           </tr>
         </thead>
         <tbody>
-          {people.items.map((p) => (
-            <RowMatch key={p.id} text={userText(p)}>
+          {people.map((p) => (
+            <RowShown key={p.id} id={p.id}>
               <tr className="row-link-host">
                 <th scope="row" className="max-w-72 font-normal">
                   <div className="flex min-w-0 items-center gap-3">
@@ -152,8 +163,9 @@ async function PeopleTable({ people }: { people: StaffList }) {
                 </td>
                 <td>
                   <SignInState person={p} badgeOnly />
-                  <div className="whitespace-nowrap text-sm text-secondary">{w.lastActive}: <LastActive at={p.lastActive} /></div>
+                  <div className="whitespace-nowrap text-sm text-secondary @4xl:hidden">{w.lastActive}: <LastActive at={p.lastActive} /></div>
                 </td>
+                <td className="hidden whitespace-nowrap @4xl:table-cell"><LastActive at={p.lastActive} /></td>
                 <td className="whitespace-nowrap text-right">
                   <div className="row-link-over flex justify-end gap-2">
                     {p.signIn !== "ready" && <InviteDialog person={p} />}
@@ -161,7 +173,7 @@ async function PeopleTable({ people }: { people: StaffList }) {
                   </div>
                 </td>
               </tr>
-            </RowMatch>
+            </RowShown>
           ))}
         </tbody>
       </Table>

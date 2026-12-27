@@ -1,27 +1,33 @@
 import Link from "next/link";
 import { Card, Table } from "@wizeworks/silicaui-react";
 import type { VendorServiceRow } from "@tendline/contracts";
-import { RowMatch } from "@/components/row-search";
+import { OpenCell, OpenHead } from "@tendline/ui/index-parts";
+import { RowShown } from "@tendline/ui/list-rows";
+import { SortHead } from "@/components/list-parts";
 import { StateLabel } from "@/components/state-label";
 import { getWords } from "@/lib/lang";
 import { shortOf } from "../regional-centers/centers";
-import { serviceHref, serviceText } from "./services";
+import { SERVICE_SORT_START, serviceColumns, type ServiceSort } from "./filters";
+import { serviceHref } from "./services";
 
 /** One row a service: what it is, who pays, its codes and today's rate. A narrow table keeps the name, the codes and the rate. */
 export async function ServicesTable({ items }: { items: VendorServiceRow[] }) {
   const { t, terms, f } = await getWords();
   const w = t.office.centers;
+  const columns = serviceColumns(t);
+  const head = (key: ServiceSort, className?: string) => <SortHead column={columns[key]} start={SERVICE_SORT_START} {...(className ? { className } : {})} />;
   return (
     <Card className="@container">
       <Table size="sm" stack="xl">
         <caption className="sr-only">{t.office.services.title}</caption>
         <thead>
           <tr>
-            <th scope="col">{w.service}</th>
-            <th scope="col" className="hidden @2xl:table-cell">{w.center}</th>
-            <th scope="col" className="hidden @2xl:table-cell">{w.code}</th>
-            <th scope="col" className="hidden @3xl:table-cell">{w.vendorNumber}</th>
-            <th scope="col" className="hidden @xl:table-cell">{w.rate}</th>
+            {head("name")}
+            {head("center", "hidden @2xl:table-cell")}
+            {head("code", "hidden @2xl:table-cell")}
+            {head("vendor", "hidden @3xl:table-cell")}
+            {head("rate", "hidden @xl:table-cell")}
+            <OpenHead label={t.shared.index.open} />
           </tr>
         </thead>
         <tbody>
@@ -37,7 +43,7 @@ export async function ServicesTable({ items }: { items: VendorServiceRow[] }) {
               </span>
             );
             return (
-              <RowMatch key={s.id} text={serviceText(s)}>
+              <RowShown key={s.id} id={s.id}>
                 <tr className="row-link-host">
                   <th scope="row" className="font-normal">
                     <span className="flex flex-col gap-0.5">
@@ -61,8 +67,9 @@ export async function ServicesTable({ items }: { items: VendorServiceRow[] }) {
                   </td>
                   <td className="hidden @3xl:table-cell">{s.vendorNumber}</td>
                   <td className="hidden @xl:table-cell">{rate}</td>
+                  <OpenCell />
                 </tr>
-              </RowMatch>
+              </RowShown>
             );
           })}
         </tbody>

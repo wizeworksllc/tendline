@@ -217,6 +217,30 @@ export const consoleWords = {
     release_notes_sent: "Sent release notes",
   } satisfies Record<OperatorEventAction, string>,
   /** TEN-06 (C10): the audit log's filters above the list. Each select's first choice clears it. */
+  /** D-159: the tenants list: its tiles and its Status filter. */
+  tenantList: {
+    numbers: "Tenants in numbers",
+    all: "All tenants",
+    live: "Live",
+    liveText: "staff can sign in now",
+    settingUp: "Setting up",
+    settingUpText: "not live yet",
+    staff: "Active staff",
+    staffText: "in the last 7 days",
+    breakGlass: "Open break-glass",
+    breakGlassShort: "Break-glass",
+    none: "No tenant matches",
+    noneText: "Check the spelling, or take off a filter.",
+  },
+  /** D-159: the walkthroughs list. */
+  walkthroughList: {
+    state: "State",
+    all: "All requests",
+    waiting: "Not answered",
+    answered: "Answered",
+    none: "No request matches",
+    noneText: "Check the spelling, or take off a filter.",
+  },
   auditFilters: {
     tenant: "Tenant",
     allTenants: "All tenants",

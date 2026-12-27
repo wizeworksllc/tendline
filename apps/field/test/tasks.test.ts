@@ -38,8 +38,8 @@ describe("the Tasks page", () => {
     expect(tabOf({ ...task, done: done(FRIDAY).done }, "me")).toBe("done");
     expect(tabOf(task, "someone")).toBe("made");
     expect(listHref("todo")).toBe("/tasks");
-    expect(listHref("made", 2)).toBe("/tasks?tab=made&page=2");
-    expect(taskHref("x", 3)).toBe("/tasks/x?page=3");
+    expect(listHref("made", { page: "2" })).toBe("/tasks?tab=made&page=2");
+    expect(taskHref("x", { page: "3" })).toBe("/tasks/x?page=3");
   });
 
   it("TASK-01 offers Monday as a due day, unless it is tomorrow", () => {

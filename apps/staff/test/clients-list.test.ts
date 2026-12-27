@@ -17,38 +17,21 @@ describe("clients list (page review S08)", () => {
     expect(line(es, [1, 1, 2, 8])).toBe("1 activa · 1 termina en 30 días · 2 sin autorización abierta · 8 sin plan");
   });
 
-  it("CLIENT-01 CLIENT-02 says each count under the title in its Show pill's words (page review S08)", () => {
+  it("CLIENT-01 CLIENT-02 D-159 one list makes the tiles' counts and the Show choices, and each tile opens its rows", () => {
     for (const lang of ["en", "es"] as const) {
       const w = staffWords(lang).clients.list;
-      for (const a of CLIENT_ATTENTION) {
-        expect(w.attention[a].count(8).toLowerCase()).toContain(w.attention[a].pill.toLowerCase());
-      }
+      for (const a of CLIENT_ATTENTION) expect(w.attention[a].count(8).toLowerCase()).toContain(w.attention[a].pill.toLowerCase());
     }
-    // D-131: the number strip and the Show picker come from one list; each number links to its filter.
     const page = read("app/individuals/page.tsx");
     expect(page).toContain("const shows = CLIENT_ATTENTION.map(");
-    expect(page).toContain("href: href({ attention: x.key }), current: f.attention === x.key");
-    expect(page).toContain("...shows.map((x) => ({ value: x.key, label: x.words.pill, count: x.count }))");
+    expect(page).toContain("<ListTiles");
+    expect(page).toContain("<PageAlerts");
   });
 
-  it("CLIENT-01 D-131 follows the index page standard: filters, not tabs, and a Table and Cards switch", () => {
-    const page = read("app/individuals/page.tsx");
-    expect(page).not.toContain("StatusTabs");
-    expect(page).not.toContain("FilterPills");
-    expect(page).toContain("<StatStrip");
-    expect(page).toContain("<IndexViews");
-    expect(page).toContain("<ClientCards");
-    const filters = read("app/individuals/filters.tsx");
-    // Status first, starting on Active, on the shared index toolbar (with its Clear filters).
-    expect(filters).toContain('{ key: "status", label: w.statusTabs, place: "row", start: "active"');
-    expect(filters).toContain("<IndexFilters");
-    // Photos or initials on every row and card (PLAT-12).
-    expect(read("app/individuals/clients-table.tsx")).toContain("<PersonAvatar name={listName(c)} photoId={c.photoId}");
-    expect(read("app/individuals/client-cards.tsx")).toContain("<PersonAvatar name={listName(c)} photoId={c.photoId}");
-    for (const lang of ["en", "es"] as const) {
-      const w = staffWords(lang);
-      expect(w.shared.index.withCount(w.clients.list.activeTitle, 132)).toMatch(/\(132\)$/);
-    }
+  it("CLIENT-01 PLAT-12 shows each person's photo or initials, in the table and on the cards", () => {
+    expect(read("app/individuals/clients-table.tsx")).toContain("<PersonAvatar");
+    expect(read("app/individuals/client-cards.tsx")).toContain("<PersonAvatar");
+    expect(read("app/individuals/filters.ts")).toContain('start: "active"');
   });
 
   it("CLIENT-01 names intake with a short badge (D-62)", () => {
@@ -70,19 +53,8 @@ describe("clients list (page review S08)", () => {
   it("CLIENT-01 uses the same compact table as Approvals, with lines that never wrap", () => {
     const table = read("app/individuals/clients-table.tsx");
     expect(table).toMatch(/<Table size="sm"/);
-    expect(table).toContain("{w.center}");
     expect(table).toContain("next.serviceKind ? words.service[next.serviceKind]");
     expect(table).toContain("<UnitsBar used={next.unitsUsed} authorized={next.unitsAuthorized} unit={next.unit} short />");
   });
 
-  it("CLIENT-01 D-131 keeps the other filters behind one Filters button, with Export on a phone", () => {
-    const filters = read("../../packages/ui/src/components/index-filters/index-filters.tsx");
-    // A sheet from the bottom on a phone, a panel from the right on a laptop (D-131).
-    expect(filters).toContain("<DrawerContent side={side}>");
-    expect(read("../../packages/ui/src/use-side.ts")).toContain('setSide(wide.matches ? "right" : "bottom")');
-    expect(filters).toContain("sm:hidden");
-    expect(filters).toContain("{w.exportList}");
-    expect(read("app/individuals/filters.tsx")).toContain("exportHref={exportHref}");
-    expect(read("app/individuals/page.tsx")).toContain('className="btn max-sm:hidden"');
-  });
 });

@@ -7,7 +7,9 @@ import { clientInitials } from "@/lib/clients";
 import { getWords } from "@/lib/lang";
 import { LastActive } from "@/components/last-active";
 import { PersonAvatar } from "@/components/person-avatar";
-import { RowMatch, RowResults } from "@/components/row-search";
+import { RowShown } from "@tendline/ui/list-rows";
+import { ListRows, SortHead } from "@/components/list-parts";
+import { USER_SORT_START, portalColumns, type PortalSort } from "./sorts";
 import { userText } from "./user-cards";
 
 /**
@@ -20,6 +22,8 @@ import { userText } from "./user-cards";
 export async function PortalUsersTable({ people }: { people: PortalUser[] }) {
   const { t, terms } = await getWords();
   const w = t.settings.users.portal;
+  const columns = portalColumns(t);
+  const head = (key: PortalSort, className?: string) => <SortHead column={columns[key]} start={USER_SORT_START} {...(className ? { className } : {})} />;
   const kind = (p: PortalUser) => (p.clients.every((c) => c.relationship === "facility") ? w.facility : w.family);
   if (!people.length) {
     return (
@@ -32,8 +36,8 @@ export async function PortalUsersTable({ people }: { people: PortalUser[] }) {
   }
   return (
     <>
-      <RowResults
-        texts={people.map((p) => userText({ name: p.name, email: p.email ?? "" }))}
+      <ListRows
+        rows={people.map((p) => ({ id: p.userId, text: userText({ name: p.name, email: p.email ?? "" }) }))}
         empty={
           <Card>
             <CardBody>
@@ -46,17 +50,17 @@ export async function PortalUsersTable({ people }: { people: PortalUser[] }) {
         <Table size="sm" stack="2xl">
           <thead>
             <tr>
-              <th scope="col">{t.settings.users.person}</th>
+              {head("name")}
               <th scope="col" className="hidden @2xl:table-cell">{w.kind}</th>
               <th scope="col">{w.contactFor}</th>
-              <th scope="col" className="hidden @2xl:table-cell">{w.language}</th>
+              {head("language", "hidden @4xl:table-cell")}
               <th scope="col">{t.settings.users.signIn}</th>
-              <th scope="col">{t.settings.users.lastActive}</th>
+              {head("active")}
             </tr>
           </thead>
           <tbody>
             {people.map((p) => (
-              <RowMatch key={p.userId} text={userText({ name: p.name, email: p.email ?? "" })}>
+              <RowShown key={p.userId} id={p.userId}>
               <tr>
                 <th scope="row" className="font-normal">
                   <div className="flex min-w-0 items-center gap-3">
@@ -82,7 +86,7 @@ export async function PortalUsersTable({ people }: { people: PortalUser[] }) {
                     ))}
                   </ul>
                 </td>
-                <td className="hidden @2xl:table-cell">{terms.language[p.language]}</td>
+                <td className="hidden @4xl:table-cell">{terms.language[p.language]}</td>
                 <td>
                   <div className="flex flex-col items-start gap-1">
                     <StateLabel text={p.lastActive ? w.signedIn : w.invited} tone={p.lastActive ? "ok" : "muted"} />
@@ -93,13 +97,12 @@ export async function PortalUsersTable({ people }: { people: PortalUser[] }) {
                   <LastActive at={p.lastActive} />
                 </td>
               </tr>
-              </RowMatch>
+              </RowShown>
             ))}
           </tbody>
         </Table>
       </Card>
-      </RowResults>
-      <p className="max-w-prose text-secondary">{w.manage}</p>
+      </ListRows>
     </>
   );
 }

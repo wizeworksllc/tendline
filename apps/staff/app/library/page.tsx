@@ -1,16 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
-import { CONTENT_AUDIENCES, CONTENT_FILTER_AUDIENCES, CONTENT_VIEWS, type ContentRow, type ContentView } from "@tendline/contracts";
+import { CONTENT_AUDIENCES, CONTENT_FILTER_AUDIENCES, CONTENT_VIEWS, listSort, sortRows, type ContentRow, type ContentView } from "@tendline/contracts";
 import type { StaffWords } from "@tendline/i18n";
 import { Newspaper, Pin, Plus } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { AskDialog } from "./questions/dialogs";
-import { IndexList } from "@/components/index-parts";
+import { IndexList, OpenCell, OpenHead } from "@tendline/ui/index-parts";
+import { ListSearch, RowShown } from "@tendline/ui/list-rows";
+import { IndexFilters, ListRows, SortHead } from "@/components/list-parts";
 import { StateLabel } from "@/components/state-label";
 import { getWords } from "@/lib/lang";
 import { listContent } from "./data";
-import { LibraryToolbar } from "./filters";
+import { CONTENT_SORT_START, CONTENT_SORTS, contentColumns, type ContentSort } from "./filters";
 import { audienceLine, audienceShort, kindLine } from "./lines";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -50,7 +52,7 @@ function readerState(r: ContentRow, t: StaffWords) {
 
 /**
  * CONTENT-01, CONTENT-02, CONTENT-08: announcements and library articles. The office sees every item; others see what is addressed to them.
- * D-131, the index page standard: the kind of item and who sees it are filters in one row with the search, not tabs and pills.
+ * D-131, D-159, the index page standard: the kind of item and who sees it are filters in the search bar; words find a title.
  */
 export default async function LibraryPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
@@ -61,10 +63,27 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const [list, everything] = await Promise.all([listContent(view, audience), audience ? listContent("all", undefined) : null]);
   const all = everything ?? (view === "all" ? list : await listContent("all", undefined));
   const office = list.canPublish;
-  // Titles are not about clients, so the search can live in the address.
-  const q = raw.q?.trim().slice(0, 80) ?? "";
-  const terms = q.toLowerCase().split(/\s+/).filter(Boolean);
-  const shown = terms.length ? list.items.filter((r) => terms.every((x) => r.title.toLowerCase().includes(x))) : list.items;
+  // The list comes with what is pinned first, then the newest: that is how it starts. A column picked replaces it.
+  const shown = raw.sort
+    ? sortRows(list.items, listSort(raw.sort, CONTENT_SORTS, CONTENT_SORT_START), {
+        title: (r) => r.title,
+        status: (r) => (office ? r.status : r.requireConfirm && !r.confirmedByMe ? 0 : r.updated || r.unread ? 1 : 2),
+        published: (r) => r.publishAt && `${r.publishAt.day}T${r.publishAt.time}`,
+      })
+    : list.items;
+  const columns = contentColumns(t);
+  const head = (key: ContentSort, className?: string) => <SortHead column={columns[key]} start={CONTENT_SORT_START} {...(className ? { className } : {})} />;
+  const empty = (searched: boolean) => (
+    <Card>
+      <CardBody>
+        <EmptyState
+          icon={<Newspaper aria-hidden />}
+          title={searched ? w.noMatch : view === "draft" ? w.noDrafts : w.nothing}
+          description={searched ? w.fewerWords : office ? w.emptyOffice : w.emptyReader}
+        />
+      </CardBody>
+    </Card>
+  );
 
   const views = CONTENT_VIEWS.filter((v) => office || v !== "draft");
   // Who sees it counts every kind of item, so each choice says what picking it would leave.
@@ -96,33 +115,37 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
         }
       />
 
-      {/* D-143: the toolbar is the top of the list's card. */}
-      <IndexList
-        toolbar={
-      <LibraryToolbar
-        kinds={views.map((v) => ({ value: v, label: names.contentView[v], count: list.counts[v] }))}
-        audiences={audiences}
-        view={view}
-        audience={audience ?? ""}
-        q={q}
-      />
-        }
-      >
-      <Card className="@container">
-        {shown.length ? (
+      <ListSearch>
+        <IndexList
+          toolbar={
+            <IndexFilters
+              filters={[
+                { key: "view", label: w.kindOfItem, icon: "kind", start: "all", options: views.map((v) => ({ value: v, label: names.contentView[v], count: list.counts[v] })) },
+                ...(audiences.length ? [{ key: "audience", label: w.whoSees, icon: "people" as const, options: audiences }] : []),
+              ]}
+              sorts={{ columns: Object.values(columns), start: CONTENT_SORT_START }}
+              find="findTitle"
+            />
+          }
+        >
+          {shown.length ? (
+            <ListRows rows={shown.map((r) => ({ id: r.id, text: r.title }))} empty={empty(true)}>
+              <Card className="@container">
           <Table size="sm" stack="xl">
             <caption className="sr-only">{w.caption}</caption>
             <thead>
               <tr>
-                <th scope="col">{w.itemTitle}</th>
+                {head("title")}
                 {office && <th scope="col" className="hidden @4xl:table-cell">{w.whoSees}</th>}
-                <th scope="col">{w.status}</th>
-                <th scope="col" className="text-end">{w.published}</th>
+                {head("status")}
+                {head("published", "text-end")}
+                <OpenHead label={t.shared.index.open} />
               </tr>
             </thead>
             <tbody>
               {shown.map((r) => (
-                <tr key={r.id} className="row-link-host">
+                <RowShown key={r.id} id={r.id}>
+                <tr className="row-link-host">
                   <th scope="row" className="font-normal">
                     <span className="flex flex-col gap-0.5">
                       <span className="flex items-center gap-1.5">
@@ -162,23 +185,19 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
                       "–"
                     )}
                   </td>
+                  <OpenCell />
                 </tr>
+                </RowShown>
               ))}
             </tbody>
           </Table>
-        ) : (
-          <CardBody>
-            <EmptyState
-              icon={<Newspaper aria-hidden />}
-              title={q ? w.noMatch : view === "draft" ? w.noDrafts : w.nothing}
-              description={
-                q ? w.fewerWords : office ? w.emptyOffice : w.emptyReader
-              }
-            />
-          </CardBody>
-        )}
-      </Card>
-      </IndexList>
+              </Card>
+            </ListRows>
+          ) : (
+            empty(false)
+          )}
+        </IndexList>
+      </ListSearch>
       {office && (
         <p className="text-sm text-secondary">
           {w.footnote}

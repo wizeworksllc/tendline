@@ -34,6 +34,10 @@ export interface PlaceAssignmentInput {
 export const PLACE_WHYS = ["assigned", "through"] as const;
 export type PlaceWhy = (typeof PLACE_WHYS)[number];
 
+/** D-159: what the two lists sort by: the place, its counties or kind and city, and the person's own individuals there. */
+export const PLACE_SORTS = ["name", "detail", "mine"] as const;
+export type PlaceSort = (typeof PLACE_SORTS)[number];
+
 /** Why a place is on a person's list. Either or both. */
 export interface WhyMine {
   /** The office assigned them to the place. */

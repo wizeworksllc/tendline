@@ -58,6 +58,6 @@ export async function searchRecords(): Promise<FoundRecord[]> {
     ),
     ...index.staff
       .filter((s) => s.active)
-      .map((s): FoundRecord => ({ kind: "person", id: s.id, group: word("staff"), label: s.name, description: s.title, initials: initials(null, s.name), href: `/directory#p-${s.id}` })),
+      .map((s): FoundRecord => ({ kind: "person", id: s.id, group: word("staff"), label: s.name, description: s.title, initials: initials(null, s.name), href: `/directory?person=${s.id}` })),
   ];
 }

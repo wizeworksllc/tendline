@@ -22,6 +22,12 @@ import {
   type StaffList,
   type StaffSummary,
   type SignInState,
+  listSize,
+  listSort,
+  pageRows,
+  sortRows,
+  STAFF_SORT_START,
+  STAFF_SORTS,
 } from "@tendline/contracts";
 import { can } from "./access.ts";
 import { local, split } from "./time.ts";
@@ -39,7 +45,6 @@ import { giveChecklist, takeBackOffboarding } from "./checklists.ts";
 import { cell } from "./visits.ts";
 import { Invalid, NeedsOk, parseCredential, parseHourTarget, parseStaff } from "./parse.ts";
 
-const PAGE_SIZE = 50;
 /** How many months ahead a new hour target can start. */
 const TARGET_MONTHS_AHEAD = 12;
 const OWNERS_ONLY = "Only an Owner can give or take away the Owner role, or deactivate an Owner";
@@ -393,7 +398,17 @@ export function staffRoutes(db: Db, releases: Releases, auth?: Auth) {
     const all = await summaries(tx, rows, hours);
     const isExpiring = (s: StaffSummary) => s.credentials.state === "expiring";
     const isLapsed = (s: StaffSummary) => s.credentials.state === "expired" || s.credentials.state === "missing";
-    const items = attention === "expiring" ? all.filter(isExpiring) : attention === "lapsed" ? all.filter(isLapsed) : all;
+    const found = attention === "expiring" ? all.filter(isExpiring) : attention === "lapsed" ? all.filter(isLapsed) : all;
+    // D-159: the credential to act on first is on top, then the one that ends first.
+    const urgent = { expired: 0, missing: 1, expiring: 2, current: 3 } satisfies Record<CredentialState, number>;
+    const items = sortRows(found, listSort(c.req.query("sort"), STAFF_SORTS, STAFF_SORT_START), {
+      name: (s) => s.name,
+      role: (s) => STAFF_ROLES.findIndex((x) => s.roles.includes(x)),
+      supervisor: (s) => s.supervisor?.name,
+      caseload: (s) => s.caseload,
+      hours: (s) => s.month?.hours,
+      credentials: (s) => (s.active ? urgent[s.credentials.state] : null),
+    });
     return { status, items, all, grouped, hours, isExpiring, isLapsed };
   }
 
@@ -415,24 +430,24 @@ export function staffRoutes(db: Db, releases: Releases, auth?: Auth) {
 
   r.get("/staff", async (c) => {
     const pageParam = c.req.query("page");
-    const page = Math.max(1, Math.min(10_000, Number.parseInt(pageParam ?? "1", 10) || 1));
+    const size = listSize(c.req.query("size"));
 
     const body = await inTenant(c, async (tx): Promise<StaffList> => {
       const { items, all, grouped, hours, isExpiring, isLapsed } = await matching(c, tx);
-      const pageItems = pageParam ? items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE) : items;
+      const paged = pageParam ? pageRows(items, pageParam, size) : { items, page: 1, total: items.length };
       const counts: StaffCounts = { active: 0, inactive: 0, all: 0 };
       for (const g of grouped) {
         counts[g.active ? "active" : "inactive"] = g.n;
         counts.all += g.n;
       }
       return {
-        items: pageItems,
+        items: paged.items,
         month: hours.month,
         counts,
         attention: { expiring: all.filter(isExpiring).length, lapsed: all.filter(isLapsed).length },
         total: items.length,
-        page: pageParam ? page : 1,
-        pageSize: pageParam ? PAGE_SIZE : Math.max(1, items.length),
+        page: paged.page,
+        pageSize: pageParam ? size : Math.max(1, items.length),
       };
     });
     return c.json(body);

@@ -2,9 +2,7 @@ import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { PLACE_WHYS, type MyPlaces } from "@tendline/contracts";
 import { Landmark } from "@tendline/ui/icons";
 import { AppBar, PAGE, PageLede } from "@/components/app-bar";
-import { IndexViews } from "@/components/index-parts";
 import { PlaceList } from "@/components/place-list";
-import { listHref } from "@/lib/index-list";
 import { getWords } from "@/lib/lang";
 import { isWhy, whyCounts, whyOf } from "@/lib/place-filter";
 import { read } from "@/lib/read";
@@ -15,16 +13,14 @@ export async function generateMetadata() {
 
 /**
  * VISIT-18 (D-91): the Regional Centers the office assigned this person to, and the ones their individuals belong to while they are assigned to them.
- * D-131: Why is the filter (assigned, or their individuals belong there), then the search and the Table/Cards switch.
+ * D-131, D-159: Why is the filter (assigned, or their individuals belong there).
  */
-export default async function RegionalCentersPage({ searchParams }: { searchParams: Promise<{ why?: string; view?: string; page?: string }> }) {
+export default async function RegionalCentersPage({ searchParams }: { searchParams: Promise<{ why?: string }> }) {
   const raw = await searchParams;
   const [{ centers }, { t }] = await Promise.all([read<MyPlaces>("/me/places"), getWords()]);
   const w = t.places;
   const why = whyOf(raw.why);
   const counts = whyCounts(centers);
-  const cards = raw.view === "cards";
-  const now = { why: why ?? undefined, view: cards ? "cards" : undefined, page: raw.page };
   return (
     <>
       <AppBar title={w.centersTitle} />
@@ -34,13 +30,9 @@ export default async function RegionalCentersPage({ searchParams }: { searchPara
           <PlaceList
             path="/regional-centers"
             title={w.centersTitle}
-            filtersTitle={w.filterCenters}
-            search={w.searchCenters}
+            find="findCenter"
             detail={w.counties}
-            cards={cards}
-            clearHref={why ? listHref("/regional-centers", now, { why: undefined, page: undefined }) : null}
-            view={<IndexViews cards={cards} tableHref={listHref("/regional-centers", now, { view: undefined })} cardsHref={listHref("/regional-centers", now, { view: "cards" })} words={t.index} />}
-            filters={[{ key: "why", label: w.why, place: "row", options: [{ value: "", label: w.anyWhy, count: centers.length }, ...PLACE_WHYS.map((x) => ({ value: x, label: w.whys[x], count: counts[x] }))] }]}
+            filters={[{ key: "why", label: w.why, icon: "show", options: [{ value: "", label: w.anyWhy, count: centers.length }, ...PLACE_WHYS.map((x) => ({ value: x, label: w.whys[x], count: counts[x] }))] }]}
             rows={(why ? centers.filter((x) => isWhy(x, why)) : centers).map((x) => ({
               id: x.id,
               href: `/regional-centers/${x.id}`,

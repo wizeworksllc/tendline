@@ -7,8 +7,8 @@ import { useWords } from "@/components/lang";
 import { PersonAvatar } from "@/components/person-avatar";
 import { StateLabel } from "@/components/state-label";
 import { customerPage } from "@/app/billing/private-pay/customers";
-import { NoPartnerMatch, usePartnerSearch } from "./partners-table";
-import { matchesPartner, partnerBadge, partnerPage, type Partner } from "./partners";
+import { RowShown } from "@tendline/ui/list-rows";
+import { partnerBadge, partnerId, partnerPage, type Partner } from "./partners";
 
 /**
  * VISIT-17, D-131: the Cards view of Community partners. A card holds what a row holds, in the same order:
@@ -17,19 +17,14 @@ import { matchesPartner, partnerBadge, partnerPage, type Partner } from "./partn
  * A customer with no place is a card too, and opens its billing page. D-64: the name's link covers the card.
  * Three across with room, two on a tablet, one on a phone.
  */
-export function PartnerCards({ partners }: { partners: Partner[] }) {
-  const [q] = usePartnerSearch();
-  const shown = partners.filter((p) => matchesPartner(p, q));
-  if (!shown.length) return <NoPartnerMatch />;
-  const assigned = partners.some((p) => p.place?.assigned);
-  const schedule = partners.some((p) => p.place?.schedule);
+export function PartnerCards({ partners, assigned, schedule }: { partners: Partner[]; assigned: boolean; schedule: boolean }) {
   return (
     <div className="@container">
       <ul className="grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
-        {shown.map((p) => (
-          <li key={p.place ? p.place.id : p.customer.id} className="flex">
-            {p.place ? <PlaceCard place={p.place} assigned={assigned} schedule={schedule} /> : <CustomerCard customer={p.customer} />}
-          </li>
+        {partners.map((p) => (
+          <RowShown key={partnerId(p)} id={partnerId(p)}>
+            <li className="flex">{p.place ? <PlaceCard place={p.place} assigned={assigned} schedule={schedule} /> : <CustomerCard customer={p.customer} />}</li>
+          </RowShown>
         ))}
       </ul>
     </div>

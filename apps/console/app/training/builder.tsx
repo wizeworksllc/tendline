@@ -21,6 +21,7 @@ import {
 } from "@tendline/ui/course-builder";
 import { longLength } from "@tendline/ui/course-builder/lines";
 import { ConfirmButton } from "@/components/confirm-button";
+import { listParts } from "@/components/list-parts";
 import {
   addLesson,
   createCourse,
@@ -61,8 +62,8 @@ function useBuilder(): BuilderApp {
   return useMemo(() => ({ lang: "en", linkAs: Link, go, refresh, actions }), [go, refresh]);
 }
 
-export function Courses(p: { rows: CourseListRow[]; view: CourseView; edits: boolean; none: React.ReactNode }) {
-  return <CourseList {...p} builds lang="en" linkAs={Link} columns={[t.for, t.agencies]} notGiven={t.notSent} />;
+export function Courses(p: { rows: CourseListRow[]; view: CourseView; sort: string | undefined; edits: boolean; none: React.ReactNode }) {
+  return <CourseList {...p} parts={listParts} builds lang="en" linkAs={Link} columns={[t.for, t.agencies]} notGiven={t.notSent} />;
 }
 
 export function NewCourseButton({ courses }: { courses: { id: string; title: Localized }[] }) {

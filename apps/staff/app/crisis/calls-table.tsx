@@ -1,14 +1,18 @@
 import Link from "next/link";
 import { Card, Table } from "@wizeworks/silicaui-react";
-import type { CrisisCall } from "@tendline/contracts";
+import { CRISIS_CALL_SORT_START, type CrisisCall, type CrisisCallSort } from "@tendline/contracts";
+import { OpenCell, OpenHead } from "@tendline/ui/index-parts";
+import { SortHead } from "@/components/list-parts";
+import { PersonAvatar } from "@/components/person-avatar";
 import { StateLabel } from "@/components/state-label";
-import { clientInitials, fullName, listName } from "@/lib/clients";
+import { clientInitials, fullName } from "@/lib/clients";
 import { followUpBadge, received } from "@/lib/crisis";
 import { getWords } from "@/lib/lang";
 import { DoneButton } from "./done-button";
+import { callColumns } from "./filters";
 
 /** CLIENT-01: the name the reader may see, as the API marked it. */
-const shownName = (c: CrisisCall["client"]) => (c.named ? listName(c) : clientInitials(c));
+const shownName = (c: CrisisCall["client"]) => (c.named ? fullName(c) : clientInitials(c));
 
 /** The call in full sits on the client's Crisis calls tab, beside their other calls. */
 export const callHref = (k: CrisisCall) => `/individuals/${k.client.id}/crisis-calls?call=${k.id}#call`;
@@ -22,23 +26,27 @@ export const callHref = (k: CrisisCall) => `/individuals/${k.client.id}/crisis-c
  * in full for the people who may read it, else by initials (CLIENT-01). A
  * follow-up is a one-word badge with the person under it (D-62). Under 56rem
  * of table the client and caller join the first cell, so what happened keeps
- * a readable width on a tablet.
+ * a readable width on a tablet. sorted: the page's own list, whose column names sort it (D-159).
  */
-export async function CallsTable({ items, today, wide = false, canMark }: { items: CrisisCall[]; today: string; wide?: boolean; canMark: boolean }) {
+export async function CallsTable({ items, today, wide = false, sorted = false, canMark }: { items: CrisisCall[]; today: string; wide?: boolean; sorted?: boolean; canMark: boolean }) {
   const { lang, t, terms, f } = await getWords();
   const w = t.office.crisis.calls;
+  const columns = callColumns(t);
+  const head = (key: CrisisCallSort, className?: string) =>
+    sorted ? <SortHead column={columns[key]} start={CRISIS_CALL_SORT_START} {...(className ? { className } : {})} /> : <th scope="col" className={className}>{columns[key].label}</th>;
   return (
     <Card>
       <Table size="sm" stack="xl">
         <thead>
           <tr>
-            <th scope="col">{w.received}</th>
-            <th scope="col" className="hidden @4xl:table-cell">{w.client}</th>
-            <th scope="col" className="hidden @4xl:table-cell">{w.caller}</th>
+            {head("received")}
+            {head("client", "hidden @4xl:table-cell")}
+            {head("caller", "hidden @4xl:table-cell")}
             <th scope="col">{w.whatHappened}</th>
-            <th scope="col">{w.outcome}</th>
-            {wide && <th scope="col" className="hidden @5xl:table-cell">{w.takenBy}</th>}
-            <th scope="col">{w.followUp}</th>
+            {head("outcome")}
+            {wide && head("taker", "hidden @7xl:table-cell")}
+            {head("follow")}
+            <OpenHead label={t.shared.index.open} />
           </tr>
         </thead>
         <tbody>
@@ -65,7 +73,12 @@ export async function CallsTable({ items, today, wide = false, canMark }: { item
                     {k.minutes !== null && <span className="hidden text-sm font-normal text-secondary @4xl:inline">{f.duration(k.minutes)}</span>}
                   </span>
                 </th>
-                <td data-label={w.client} className="hidden align-top whitespace-nowrap @4xl:table-cell">{client}</td>
+                <td data-label={w.client} className="hidden align-top whitespace-nowrap @4xl:table-cell">
+                  <span className="flex items-center gap-3">
+                    <PersonAvatar name={fullName(k.client)} photoId={null} size="sm" label={false} className="flex-none" />
+                    {client}
+                  </span>
+                </td>
                 <td data-label={w.caller} className="hidden align-top @4xl:table-cell">
                   {/* A short caller type keeps its width; a long one stops at 11rem. */}
                   <span className="block max-w-44 truncate whitespace-nowrap" title={k.caller}>{k.caller}</span>
@@ -80,7 +93,7 @@ export async function CallsTable({ items, today, wide = false, canMark }: { item
                   {k.outcome === "emergency" ? <StateLabel text={terms.crisisOutcome[k.outcome]} tone="error" /> : terms.crisisOutcome[k.outcome]}
                 </td>
                 {wide && (
-                  <td data-label={w.takenBy} className="hidden align-top whitespace-nowrap @5xl:table-cell">{k.takenBy.name}</td>
+                  <td data-label={w.takenBy} className="hidden align-top whitespace-nowrap @7xl:table-cell">{k.takenBy.name}</td>
                 )}
                 <td className="basis-full align-top">
                   {follow ? (
@@ -97,6 +110,7 @@ export async function CallsTable({ items, today, wide = false, canMark }: { item
                     <span className="text-secondary">{w.noFollowUp}</span>
                   )}
                 </td>
+                <OpenCell />
               </tr>
             );
           })}

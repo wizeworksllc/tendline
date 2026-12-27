@@ -24,8 +24,8 @@ function agenciesLine(has: number, total: number): string {
 }
 
 /** LMS-10, LMS-11: the courses Tendline makes once and sends to agencies, with counts only (OTrnConList). */
-export default async function TrainingPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
-  const [{ items, agencies }, me, { view }, c] = await Promise.all([listCourses(), currentOperator(), searchParams, clock()]);
+export default async function TrainingPage({ searchParams }: { searchParams: Promise<{ view?: string; sort?: string }> }) {
+  const [{ items, agencies }, me, { view, sort }, c] = await Promise.all([listCourses(), currentOperator(), searchParams, clock()]);
   const isAdmin = me?.roles.includes("platform_admin") ?? false;
   const add = isAdmin && <NewCourseButton courses={items.filter((x) => x.status !== "retired").map((x) => ({ id: x.id, title: x.title }))} />;
   return (
@@ -35,11 +35,14 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
         rows={items.map((x) => ({
           ...x,
           finished: x.assigned ? t.some(x.finished, x.assigned) : null,
+          share: x.assigned ? x.finished / x.assigned : null,
+          changed: x.changedAt,
           changedOn: c.day(x.changedAt),
           changedBy: x.changedBy ?? "",
           more: [forWhom(x.staffRoles), agenciesLine(x.agencies, agencies)],
         }))}
         view={COURSE_VIEWS.find((v) => v === view) ?? "all"}
+        sort={sort}
         edits={isAdmin}
         none={<EmptyState icon={<GraduationCap aria-hidden />} title={t.none} description={isAdmin ? t.noneText : t.noneRead} actions={add} />}
       />

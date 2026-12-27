@@ -76,7 +76,7 @@ describe("company calendar (CONTENT-09)", () => {
     expect((await call(`/calendar/events/${made.id}/archive`, { method: "POST", headers: asStaff(ops) })).status).toBe(204);
     expect((await month(asStaff(ops), "2031-05")).events).toEqual([]);
 
-    const log = (await (await call(`/settings/audit?staff=${ops}`, { headers: asStaff(ops) })).json()) as AuditLog;
+    const log = (await (await call(`/settings/audit?staff=${ops}&size=100`, { headers: asStaff(ops) })).json()) as AuditLog;
     const entries = log.items.filter((e) => e.entity === "company_event" && e.name === "Picnic");
     expect(entries.map((e) => e.action).sort()).toEqual(["create", "update", "update"]);
   });

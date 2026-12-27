@@ -64,7 +64,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const stops = dayStops(day);
   const top = topStop(day, stops);
   const data = {
-    tasks: started(getMyTasks("todo")),
+    tasks: started(getMyTasks("todo", { size: "100" })),
     training: started(getMyTraining()),
     news: started(getMyContent()),
     ahead: started(getDays(from, to)),

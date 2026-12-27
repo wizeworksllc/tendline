@@ -4,7 +4,7 @@ import type { ClientListEntry } from "@tendline/contracts";
 import { PersonAvatar } from "@/components/person-avatar";
 import { StateLabel } from "@/components/state-label";
 import { UnitsBar } from "@/components/units-bar";
-import { listName } from "@/lib/clients";
+import { fullName } from "@/lib/clients";
 import { upcoming } from "@/lib/visits";
 import { staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
 import { rowFacts } from "./clients-table";
@@ -30,10 +30,10 @@ export function ClientCards({ clients, flagMissing, today, lang }: { clients: Cl
               <Card className="row-link-host w-full">
                 <CardBody className="gap-3">
                   <div className="flex min-w-0 items-center gap-3">
-                    <PersonAvatar name={listName(c)} photoId={c.photoId} size="lg" label={false} className="flex-none" />
+                    <PersonAvatar name={fullName(c)} photoId={c.photoId} size="lg" label={false} className="flex-none" />
                     <div className="min-w-0">
                       <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-                        <Link href={`/individuals/${c.id}`} className="row-link min-w-0 truncate font-semibold">{listName(c)}</Link>
+                        <Link href={`/individuals/${c.id}`} className="row-link min-w-0 truncate font-semibold">{fullName(c)}</Link>
                         {intake && <StateLabel text={w.intakeLabel} tone="waiting" size="sm" />}
                       </div>
                       {where && <div className="truncate text-sm text-secondary">{where}</div>}

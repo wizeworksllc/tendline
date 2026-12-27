@@ -2,19 +2,23 @@ import { PageNote } from "@tendline/ui/page-note";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, Input, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
-import { StatStrip } from "@tendline/ui/stat-strip";
+import { AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
+import { IndexList } from "@tendline/ui/index-parts";
+import { ListSearch, RowShown } from "@tendline/ui/list-rows";
+import type { SortColumn } from "@tendline/ui/list-sort";
+import { IndexFilters, ListRows, ListTiles, SortHead, ViewMenu } from "@/components/list-parts";
 import type { StaffWords, StaffFormat } from "@tendline/i18n";
-import { WORKSHEET_VIEWS, type HeldLine, type Worksheet, type WorksheetLineOut, type WorksheetView } from "@tendline/contracts";
+import { WORKSHEET_VIEWS, listSort, sortRows, type HeldLine, type Worksheet, type WorksheetLineOut, type WorksheetView } from "@tendline/contracts";
 import { AlertTriangle, CircleCheck, Clock, Download, Lock, Receipt, Search } from "@tendline/ui/icons";
+import { PersonAvatar } from "@/components/person-avatar";
 import { StateLabel } from "@/components/state-label";
-import { StatusTabs } from "@/components/status-tabs";
 import { PageCrumbs, RecordHeader, RecordSection } from "@/components/record-parts";
-import { centerState } from "@/lib/billing";
-import { dollars } from "@/lib/format";
+import { centerState, monthTabs, previousMonthOf } from "@/lib/billing";
+import { dollars, tileDollars } from "@/lib/format";
 import { getWorksheet } from "../data";
 import { EnterDialog, PaymentDialog } from "../dialogs";
 import { HeldList } from "../held-list";
+import { ShownTotals } from "./shown-totals";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 
@@ -24,12 +28,14 @@ export async function generateMetadata(): Promise<Metadata> {
 
 const dayNumber = (iso: string) => Number(iso.slice(8, 10));
 
-/** A line or held visit matches when the search is in the client's name, their UCI or the authorization number. */
-function matches(needle: string, client: { firstName: string; lastName: string; uci?: string | null }, authorization: string): boolean {
-  if (!needle) return true;
-  const hay = [`${client.firstName} ${client.lastName}`, `${client.lastName}, ${client.firstName}`, client.uci ?? "", authorization];
-  return hay.some((h) => h.toLowerCase().includes(needle));
-}
+/** What the search reads in a line or a held visit: the individual's name, their UCI and the authorization number. */
+const findIn = (client: { firstName: string; lastName: string; uci?: string | null }, authorization: string) => `${client.firstName} ${client.lastName} ${client.uci ?? ""} ${authorization}`;
+
+/** D-159: "sheet" is the order the center's own invoice has, which the API gives. */
+const SORTS = ["sheet", "client", "units", "amount"] as const; // slop-ok: the columns of this one table
+const SORT_START = "sheet";
+const CODE_SORTS = ["code", "lines", "units", "amount"] as const; // slop-ok: the columns of this one table
+const CODE_START = "code";
 
 /** BILL-01: the lines added up by service code, in the order eBilling lists them. */
 function byCode(lines: WorksheetLineOut[]) {
@@ -141,29 +147,35 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
   const canEnter = can.billing && !w.invoice && w.monthOver && w.lines.length > 0;
   const month = f.month(w.month);
   const view: WorksheetView = WORKSHEET_VIEWS.find((v) => v === raw.view) ?? "lines";
-  const q = (raw.q ?? "").trim().slice(0, 80);
-  const needle = q.toLowerCase();
-  const lines = w.lines.filter((l) => matches(needle, l.client, l.authorization.number));
-  const held: HeldLine[] = w.held.filter((h) => matches(needle, h.client, h.authorization.number));
-  const shown = q
-    ? { units: lines.reduce((n, l) => n + l.units, 0), amountCents: lines.reduce((n, l) => n + l.amountCents, 0) }
-    : { units: w.totals.units, amountCents: w.totals.amountCents };
-  const viewHref = (v: WorksheetView, withSearch = true) => {
+  const held: HeldLine[] = w.held;
+  const lines = sortRows(w.lines, listSort(raw.sort, SORTS, SORT_START), {
+    sheet: (l) => w.lines.indexOf(l),
+    client: (l) => `${l.client.lastName} ${l.client.firstName}`,
+    units: (l) => l.units,
+    amount: (l) => l.amountCents,
+  });
+  const codes = sortRows(byCode(w.lines), listSort(raw.sort, CODE_SORTS, CODE_START), { code: (g) => g.code, lines: (g) => g.lines, units: (g) => g.units, amount: (g) => g.amountCents });
+  const amounts = {
+    units: { key: "units", label: t.office.billing.units, holds: "number" },
+    amount: { key: "amount", label: t.office.billing.amount, holds: "number" },
+  } satisfies Record<string, SortColumn>;
+  const client: SortColumn = { key: "client", label: s.client, holds: "text" };
+  const code: SortColumn = { key: "code", label: s.codeCol, holds: "text" };
+  const count: SortColumn = { key: "lines", label: s.linesCol, holds: "number" };
+  const viewHref = (v: WorksheetView) => {
     const p = new URLSearchParams();
     if (raw.month) p.set("month", w.month);
     if (v !== "lines") p.set("view", v);
-    if (withSearch && q) p.set("q", q);
     return `/billing/${w.center.id}${p.size ? `?${p}` : ""}`;
   };
+  const current = w.today.slice(0, 7);
+  const to = (m: string) => ({ month: m === current ? "" : m });
+  const months = monthTabs(current, 6);
+  const after = months[months.indexOf(w.month) - 1];
   const noMatch = (
     <Card>
       <CardBody>
-        <EmptyState
-          icon={<Search aria-hidden />}
-          title={s.noMatch}
-          description={s.noMatchText}
-          actions={<Link href={viewHref(view, false)} className="btn">{s.clearSearch}</Link>}
-        />
+        <EmptyState icon={<Search aria-hidden />} title={s.noMatch} description={s.noMatchText} />
       </CardBody>
     </Card>
   );
@@ -229,67 +241,68 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
         </p>
       )}
 
-      {(w.lines.length > 0 || w.held.length > 0) && (
-        <>
-          <StatStrip label={s.stats.label}>
-            <Stat>
-              <StatTitle>{s.stats.lines}</StatTitle>
-              <StatValue className="tabular-nums">
-                <Link href={viewHref("lines", false)} className="link link-hover">{w.totals.lines}</Link>
-              </StatValue>
-              <StatDesc>{s.stats.linesDesc}</StatDesc>
-            </Stat>
-            <Stat>
-              <StatTitle>{t.office.billing.amount}</StatTitle>
-              <StatValue className="tabular-nums">{dollars(w.totals.amountCents)}</StatValue>
-              <StatDesc>{s.stats.inMonth(month)}</StatDesc>
-            </Stat>
-            <Stat>
-              <StatTitle>{s.stats.held}</StatTitle>
-              <StatValue className={w.held.length ? "text-warning tabular-nums" : "tabular-nums"}>
-                <Link href={viewHref("held", false)} className="link link-hover">{w.held.length}</Link>
-              </StatValue>
-              <StatDesc>{s.stats.heldDesc(w.held.length)}</StatDesc>
-            </Stat>
-          </StatStrip>
-
-          <StatusTabs
-            label={s.views.label}
-            tabs={[
-              { label: s.views.lines, href: viewHref("lines"), count: lines.length, current: view === "lines" },
-              { label: s.views.held, href: viewHref("held"), count: held.length, current: view === "held" },
-              { label: s.views.codes, href: viewHref("codes"), current: view === "codes" },
-            ]}
-          >
-            <form role="search" action={`/billing/${w.center.id}`} className="relative w-full sm:w-72">
-              {raw.month && <input type="hidden" name="month" value={w.month} />}
-              {view !== "lines" && <input type="hidden" name="view" value={view} />}
-              <label htmlFor="sheet-q" className="sr-only">{s.search}</label>
-              <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
-              <Input id="sheet-q" name="q" type="search" defaultValue={q} placeholder={s.search} className="w-full pl-9" enterKeyHint="search" />
-            </form>
-          </StatusTabs>
-        </>
-      )}
-
+      <ListSearch>
+        <IndexList
+          toolbar={
+            <IndexFilters
+              filters={[]}
+              period={{
+                label: t.office.billing.month,
+                value: f.label(month),
+                before: to(previousMonthOf(w.month)),
+                ...(after ? { after: to(after) } : {}),
+                choices: months.map((m) => ({ label: f.label(f.month(m)), changes: to(m), on: m === w.month })),
+                ...(w.month === current ? {} : { reset: { month: "" } }),
+              }}
+              {...(view === "held" ? {} : { sorts: view === "codes" ? { columns: [code, count, amounts.units, amounts.amount], start: CODE_START } : { columns: [{ key: "sheet", label: s.sheetOrder, holds: "text" }, client, amounts.units, amounts.amount], start: SORT_START } })}
+            >
+              <ViewMenu label={s.views.label} value={s.views[view]} options={WORKSHEET_VIEWS.map((v) => ({ label: s.views[v], href: viewHref(v), on: v === view, ...(v === "codes" ? {} : { count: v === "held" ? held.length : lines.length }) }))} />
+            </IndexFilters>
+          }
+          numbers={
+            <ListTiles
+              label={s.stats.label}
+              tiles={[
+                { key: "amount", label: t.office.billing.amount, value: tileDollars(w.totals.amountCents), sub: s.stats.inMonth(month), tone: "main", href: viewHref("lines"), on: view === "lines" },
+                { key: "codes", label: s.stats.units, value: f.number(w.totals.units, 2), sub: s.views.codes, tone: "step", empty: !w.totals.units, href: viewHref("codes"), on: view === "codes" },
+                { key: "held", label: s.stats.held, value: held.length, sub: s.stats.heldDesc(held.length), tone: "short", href: viewHref("held"), on: view === "held" },
+              ]}
+            />
+          }
+        >
       {view === "held" ? (
-        held.length ? heldCard : q ? noMatch : <p className="text-secondary">{s.noHeld}</p>
-      ) : view === "codes" ? (
-        lines.length ? (
+        held.length ? (
+          <ListRows rows={held.map((h) => ({ id: `${h.visitId}-${h.reason}`, text: findIn(h.client, h.authorization.number) }))} empty={noMatch}>
+            <Card>
+              <CardBody>
+                <HeldList items={held} names="full" />
+              </CardBody>
+            </Card>
+          </ListRows>
+        ) : (
+          <Card>
+            <CardBody>
+              <p className="text-secondary">{s.noHeld}</p>
+            </CardBody>
+          </Card>
+        )
+      ) : view === "codes" && codes.length ? (
+        <ListRows rows={codes.map((g) => ({ id: g.code, text: `${g.code} ${g.name}` }))} empty={noMatch}>
           <Card className="@container">
             <Table size="sm" stack="xl">
               <caption className="sr-only">{s.views.codes}</caption>
               <thead>
                 <tr>
-                  <th scope="col">{s.codeCol}</th>
-                  <th scope="col" className="text-end">{s.linesCol}</th>
-                  <th scope="col" className="text-end">{t.office.billing.units}</th>
-                  <th scope="col" className="text-end">{t.office.billing.amount}</th>
+                  <SortHead column={code} start={CODE_START} />
+                  <SortHead column={count} start={CODE_START} className="text-end" />
+                  <SortHead column={amounts.units} start={CODE_START} className="text-end" />
+                  <SortHead column={amounts.amount} start={CODE_START} className="text-end" />
                 </tr>
               </thead>
               <tbody>
-                {byCode(lines).map((g) => (
-                  <tr key={g.code}>
+                {codes.map((g) => (
+                  <RowShown key={g.code} id={g.code}>
+                  <tr>
                     <th scope="row" className="font-normal">
                       <span className="flex flex-col gap-0.5">
                         <span className="font-mono font-semibold">{g.code}</span>
@@ -300,46 +313,43 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
                     <td data-label={t.office.billing.units} className="text-end tabular-nums">{f.number(g.units, 2)}</td>
                     <td data-label={t.office.billing.amount} className="text-end font-semibold tabular-nums">{dollars(g.amountCents)}</td>
                   </tr>
+                  </RowShown>
                 ))}
               </tbody>
-              <tfoot>
-                <tr>
-                  <th scope="row">{q ? s.shownTotal : s.total}</th>
-                  <td data-label={s.linesCol} className="text-end tabular-nums">{lines.length}</td>
-                  <td data-label={t.office.billing.units} className="text-end tabular-nums">{f.number(shown.units, 2)}</td>
-                  <td data-label={t.office.billing.amount} className="text-end tabular-nums">{dollars(shown.amountCents)}</td>
-                </tr>
-              </tfoot>
+              <ShownTotals rows={codes.map((g) => ({ text: `${g.code} ${g.name}`, lines: g.lines, units: g.units, amountCents: g.amountCents }))} codes />
             </Table>
           </Card>
-        ) : q ? (
-          noMatch
-        ) : null
+        </ListRows>
       ) : lines.length ? (
+        <ListRows rows={lines.map((l) => ({ id: l.authorization.id, text: findIn(l.client, l.authorization.number) }))} empty={noMatch}>
         <Card className="@container">
           <Table size="sm" stack="xl">
             <caption className="sr-only">{s.caption(month, state.text)}</caption>
             <thead>
               <tr>
-                <th scope="col">{s.client}</th>
+                <SortHead column={client} start={SORT_START} />
                 <th scope="col">{s.authorization}</th>
                 <th scope="col">{s.dayUnits}</th>
-                <th scope="col" className="text-end">{t.office.billing.units}</th>
+                <SortHead column={amounts.units} start={SORT_START} className="text-end" />
                 <th scope="col" className="hidden text-end @4xl:table-cell">{s.rate}</th>
-                <th scope="col" className="text-end">{t.office.billing.amount}</th>
+                <SortHead column={amounts.amount} start={SORT_START} className="text-end" />
               </tr>
             </thead>
             <tbody>
               {lines.map((l) => (
-                <tr key={l.authorization.id}>
+                <RowShown key={l.authorization.id} id={l.authorization.id}>
+                <tr>
                   <th scope="row" className="font-normal">
-                    <span className="flex flex-col gap-0.5">
+                    <span className="flex min-w-0 items-center gap-3">
+                    <PersonAvatar name={`${l.client.firstName} ${l.client.lastName}`} photoId={null} size="sm" label={false} className="flex-none" />
+                    <span className="flex min-w-0 flex-col gap-0.5">
                       <Link href={`/individuals/${l.client.id}`} className="link link-hover font-semibold">
                         {l.client.lastName}, {l.client.firstName}
                       </Link>
                       <span className="text-sm text-secondary">
                         UCI <span className="font-mono">{l.client.uci ?? s.uciMissing}</span>
                       </span>
+                    </span>
                     </span>
                   </th>
                   <td data-label={s.authorization}>
@@ -357,22 +367,13 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
                   <td data-label={s.rate} className="hidden text-end tabular-nums @4xl:table-cell">{l.rateCents !== null ? dollars(l.rateCents) : s.rateChanged}</td>
                   <td data-label={t.office.billing.amount} className="text-end font-semibold tabular-nums">{dollars(l.amountCents)}</td>
                 </tr>
+                </RowShown>
               ))}
             </tbody>
-            <tfoot>
-              <tr>
-                <th scope="row">{q ? s.shownTotal : s.total}</th>
-                <td className="@max-xl:hidden" />
-                <td className="@max-xl:hidden" />
-                <td data-label={t.office.billing.units} className="text-end tabular-nums">{f.number(shown.units, 2)}</td>
-                <td className="hidden @4xl:table-cell" />
-                <td data-label={t.office.billing.amount} className="text-end tabular-nums">{dollars(shown.amountCents)}</td>
-              </tr>
-            </tfoot>
+            <ShownTotals rows={lines.map((l) => ({ text: findIn(l.client, l.authorization.number), lines: 1, units: l.units, amountCents: l.amountCents }))} />
           </Table>
         </Card>
-      ) : q && w.lines.length ? (
-        noMatch
+        </ListRows>
       ) : (
         <Card>
           <CardBody>
@@ -384,6 +385,9 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
           </CardBody>
         </Card>
       )}
+
+        </IndexList>
+      </ListSearch>
 
       {view === "lines" && held.length > 0 && heldCard}
     </article>

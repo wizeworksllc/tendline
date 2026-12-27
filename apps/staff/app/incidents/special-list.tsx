@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
 import type { SpecialReportList, SpecialReportRow } from "@tendline/contracts";
 import { ShieldAlert } from "@tendline/ui/icons";
+import { PersonAvatar } from "@/components/person-avatar";
 import { StateLabel } from "@/components/state-label";
 import { clientLabel, kindName } from "@/lib/incidents";
 import type { getWords } from "@/lib/lang";
@@ -42,7 +43,12 @@ export function SpecialList({ list, words }: { list: SpecialReportList; words: W
                 <th scope="row" className="font-normal">
                   <Link href={`/incidents/${x.incidentId}`} className="row-link font-semibold">{kind}</Link>
                 </th>
-                <td data-label={t.colClient}>{clientLabel({ client: x.client, clientHidden: false }, it)}</td>
+                <td data-label={t.colClient}>
+                  <span className="flex min-w-0 items-center gap-3">
+                    {x.client && <PersonAvatar name={`${x.client.firstName} ${x.client.lastName}`} photoId={null} size="sm" label={false} className="flex-none" />}
+                    <span className="min-w-0">{clientLabel({ client: x.client, clientHidden: false }, it)}</span>
+                  </span>
+                </td>
                 <td data-label={t.colCenter}>{x.centers.join(", ")}</td>
                 <td><StateLabel text={sent ? terms.specialReportState[x.state] : label(x)} tone={sent ? (x.state === "withdrawn" ? "muted" : "ok") : tone(x)} /></td>
                 <td data-label={sent ? t.colSent : t.colNext} className="whitespace-nowrap">{sent ? when(x) : t.next[x.next]}</td>

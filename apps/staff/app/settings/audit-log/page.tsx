@@ -1,20 +1,18 @@
 import { PageAlerts } from "@tendline/ui/alerts";
 import type { Metadata } from "next";
-import Link from "next/link";
-import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
-import { AUDIT_RANGES, AUDIT_VIEWS, type AuditLog } from "@tendline/contracts";
+import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
+import { AUDIT_RANGES, AUDIT_SORT_START, AUDIT_VIEWS, type AuditLog } from "@tendline/contracts";
 import { Download, ShieldCheck } from "@tendline/ui/icons";
-import { IndexList } from "@/components/index-parts";
-import { Pager } from "@/components/pager";
-import { RangeSelect } from "@/components/range-select";
+import { IndexList } from "@tendline/ui/index-parts";
+import { ListSearch } from "@tendline/ui/list-rows";
+import { IndexFilters, ListFoot } from "@/components/list-parts";
 import { SettingsPage } from "@/components/settings/settings-page";
-import { StateLabel } from "@/components/state-label";
 import { getWords } from "@/lib/lang";
-import { AuditSearch } from "./audit-search";
+import { shiftDay } from "@/lib/visits";
 import { auditQuery, getAuditLog } from "./data";
-import { AuditFilters } from "./filters";
-import { PickDatesDialog } from "./range-dialog";
-import { actionText, what, when, who } from "./format";
+import { AuditResults } from "./results";
+import { AuditTable } from "./audit-table";
+import { auditColumns } from "./sorts";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getWords();
@@ -25,8 +23,9 @@ const BASE = "/settings/audit-log";
 
 /**
  * PLAT-03: every view, change, export and sign-in, newest first. Read-only.
- * D-131: the kinds of action are a filter of the one list of entries, so they sit in the index row as a
- * select with counts, not tabs; the period and the search stay at the row's end.
+ * D-131, D-159: the search bar has the period, the kind of action and the person; the individual is one of its
+ * filters once their record opened the log. Words typed find a person, a record or an individual, in a request's
+ * body: only IDs and codes reach the address.
  */
 export default async function AuditLogPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const query = auditQuery(await searchParams);
@@ -41,9 +40,9 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
     if (next.get("days") === "7") next.delete("days");
     return next.size ? `${BASE}?${next}` : BASE;
   };
-  const exportQuery = new URLSearchParams(Object.entries(query).filter(([k]) => k !== "page"));
-  // The filters a picked range keeps: everything but the period and the page.
-  const keep = new URLSearchParams(Object.entries(query).filter(([k]) => !["days", "from", "to", "page"].includes(k))).toString();
+  const exportQuery = new URLSearchParams(Object.entries(query).filter(([k]) => k !== "page" && k !== "size"));
+  const people = [...log.people, ...(log.staff && !log.people.some((p) => p.id === log.staff!.id) ? [log.staff] : [])];
+  const start = !log.range && log.days === 7;
   const shown = log.range ? w.range.shown(f.dateShort(log.range.from), f.dateShort(log.range.to)) : null;
 
   return (
@@ -59,78 +58,35 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
     >
       {log.breakGlass.count > 0 && <BreakGlass log={log} href={href({ view: "break_glass", days: String(Math.max(log.days, log.breakGlass.days)), from: undefined, to: undefined })} />}
 
-      {/* D-143: the toolbar is the top of the list's card. */}
+      <ListSearch>
       <section aria-label={w.entries}>
         <IndexList
           toolbar={
-        <AuditFilters
-          actions={AUDIT_VIEWS.map((v) => ({ value: v, label: terms.auditView[v], count: log.counts[v] }))}
-          client={log.client}
-          people={[
-            ...log.people.map((p) => ({ value: p.id, label: p.name })),
-            ...(log.staff && !log.people.some((p) => p.id === log.staff!.id) ? [{ value: log.staff.id, label: log.staff.name }] : []),
-          ]}
-        >
-          {log.range ? (
-            <span className="flex flex-wrap items-center gap-2">
-              <span>{shown}</span>
-              <Link href={href({ from: undefined, to: undefined, days: undefined })} className="link link-primary">{w.range.clear}</Link>
-            </span>
-          ) : (
-            <RangeSelect
-              label={w.period}
-              param="days"
-              value={String(log.days)}
-              fallback="7"
-              reset={["page"]}
-              options={AUDIT_RANGES.map((d) => ({ value: String(d), label: w.lastDays(d) }))}
+            <IndexFilters
+              find="findEntry"
+              period={{
+                label: w.period,
+                value: shown ?? w.lastDays(log.days),
+                choices: AUDIT_RANGES.map((d) => ({ label: w.lastDays(d), changes: { days: d === 7 ? "" : String(d), from: "", to: "" }, on: !log.range && log.days === d })),
+                dates: { from: log.range?.from ?? shiftDay(log.today, 1 - log.days), to: log.range?.to ?? log.today, max: log.today, lang, drops: ["days"] },
+                ...(start ? {} : { reset: { days: "", from: "", to: "" } }),
+              }}
+              filters={[
+                { key: "view", label: w.action, icon: "status", start: "all", options: AUDIT_VIEWS.map((v) => ({ value: v, label: terms.auditView[v], count: log.counts[v] })) },
+                // Only the individual's ID and initials: never a name in the address.
+                ...(log.client ? [{ key: "client", label: w.individual, icon: "people" as const, options: [{ value: "", label: w.allClients }, { value: log.client.id, label: w.client(log.client.initials) }] }] : []),
+                { key: "staff", label: w.person, icon: "staff", options: [{ value: "", label: t.common.everyone }, ...people.map((p) => ({ value: p.id, label: p.name }))] },
+              ]}
+              sorts={{ columns: Object.values(auditColumns(t)), start: AUDIT_SORT_START }}
             />
-          )}
-          <PickDatesDialog keep={keep} from={log.range?.from ?? ""} to={log.range?.to ?? log.today} />
-          <AuditSearch people={log.people} />
-        </AuditFilters>
           }
         >
+        <AuditResults filters={query}>
         {log.items.length ? (
-          <Card>
-            <Table size="sm" stack="2xl">
-              <thead>
-                <tr>
-                  <th scope="col">{s.when}</th>
-                  <th scope="col">{s.who}</th>
-                  <th scope="col">{w.action}</th>
-                  <th scope="col">{w.what}</th>
-                  <th scope="col">{w.from}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {log.items.map((e) => {
-                  const it = what(e, lang);
-                  return (
-                    <tr key={e.id}>
-                      <th scope="row" className="whitespace-nowrap font-normal tabular-nums">{when(e.at, log.today, lang)}</th>
-                      <td data-label={s.who}>
-                        {e.actor ? (
-                          <Link href={href({ staff: e.actor.id })} className="link link-hover" title={w.onlyEntries(e.actor.name)}>
-                            {who(e, lang)}
-                          </Link>
-                        ) : (
-                          who(e, lang)
-                        )}
-                      </td>
-                      <td>
-                        {e.action === "break_glass" ? <StateLabel text={terms.auditAction[e.action]} tone="error" /> : actionText(e, lang)}
-                      </td>
-                      <td data-label={w.what}>
-                        {it.href ? <Link href={it.href} className="link link-primary">{it.text}</Link> : it.text}
-                      </td>
-                      <td data-label={w.from} className="text-secondary">{terms.auditSource[e.source]}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </Table>
-          </Card>
+          <>
+            <AuditTable log={log} filters={query} />
+            <ListFoot page={log.page} total={log.total} />
+          </>
         ) : (
           <Card>
             <CardBody>
@@ -138,9 +94,10 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
             </CardBody>
           </Card>
         )}
-        <Pager page={log.page} pageSize={log.pageSize} total={log.total} />
+        </AuditResults>
         </IndexList>
       </section>
+      </ListSearch>
     </SettingsPage>
   );
 }

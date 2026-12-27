@@ -186,13 +186,11 @@ export interface PortalWords {
   /** Day: a night shift from the day before that runs into this one, marked "From Sun". */
   fromDay: (day: string) => string;
   /** List: the month's shifts, a search by name, and its columns. */
-  listCount: (n: number, month: string) => string;
-  listSearch: string;
+  /** The list's months, in its search bar. */
+  shiftMonth: string;
   noShiftsIn: (month: string) => string;
-  noShiftMatch: (q: string) => string;
+  noShiftMatch: string;
   colShiftTime: string;
-  pagerShowing: (range: string, total: number) => string;
-  pagerPages: string;
   shiftPerson: string;
   choosePerson: string;
   personMissing: string;
@@ -202,6 +200,7 @@ export interface PortalWords {
   changeShiftLede: string;
   shiftEnds: (when: string) => string;
   shiftFacility: string;
+  allFacilities: string;
   shiftDay: string;
   /** An empty calendar date field. */
   pickDate: string;
@@ -252,8 +251,10 @@ export interface PortalWords {
   colDetails: string;
   colStatus: string;
   /** PORTAL-02: the search above the documents, over each title and who it is for. */
-  documentSearch: string;
-  noDocumentMatch: (q: string) => string;
+  /** D-159: what narrows the documents. */
+  toRead: string;
+  everyone: string;
+  noDocumentMatch: string;
 
   /** A plan */
   version: (n: number) => string;
@@ -481,12 +482,10 @@ export interface PortalWords {
   /** CONTENT-04: the staff member who asks for the confirmation, with their job title when there is one. */
   askedBy: (name: string, title: string) => string;
   /** The agency's news and guides: a search over titles and summaries, and two groups. */
-  shelfSearch: string;
   news: string;
   guides: string;
   noMatches: (q: string) => string;
   noMatchesText: string;
-  clearSearch: string;
   confirmTitle: string;
   confirmText: string;
   /** Ticked before Confirm, so a confirmation is a choice and not a stray tap. */
@@ -634,17 +633,14 @@ const en: PortalWords = {
   monthTable: (month) => `Shifts in ${month}`,
   weekTable: (week) => `Shifts, ${week}`,
   noShiftsOn: (day) => `No shifts on ${day}`,
-  noShiftsText: "No one is on the roster for this day. Add a shift to fill it.",
+  noShiftsText: "No one is on the roster. Add a shift to fill it.",
   dayTimeline: "Shifts across the day",
   timelineNow: (time) => `The red line is the time now, ${time}.`,
   fromDay: (day) => `From ${day}`,
-  listCount: (n, month) => (n === 1 ? `1 shift in ${month}` : `${n} shifts in ${month}`),
-  listSearch: "Search by name",
+  shiftMonth: "Month",
   noShiftsIn: (month) => `No shifts in ${month}`,
-  noShiftMatch: (q) => `No shifts for “${q}”`,
+  noShiftMatch: "No shifts match",
   colShiftTime: "Time",
-  pagerShowing: (range, total) => `Showing ${range} of ${total}`,
-  pagerPages: "Pages",
   shiftPerson: "Who",
   choosePerson: "Choose a person",
   personMissing: "Choose who works this shift.",
@@ -653,6 +649,7 @@ const en: PortalWords = {
   changeShiftLede: "Change who works this shift, or when.",
   shiftEnds: (when) => `Ends ${when}`,
   shiftFacility: "Facility",
+  allFacilities: "All facilities",
   shiftDay: "Day",
   pickDate: "Pick a date",
   shiftStart: "Starts",
@@ -692,8 +689,9 @@ const en: PortalWords = {
   colInUseSince: "In use since",
   allDocuments: "All documents",
   opensPlan: "Opens the plan",
-  documentSearch: "Search documents",
-  noDocumentMatch: (q) => `No document matches “${q}”`,
+  toRead: "To read",
+  everyone: "Everyone",
+  noDocumentMatch: "No document matches",
   colDetails: "Details",
   colStatus: "Status",
 
@@ -878,12 +876,10 @@ const en: PortalWords = {
   itemFallback: "In English",
   toConfirm: "Please confirm",
   askedBy: (name, title) => (title ? `Asked by ${name}, ${title}` : `Asked by ${name}`),
-  shelfSearch: "Search news and guides",
   news: "News",
   guides: "Guides",
   noMatches: (q) => `Nothing matches “${q}”`,
   noMatchesText: "Try another word, or clear the search to see everything.",
-  clearSearch: "Clear search",
   confirmTitle: "Confirm you've read this",
   confirmText: "The agency asked families to confirm they read this. Your team can see that you did.",
   confirmTick: "I read all of this",
@@ -1037,17 +1033,14 @@ const es: PortalWords = {
   monthTable: (month) => `Turnos de ${month}`,
   weekTable: (week) => `Turnos, ${week}`,
   noShiftsOn: (day) => `Sin turnos el ${day}`,
-  noShiftsText: "No hay nadie en los turnos de este día. Agregue un turno para cubrirlo.",
+  noShiftsText: "No hay nadie en los turnos. Agregue un turno para cubrirlo.",
   dayTimeline: "Turnos a lo largo del día",
   timelineNow: (time) => `La línea roja es la hora actual, ${time}.`,
   fromDay: (day) => `Del ${day}`,
-  listCount: (n, month) => (n === 1 ? `1 turno en ${month}` : `${n} turnos en ${month}`),
-  listSearch: "Buscar por nombre",
+  shiftMonth: "Mes",
   noShiftsIn: (month) => `Sin turnos en ${month}`,
-  noShiftMatch: (q) => `No hay turnos de “${q}”`,
+  noShiftMatch: "Ningún turno coincide",
   colShiftTime: "Horario",
-  pagerShowing: (range, total) => `Se muestran ${range} de ${total}`,
-  pagerPages: "Páginas",
   shiftPerson: "Quién",
   choosePerson: "Elija a una persona",
   personMissing: "Elija quién trabaja este turno.",
@@ -1056,6 +1049,7 @@ const es: PortalWords = {
   changeShiftLede: "Cambie quién trabaja este turno o cuándo.",
   shiftEnds: (when) => `Termina ${when}`,
   shiftFacility: "Centro",
+  allFacilities: "Todos los centros",
   shiftDay: "Día",
   pickDate: "Elija una fecha",
   shiftStart: "Empieza",
@@ -1095,8 +1089,9 @@ const es: PortalWords = {
   colInUseSince: "En uso desde",
   allDocuments: "Todos los documentos",
   opensPlan: "Abre el plan",
-  documentSearch: "Buscar documentos",
-  noDocumentMatch: (q) => `Ningún documento coincide con “${q}”`,
+  toRead: "Para leer",
+  everyone: "Todas las personas",
+  noDocumentMatch: "Ningún documento coincide",
   colDetails: "Detalles",
   colStatus: "Estado",
 
@@ -1280,12 +1275,10 @@ const es: PortalWords = {
   itemFallback: "En inglés",
   toConfirm: "Por confirmar",
   askedBy: (name, title) => (title ? `Lo pide ${name}, ${title}` : `Lo pide ${name}`),
-  shelfSearch: "Buscar noticias y guías",
   news: "Noticias",
   guides: "Guías",
   noMatches: (q) => `Nada coincide con “${q}”`,
   noMatchesText: "Pruebe otra palabra o borre la búsqueda para ver todo.",
-  clearSearch: "Borrar búsqueda",
   confirmTitle: "Confirme que leyó esto",
   confirmText: "La agencia pidió a las familias que confirmen que leyeron esto. Su equipo puede ver que lo hizo.",
   confirmTick: "Lo leí todo",

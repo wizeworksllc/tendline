@@ -77,7 +77,7 @@ describe("CSV import (PLAT-13)", () => {
     const again = (await (await send("/settings/import/clients/preview", good, asStaff(owner))).json()) as ImportPreview;
     expect(again.rows[0]!.problems).toContain("An individual with UCI 9100001 is already in Tendline");
 
-    const log = (await (await call(`/settings/audit?staff=${owner}`, { headers: asStaff(owner) })).json()) as AuditLog;
+    const log = (await (await call(`/settings/audit?staff=${owner}&size=100`, { headers: asStaff(owner) })).json()) as AuditLog;
     expect(log.items.find((e) => e.entity === "import")?.detail).toMatchObject({ kind: "clients", count: 2 });
   });
 
@@ -98,7 +98,7 @@ describe("CSV import (PLAT-13)", () => {
     const ok = await send("/settings/import/contacts", csv.split("\n").slice(0, 2).join("\n"), asStaff(owner));
     expect(ok.status).toBe(201);
     // The contact went on the client the import added, found through its audit entry.
-    const log = (await (await call(`/settings/audit?staff=${owner}`, { headers: asStaff(owner) })).json()) as AuditLog;
+    const log = (await (await call(`/settings/audit?staff=${owner}&size=100`, { headers: asStaff(owner) })).json()) as AuditLog;
     const clientId = log.items.find((e) => e.entity === "contact")!.client!.id;
     const contacts = (await (await call(`/clients/${clientId}/contacts`)).json()) as ClientContacts;
     expect(contacts.items.map((c) => c.name)).toContain("Rosa Fixture");

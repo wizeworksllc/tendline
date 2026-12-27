@@ -18,28 +18,23 @@ export interface Place {
   view: PortalShiftView;
   /** A day in what the view shows; left out of the address when it is today. */
   on: string;
-  /** The List view's search. */
-  q?: string;
 }
 
 /** The address of a view at a day: "/shifts/month?on=2027-03-02". */
-export function placeHref({ view, on, q }: Place, today?: string): string {
+export function placeHref({ view, on }: Place, today?: string): string {
   const p = new URLSearchParams();
   if (on !== today) p.set("on", on);
-  if (view === "list" && q) p.set("q", q);
   return p.size ? `${pathOf(view)}?${p}` : pathOf(view);
 }
 
 /** The place as a query for the shift's own pages, so their way back returns to it: "view=month&on=2027-03-02". */
-export function placeQuery({ view, on, q }: Place): string {
-  const p = new URLSearchParams({ view, on });
-  if (view === "list" && q) p.set("q", q);
-  return p.toString();
+export function placeQuery({ view, on }: Place): string {
+  return new URLSearchParams({ view, on }).toString();
 }
 
 /** The place a shift's page, its change page or Add a shift was opened from. */
-export function placeOf(q: { view?: string; on?: string; q?: string }, fallback: string): Place {
-  return { view: viewParam(q.view), on: dayParam(q.on) ?? fallback, q: q.q?.trim().slice(0, 80) || undefined };
+export function placeOf(q: { view?: string; on?: string }, fallback: string): Place {
+  return { view: viewParam(q.view), on: dayParam(q.on) ?? fallback };
 }
 
 const asDate = (day: string) => new Date(`${day}T12:00:00Z`);

@@ -1,20 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { TaskList, type TaskListWords, type TaskRowGroup } from "@tendline/ui/tasks";
-import { taskHref } from "@/lib/tasks";
+import { useCallback } from "react";
+import type { MyTaskTab } from "@tendline/contracts";
+import { TaskList, type TaskListWords, type TaskRowsPage } from "@tendline/ui/tasks";
+import { findMyTasks } from "@/app/tasks/search-actions";
+import { ListFoot } from "@/components/list-parts";
+import { taskHref, type TaskPlace } from "@/lib/tasks";
 
-/** TASK-04: the shared task list (D-137) with this app's links. */
-export function TaskRows({ groups, chosenId, page, words, toolbar, footer, empty }: {
-  groups: TaskRowGroup[];
+/** TASK-04: the shared task list (D-137) with this app's links. `place`: the sort and the page the list is at. */
+export function TaskRows({ rows, tab, place, chosenId, words, empty }: {
+  rows: TaskRowsPage;
+  tab: MyTaskTab;
+  place: TaskPlace;
   chosenId: string | null;
-  page: number;
   words: TaskListWords;
-  toolbar: React.ReactNode;
-  footer: React.ReactNode;
   empty: React.ReactNode;
 }) {
-  return (
-    <TaskList groups={groups} chosenId={chosenId} href={(id) => taskHref(id, page)} words={words} link={Link} toolbar={toolbar} footer={footer} empty={empty} />
-  );
+  const { sort, size } = place;
+  const find = useCallback((q: string, page: number) => findMyTasks(tab, { sort, size, page: String(page) }, q), [tab, sort, size]);
+  return <TaskList rows={rows} find={find} chosenId={chosenId} href={(id) => taskHref(id, place)} words={words} link={Link} foot={ListFoot} empty={empty} />;
 }

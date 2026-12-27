@@ -6,7 +6,6 @@ const en = {
   tasks: {
     title: "Tasks",
     loading: "Loading tasks",
-    filtersTitle: "Filter tasks",
     add: "Add task",
     addTitle: "Add a task",
     addText: "The person it is for gets a notice. The notice names no individual.",
@@ -67,7 +66,6 @@ const en = {
     ledeReader: "Ask how something works at the agency. The office answers here and sends you a notice.",
     shown: "Questions shown",
     /** D-131: the Filters panel's title. */
-    filtersTitle: "Filter questions",
     ask: "Ask the office",
     askTitle: "Ask the office",
     askText: "Owner and Operations read it. Don't name an individual: ask about the rule, not the person.",
@@ -113,7 +111,6 @@ const es: Words = {
   tasks: {
     title: "Tareas",
     loading: "Cargando tareas",
-    filtersTitle: "Filtrar tareas",
     add: "Agregar tarea",
     addTitle: "Agregar una tarea",
     addText: "Quien la recibe ve un aviso. El aviso no nombra a ninguna persona atendida.",
@@ -170,7 +167,6 @@ const es: Words = {
     ledeOffice: (waiting) => (waiting ? `${waiting} esperan respuesta. Cada respuesta va a quien preguntó.` : "Todas las preguntas tienen respuesta."),
     ledeReader: "Pregunte cómo funciona algo en la agencia. La oficina responde aquí y le envía un aviso.",
     shown: "Preguntas que se muestran",
-    filtersTitle: "Filtrar preguntas",
     ask: "Preguntar a la oficina",
     askTitle: "Preguntar a la oficina",
     askText: "La leen Dueño y Operaciones. No nombre a ninguna persona: pregunte por la regla.",

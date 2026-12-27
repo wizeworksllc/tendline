@@ -49,10 +49,10 @@ test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referra
   await english(office);
   const page = await office.newPage();
   await open(page, `${ORIGINS.staff}/referrals`);
-  await page.getByRole("searchbox", { name: "Search referrals" }).fill(`${first} ${last}`);
+  await page.getByRole("combobox", { name: "Find a person or add a filter" }).fill(`${first} ${last}`);
   const row = page.getByRole("row").filter({ hasText: name });
   await expect(row).toHaveCount(1);
-  await expect(row).toContainText(/left/);
+  await expect(row).toContainText(/\d+\sh/);
   await row.getByRole("link").click();
   await expect(page.getByRole("heading", { name, level: 1 })).toBeVisible();
   const main = page.getByRole("main");

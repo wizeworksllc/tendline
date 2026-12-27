@@ -57,6 +57,8 @@ describe("the shared Tasks list (D-137)", () => {
     const headings = (mixed: boolean) => taskRows(list, { me: ME, today, f, w, repeats, mixed }).map((g) => g.heading);
     expect(headings(true)).toEqual(["Today", "Done this week", "Done earlier"]);
     expect(headings(false)).toEqual(["Today", "This week", "Earlier"]);
+    // D-159: in another order than the due days, the list has no headings.
+    expect(taskRows(list, { me: ME, today, f, w, repeats, grouped: false }).map((g) => [g.heading, g.rows.length])).toEqual([[null, 3]]);
   });
 
   it("CLIENT-01 D-137 shows initials when the reader may not see the name, and each app may name the individual its own way", () => {

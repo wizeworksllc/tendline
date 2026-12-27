@@ -120,7 +120,7 @@ describe("public referral form (REF-01)", () => {
     expect(sent.respondBy.day).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 
     // Staff see it in the queue with the file, the city and how soon.
-    const list = await json<ReferralList>(await call(app, "/referrals", staff));
+    const list = await json<ReferralList>(await call(app, "/referrals?size=100", staff));
     const ids = list.items.map((r) => r.id);
     const details = await Promise.all(ids.map(async (id) => json<ReferralDetail>(await call(app, `/referrals/${id}`, staff))));
     const mine = details.find((d) => d.reference === sent.reference)!;
@@ -147,7 +147,7 @@ describe("public referral form (REF-01)", () => {
   it("REF-06 accepting a referral from the form puts its file on the new client's record, kept from the family", async () => {
     const app = appWith();
     const sent = await json<PublicReferralSent>(await sendForm(app, form({ firstName: "Iker", lastName: "Solano", city: "Madera" }, new File([PDF], "IPP 2026.pdf", { type: "application/pdf" }))));
-    const list = await json<ReferralList>(await call(app, "/referrals", staff));
+    const list = await json<ReferralList>(await call(app, "/referrals?size=100", staff));
     const details = await Promise.all(list.items.map(async (r) => json<ReferralDetail>(await call(app, `/referrals/${r.id}`, staff))));
     const mine = details.find((d) => d.reference === sent.reference)!;
 
@@ -187,7 +187,7 @@ describe("public referral form (REF-01)", () => {
     f.append("risks", "elopement");
     f.append("risks", "police");
     const sent = await json<PublicReferralSent>(await sendForm(app, f));
-    const list = await json<ReferralList>(await call(app, "/referrals", staff));
+    const list = await json<ReferralList>(await call(app, "/referrals?size=100", staff));
     const details = await Promise.all(list.items.map(async (r) => json<ReferralDetail>(await call(app, `/referrals/${r.id}`, staff))));
     const mine = details.find((d) => d.reference === sent.reference)!;
     expect(mine).toMatchObject({
@@ -237,11 +237,11 @@ describe("public referral form (REF-01)", () => {
   it("REF-01 answers a robot that fills the hidden field as if it worked, and keeps nothing", async () => {
     const email = memoryEmail();
     const app = appWith(email);
-    const before = (await json<ReferralList>(await call(app, "/referrals", staff))).items.length;
+    const before = (await json<ReferralList>(await call(app, "/referrals?size=100", staff))).items.length;
     const res = await sendForm(app, form({ website: "http://spam.example.test" }));
     expect(res.status).toBe(201);
     expect((await json<PublicReferralSent>(res)).reference).toBe("R-0000-0000");
-    expect((await json<ReferralList>(await call(app, "/referrals", staff))).items.length).toBe(before);
+    expect((await json<ReferralList>(await call(app, "/referrals?size=100", staff))).items.length).toBe(before);
     expect(email.sent).toHaveLength(0);
   });
 

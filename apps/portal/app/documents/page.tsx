@@ -2,18 +2,22 @@ import { PageAlerts } from "@tendline/ui/alerts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Badge, Card, CardBody, EmptyState, Heading, Input } from "@wizeworks/silicaui-react";
+import { Badge, Heading } from "@wizeworks/silicaui-react";
 import { clickableCardClasses } from "@wizeworks/silicaui-react/server";
-import type { ContentShelf, ContentSummary, PortalDocument, PortalDocuments } from "@tendline/contracts";
-import { BookOpen, ChevronRight, Download, FileText, Megaphone, PenLine, Search } from "@tendline/ui/icons";
-import { ListToolbar } from "@tendline/ui/list-toolbar";
+import { listSort, sortRows, type ContentShelf, type ContentSummary, type PortalDocument, type PortalDocuments } from "@tendline/contracts";
+import { BookOpen, ChevronRight, Download, FileText, Megaphone, PenLine } from "@tendline/ui/icons";
 import { LanguageLink, PAGE, TopBar } from "@/components/top-bar";
 import { api, apiJson, getBranding } from "@/lib/api";
 import { longDay } from "@/lib/format";
 import { words } from "@/lib/lang";
 import { signedIn } from "@/lib/session";
 import { readerToday } from "@/lib/zone";
-import { DocumentList } from "./document-list";
+import { ListSearch } from "@tendline/ui/list-rows";
+import { DocumentList, ShelfGroups } from "./document-list";
+import { DOCUMENT_SORTS, DOCUMENT_SORT_START } from "./sorts";
+
+/** Where a document stands, the ones to sign first. */
+const STATES = ["to_sign", "waiting", "final", "read"] as const; // slop-ok: this page's own order of states
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await words(await signedIn());
@@ -23,8 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
 /** PORTAL-02: every plan sent to this person and every file staff shared, things to sign first. */
 export default async function DocumentsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const me = await signedIn();
-  // Titles are not about clients, so the search can live in the address.
-  const q = (await searchParams).q?.trim().slice(0, 80) ?? "";
+  const asked = await searchParams;
   const [list, shelf, branding] = await Promise.all([apiJson<PortalDocuments>("/portal/documents"), getShelf(), getBranding()]);
   if (!list) notFound();
   const { lang, t, terms } = await words(me);
@@ -32,6 +35,18 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
   const today = await readerToday();
   const many = me.clients.length > 1;
   const toSign = list.items.filter((d) => d.state === "to_sign");
+  // D-159: only the states this person has are offered; a file and a signed report are both there to read.
+  const stands = (d: PortalDocument) => (d.state === "report" || d.state === "file" ? "read" : d.state);
+  const states = STATES.filter((s) => list.items.some((d) => stands(d) === s));
+  const state = states.find((s) => s === asked.state) ?? null;
+  const client = me.clients.find((c) => c.id === asked.client) ?? null;
+  const shown = list.items.filter((d) => (!state || stands(d) === state) && (!client || d.client.id === client.id));
+  const rows = sortRows(shown, listSort(asked.sort, DOCUMENT_SORTS, DOCUMENT_SORT_START), {
+    status: (d) => STATES.indexOf(stands(d)),
+    title: (d) => d.title,
+    client: (d) => d.client.name,
+    date: (d) => d.date,
+  });
 
   const dateLine = (d: PortalDocument) => {
     const day = longDay(d.date, lang, today);
@@ -57,26 +72,31 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
             },
           ]}
         />
-        {list.items.length === 0 ? (
-          <Card>
-            <CardBody>
-              <EmptyState icon={<FileText aria-hidden />} title={t.documents} description={t.noDocuments} />
-            </CardBody>
-          </Card>
-        ) : (
+        {/* D-159: one search bar finds the documents and the agency's news and guides. */}
+        <ListSearch>
           <DocumentList
+            none={list.items.length === 0}
             lang={lang}
             many={many}
-            rows={list.items.map((d) => ({
+            filters={[
+              {
+                key: "state",
+                label: t.colStatus,
+                icon: "status",
+                options: [{ value: "", label: t.allDocuments, count: list.items.length }, ...states.map((s) => ({ value: s, label: { to_sign: t.toSign, waiting: t.waiting, final: t.final, read: t.toRead }[s], count: list.items.filter((d) => stands(d) === s).length }))],
+              },
+              ...(many ? [{ key: "client", label: t.colFor, icon: "people" as const, options: [{ value: "", label: t.everyone }, ...me.clients.map((c) => ({ value: c.id, label: c.name }))] }] : []),
+            ]}
+            rows={rows.map((d) => ({
               key: `${d.kind}-${d.id}`,
               // The "For" name only when the page shows it: initials for a house, the full name for a family.
-              find: many ? `${d.title} ${d.client.name}` : d.title,
+              text: many ? `${d.title} ${d.client.name}` : d.title,
               row: <DocumentRow d={d} many={many} line={dateLine(d)} lang={lang} t={t} />,
               line: <DocumentLine d={d} many={many} line={dateLine(d)} lang={lang} t={t} />,
             }))}
           />
-        )}
-        {shelf && shelf.items.length > 0 && <Shelf items={shelf.items} q={q} agency={branding!.displayName} lang={lang} today={today} t={t} />}
+          {shelf && shelf.items.length > 0 && <Shelf items={shelf.items} agency={branding!.displayName} lang={lang} today={today} t={t} />}
+        </ListSearch>
       </main>
     </>
   );
@@ -90,69 +110,23 @@ async function getShelf(): Promise<ContentShelf | null> {
 
 type Words = Awaited<ReturnType<typeof words>>;
 
-/**
- * CONTENT-02, CONTENT-06: the agency's news, then its guides, with a search over titles and summaries.
- * Each item is a card that opens its page (D-105). One column on a phone; two once the section is 48rem wide, three from 56rem.
- * The heading sits at the left and the search at the right, above the cards (ListToolbar, "Search on list pages" in layout.md).
- */
-function Shelf({ items, q, agency, lang, today, t }: { items: ContentSummary[]; q: string; agency: string; lang: Words["lang"]; today: string; t: Words["t"] }) {
-  const needles = q.toLocaleLowerCase(lang).split(/\s+/).filter(Boolean);
-  const shown = needles.length ? items.filter((x) => needles.every((w) => `${x.title} ${x.summary}`.toLocaleLowerCase(lang).includes(w))) : items;
-  const groups = [
-    { id: "news", label: t.news, items: shown.filter((x) => x.kind === "announcement") },
-    { id: "guides", label: t.guides, items: shown.filter((x) => x.kind === "article") },
-  ].filter((g) => g.items.length > 0);
+/** CONTENT-02, CONTENT-06: the agency's news, then its guides. Each is a card that opens its page (D-105). */
+function Shelf({ items, agency, lang, today, t }: { items: ContentSummary[]; agency: string; lang: Words["lang"]; today: string; t: Words["t"] }) {
+  const group = (id: string, label: string, kind: ContentSummary["kind"]) => ({
+    id,
+    label,
+    items: items.filter((x) => x.kind === kind).map((x) => ({ id: x.id, text: `${x.title} ${x.summary}`, card: <ShelfItem x={x} lang={lang} today={today} t={t} /> })),
+  });
   return (
     <section aria-labelledby="from-agency" className="flex flex-col gap-2 pt-2 md:gap-3">
-      <ListToolbar
-        start={
-          <div className="flex min-w-0 flex-col gap-0.5">
-            <Heading level={2} size={5} id="from-agency">{t.fromAgency(agency)}</Heading>
-            <p className="max-w-prose text-sm text-secondary md:text-base">{t.fromAgencyLede}</p>
-          </div>
-        }
-      >
-        <form role="search" action="/documents#from-agency" className="relative w-full sm:w-72">
-          <label htmlFor="shelf-q" className="sr-only">{t.shelfSearch}</label>
-          <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
-          <Input id="shelf-q" name="q" type="search" defaultValue={q} placeholder={t.shelfSearch} className="w-full pl-9" enterKeyHint="search" />
-        </form>
-      </ListToolbar>
-      {groups.length === 0 ? (
-        <Card>
-          <CardBody>
-            <EmptyState
-              icon={<Search aria-hidden />}
-              title={t.noMatches(q)}
-              description={t.noMatchesText}
-              actions={
-                <Link href="/documents#from-agency" className="btn">
-                  {t.clearSearch}
-                </Link>
-              }
-            />
-          </CardBody>
-        </Card>
-      ) : (
-        groups.map((g) => (
-          <div key={g.id} className="flex flex-col gap-1.5">
-            <Heading level={3} size={6} id={`shelf-${g.id}`}>{g.label}</Heading>
-            <div className="@container">
-              <ul aria-labelledby={`shelf-${g.id}`} className={`grid grid-cols-1 gap-3 md:gap-4 ${COLUMNS[Math.min(g.items.length, 3)]}`}>
-                {g.items.map((x) => (
-                  <ShelfItem key={x.id} x={x} lang={lang} today={today} t={t} />
-                ))}
-              </ul>
-            </div>
-          </div>
-        ))
-      )}
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <Heading level={2} size={5} id="from-agency">{t.fromAgency(agency)}</Heading>
+        <p className="max-w-prose text-sm text-secondary md:text-base">{t.fromAgencyLede}</p>
+      </div>
+      <ShelfGroups groups={[group("news", t.news, "announcement"), group("guides", t.guides, "article")]} lang={lang} />
     </section>
   );
 }
-
-/** Columns never outnumber the items: one item takes the full width, two never leave a third column empty. */
-const COLUMNS: Record<number, string> = { 1: "", 2: "@3xl:grid-cols-2", 3: "@3xl:grid-cols-2 @4xl:grid-cols-3" };
 
 function ShelfItem({ x, lang, today, t }: { x: ContentSummary; lang: Words["lang"]; today: string; t: Words["t"] }) {
   const Icon = x.kind === "announcement" ? Megaphone : BookOpen;

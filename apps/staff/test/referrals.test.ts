@@ -89,25 +89,25 @@ describe("Referrals list (D-117)", () => {
     const table = read("app/referrals/referrals-table.tsx");
     expect(table).toContain("fullName(r)");
     expect(table).not.toContain("shortName(");
-    expect(table).toContain('<Table size="sm" stack="xl">');
+    expect(table).toContain("<PersonAvatar name={fullName(r)} photoId={null}");
   });
 
   it("REF-04 REF-05 D-131 follows the index page standard: a Status filter, not tabs, and a Table and Cards switch", () => {
     const page = read("app/referrals/page.tsx");
     expect(page).not.toContain("StatusTabs");
-    expect(page).toContain("<StatStrip");
     expect(page).toContain("<IndexViews");
-    expect(page).toContain("<ReferralToolbar");
+    // D-159: tiles, the late next steps in the alert, and pages.
+    expect(page).toContain("<ListTiles");
+    expect(page).toContain('<PageAlerts name="referrals"');
+    expect(page).toContain("<ListFoot page={list.page} total={list.total} />");
     // view now says Table or Cards: an old ?view=accepted link opens ?status=accepted.
     expect(page).toContain('redirect(oldStatus === "open" ? "/referrals" : `/referrals?status=${oldStatus}`)');
-    // DASH-02: the late first answers are a number of the strip and a filter of Open.
-    expect(page).toContain('href: href({ status: undefined, due: "late" }), current: late');
-    const filters = read("app/referrals/filters.tsx");
-    expect(filters).toContain('{ key: "status", label: w.statusTabs, place: "row", start: "open", resets: ["due"], options: statuses }');
+    const filters = read("app/referrals/filters.ts");
+    expect(filters).toContain('{ key: "status", label: w.statusTabs, icon: "status", start: "open", resets: ["due"], options: statuses }');
+    // DASH-02: the late next steps are a filter of Open.
     expect(filters).toContain('{ value: "late", label: w.lateDue, count: late }');
-    // The search box sits in the toolbar; its words filter in the browser and never reach the address.
-    expect(filters).toContain("<ReferralSearchBox />");
-    expect(read("app/referrals/referrals-table.tsx")).toContain("const SearchContext = createContext");
+    // The words typed go to the API in a body, never into the address.
+    expect(read("app/referrals/search-actions.ts")).toContain("/referrals/search");
   });
 
   it("REF-04 D-131 gives each card the row's facts, initials for the person, and the name's link over the card", () => {
@@ -123,7 +123,6 @@ describe("Referrals list (D-117)", () => {
     expect(cards).toContain("@2xl:grid-cols-2 @5xl:grid-cols-3");
     for (const lang of ["en", "es"] as const) {
       const w = staffWords(lang).clients.referrals;
-      expect(staffWords(lang).shared.index.withCount(w.lateDue, 3)).toMatch(/\(3\)$/);
       expect(w.noneLate.length).toBeGreaterThan(0);
     }
   });

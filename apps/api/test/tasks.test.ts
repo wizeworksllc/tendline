@@ -113,6 +113,14 @@ describe("tasks (TASK-01 to TASK-04)", () => {
     expect((await get<TaskList>("/tasks?view=made", owner)).items.map((x) => x.assignee.id)).toEqual([ana]);
     // Nobody else's task opens for Ben.
     expect((await send(`/tasks/${mine.items[0]!.id}`, "GET", undefined, ben)).status).toBe(404);
+    // TASK-04 D-159: pages, an order, and words that come in a body and find only the reader's own.
+    const paged = await get<TaskList>("/tasks?view=all&size=10&sort=-title", owner);
+    expect([paged.page, paged.total]).toEqual([1, all.items.length]);
+    expect(paged.items.map((x) => x.title)).toEqual([...paged.items.map((x) => x.title)].sort((a, b) => b.localeCompare(a)));
+    const words = mine.items[0]!.title;
+    const search = async (who: string) => (await (await send("/tasks/search", "POST", { q: words }, who)).json()) as TaskList;
+    expect((await search(ana)).items.map((x) => x.id)).toContain(mine.items[0]!.id);
+    expect((await search(ben)).items.map((x) => x.id)).not.toContain(mine.items[0]!.id);
   });
 
   it("TASK-03 shows overdue, due soon, open and done, and TASK-04 counts overdue and due today", async () => {

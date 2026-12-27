@@ -6,6 +6,7 @@ export interface ServiceFilters {
   status?: string;
   center?: string;
   kind?: string;
+  sort?: string;
 }
 
 /** The services the filters let through. A service at a center no longer in use counts as ended: nothing new can use it. */

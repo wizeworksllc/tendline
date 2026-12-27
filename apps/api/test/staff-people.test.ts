@@ -91,7 +91,7 @@ describe("staff documents (STAFF-05)", () => {
     expect((await call(`/staff-documents/${id}/file`, { headers: asStaff(owner) })).status).toBe(404);
 
     // Each upload and open is in the audit log, by the person's name.
-    const log = (await (await call(`/settings/audit?staff=${owner}`, { headers: asStaff(owner) })).json()) as AuditLog;
+    const log = (await (await call(`/settings/audit?staff=${owner}&size=100`, { headers: asStaff(owner) })).json()) as AuditLog;
     expect(log.items.filter((e) => e.entity === "staff_document").map((e) => e.name)).toContain("Bea Peoplefixture");
   });
 });

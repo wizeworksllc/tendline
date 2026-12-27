@@ -38,7 +38,8 @@ import {
   BREAK_GLASS_HOURS,
   DOMAIN_KINDS,
   OPERATOR_EVENT_ACTIONS,
-  OPERATOR_EVENT_PAGE_SIZE,
+  OPERATOR_EVENT_SORT_START,
+  OPERATOR_EVENT_SORTS,
   OPERATOR_REASON_MIN,
   OPERATOR_REQUEST_WAIT_HOURS,
   OPERATOR_REQUEST_KINDS,
@@ -74,6 +75,9 @@ import {
   cleanZone,
   isReservedSlug,
   tenantFlagOn,
+  listPage,
+  listSize,
+  listSort,
 } from "@tendline/contracts";
 import { fail, pgCode, UUID } from "./http.ts";
 import { Invalid } from "./parse.ts";
@@ -1085,7 +1089,10 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
       operatorId ? sql`e.operator_id = ${operatorId}` : null,
     ].filter((x) => x !== null);
     const where = filters.length ? sql`where ${sql.join(filters, sql` and `)}` : sql``;
-    const page = Math.max(1, Math.min(10_000, Number.parseInt(c.req.query("page") ?? "1", 10) || 1));
+    const page = listPage(c.req.query("page"));
+    const size = listSize(c.req.query("size"));
+    const sort = listSort(c.req.query("sort"), OPERATOR_EVENT_SORTS, OPERATOR_EVENT_SORT_START);
+    const by = { when: sql`e.at`, operator: sql`o.name`, action: sql`e.action`, tenant: sql`t.name` }[sort.key];
     const body = await asOperator(c, async (tx): Promise<OperatorEventPage> => {
       const rows = await tx.execute<{
         id: string; at: string; operator_id: string; operator_name: string; action: OperatorEventAction;
@@ -1096,8 +1103,8 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
         join platform.operators o on o.id = e.operator_id
         left join platform.tenants t on t.id = e.tenant_id
         ${where}
-        order by e.at desc, e.id desc
-        limit ${OPERATOR_EVENT_PAGE_SIZE} offset ${(page - 1) * OPERATOR_EVENT_PAGE_SIZE}`);
+        order by ${by} ${sort.down ? sql`desc` : sql`asc`} nulls last, e.at desc, e.id desc
+        limit ${size} offset ${(page - 1) * size}`);
       const [count] = await tx.execute<{ n: number }>(sql`select count(*)::int as n from platform.operator_events e ${where}`);
       const list = await tx.select({ id: tenants.id, slug: tenants.slug, name: tenants.name }).from(tenants).orderBy(tenants.name);
       const operators = await tx.execute<{ id: string; name: string }>(sql`
@@ -1113,7 +1120,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
         detail: x.detail,
       }));
       return {
-        items, page, pageSize: OPERATOR_EVENT_PAGE_SIZE, total: count!.n, tenantId, action, operatorId,
+        items, page, pageSize: size, total: count!.n, tenantId, action, operatorId,
         tenants: list, operators: operators.map((o) => ({ id: o.id, name: o.name })),
       };
     });

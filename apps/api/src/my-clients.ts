@@ -96,11 +96,18 @@ export function myClientRoutes(db: Db) {
       const { ids, today } = await myClientIds(tx, me);
       if (!ids.length) return { items: [], today };
       const rows = await tx
-        .select({ id: clients.id, firstName: clients.firstName, lastName: clients.lastName, city: clients.city, facility: facilities.name })
+        .select({ id: clients.id, firstName: clients.firstName, lastName: clients.lastName, city: clients.city, facility: facilities.name, bcba: staff.name })
         .from(clients)
         .leftJoin(facilities, eq(facilities.id, clients.facilityId))
+        .leftJoin(staff, eq(staff.id, clients.bcbaId))
         .where(and(inArray(clients.id, ids), ne(clients.status, "discharged")))
-        .orderBy(asc(clients.lastName), asc(clients.firstName));
+        .orderBy(asc(clients.firstName), asc(clients.lastName));
+      const auths = await tx
+        .select({ clientId: authorizations.clientId, name: vendorServices.name, unit: vendorServices.unit, authorized: authorizations.unitsAuthorized, used: authorizations.unitsUsed })
+        .from(authorizations)
+        .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
+        .where(and(inArray(authorizations.clientId, ids), ne(authorizations.status, "ended")))
+        .orderBy(asc(authorizations.endDate));
       const withPlan = await crisisPlans(tx, ids);
       const next = await tx
         .select({ clientId: visits.clientId, at: sql<string>`to_char(min(${visits.scheduledStart}) at time zone app.viewer_zone(), 'YYYY-MM-DD"T"HH24:MI')` })
@@ -108,7 +115,15 @@ export function myClientRoutes(db: Db) {
         .where(and(eq(visits.staffId, me), inArray(visits.clientId, ids), eq(visits.status, "scheduled"), sql`${visits.scheduledEnd} >= now()`))
         .groupBy(visits.clientId);
       await tx.insert(auditEvents).values(audit(c, "view", "client", null, null, { list: "my_clients", count: rows.length }));
-      const items: MyClientRow[] = rows.map((x) => ({ ...x, plan: withPlan.has(x.id), nextVisit: split(next.find((n) => n.clientId === x.id)?.at ?? null) }));
+      const items: MyClientRow[] = rows.map((x) => {
+        const open = auths.find((a) => a.clientId === x.id);
+        return {
+          ...x,
+          plan: withPlan.has(x.id),
+          nextVisit: split(next.find((n) => n.clientId === x.id)?.at ?? null),
+          service: open ? { name: open.name, unit: open.unit, left: Math.max(0, open.authorized - open.used), authorized: open.authorized } : null,
+        };
+      });
       return { items, today };
     });
     return c.json(body);

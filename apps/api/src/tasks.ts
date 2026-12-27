@@ -12,7 +12,13 @@ import {
   TASK_DUE_SOON_DAYS,
   TASK_FILTERS,
   TASK_MAX,
-  TASK_PAGE_SIZE,
+  TASK_QUERY,
+  TASK_SORT_START,
+  TASK_SORTS,
+  listSize,
+  listSort,
+  pageRows,
+  sortRows,
   TASK_REPEATS,
   TASK_UNDO_MINUTES,
   TASK_VIEWS,
@@ -27,6 +33,7 @@ import {
   type TaskView,
   nextTaskDue,
 } from "@tendline/contracts";
+import { fieldWords } from "@tendline/i18n";
 import { audit } from "./audit.ts";
 import { fail, UUID, zoneOf, type Env } from "./http.ts";
 import { kindOut } from "./incidents.ts";
@@ -237,6 +244,9 @@ export async function myTaskCounts(tx: Tx, me: string): Promise<MyTaskCounts> {
   return { overdue: n!.overdue, dueToday: n!.dueToday };
 }
 
+/** A crisis call's follow-up has no title of its own: the words finds it by are the screens'. */
+const CALL_NAMES = [fieldWords("en").tasks.crisisFollowUp, fieldWords("es").tasks.crisisFollowUp];
+
 export function taskRoutes(db: Db) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
@@ -258,16 +268,15 @@ export function taskRoutes(db: Db) {
     }
   }
 
-  // TASK-04. ?view=mine|made|both|all (made: tasks the reader gave someone else; both: mine and made)  ?state=not_done|overdue|due_soon|done|all  ?assignee=  ?client=  ?page=
-  r.get("/tasks", async (c) => {
+  // TASK-04. ?view=mine|made|both|all (made: tasks the reader gave someone else; both: mine and made)  ?state=not_done|overdue|due_soon|done|all  ?assignee=  ?client=  ?sort=  ?size=  ?page=
+  const list = async (c: Context<Env>, f: Partial<Record<(typeof TASK_QUERY)[number] | "q", string>>) => {
     const reader = readerOf(c);
-    const view = TASK_VIEWS.find((v) => v === c.req.query("view")) ?? "mine";
+    const view = TASK_VIEWS.find((v) => v === f.view) ?? "mine";
     if (view === "all" && !reader.all) return fail(c, 403, "FORBIDDEN", "Only an Owner or Operations sees every task");
-    if (view !== "all" && !reader.me) return c.json({ items: [], counts: { not_done: 0, overdue: 0, due_soon: 0, done: 0, all: 0 }, page: 1, pages: 1, today: "" } satisfies TaskList);
-    const state = TASK_FILTERS.find((v) => v === c.req.query("state")) ?? "not_done";
-    const assignee = c.req.query("assignee");
-    const client = c.req.query("client");
-    const page = Math.max(1, Number.parseInt(c.req.query("page") ?? "1", 10) || 1);
+    if (view !== "all" && !reader.me) return c.json({ items: [], counts: { not_done: 0, overdue: 0, due_soon: 0, done: 0, all: 0 }, total: 0, page: 1, pages: 1, today: "" } satisfies TaskList);
+    const state = TASK_FILTERS.find((v) => v === f.state) ?? "not_done";
+    const { assignee, client } = f;
+    const words = (f.q ?? "").toLocaleLowerCase().split(/\s+/).filter(Boolean);
     const body = await inTenant(c, async (tx): Promise<TaskList> => {
       const views: Record<TaskView, () => SQL | undefined> = {
         mine: () => eq(tasks.assigneeId, reader.me!),
@@ -280,25 +289,41 @@ export function taskRoutes(db: Db) {
         client && UUID.test(client) ? eq(tasks.clientId, client) : undefined,
       );
       const [n] = await tx
-        .select(Object.fromEntries(TASK_FILTERS.map((f) => [f, sql<number>`(count(*) filter (where ${FILTER[f]}))::int`])) as Record<TaskFilter, SQL<number>>)
+        .select(Object.fromEntries(TASK_FILTERS.map((x) => [x, sql<number>`(count(*) filter (where ${FILTER[x]}))::int`])) as Record<TaskFilter, SQL<number>>)
         .from(tasks)
         .where(scope);
       const counts = n as Record<TaskFilter, number>;
-      const pages = Math.max(1, Math.ceil(counts[state] / TASK_PAGE_SIZE));
       const rows = await tasksQuery(tx, reader)
         .where(and(scope, FILTER[state]))
         // Open ones first, soonest due first; then done ones, newest first. The ID keeps pages from repeating a task.
-        .orderBy(sql`${tasks.doneAt} desc nulls first`, asc(tasks.dueOn), asc(tasks.createdAt), asc(tasks.id))
-        .limit(TASK_PAGE_SIZE)
-        .offset((Math.min(page, pages) - 1) * TASK_PAGE_SIZE);
+        .orderBy(sql`${tasks.doneAt} desc nulls first`, asc(tasks.dueOn), asc(tasks.createdAt), asc(tasks.id));
+      const named = (x: Task) => (x.fromCrisisCall ? CALL_NAMES.join(" ") : x.title);
+      const found = rows
+        .map((x) => taskOut(x, reader))
+        .filter((x) => {
+          const text = [named(x), x.assignee.name, x.createdBy?.name, ...(x.client?.named ? [x.client.firstName, x.client.lastName] : [])].join(" ").toLocaleLowerCase();
+          return words.every((w) => text.includes(w));
+        });
+      const sort = listSort(f.sort, TASK_SORTS, TASK_SORT_START);
+      const sorted = sort.key === "due" && !sort.down ? found : sortRows(found, sort, { due: (x) => x.dueOn, title: named, person: (x) => x.assignee.name });
+      const size = listSize(f.size);
+      const { items, page, total } = pageRows(sorted, f.page, size);
       const [today] = await tx.execute<{ today: string }>(sql`select ${viewerToday} as today`);
       // A list that names clients is a read of client data: kept in the log with how many, never the words.
-      if (rows.some((x) => x.t.clientId)) {
-        await tx.insert(auditEvents).values(audit(c, "view", "task", null, client && UUID.test(client) ? client : null, { list: view, state, count: rows.length }));
+      if (items.some((x) => x.client || x.clientHidden)) {
+        await tx.insert(auditEvents).values(audit(c, "view", "task", null, client && UUID.test(client) ? client : null, { list: view, state, count: items.length }));
       }
-      return { items: rows.map((x) => taskOut(x, reader)), counts, page: Math.min(page, pages), pages, today: today!.today };
+      return { items, counts, total, page, pages: Math.max(1, Math.ceil(total / size)), today: today!.today };
     });
     return c.json(body);
+  };
+  r.get("/tasks", (c) => list(c, Object.fromEntries(TASK_QUERY.map((k) => [k, c.req.query(k)]))));
+  // The words typed in the search bar go in the body: a name in a URL is PHI.
+  r.post("/tasks/search", async (c) => {
+    const raw: unknown = await c.req.json().catch(() => null);
+    if (typeof raw !== "object" || raw === null) return fail(c, 400, "VALIDATION", "Send a JSON object");
+    const b = raw as Record<string, unknown>;
+    return list(c, Object.fromEntries([...TASK_QUERY, "q" as const].map((k) => [k, typeof b[k] === "string" ? b[k] : undefined])));
   });
 
   // TASK-04: the reader's own tasks overdue and due today, and how many their To do and Given by me hold.

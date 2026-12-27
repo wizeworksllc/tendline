@@ -12,6 +12,10 @@ import {
   INCIDENT_KIND_DEFAULTS,
   INCIDENT_MAX,
   INCIDENT_PAGE_SIZE,
+  INCIDENT_SORTS,
+  incidentSortStart,
+  listSize,
+  listSort,
   INCIDENT_VIEWS,
   SIR_ANSWERS,
   TASK_MAX,
@@ -300,12 +304,15 @@ export function incidentRoutes(db: Db) {
     return c.json(body);
   });
 
-  // QA-02. ?view=waiting|reviewed|mine  ?client=<id>  ?page=
+  // QA-02. ?view=waiting|reviewed|mine  ?client=<id>  ?sort= one of INCIDENT_SORTS  ?size=  ?page=
   r.get("/incidents", async (c) => {
     const reader = readerOf(c);
     const view = INCIDENT_VIEWS.find((v) => v === c.req.query("view")) ?? "waiting";
     const client = c.req.query("client");
     const page = Math.max(1, Number.parseInt(c.req.query("page") ?? "1", 10) || 1);
+    // A list inside a record sends no size.
+    const size = c.req.query("size") ? listSize(c.req.query("size")) : INCIDENT_PAGE_SIZE;
+    const sort = listSort(c.req.query("sort"), INCIDENT_SORTS, incidentSortStart(view));
     const body = await inTenant(c, async (tx): Promise<IncidentList> => {
       const me = reader.me ?? "00000000-0000-0000-0000-000000000000";
       const scope = client && UUID.test(client) ? eq(incidents.clientId, client) : undefined;
@@ -314,7 +321,7 @@ export function incidentRoutes(db: Db) {
         .from(incidents)
         .where(scope);
       const counts = n as Record<IncidentView, number>;
-      const pages = Math.max(1, Math.ceil(counts[view] / INCIDENT_PAGE_SIZE));
+      const pages = Math.max(1, Math.ceil(counts[view] / size));
       const rows = await tx
         .select({
           i: incidents,
@@ -333,10 +340,19 @@ export function incidentRoutes(db: Db) {
         .innerJoin(reporters, eq(reporters.id, incidents.reportedBy))
         .leftJoin(clients, eq(clients.id, incidents.clientId))
         .where(and(scope, VIEW[view](me)))
-        // Waiting: the longest wait first. Otherwise the newest first.
-        .orderBy(...(view === "waiting" ? [asc(incidents.reportedAt)] : [desc(incidents.occurredAt)]))
-        .limit(INCIDENT_PAGE_SIZE)
-        .offset((Math.min(page, pages) - 1) * INCIDENT_PAGE_SIZE);
+        .orderBy(
+          sql`${{
+            kind: sql`lower(coalesce(${incidentKinds.nameEn}, ${incidentKinds.code}::text))`,
+            when: sql`${incidents.occurredAt}`,
+            client: sql`lower(${clients.firstName} || ' ' || ${clients.lastName})`,
+            reporter: sql`lower(${reporters.name})`,
+            state: sql`(${incidents.reviewedAt} is not null)`,
+          }[sort.key]} ${sql.raw(sort.down ? "desc" : "asc")} nulls last`,
+          desc(incidents.occurredAt),
+          desc(incidents.id),
+        )
+        .limit(size)
+        .offset((Math.min(page, pages) - 1) * size);
       if (rows.length) {
         await tx.insert(auditEvents).values(audit(c, "view", "incident", null, scope ? client! : null, { list: view, count: rows.length }));
       }

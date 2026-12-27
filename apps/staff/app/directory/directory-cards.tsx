@@ -2,7 +2,7 @@ import { Card, CardBody } from "@wizeworks/silicaui-react";
 import type { DirectoryPerson } from "@tendline/contracts";
 import { Muted } from "@/components/definitions";
 import { PersonAvatar } from "@/components/person-avatar";
-import { RowMatch } from "@/components/row-search";
+import { RowShown } from "@tendline/ui/list-rows";
 import { getWords } from "@/lib/lang";
 
 /** What the directory's search reads: the name, the job title and the email, as the API's search did. */
@@ -24,7 +24,7 @@ export async function DirectoryCards({ people }: { people: DirectoryPerson[] }) 
     <div className="@container">
       <ul className="grid gap-4 @2xl:grid-cols-2 @5xl:grid-cols-3">
         {people.map((p) => (
-          <RowMatch key={p.id} text={searchText(p)}>
+          <RowShown key={p.id} id={p.id}>
             <li className="flex">
               <Card className="w-full">
                 <CardBody className="gap-3">
@@ -56,7 +56,7 @@ export async function DirectoryCards({ people }: { people: DirectoryPerson[] }) 
                 </CardBody>
               </Card>
             </li>
-          </RowMatch>
+          </RowShown>
         ))}
       </ul>
     </div>

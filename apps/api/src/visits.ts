@@ -11,7 +11,12 @@ import {
   VISIT_DONE_STATUSES,
   VISIT_OPEN_STATUSES,
   VISIT_RANGE_MAX_DAYS,
-  VISIT_RANGE_PAGE,
+  VISIT_SORT_START,
+  VISIT_STATUSES,
+  sortRows,
+  pageRows,
+  listSort,
+  VISIT_SORTS,
   VISIT_REVIEWABLE_STATUSES,
   VISIT_VIEWS,
   type ApprovalEntry,
@@ -523,9 +528,17 @@ export function visitRoutes(db: Db) {
       const shown = rows.filter((x) => inView(x, view)).map(summaryOut);
       const minutes = shown.reduce((m, v) => m + (v.minutes ?? 0), 0);
       const units = shown.reduce((u, v) => u + (v.units ?? 0), 0);
-      const pages = Math.max(1, Math.ceil(shown.length / VISIT_RANGE_PAGE));
-      const page = Math.min(pages, Math.max(1, Number(c.req.query("page")) || 1));
-      const items = shown.slice((page - 1) * VISIT_RANGE_PAGE, page * VISIT_RANGE_PAGE);
+      const sorted = sortRows(shown, listSort(c.req.query("sort"), VISIT_SORTS, VISIT_SORT_START), {
+        visit: (v) => `${v.scheduledStart.day}T${v.scheduledStart.time}`,
+        client: (v) => `${v.client.firstName} ${v.client.lastName}`,
+        service: (v) => v.service.name,
+        staff: (v) => v.staff.name,
+        // The ones to act on first, then in the order a visit goes through.
+        state: (v) => (v.late ? -1 : VISIT_STATUSES.indexOf(v.status)),
+      });
+      const size = listSize(c.req.query("size"));
+      const { items, page } = pageRows(sorted, c.req.query("page"), size);
+      const pages = Math.max(1, Math.ceil(shown.length / size));
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: `range:${from}..${to}`, view, count: items.length }));
       return { from, to, regions: await regionsOf(tx), today, items, total: shown.length, page, pages, counts, totals: { minutes, units } };
     });

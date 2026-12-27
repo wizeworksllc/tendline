@@ -1,65 +1,70 @@
 import Link from "next/link";
-import { Card, CardBody, EmptyState, Heading, Stat, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
-import { roleCan, type MyTravel, type PersonTravel, type StaffRole, type TravelRow } from "@tendline/contracts";
+import { Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
+import { listSort, roleCan, sortRows, TEAM_SORT_START, TEAM_TRAVEL_SORTS, type MyTravel, type PersonTravel, type StaffRole, type TeamTravelSort, type TravelRow } from "@tendline/contracts";
 import { hoursWords } from "@tendline/i18n";
-import { StatStrip } from "@tendline/ui/stat-strip";
+import { IndexList } from "@tendline/ui/index-parts";
+import { RowShown } from "@tendline/ui/list-rows";
+import type { ListTile } from "@tendline/ui/list-tiles";
+import { IndexFilters, ListRows, ListTiles, SortHead } from "@/components/list-parts";
+import { PersonAvatar } from "@/components/person-avatar";
 import { Car } from "@tendline/ui/icons";
 import { ListAndPanel, SidePanel, SidePanelHeader } from "@/components/list-and-panel";
 import { StateLabel } from "@/components/state-label";
 import { getPersonTravel, getTeamTravel } from "./data";
-import { plusMonths, Stepper, type Words } from "./parts";
+import { monthPeriod, tabFilter, travelColumns } from "./filters";
+import type { Words } from "./parts";
 
 /** Trips shown in the panel before "See all". */
 const TRIPS_SHOWN = 8;
 
-type Q = { month?: string; person?: string; all?: string };
+type Q = { month?: string; person?: string; all?: string; sort?: string; size?: string; page?: string };
 const href = (q: Q) => `/time?${new URLSearchParams(Object.entries({ tab: "miles", ...q }).filter(([, v]) => v) as [string, string][]).toString()}`;
 
 /**
  * EXP-02, EXP-05 (D-103): a month of everyone's mileage and expenses, with the
  * changes their visit's review still has to check, and one person's trips
- * beside the list. Miles change on the visit, not here.
+ * beside the list. Miles change on the visit, not here. D-159: the search bar and four tiles over both.
  */
-export async function MilesTab({ q, roles, words }: { q: Q; roles: StaffRole[]; words: Words }) {
+export async function MilesTab({ q, waiting, roles, words }: { q: Q; waiting: number; roles: StaffRole[]; words: Words }) {
   const { lang, f } = words;
   const o = hoursWords(lang).office;
   const team = await getTeamTravel(q.month);
   const month = team.month === team.today.slice(0, 7) ? undefined : team.month;
   const picked = team.people.find((p) => p.id === q.person);
+  const place = { month, sort: q.sort, size: q.size, page: q.page };
+  const people = sortRows(team.people, listSort(q.sort, TEAM_TRAVEL_SORTS, TEAM_SORT_START), {
+    name: (p) => p.name,
+    trips: (p) => p.trips,
+    miles: (p) => p.miles,
+    mileage: (p) => p.mileageCents,
+    expenses: (p) => p.expensesCents,
+    total: (p) => p.mileageCents + p.expensesCents,
+  });
   const shown = picked ?? team.people.find((p) => p.toCheck > 0) ?? team.people[0];
   const trips = shown ? await getPersonTravel(shown.id, team.month) : null;
   const total = team.totals.mileageCents + team.totals.expensesCents;
   const settings = roleCan(roles, "settings", "read");
   const dot = <span aria-label={o.noDay} className="text-secondary">·</span>;
+  const columns = travelColumns(lang);
+  const head = (key: TeamTravelSort, className?: string) => <SortHead column={columns[key]} start={TEAM_SORT_START} {...(className ? { className } : {})} />;
+  const sorted = (key: string) => ({ href: href({ month, sort: `-${key}` }), on: q.sort === `-${key}` });
+  // Whole dollars, so the number fits a phone's tile; the rows have the cents.
+  const dollars = (cents: number) => f.money(Math.round(cents / 100) * 100).replace(/[.,]00$/, "");
+  const tiles: ListTile[] = [
+    { key: "total", label: o.total, value: dollars(total), sub: o.tile.people(team.people.length), tone: "main", empty: !total, href: href({ month }), on: !q.sort },
+    { key: "miles", label: o.miles, value: f.number(team.totals.miles, 1), tone: "step", empty: !team.totals.miles, ...sorted("miles") },
+    { key: "mileage", label: o.mileage, value: dollars(team.totals.mileageCents), tone: "step", empty: !team.totals.mileageCents, ...sorted("mileage") },
+    { key: "expenses", label: o.expenses, value: dollars(team.totals.expensesCents), tone: "step", empty: !team.totals.expensesCents, ...sorted("expenses") },
+  ];
+  const top = (
+    <div className={`flex flex-col gap-page ${picked ? "max-xl:hidden" : ""}`}>
+      <IndexFilters period={monthPeriod(team.month, team.today, words)} filters={[tabFilter(waiting, lang)]} sorts={{ columns: Object.values(columns), start: TEAM_SORT_START }} />
+      <ListTiles label={o.tabMiles} tiles={tiles} />
+    </div>
+  );
 
   const list = (
     <>
-      <Stepper
-        label={o.monthNav}
-        title={f.label(f.month(team.month))}
-        before={href({ month: plusMonths(team.month, -1) })}
-        after={team.month < team.today.slice(0, 7) ? href({ month: plusMonths(team.month, 1) === team.today.slice(0, 7) ? undefined : plusMonths(team.month, 1) }) : null}
-        beforeLabel={o.monthBefore}
-        afterLabel={o.monthAfter}
-      />
-      <StatStrip label={f.label(f.month(team.month))}>
-        <Stat>
-          <StatTitle>{o.miles}</StatTitle>
-          <StatValue className="tabular-nums">{f.number(team.totals.miles, 1)}</StatValue>
-        </Stat>
-        <Stat>
-          <StatTitle>{o.mileage}</StatTitle>
-          <StatValue className="tabular-nums">{f.money(team.totals.mileageCents)}</StatValue>
-        </Stat>
-        <Stat>
-          <StatTitle>{o.expenses}</StatTitle>
-          <StatValue className="tabular-nums">{f.money(team.totals.expensesCents)}</StatValue>
-        </Stat>
-        <Stat>
-          <StatTitle>{o.total}</StatTitle>
-          <StatValue className="tabular-nums">{f.money(total)}</StatValue>
-        </Stat>
-      </StatStrip>
       <p className="text-sm text-secondary">
         {team.rateMills !== null && team.rateSince ? o.rateLine(f.money(team.rateMills / 10), f.dateShort(team.rateSince)) : o.noRateLine}{" "}
         {settings && (
@@ -69,25 +74,30 @@ export async function MilesTab({ q, roles, words }: { q: Q; roles: StaffRole[]; 
         )}
         {o.onVisit}
       </p>
-      {team.people.length ? (
-        <Card className="overflow-hidden">
+      <IndexList>
+      {people.length ? (
+        <ListRows rows={people.map((p) => ({ id: p.id, text: p.name }))} empty={<Card><EmptyState size="sm" title={o.noMatch} description={o.noMatchText} /></Card>}>
+        <Card>
           <Table size="sm" stack="xl">
             <thead>
               <tr>
-                <th scope="col">{o.person}</th>
-                <th scope="col" className="text-end">{o.trips}</th>
-                <th scope="col" className="text-end">{o.miles}</th>
-                <th scope="col" className="text-end">{o.mileage}</th>
-                <th scope="col" className="text-end">{o.expenses}</th>
-                <th scope="col" className="text-end">{o.total}</th>
+                {head("name")}
+                {head("trips", "hidden text-end @3xl:table-cell")}
+                {head("miles", "text-end")}
+                {head("mileage", "hidden text-end @2xl:table-cell")}
+                {head("expenses", "hidden text-end @2xl:table-cell")}
+                {head("total", "text-end")}
               </tr>
             </thead>
             <tbody>
-              {team.people.map((p) => (
-                <tr key={p.id} aria-current={p.id === shown?.id ? "true" : undefined} className={`row-link-host ${p.id === shown?.id ? "xl:bg-primary/10" : ""}`}>
+              {people.map((p) => (
+                <RowShown key={p.id} id={p.id}>
+                <tr aria-current={p.id === shown?.id ? "true" : undefined} className={`row-link-host ${p.id === shown?.id ? "xl:bg-primary/10" : ""}`}>
                   <th scope="row" className="font-normal">
-                    <span className="flex flex-col gap-0.5">
-                      <Link href={href({ month, person: p.id })} scroll={false} className="row-link font-semibold whitespace-nowrap">{p.name}</Link>
+                    <span className="flex items-center gap-3">
+                    <PersonAvatar name={p.name} photoId={null} size="sm" label={false} className="flex-none" />
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <Link href={href({ ...place, person: p.id })} scroll={false} className="row-link font-semibold whitespace-nowrap">{p.name}</Link>
                       <span className="text-sm text-secondary">{p.roles[0] ? words.terms.staffRole[p.roles[0]] : ""}</span>
                       {(p.toCheck > 0 || p.noStart) && (
                         <span className="flex flex-wrap gap-1.5 pt-1">
@@ -96,27 +106,20 @@ export async function MilesTab({ q, roles, words }: { q: Q; roles: StaffRole[]; 
                         </span>
                       )}
                     </span>
+                    </span>
                   </th>
-                  <td data-label={o.trips} className="text-end tabular-nums">{p.trips}</td>
+                  <td data-label={o.trips} className="hidden text-end tabular-nums @3xl:table-cell">{p.trips}</td>
                   <td data-label={o.miles} className="text-end tabular-nums">{p.miles ? f.number(p.miles, 1) : dot}</td>
-                  <td data-label={o.mileage} className="text-end tabular-nums">{p.mileageCents ? f.money(p.mileageCents) : dot}</td>
-                  <td data-label={o.expenses} className="text-end tabular-nums">{f.money(p.expensesCents)}</td>
+                  <td data-label={o.mileage} className="hidden text-end tabular-nums @2xl:table-cell">{p.mileageCents ? f.money(p.mileageCents) : dot}</td>
+                  <td data-label={o.expenses} className="hidden text-end tabular-nums @2xl:table-cell">{f.money(p.expensesCents)}</td>
                   <td data-label={o.total} className="text-end font-semibold tabular-nums">{f.money(p.mileageCents + p.expensesCents)}</td>
                 </tr>
+                </RowShown>
               ))}
             </tbody>
-            <tfoot>
-              <tr className="bg-base-200">
-                <th scope="row">{o.everyone}</th>
-                <td data-label={o.trips} className="text-end font-semibold tabular-nums">{team.totals.trips}</td>
-                <td data-label={o.miles} className="text-end font-semibold tabular-nums">{f.number(team.totals.miles, 1)}</td>
-                <td data-label={o.mileage} className="text-end font-semibold tabular-nums">{f.money(team.totals.mileageCents)}</td>
-                <td data-label={o.expenses} className="text-end font-semibold tabular-nums">{f.money(team.totals.expensesCents)}</td>
-                <td data-label={o.total} className="text-end font-semibold tabular-nums">{f.money(total)}</td>
-              </tr>
-            </tfoot>
           </Table>
         </Card>
+        </ListRows>
       ) : (
         <Card>
           <CardBody>
@@ -124,20 +127,24 @@ export async function MilesTab({ q, roles, words }: { q: Q; roles: StaffRole[]; 
           </CardBody>
         </Card>
       )}
+      </IndexList>
     </>
   );
-  if (!trips) return <div className="flex flex-col gap-4">{list}</div>;
+  if (!trips) return <div className="flex flex-col gap-page">{top}<div className="flex flex-col gap-3">{list}</div></div>;
   return (
+    <div className="flex flex-col gap-page">
+    {top}
     <ListAndPanel
       chosen={!!picked}
       labelledBy="trips-title"
       list={list}
       panel={
-        <SidePanel back={href({ month })} backLabel={o.back}>
-          <Trips travel={trips} all={q.all === "1"} allHref={href({ month, person: trips.person.id, all: "1" })} words={words} />
+        <SidePanel back={href(place)} backLabel={o.back}>
+          <Trips travel={trips} all={q.all === "1"} allHref={href({ ...place, person: trips.person.id, all: "1" })} words={words} />
         </SidePanel>
       }
     />
+    </div>
   );
 }
 

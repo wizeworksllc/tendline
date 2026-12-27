@@ -97,52 +97,56 @@ A row of numbers at the top of a page, a record tab or a report is `StatStrip` f
 - On a phone the numbers stay side by side at a smaller size: two or three to a row, never one big box per screen and never `stats-vertical`.
 - Three or five numbers sit three to a row, so on a phone they are one size smaller: a money amount must fit in about 95 px.
 - With room (from 48rem of strip for four, 56rem for five or six), they share one row.
-- On an index page each number is a link that sets the list's filters, and the one that matches them is marked (a primary line under it, `aria-current`). Today's day strip links to its lists the same way. Elsewhere the numbers are plain.
+- On an index page the numbers are colour tiles, not a strip (`ListTiles`, see [Index pages](#index-pages)). Today's day strip links to its lists. Elsewhere the numbers are plain.
 
 ## Search on list pages
 
 Why: Brandon, page review, Dec 14, 2026: the consultant app's Clients search sat inside the list's card, while the staff lists put it above the card on the right. "These should be consistent even between apps."
 
-One place in staff, field, portal and console:
+One place in staff, field, portal and console (D-159; it replaces the box in the list's card of D-143):
 
-- **Inside the card, at the right (D-143).** The search box sits in the toolbar at the top of the list's card: the filters at the left (see [Index pages](#index-pages)), the search at the right end, then the view switch. Team messages and Tasks put Find in their list card the same way. Brandon, Dec 23, 2026: "this allows it to better align with what the search is doing everywhere." This replaces the Dec 14 rule that put it above the card.
-- **One shared row.** `ListToolbar` from `@tendline/ui/list-toolbar`: `start` holds the filters, the children hold the search box and the view switch. A page whose tabs split it into parts (Time, Settings) keeps `StatusTabs`, with its search as `StatusTabs` children.
-- **One width.** 18rem (`w-full sm:w-72`) once it shares the row, the default input size, a search icon at the left, an `sr-only` label.
-- **A narrow list card beside an open item (D-144).** Such a list passes `fill` to `IndexFilters`: at every width, as on a phone, the status and Filters share line one and the search fills line two. Every other filter (the consultant) is in the Filters panel, and Clear waits there too.
-- **On a phone** the end part drops to its own line under the tabs or heading and takes the full width.
-- **Not list searches:** the search palette (Ctrl K), and a picker that chooses one record (the staff Crisis page's "Log a call" Combobox; the consultant app's "Who is the call about?" card, where the search is the question). Those stay where their task is.
+- **The search bar is the search.** `IndexFilters` is over the list and its box finds rows as well as filters. Its words say what it finds ("Find a center or add a filter"). There is no second box.
+- **What is typed never goes in the address.** A list the page loads whole filters its own rows (`ListSearch` around the page, `ListRows` around the rows). A list the API pages asks the API in a request's body (`FoundList`).
+- **It looks through the whole list**, not the page on screen, and what it finds has its own pages.
+- **Not list searches:** the search palette (Ctrl K), and a picker that chooses one record (the staff Crisis page's "Log a call" Combobox; the consultant app's "Who is the call about?" card, where the search is the question). Those stay where their task is. Team messages keep Find in their own card.
 
 ## Index pages
 
-Status: **Locked** (D-131, the toolbar moved into the card by D-143). Brandon signed off the [index page standard](https://claude.ai/artifact/EXJdbcZHeXRrzqtpMp3s6x#page-std-index) on Dec 23, 2026. Every list page in every app has these parts, in this order:
+Status: **Locked** (D-131, D-154 to D-159). Brandon signed off [the drawings](https://claude.ai/artifact/EXJdbcZHeXRrzqtpMp3s6x#page-list-pages) on Dec 26, 2026. Every list page in every app has these parts, in this order:
 
 1. **Page header** (`PageHeader`): the title, one line under it, at most three buttons.
-2. **Needs a look**: the app's pill (`useAlerts`, D-158), only when something needs a person. One row per problem, and nothing above the content.
-3. **Number strip** (`StatStrip`): up to four numbers. Each is a link that sets the filters; the one that matches is marked.
-4. **The toolbar** (`ListToolbar`): the filters at the left, the search and the view switch at the right. It is inside a card (D-143), never bare on the page.
-5. **The list**: a table in a card, or the same rows as cards.
-6. **The pager** (`Pager`): "Showing 1–25 of 132" and the page controls.
+2. **The search bar** (`IndexFilters`): the only place that sets a filter, for the tiles and the list together.
+3. **Colour tiles** (`ListTiles`), only on a list that has numbers worth a look. Service logs has its own taller set (`UsageTiles`, D-156).
+4. **The list**: a table in a card, or the same rows as cards.
+5. **The foot** (`ListFoot`): "Showing 1–10 of 38", Rows, and the pages.
 
-`IndexList` (`@tendline/ui/index-parts`) holds 4 to 6 (D-143, drawings: [Standard: toolbar in the card](https://claude.ai/artifact/EXJdbcZHeXRrzqtpMp3s6x#page-idx2)). Table view from 640 px is one card: the toolbar at its top with a line under it, the table, and the pager at its foot. Cards view, and every list on a phone, is option A: the toolbar in a card of its own, the cards (or the list's card) under it, and the pager under them. Never a card around the cards.
+What needs a look is the app's pill (`PageAlerts`, D-158), never a box over the list. `IndexList` (`@tendline/ui/index-parts`) lays out 2 to 5. Table view from 640 px is one card: the table and its foot. Cards view, and every list on a phone, has no card around the cards.
 
-**One place to filter (D-154).** Service logs has the next form of this standard, in both apps; the other list pages move to it after Brandon has tried it on dev ([the pages](https://claude.ai/artifact/EXJdbcZHeXRrzqtpMp3s6x#page-filters3)). Until then a page keeps the parts below. On a page that has it:
+**The bar**
 
-- `FilterBar` (`@tendline/ui/filter-bar`) is under the page header and is the only place that sets a filter, for the numbers and the list together. What is on shows in it, each with an X. A click lists quick picks and every filter; typing finds a person or a choice. The words typed never go into the address.
-- Filters and the view buttons are joined onto the bar's right end (`SEGMENT`), never inside it. The bar and its segments have the border every card has (`base-300`); only focus changes it. Under 48rem the tags go below the bar; on a phone the menu fills the screen.
-- The numbers on Service logs are colour tiles (`UsageTiles`, D-156): the one to read first is the large tile, a problem is amber or red, what is done is green, and a tile at 0 is grey. Every tile opens a list by setting the bar, a grey one too, and each has the same arrow (D-157): if one has an action, all do. Other pages keep one thin strip until their numbers are drawn.
-- What needs a look is the app's pill (`useAlerts`), not a box above the list.
-- The list's card holds only the list and its foot, `ListFoot` (D-155): "Showing 1–10 of 38", Rows, and the pages. A list starts at 10 rows. Column names sort it (`SortHead`), and the bar's menu has Sort for a phone.
-- Pages, rows and sorting change only the list, never the numbers on top or the counts in the bar. A new sort, size or filter starts again at page 1. All three live in the address (`page`, `size`, `sort`, with a minus in front for last to first), and Clear leaves the sort and the size.
+- What is on shows in it, each with an X. A click lists quick picks and every filter; typing finds a row or a choice.
+- Filters is last, at its right end. The page's own views (`ViewMenu`: List, Week, Day) and the Table and Cards buttons (`IndexViews`) are joined on before it, never inside the box. The bar has the border every card has (`base-300`); only focus changes it.
+- Under 48rem the tags go below the bar; on a phone the menu fills the screen and holds Sort and Export too.
+- A list by dates has a `period` with arrows: a whole month steps by months, any other days by their own length.
 
-Rules:
+**The tiles**
 
-- **Filters, not tabs.** A list has no tabs: every list has filters, only some had tabs. Status is the first filter, a select that starts on its usual value (Active), and each choice shows its count: "Active (132)". Then the one or two filters people use most, then a Filters button for the rest (a panel from the right, with the count of its filters that are on on the button), then "Clear filters" (Silica `link` button) once any filter is off its start. The row has the same parts at every width, so it never wraps on a laptop. A select names itself by its first option ("All centers") and an `sr-only` label. Tabs stay only where they split one page or record into parts (a client record's Overview and Visits, the Time pages).
-- **Every filter has All (D-139).** Each filter has a choice that shows everything, and that choice leaves nothing out: no status, no age limit. When there is too much for one page, page it; never cut it off. All is always the first choice in the menu. The list may start on another choice.
-- **On a phone** Status keeps the row with the Filters button beside it (now a sheet from the bottom, with every other filter, Clear filters and Export), and the search goes under them.
-- **Table or Cards.** A list whose rows are people, places or other records people recognise has a Table and Cards switch at the end of the toolbar: `ViewSwitch` with `iconOnly` (List and LayoutGrid icons, each named by its words and a tooltip). The view lives in the address (`?view=cards`), kept by the filters, the pager and Clear filters. A phone has no switch: its table already stacks into cards. Cards hold what the row holds, in the same order, three across with room (`@5xl`), two on a tablet, one on a phone; the name's link covers the card (D-64).
+- One short row, two to five. The first is the whole list. Amber is soon a problem, red is a problem, and a tile at 0 is grey.
+- Every tile opens the rows it counts, a grey one too, and each has the same arrow (D-157). The one in use has an outline.
+- A page with no numbers people act on has no tiles, so more rows show.
+
+**The list**
+
+- **Column names sort it** (`SortHead`), all that can be. Most lists start by name or with the newest; a list of work starts with what is late. The start is written once in the page's `filters.ts`.
+- **10 rows a page**, or 25, 50 or 100. Pages, rows and sorting never change the tiles or the counts in the bar. A new sort, size or filter starts again at page 1. All three live in the address (`page`, `size`, `sort`, with a minus in front for last to first), and Clear leaves the sort and the size.
+- **Filters, not tabs.** Status is the first filter and starts on its usual value (Active); each choice shows its count. Tabs stay only where they split one page or record into parts (a client record's Overview and Visits).
+- **Every filter has All (D-139).** That choice leaves nothing out: no status, no age limit. All is always the first choice in the menu. The list may start on another choice.
+- **Table or Cards.** A list whose rows are people or places has a Table and Cards switch. The view lives in the address (`?view=cards`). A phone has no switch: its table already stacks. Cards hold what the row holds, in the same order, three across with room (`@5xl`), two on a tablet, one on a phone; the name's link covers the card (D-64).
 - **Photos.** A row or card about a person or a place shows their photo, or two initials when there is none (`PersonAvatar`, PLAT-12): `sm` in a table row, `lg` on a card, `xs` beside a staff member in a cell. The name stays written beside it, so the picture is `aria-hidden`.
-- **Spacing.** The page's `gap-page` between the parts; in Cards view and on a phone, `gap-3` between the toolbar's card, the list and the pager's card.
-- **The parts** are in `@tendline/ui`: `index-filters` (`IndexFilters`, the toolbar: each filter as `row`, `wide` or `panel`, the Filters panel, Clear filters, Export on a phone) and `index-parts` (`IndexNumber`, one number of the strip, and `IndexViews`, the Table/Cards switch). Their words are `indexToolbar` in `@tendline/i18n`. Each app wraps them once with its router and link (office: `apps/staff/components/index-filters.tsx` and `index-parts.tsx`; consultant app: `apps/field/components/index-filters.tsx` and `index-parts.tsx`). A list page uses these and writes none of its own.
+- **A row that opens** ends with a chevron (`OpenHead`, `OpenCell`).
+- **Spacing.** The page's `gap-page` between the parts; in Cards view and on a phone, `gap-3` between the list and its foot.
+
+**The parts** are in `@tendline/ui`. Each app makes them once with its router, link and language (`makeListParts` in `components/list-parts.tsx`); a list page uses those and writes none of its own.
 
 ## Home pages
 

@@ -23,7 +23,7 @@ describe("office homes follow the home page standard (D-132)", () => {
     if (panels) expect(page).toContain("<HomePanels");
     // To do comes before the numbers and the panels.
     const todo = page.indexOf("<HomeTodo");
-    for (const later of ["<StatStrip", "<HomePanels"]) {
+    for (const later of ["<StatStrip", "<ListTiles", "<HomePanels"]) {
       if (page.includes(later)) expect(page.indexOf(later)).toBeGreaterThan(todo);
     }
   });

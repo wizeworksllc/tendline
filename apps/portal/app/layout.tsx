@@ -4,6 +4,7 @@ import { cookies, headers } from "next/headers";
 import { EmptyState } from "@wizeworks/silicaui-react";
 import { AlertPill } from "@tendline/ui/alerts";
 import { AppAlerts } from "@/components/app-alerts";
+import { LangProvider } from "@/components/lang";
 import { PortalDock } from "@/components/portal-dock";
 import { PortalSidebar, type PortalSidebarData } from "@/components/portal-sidebar";
 import { TimeZone } from "@/components/time-zone";
@@ -93,6 +94,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       </head>
       <body className="font-sans text-base-content antialiased">
         <Hud on={hudOn()} />
+        <LangProvider lang={lang}>
         <AppAlerts person={me ? personKey(me.email) : ""} lang={lang}>
           {bare ? (
             children
@@ -115,6 +117,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {/* REL-16: "A new version is ready" once a newer release is live. */}
           <UpdateReady />
         </AppAlerts>
+        </LangProvider>
         {/* REL-02 P07: "The app was updated" when a button on an old page fails after a release. */}
         <AppUpdatedDialog />
       </body>

@@ -11,11 +11,10 @@ import { getWords } from "@/lib/lang";
 /**
  * VISIT-01: visits in time order. A narrow screen stacks each visit into a
  * block; wider ones add the consultant, the check-in times and the units.
- * withDate puts the day above the time, for a list longer than one day. Compact
- * rows (size sm), as on Approvals. fullNames: CLIENT-01, an Owner or Operations
+ * Compact rows (size sm), as on every list. fullNames: CLIENT-01, an Owner or Operations
  * sees each client in full ("Bhatia, Isaiah"); anyone else by initials.
  */
-export async function VisitsTable({ visits, header, footer, className, withDate = false, fullNames = false }: { visits: VisitSummary[]; header?: React.ReactNode; footer?: React.ReactNode; className?: string; withDate?: boolean; fullNames?: boolean }) {
+export async function VisitsTable({ visits, header, footer, className, fullNames = false }: { visits: VisitSummary[]; header?: React.ReactNode; footer?: React.ReactNode; className?: string; fullNames?: boolean }) {
   const { lang, t: words, terms, f } = await getWords();
   const t = words.visits.table;
   return (
@@ -24,7 +23,7 @@ export async function VisitsTable({ visits, header, footer, className, withDate 
       <Table size="sm" stack="3xl">
         <thead>
           <tr>
-            <th scope="col">{withDate ? t.when : t.time}</th>
+            <th scope="col">{t.time}</th>
             <th scope="col">{t.client}</th>
             <th scope="col" className="hidden @4xl:table-cell">{t.consultant}</th>
             <th scope="col">{words.serviceLogs.serviceDone}</th>
@@ -39,7 +38,6 @@ export async function VisitsTable({ visits, header, footer, className, withDate 
             return (
               <tr key={v.id} className="row-link-host">
                 <td className="whitespace-nowrap tabular-nums">
-                  {withDate && <div className="text-secondary">{f.label(f.shortDay(v.scheduledStart.day))}</div>}
                   <Link href={`/visits/${v.id}`} className="link link-hover font-semibold row-link">
                     {f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)}
                   </Link>

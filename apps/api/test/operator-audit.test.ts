@@ -7,7 +7,7 @@ import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { memoryEmail } from "@tendline/adapter-email";
-import { OPERATOR_EVENT_PAGE_SIZE, type BreakGlassPage, type OperatorEvent, type OperatorEventPage, type TenantDetail } from "@tendline/contracts";
+import { type BreakGlassPage, type OperatorEvent, type OperatorEventPage, type TenantDetail } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
 let t: TestDatabase;
@@ -15,6 +15,8 @@ const CONSOLE = "console.localhost";
 const email = memoryEmail();
 const ops = { admin: "", second: "", support: "" };
 let demoId: string;
+/** D-159: rows on a page, unless ?size= asks for more. */
+const SIZE = 10;
 
 const app = () => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, consoleHost: CONSOLE, email });
 const call = (path: string, as: string | null, init: { method?: string; body?: unknown; host?: string; headers?: Record<string, string> } = {}) =>
@@ -155,28 +157,41 @@ describe("operator audit log (TEN-06, TEN-10)", () => {
   });
 
   it("TEN-06 shows the log to every operator, newest first, by agency and a page at a time", async () => {
-    const all = await json<OperatorEventPage>(await call("/platform/audit", ops.support));
+    const all = await json<OperatorEventPage>(await call("/platform/audit?size=100", ops.support));
     expect(all.page).toBe(1);
     expect(all.items[0]).toMatchObject({ action: "restore_test_logged", operator: { name: "Lupe Support" }, tenant: null });
     const times = all.items.map((x) => Date.parse(x.at));
     expect([...times].sort((a, b) => b - a)).toEqual(times);
     expect(all.tenants.map((x) => x.slug)).toContain("valleyoak");
 
-    const one = await json<OperatorEventPage>(await call(`/platform/audit?tenant=${tenantId}`, ops.support));
+    const one = await json<OperatorEventPage>(await call(`/platform/audit?tenant=${tenantId}&size=100`, ops.support));
     expect(one.tenantId).toBe(tenantId);
     expect(one.items.every((x: OperatorEvent) => x.tenant?.id === tenantId)).toBe(true);
     expect(one.items.at(-1)).toMatchObject({ action: "tenant_created", operator: { name: "Ines Admin" }, tenant: { slug: "valleyoak" } });
 
     // Paging: fill past one page, then the second page picks up where the first stopped.
-    for (let i = 0; i < OPERATOR_EVENT_PAGE_SIZE; i++) await call(`/platform/tenants/${tenantId}`, ops.admin, { method: "PATCH", body: { plan: `Plan ${i}` } });
+    for (let i = 0; i < SIZE; i++) await call(`/platform/tenants/${tenantId}`, ops.admin, { method: "PATCH", body: { plan: `Plan ${i}` } });
     const first = await json<OperatorEventPage>(await call(`/platform/audit?tenant=${tenantId}`, ops.admin));
-    expect(first.items).toHaveLength(OPERATOR_EVENT_PAGE_SIZE);
-    expect(first.total).toBeGreaterThan(OPERATOR_EVENT_PAGE_SIZE);
-    expect(first.total).toBe(one.total + OPERATOR_EVENT_PAGE_SIZE);
+    expect(first.items).toHaveLength(SIZE);
+    expect(first.total).toBeGreaterThan(SIZE);
+    expect(first.total).toBe(one.total + SIZE);
     const next = await json<OperatorEventPage>(await call(`/platform/audit?tenant=${tenantId}&page=2`, ops.admin));
     expect(next.page).toBe(2);
     expect(next.items.map((x) => x.id)).not.toContain(first.items.at(-1)!.id);
-    expect(next.items.at(-1)!.action).toBe("tenant_created");
+    const last = await json<OperatorEventPage>(await call(`/platform/audit?tenant=${tenantId}&page=${Math.ceil(first.total / SIZE)}`, ops.admin));
+    expect(last.items.at(-1)!.action).toBe("tenant_created");
+  });
+
+  it("TEN-06 D-159 sorts the whole log, not the page, and takes the page sizes a list offers", async () => {
+    const page = async (q: string) => json<OperatorEventPage>(await call(`/platform/audit?${q}`, ops.support));
+    const oldest = await page("sort=when&size=25");
+    const times = oldest.items.map((x) => Date.parse(x.at));
+    expect([...times].sort((a, b) => a - b)).toEqual(times);
+    expect(oldest.items).toHaveLength(Math.min(25, oldest.total));
+    expect((await page("sort=operator")).items[0]!.operator.name).toBe("Ines Admin");
+    expect((await page("sort=-operator")).items[0]!.operator.name).toBe("Omar Second");
+    // A size or a sort no list offers is the usual one.
+    expect((await page("size=7&sort=secret")).items.map((x) => x.id)).toEqual((await page("")).items.map((x) => x.id));
   });
 
   it("TEN-06 filters the log by kind of change and by operator, with the agency and a page at a time (C10)", async () => {
@@ -190,7 +205,7 @@ describe("operator audit log (TEN-06, TEN-10)", () => {
     expect(renamed.total).toBe(1);
     expect(renamed.items.map((x) => x.action)).toEqual(["tenant_renamed"]);
 
-    const bySupport = await json<OperatorEventPage>(await call(`/platform/audit?operator=${ops.support}`, ops.admin));
+    const bySupport = await json<OperatorEventPage>(await call(`/platform/audit?operator=${ops.support}&size=100`, ops.admin));
     expect(bySupport.operatorId).toBe(ops.support);
     expect(bySupport.items.length).toBeGreaterThan(0);
     expect(bySupport.items.every((x) => x.operator.id === ops.support)).toBe(true);
@@ -198,8 +213,8 @@ describe("operator audit log (TEN-06, TEN-10)", () => {
 
     // All three together: Ines's plan changes to Valley Oak, two pages of them.
     const plans = await json<OperatorEventPage>(await call(`/platform/audit?tenant=${tenantId}&action=plan_changed&operator=${ops.admin}`, ops.support));
-    expect(plans).toMatchObject({ tenantId, action: "plan_changed", operatorId: ops.admin, total: OPERATOR_EVENT_PAGE_SIZE + 1 });
-    expect(plans.items).toHaveLength(OPERATOR_EVENT_PAGE_SIZE);
+    expect(plans).toMatchObject({ tenantId, action: "plan_changed", operatorId: ops.admin, total: SIZE + 1 });
+    expect(plans.items).toHaveLength(SIZE);
     expect(plans.items.every((x) => x.action === "plan_changed" && x.operator.id === ops.admin && x.tenant?.id === tenantId)).toBe(true);
     const rest = await json<OperatorEventPage>(await call(`/platform/audit?tenant=${tenantId}&action=plan_changed&operator=${ops.admin}&page=2`, ops.support));
     expect(rest.items).toHaveLength(1);

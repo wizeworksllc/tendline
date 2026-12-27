@@ -201,6 +201,20 @@ describe("incidents (QA-01 to QA-04)", () => {
     expect(await message(await send("/incidents", "POST", { occurredOn: yesterday(), occurredTime: "08:00", place: "Home", kindId: kind("other"), whatHappened: " " }, ana))).toBe("Say what happened");
   });
 
+  it("QA-02 D-159 sorts the incidents by any column, and pages them", async () => {
+    const list = (q: string) => get<IncidentList>(`/incidents?view=all${q}`, owner);
+    const when = (l: IncidentList) => l.items.map((x) => `${x.occurredAt.day}T${x.occurredAt.time}`);
+    const start = await list("");
+    expect(when(start)).toEqual([...when(start)].sort().reverse());
+    expect(when(await list("&sort=when"))).toEqual([...when(start)].sort());
+    const people = (await list("&sort=reporter")).items.map((x) => x.reportedBy.name);
+    expect(people).toEqual([...people].sort((a, b) => a.localeCompare(b)));
+    expect((await list("&sort=-state")).items.map((x) => x.reviewed)).toEqual((await list("&sort=state")).items.map((x) => x.reviewed).reverse());
+    for (const key of ["kind", "client"]) expect((await list(`&sort=${key}`)).items).toHaveLength(start.items.length);
+    // Another page of 10 has the rest, or is the last page there is.
+    expect((await list("&size=10&page=99")).items.length).toBeLessThanOrEqual(10);
+  });
+
   it("QA-04 the report counts by kind and month and lists open actions, with initials for the export", async () => {
     const i = await report({ occurredOn: yesterday(), occurredTime: "13:00", place: "Home", kindId: kind("complaint"), clientId, whatHappened: "Parent complained about a late visit" }, ana);
     await send(`/incidents/${i.id}/actions`, "POST", { what: "Call the parent back", assigneeId: owner, dueOn: "2099-01-01" }, owner);

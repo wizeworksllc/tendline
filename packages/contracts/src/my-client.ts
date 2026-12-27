@@ -16,15 +16,21 @@ export interface MyClientRow {
   facility: string | null;
   /** A final plan with crisis steps on the card. */
   plan: boolean;
+  /** AUTH-03: the open authorization that ends first, and what is left on it; null with none open. */
+  service: { name: string; unit: ServiceUnit; left: number; authorized: number } | null;
+  /** Their BCBA's name; null when nobody is assigned. */
+  bcba: string | null;
   /** The next visit with this person, not cancelled. */
   nextVisit: LocalTime | null;
 }
 
 /**
- * VISIT-15, D-131: the consultant's Individuals list in the address. show: one of MY_CLIENT_SHOWS; sort: "next"
- * for the next visit first (by name when left out); view: "cards"; page. Search words never go here.
+ * VISIT-15, D-131, D-159: the consultant's Individuals list in the address. show: one of MY_CLIENT_SHOWS; sort: one
+ * of MY_CLIENT_SORTS; view: "cards"; size; page. Search words never go here.
  */
-export const MY_CLIENT_LIST_QUERY = ["show", "sort", "view", "page"] as const;
+export const MY_CLIENT_LIST_QUERY = ["show", "sort", "view", "size", "page"] as const;
+export const MY_CLIENT_SORTS = ["name", "next", "left", "bcba"] as const;
+export type MyClientSort = (typeof MY_CLIENT_SORTS)[number];
 /** The Show filter: no crisis plan on the card, or no visit booked. */
 export const MY_CLIENT_SHOWS = ["no_plan", "no_visit"] as const;
 export type MyClientShow = (typeof MY_CLIENT_SHOWS)[number];

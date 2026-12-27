@@ -6,7 +6,7 @@ export const kindName = (k: IncidentKind, lang: Lang, terms: Terms) => (k.name ?
 
 /** CLIENT-01: the client on an incident as the reader may see them: in full, initials, or that it is one they don't see. */
 export function clientLabel(x: { client: TaskClient | null; clientHidden: boolean }, w: { noClient: string; hiddenClient: string }) {
-  if (x.client) return x.client.named ? `${x.client.lastName}, ${x.client.firstName}` : `${x.client.firstName.charAt(0)}.${x.client.lastName.charAt(0)}.`;
+  if (x.client) return x.client.named ? `${x.client.firstName} ${x.client.lastName}` : `${x.client.firstName.charAt(0)}.${x.client.lastName.charAt(0)}.`;
   return x.clientHidden ? w.hiddenClient : w.noClient;
 }
 

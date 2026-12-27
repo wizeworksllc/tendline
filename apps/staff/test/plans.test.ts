@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import type { PlanSummary } from "@tendline/contracts";
-import { staffWords, terms } from "@tendline/i18n";
+import { staffWords } from "@tendline/i18n";
 import { planState, planWhen } from "../lib/plans";
 
 const TODAY = "2026-12-14";
@@ -65,28 +65,19 @@ describe("Plans list (CLIENT-02)", () => {
     const page = read("../app/plans/page.tsx");
     expect(page).not.toContain("StatusTabs");
     expect(page).not.toContain("<aside");
-    // The plans coming due are the one Needs a look line, opening that status.
-    expect(page).toContain('<ActAlerts name="plans" lines={coming} />');
-    expect(page).toContain('href: href({ view: "due", type: undefined })');
-    const table = read("../app/plans/plans-table.tsx");
-    expect(table).toContain("<IndexFilters");
-    // Status first, starting on Need action; the type beside it on a wide screen; the BCBA in the panel.
-    expect(table).toContain('{ key: "view", label: w.statusTabs, place: "row", start: "action", options: statuses }');
-    expect(table).toContain('{ key: "type", label: w.types, place: "wide", options: types }');
-    expect(table).toContain('place: "panel" as const');
+    // D-159: the plans coming due are the alert, opening that status.
+    expect(page).toContain('list: { href: "/plans?view=due"');
+    expect(page).toContain("<ListRows");
+    const filters = read("../app/plans/filters.ts");
+    expect(filters).toContain('{ key: "view", label: w.statusTabs, icon: "status", start: "action", options: statuses }');
+    expect(filters).toContain('{ key: "type", label: w.types, icon: "kind", options: types }');
     // The search words stay in the browser.
-    expect(table).toContain("<SearchInput");
-    expect(table).not.toContain("router.replace");
-    for (const lang of ["en", "es"] as const) {
-      const w = staffWords(lang);
-      expect(w.shared.index.withCount(terms(lang).planTypePlural.crisis, 4)).toMatch(/\(4\)$/);
-      expect(w.clients.plans.filtersTitle.length).toBeGreaterThan(0);
-    }
+    expect(page).toContain("<ListSearch>");
   });
 
   it("CLIENT-01 D-64 names clients in full and keeps one link per row", () => {
     const src = read("../app/plans/plans-table.tsx");
-    expect(src).toContain("listName(p.client)");
+    expect(src).toContain("fullName(p.client)");
     expect(src).not.toMatch(/<th[^>]*>\{clientInitials/);
     // One Link to the plan in a row: no second "Continue" link to the same place.
     const rowBody = src.slice(src.indexOf("<tbody>"), src.indexOf("</tbody>"));

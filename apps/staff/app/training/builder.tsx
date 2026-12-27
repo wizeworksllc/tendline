@@ -7,6 +7,7 @@ import type { CourseEditor, CoursePreview, CourseView, Localized } from "@tendli
 import { courseBuilderWords, localize, type Lang } from "@tendline/i18n";
 import { CourseBuild, CourseList, CourseMenu, CoursePreviewPage, LessonEditor, NewCourse, PublishButton, RestoreButton, type BuilderApp, type CourseListRow } from "@tendline/ui/course-builder";
 import { useWords } from "@/components/lang";
+import { listParts } from "@/components/list-parts";
 import {
   addLesson,
   createCourse,
@@ -44,9 +45,9 @@ function useBuilder(): BuilderApp {
   return useMemo(() => ({ lang, linkAs: Link, go, refresh, actions }), [lang, go, refresh]);
 }
 
-export function Courses(p: { rows: CourseListRow[]; view: CourseView; builds: boolean; none: React.ReactNode }) {
+export function Courses(p: { rows: CourseListRow[]; view: CourseView; sort: string | undefined; builds: boolean; none: React.ReactNode }) {
   const { lang } = useWords();
-  return <CourseList {...p} lang={lang} linkAs={Link} />;
+  return <CourseList {...p} parts={listParts} lang={lang} linkAs={Link} />;
 }
 
 export function NewCourseButton({ courses }: { courses: { id: string; title: Localized }[] }) {

@@ -3,7 +3,7 @@ import { SERVICE_LOG_OWED_GROUPS, type MyServiceLogs, type ServiceLogAttention, 
 import { listPageWords } from "@tendline/i18n";
 import { CircleCheck, ClipboardList } from "@tendline/ui/icons";
 import { AppBar, PAGE, PageLede } from "@/components/app-bar";
-import { IndexList } from "@/components/index-parts";
+import { IndexList } from "@tendline/ui/index-parts";
 import { getWords } from "@/lib/lang";
 import { read } from "@/lib/read";
 import { AddLogLink } from "./add-log-link";

@@ -78,6 +78,8 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
 
   // Referrals.
   [READ, p("/referrals(/.*)?|/referral-files/:id"), need("referrals", "read")],
+  // The list with the words typed in its search bar.
+  [["POST"], p("/referrals/search"), need("referrals", "read")],
   [WRITE, p("/referrals(/.*)?"), need("referrals", "write")],
   // WEB-16: messages from the website go to the people who answer referrals.
   [READ, p("/website-messages"), need("referrals", "read")],
@@ -147,6 +149,8 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   // MSG-01 to MSG-04: everyone writes to colleagues; row-level security keeps each conversation to its people.
   [READ, p("/conversations(/.*)?"), need("staff_messages", "read")],
   [WRITE, p("/conversations(/.*)?"), need("staff_messages", "write")],
+  // The list with the words typed in its search bar.
+  [["POST"], p("/tasks/search"), need("tasks", "read")],
   [WRITE, p("/tasks(/.*)?"), need("tasks", "write")],
   // QA-01 to QA-03: everyone reports and reads what row-level security lets them; the handler lets only
   // those who review an incident review it and add corrective actions.

@@ -4,12 +4,14 @@ import { Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wize
 import type { BillingCenterMonth, BillingHome } from "@tendline/contracts";
 import { CircleAlert, Receipt, Wallet } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
-import { StatStrip } from "@tendline/ui/stat-strip";
-import { HomeNumber, HomePanel, HomePanels, HomeRow, HomeRows, HomeTodo, PANEL_ROWS, PanelEmpty, PanelLink, todoAll, todoFrom } from "@/components/home-parts";
+import { PageAlerts } from "@tendline/ui/alerts";
+import { ListTiles } from "@/components/list-parts";
+import { HomePanel, HomePanels, HomeRow, HomeRows, HomeTodo, PANEL_ROWS, PanelEmpty, PanelLink, todoAll, todoFrom } from "@/components/home-parts";
 import { RangeSelect } from "@/components/range-select";
 import { StateLabel } from "@/components/state-label";
 import { centerState, heldDetail, monthShort, previousMonthOf } from "@/lib/billing";
 import type { Lang } from "@tendline/i18n";
+import { tileDollars } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { invoiceName, invoiceState } from "@/lib/private-pay";
 import { rights } from "@/lib/rights";
@@ -17,7 +19,7 @@ import { getPayroll } from "./payroll/data";
 import { getPrivatePay } from "./private-pay/data";
 import { NewInvoiceDialog } from "./private-pay/dialogs";
 import { getBillingHome } from "./data";
-import { sheetHref, todoLines, waitingText } from "./home";
+import { paidShort, sheetHref, todoLines, waitingText } from "./home";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getWords()).t.office.billing.title };
@@ -49,6 +51,7 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
   const waiting = waitingText(home, lang);
   const owed = pay.invoices.filter((i) => i.owedCents > 0);
   const allHeld = raw.held === "all";
+  const short = paidShort(home, pay, lang);
   // The Regional Center numbers open the months grid; with no center yet, Regional Centers.
   const gridHref = home.months[0]?.centers.length ? "#months" : "/regional-centers";
   const lede = home.toEnter.length
@@ -79,6 +82,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         }
       />
 
+      <PageAlerts name="billing" groups={[{ key: "short", title: h.short.title(short.length), short: h.short.brief(short.length), tone: "warning", ids: short.map((x) => x.id), items: short.map(({ href, ...x }) => ({ ...x, act: { label: t.shared.index.open, href } })) }]} />
+
       <HomeTodo
         items={todoFrom(todo, (x) => (x.key.startsWith("overdue-") ? "error" : x.key.startsWith("payroll-") || x.key.startsWith("draft-") ? "waiting" : "warning"))}
         total={todo.length}
@@ -87,25 +92,18 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
         words={t.shared.home}
       />
 
-      {/* D-132: each number opens what it counts: the months grid, or the private-pay invoices. */}
-      <StatStrip label={h.money}>
-        <HomeNumber href={gridHref} title={h.waitingCenters} value={f.money(waiting.cents)} desc={waiting.text} />
-        <HomeNumber href="/billing/private-pay" title={h.waitingPrivate} value={f.money(pay.openCents)} desc={h.invoices(owed.length)} />
-        <HomeNumber
-          href="/billing/private-pay"
-          title={h.overdue}
-          value={<span className={pay.overdueCents ? "text-error" : undefined}>{f.money(pay.overdueCents)}</span>}
-          desc={pay.overdueCents ? h.invoices(owed.filter((i) => i.overdue).length) : h.overdueNone}
-        />
-        {now && (
-          <HomeNumber
-            href={gridHref}
-            title={h.soFar(f.label(monthShort(current, lang)))}
-            value={f.money(sum(now.centers, "amountCents"))}
-            desc={h.soFarText(sum(now.centers, "lines"), sum(now.centers, "held"))}
-          />
-        )}
-      </StatStrip>
+      {/* D-132, D-159: each number opens what it counts: the months grid, or the private-pay invoices. */}
+      <ListTiles
+        label={h.money}
+        tiles={[
+          { key: "centers", label: h.waitingCenters, value: tileDollars(waiting.cents), sub: waiting.text, tone: "main", href: gridHref },
+          { key: "private", label: h.waitingPrivate, value: tileDollars(pay.openCents), sub: h.invoices(owed.length), tone: "step", empty: !pay.openCents, href: "/billing/private-pay" },
+          { key: "overdue", label: h.overdue, value: tileDollars(pay.overdueCents), sub: pay.overdueCents ? h.invoices(owed.filter((i) => i.overdue).length) : h.overdueNone, tone: "over", empty: !pay.overdueCents, href: "/billing/private-pay?view=overdue#invoices" },
+          ...(now
+            ? [{ key: "month", label: h.soFar(f.label(monthShort(current, lang))), value: tileDollars(sum(now.centers, "amountCents")), sub: h.soFarText(sum(now.centers, "lines"), sum(now.centers, "held")), tone: "approved" as const, empty: !sum(now.centers, "amountCents"), href: gridHref }]
+            : []),
+        ]}
+      />
 
       <HomePanels>
         <HomePanel

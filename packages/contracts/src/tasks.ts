@@ -37,11 +37,14 @@ export type TaskView = (typeof TASK_VIEWS)[number];
 export const TASK_FILTERS = ["all", "not_done", "overdue", "due_soon", "done"] as const;
 export type TaskFilter = (typeof TASK_FILTERS)[number];
 /** The query GET /api/v1/tasks takes, and the pages that list tasks keep in their address. */
-export const TASK_QUERY = ["view", "state", "assignee", "client", "page"] as const;
+export const TASK_QUERY = ["view", "state", "assignee", "client", "sort", "size", "page"] as const;
+/** D-159: what tasks can be sorted by. `due`: open ones first, the soonest day on top, then done ones, the newest on top. */
+export const TASK_SORTS = ["due", "title", "person"] as const;
+export type TaskSort = (typeof TASK_SORTS)[number];
+export const TASK_SORT_START = "due";
 export type TaskQuery = Partial<Record<(typeof TASK_QUERY)[number], string>>;
-/** D-137: what the office's task list keeps in its address: the Show choice, the Filters and the page. Never a search word. */
-export const TASK_LIST_QUERY = ["tab", "assignee", "client", "page"] as const;
-export const TASK_PAGE_SIZE = 50;
+/** D-137: what the office's task list keeps in its address: the Show choice, the Filters, the sort and the page. Never a search word. */
+export const TASK_LIST_QUERY = ["tab", "assignee", "client", "sort", "size", "page"] as const;
 /** TASK-02: for this many minutes the person who marked a task done can undo it. The database holds the same limit (migration 0170). */
 export const TASK_UNDO_MINUTES = 10;
 export const TASK_MAX = { title: 200, notes: 2000, doneNote: 500 } as const;
@@ -87,6 +90,8 @@ export interface TaskList {
   items: Task[];
   /** Counts for the state filters, under the same view, person and client. */
   counts: Record<TaskFilter, number>;
+  /** How many the state and the words match, on every page. */
+  total: number;
   page: number;
   pages: number;
   /** The reader's today (D-26), so the screens word "due today" the same way. */

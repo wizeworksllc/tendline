@@ -7,7 +7,7 @@ import { ClipboardCheck } from "@tendline/ui/icons";
 import { listPageWords } from "@tendline/i18n";
 import { AddLogLink } from "@/components/add-log-link";
 import { SetUp } from "@/components/settings/set-up";
-import { IndexList } from "@/components/index-parts";
+import { IndexList } from "@tendline/ui/index-parts";
 import { PageHeader } from "@tendline/ui/page-header";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";

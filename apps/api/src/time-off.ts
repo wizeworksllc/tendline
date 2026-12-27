@@ -16,6 +16,9 @@ import {
   TIME_OFF_DAYS_BACK,
   TIME_OFF_MAX_DAYS,
   TIME_OFF_REVIEW_VIEWS,
+  listSort,
+  TIME_OFF_SORTS,
+  timeOffSortStart,
   type MyTimeOff,
   type StaffRole,
   type TimeOff,
@@ -28,7 +31,7 @@ import {
   type WhoIsOff,
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
-import { allPage } from "./all-page.ts";
+import { viewPage } from "./all-page.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { asBody, clock, id as idOf, Invalid, isoDate, optionalText, requiredText } from "./parse.ts";
 import { addDays, agencyZone } from "./time.ts";
@@ -146,7 +149,7 @@ interface Row extends Record<string, unknown> {
 }
 
 /** The requests matching `where` (written against the alias t), shaped, newest first. */
-async function requests(tx: Tx, where: SQL, order: "newest" | "oldest" = "newest", limit = 500, offset = 0): Promise<TimeOff[]> {
+async function requests(tx: Tx, where: SQL, order: "newest" | "oldest" | SQL = "newest", limit = 500, offset = 0): Promise<TimeOff[]> {
   const rows = await tx.execute<Row>(sql`
     select t.id, t.staff_id, s.name as staff_name, row_to_json(k) as kind, t.first_day::text, t.last_day::text,
       to_char(t.part_start, 'HH24:MI') as part_start, to_char(t.part_end, 'HH24:MI') as part_end, t.note, t.status,
@@ -163,7 +166,7 @@ async function requests(tx: Tx, where: SQL, order: "newest" | "oldest" = "newest
     join app.staff s on s.id = t.staff_id
     left join app.staff d on d.id = t.decided_by
     where ${where}
-    order by ${order === "newest" ? sql`t.first_day desc, t.created_at desc` : sql`t.first_day, t.created_at`}
+    order by ${order === "newest" ? sql`t.first_day desc, t.created_at desc` : order === "oldest" ? sql`t.first_day, t.created_at` : order}
     limit ${limit} offset ${offset}`);
   return rows.map((r) => ({
     id: r.id,
@@ -312,6 +315,8 @@ export function timeOffRoutes(db: Db) {
   // PTO-02: requests the reader decides, by view; waiting ones oldest first.
   r.get("/time-off", async (c) => {
     const view = (TIME_OFF_REVIEW_VIEWS as readonly string[]).includes(c.req.query("view") ?? "") ? (c.req.query("view") as TimeOffReviewView) : "waiting";
+    const who = c.req.query("staff");
+    const person = who && UUID.test(who) ? who : null;
     const body: TimeOffReview = await inTenant(c, async (tx) => {
       const scope = scopeOf(c.var.roles, c.var.userId);
       const [n] = await tx.execute<Record<TimeOffReviewView, number>>(sql`
@@ -320,9 +325,14 @@ export function timeOffRoutes(db: Db) {
           (count(*) filter (where ${VIEW_WHERE.declined}))::int as declined,
           count(*)::int as "all"
         from app.time_off t where ${scope}`);
-      const { page, limit, offset } = allPage(c, view, n!.all);
-      const items = await requests(tx, sql`${scope} and ${VIEW_WHERE[view]}`, view === "waiting" ? "oldest" : "newest", limit, offset);
-      return { items, counts: { waiting: n!.waiting, approved: n!.approved, declined: n!.declined, all: n!.all }, page };
+      const where = sql`${scope} and ${VIEW_WHERE[view]}${person ? sql` and t.staff_id = ${person}::uuid` : sql``}`;
+      const total = person ? (await tx.execute<{ n: number }>(sql`select count(*)::int as n from app.time_off t where ${where}`))[0]!.n : n![view];
+      const { page, limit, offset } = viewPage(c, view, total);
+      const sort = listSort(c.req.query("sort"), TIME_OFF_SORTS, timeOffSortStart(view));
+      const by = { person: sql`lower(s.name)`, days: sql`t.first_day`, kind: sql`lower(coalesce(k.name, k.code::text))`, hours: hoursOf("t", "k"), status: sql`t.status::text` }[sort.key];
+      const items = await requests(tx, where, c.req.query("size") ? sql`${by} ${sql.raw(sort.down ? "desc" : "asc")}, t.first_day desc, t.created_at desc` : view === "waiting" ? "oldest" : "newest", limit, offset);
+      const people = [...(await tx.execute<{ id: string; name: string }>(sql`select distinct s.id, s.name from app.time_off t join app.staff s on s.id = t.staff_id where ${scope} order by s.name`))].map((p) => ({ id: p.id, name: p.name }));
+      return { items, people, total, counts: { waiting: n!.waiting, approved: n!.approved, declined: n!.declined, all: n!.all }, page };
     });
     return c.json(body);
   });

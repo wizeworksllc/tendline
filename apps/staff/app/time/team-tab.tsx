@@ -2,24 +2,29 @@ import { PageAlerts } from "@tendline/ui/alerts";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, Card, CardBody, EmptyState, Heading, Stat, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
-import type { StaffRole, TeamWeekRow } from "@tendline/contracts";
+import { listSort, sortRows, TEAM_SORT_START, TEAM_WEEK_SORTS, type StaffRole, type TeamWeekRow, type TeamWeekSort } from "@tendline/contracts";
 import { hoursWords } from "@tendline/i18n";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import { Users } from "@tendline/ui/icons";
+import { IndexList, OpenCell, OpenHead } from "@tendline/ui/index-parts";
+import { RowShown } from "@tendline/ui/list-rows";
+import type { ListTile } from "@tendline/ui/list-tiles";
+import { IndexFilters, ListRows, ListTiles, SortHead } from "@/components/list-parts";
+import { PersonAvatar } from "@/components/person-avatar";
 import { ListAndPanel, SidePanel } from "@/components/list-and-panel";
 import { StateLabel } from "@/components/state-label";
 import { getPersonWeek, getTeamWeek, getTimeEntry } from "./data";
 import { ApproveTimeButton, SendBackEntryDialog } from "./dialogs";
 import { PickOne } from "./approve-tab";
 import { EntryDetails, firstName, hourNumber, plusDays, Stepper, WeekDays, type Words } from "./parts";
-import { TeamSelect } from "./team-select";
+import { tabFilter, weekColumns, weekPeriod } from "./filters";
 
 const OVER = 40 * 60;
 
-type Q = { week?: string; team?: string; person?: string; open?: string };
+type Q = { week?: string; team?: string; person?: string; open?: string; sort?: string };
 const href = (q: Q) => {
-  const s = new URLSearchParams(Object.entries({ tab: "team", ...q }).filter(([, v]) => v) as [string, string][]).toString();
-  return `/time?${s}`;
+  const s = new URLSearchParams(Object.entries(q).filter(([, v]) => v) as [string, string][]).toString();
+  return s ? `/time?${s}` : "/time";
 };
 
 /** A role as one word: the first of the person's roles. */
@@ -27,89 +32,87 @@ const roleOf = (roles: StaffRole[], words: Words) => (roles[0] ? words.terms.sta
 
 /**
  * TIME-01 (D-103): the week of everyone whose time the reader approves, day by
- * day, or one person's week when `person` is chosen.
+ * day, or one person's week when `person` is chosen. D-159: the search bar, four tiles, and the people under them;
+ * Saturday and Sunday have columns in a week someone worked or was off then.
  */
-export async function TeamTab({ q, words }: { q: Q; words: Words }) {
-  return q.person ? <PersonWeekView q={q} words={words} /> : <TeamTable q={q} words={words} />;
+export async function TeamTab({ q, sort, waiting, words }: { q: Q; sort: string | undefined; waiting: number; words: Words }) {
+  return q.person ? <PersonWeekView q={q} words={words} /> : <TeamTable q={q} sort={sort} waiting={waiting} words={words} />;
 }
 
-async function TeamTable({ q, words }: { q: Q; words: Words }) {
+async function TeamTable({ q, sort, waiting, words }: { q: Q; sort: string | undefined; waiting: number; words: Words }) {
   const { lang, f } = words;
   const o = hoursWords(lang).office;
   const team = await getTeamWeek(q.week, q.team);
   const week = team.monday === team.current ? undefined : team.monday;
   const days = Array.from({ length: 7 }, (_, i) => plusDays(team.monday, i));
-  const range = o.range(f.monthDay(team.monday), f.monthDay(days[6]!));
-  const hours = (m: number) => o.hours(hourNumber(m, lang));
   const sum = (pick: (p: TeamWeekRow) => number) => team.people.reduce((n, p) => n + pick(p), 0);
   const visitMinutes = sum((p) => p.visitMinutes);
   const otherMinutes = sum((p) => p.otherMinutes);
   const cell = (m: number, off = false) => (off ? <span className="text-secondary">{o.off}</span> : m ? hourNumber(m, lang) : <span aria-label={o.noDay} className="text-secondary">·</span>);
   const today = (d: string) => (d === team.today ? "bg-primary/5" : "");
+  const people = sortRows(team.people, listSort(sort, TEAM_WEEK_SORTS, TEAM_SORT_START), {
+    name: (p) => p.name,
+    visits: (p) => p.visitMinutes,
+    other: (p) => p.otherMinutes,
+    total: (p) => p.visitMinutes + p.otherMinutes,
+  });
+  const shown = days.map((d, i) => ({ d, i })).filter(({ i }) => i < 5 || team.people.some((p) => p.days[i]!.minutes > 0 || p.days[i]!.off));
+  const columns = weekColumns(lang);
+  const head = (key: TeamWeekSort, className?: string) => <SortHead column={columns[key]} start={TEAM_SORT_START} {...(className ? { className } : {})} />;
+  const number = (m: number) => f.number(Math.round(m / 6) / 10, 1);
+  const base = { week, team: q.team };
+  const tiles: ListTile[] = [
+    { key: "total", label: o.tile.total, short: o.tile.totalShort, value: number(visitMinutes + otherMinutes), sub: o.tile.people(team.people.length), tone: "main", empty: !(visitMinutes + otherMinutes), href: href(base), on: !sort },
+    { key: "visits", label: o.tile.visits, short: o.tile.visitsShort, value: number(visitMinutes), sub: o.tile.visitsSub, tone: "step", empty: !visitMinutes, href: href({ ...base, sort: "-visits" }), on: sort === "-visits" },
+    { key: "other", label: o.tile.other, short: o.tile.otherShort, value: number(otherMinutes), sub: o.tile.otherSub, tone: "step", empty: !otherMinutes, href: href({ ...base, sort: "-other" }), on: sort === "-other" },
+    { key: "approve", label: o.tile.approve, short: o.tile.approveShort, value: waiting, sub: o.tile.approveSub(waiting), tone: "short", href: "/time?tab=approve" },
+  ];
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Stepper
-          label={o.weekNav}
-          title={team.monday === team.current ? o.thisWeekRange(range) : range}
-          before={team.monday > team.first ? href({ week: plusDays(team.monday, -7), team: q.team }) : null}
-          after={team.monday < team.current ? href({ week: plusDays(team.monday, 7) === team.current ? undefined : plusDays(team.monday, 7), team: q.team }) : null}
-          beforeLabel={o.weekBefore}
-          afterLabel={o.weekAfter}
-        />
-        {team.teams.length > 0 && (
-          <TeamSelect
-            label={o.team}
-            value={q.team ?? ""}
-            options={[{ value: "", label: o.everyone }, ...team.teams.map((t) => ({ value: t.id, label: o.teamOf(t.name) }))]}
-            base={href({ week })}
+    <div className="flex flex-col gap-3">
+      <IndexList
+        toolbar={
+          <IndexFilters
+            period={weekPeriod(team, words)}
+            filters={[
+              tabFilter(waiting, lang),
+              ...(team.teams.length ? [{ key: "team", label: o.team, icon: "staff" as const, options: [{ value: "", label: o.everyone }, ...team.teams.map((t) => ({ value: t.id, label: o.teamOf(t.name) }))] }] : []),
+            ]}
+            sorts={{ columns: Object.values(columns), start: TEAM_SORT_START }}
           />
-        )}
-      </div>
-      <StatStrip label={range}>
-        <Stat>
-          <StatTitle>{o.people}</StatTitle>
-          <StatValue className="tabular-nums">{team.people.length}</StatValue>
-        </Stat>
-        <Stat>
-          <StatTitle>{o.visitTime}</StatTitle>
-          <StatValue className="tabular-nums">{hours(visitMinutes)}</StatValue>
-        </Stat>
-        <Stat>
-          <StatTitle>{o.otherTime}</StatTitle>
-          <StatValue className="tabular-nums">{hours(otherMinutes)}</StatValue>
-        </Stat>
-        <Stat>
-          <StatTitle>{o.total}</StatTitle>
-          <StatValue className="tabular-nums">{hours(visitMinutes + otherMinutes)}</StatValue>
-        </Stat>
-      </StatStrip>
-      {team.people.length ? (
-        <Card className="overflow-hidden">
+        }
+        numbers={<ListTiles label={o.tabTeam} tiles={tiles} />}
+      >
+      {people.length ? (
+        <ListRows rows={people.map((p) => ({ id: p.id, text: p.name }))} empty={<Card><EmptyState size="sm" title={o.noMatch} description={o.noMatchText} /></Card>}>
+        <Card>
           <Table size="sm" stack="xl">
             <thead>
               <tr>
-                <th scope="col">{o.person}</th>
-                {days.map((d) => (
+                {head("name")}
+                {shown.map(({ d }) => (
                   <th key={d} scope="col" className={`text-end whitespace-nowrap ${today(d)} ${d === team.today ? "text-primary" : ""}`}>
                     {`${f.weekday(d).slice(0, 3)} ${Number(d.slice(8))}`}
                   </th>
                 ))}
-                <th scope="col" className="text-end">{o.visits}</th>
-                <th scope="col" className="text-end">{o.other}</th>
-                <th scope="col" className="text-end">{o.total}</th>
+                {head("visits", "hidden text-end @6xl:table-cell")}
+                {head("other", "hidden text-end @6xl:table-cell")}
+                {head("total", "text-end")}
+                <OpenHead label={words.t.shared.index.open} />
               </tr>
             </thead>
             <tbody>
-              {team.people.map((p) => {
+              {people.map((p) => {
                 const total = p.visitMinutes + p.otherMinutes;
                 return (
-                  <tr key={p.id} className="row-link-host">
+                  <RowShown key={p.id} id={p.id}>
+                  <tr className="row-link-host">
                     <th scope="row" className="font-normal">
-                      <span className="flex flex-col gap-0.5">
+                      <span className="flex items-center gap-3">
+                      <PersonAvatar name={p.name} photoId={null} size="sm" label={false} className="flex-none" />
+                      <span className="flex min-w-0 flex-col gap-0.5">
                         <Link href={href({ person: p.id, week })} className="row-link font-semibold whitespace-nowrap">{p.name}</Link>
-                        <span className="text-sm whitespace-nowrap text-secondary max-xl:hidden">{o.roleLine(roleOf(p.roles, words), p.supervisor?.name ?? null)}</span>
+                        <span className="text-sm whitespace-nowrap text-secondary">{roleOf(p.roles, words)}</span>
                         {(p.waiting > 0 || p.sentBack > 0 || total > OVER) && (
                           <span className="flex flex-wrap gap-1.5 pt-1">
                             {p.waiting > 0 && <StateLabel text={o.waitingN(p.waiting)} tone="waiting" size="sm" />}
@@ -118,30 +121,23 @@ async function TeamTable({ q, words }: { q: Q; words: Words }) {
                           </span>
                         )}
                       </span>
+                      </span>
                     </th>
-                    {p.days.map((d, i) => (
-                      <td key={days[i]} data-label={f.label(f.weekday(days[i]!))} className={`text-end tabular-nums ${today(days[i]!)}`}>{cell(d.minutes, d.off && !d.minutes)}</td>
+                    {shown.map(({ d, i }) => (
+                      <td key={d} data-label={f.label(f.weekday(d))} className={`text-end tabular-nums ${today(d)}`}>{cell(p.days[i]!.minutes, p.days[i]!.off && !p.days[i]!.minutes)}</td>
                     ))}
-                    <td data-label={o.visits} className="text-end tabular-nums">{cell(p.visitMinutes)}</td>
-                    <td data-label={o.other} className="text-end tabular-nums">{cell(p.otherMinutes)}</td>
-                    <td data-label={o.total} className="text-end font-semibold tabular-nums whitespace-nowrap">{hours(total)}</td>
+                    <td data-label={o.visits} className="hidden text-end tabular-nums @6xl:table-cell">{cell(p.visitMinutes)}</td>
+                    <td data-label={o.other} className="hidden text-end tabular-nums @6xl:table-cell">{cell(p.otherMinutes)}</td>
+                    <td data-label={o.total} className="text-end font-semibold tabular-nums whitespace-nowrap">{hourNumber(total, lang)}</td>
+                    <OpenCell />
                   </tr>
+                  </RowShown>
                 );
               })}
             </tbody>
-            <tfoot>
-              <tr className="bg-base-200">
-                <th scope="row">{o.everyone}</th>
-                {days.map((d, i) => (
-                  <td key={d} data-label={f.label(f.weekday(d))} className="text-end font-semibold tabular-nums">{cell(sum((p) => p.days[i]!.minutes))}</td>
-                ))}
-                <td data-label={o.visits} className="text-end font-semibold tabular-nums">{cell(visitMinutes)}</td>
-                <td data-label={o.other} className="text-end font-semibold tabular-nums">{cell(otherMinutes)}</td>
-                <td data-label={o.total} className="text-end font-semibold tabular-nums whitespace-nowrap">{hours(visitMinutes + otherMinutes)}</td>
-              </tr>
-            </tfoot>
           </Table>
         </Card>
+        </ListRows>
       ) : (
         <Card>
           <CardBody>
@@ -149,6 +145,7 @@ async function TeamTable({ q, words }: { q: Q; words: Words }) {
           </CardBody>
         </Card>
       )}
+      </IndexList>
       <p className="text-sm text-secondary">{o.teamKey}</p>
     </div>
   );

@@ -9,9 +9,9 @@
 // current, and nothing else is: no visit record, address, plan or
 // authorization. Someone they do not work with keeps their initials (D-91).
 import { Hono, type Context } from "hono";
-import { and, desc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { auditEvents, authorizations, clients, facilities, individualNotes, noteTemplates, placeAssignments, staff, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { LAST_NOTE_WORDS, MY_NOTE_FILTERS, MY_NOTES_PAGE, TEAM_NOTES_PAGE, type LastNote, type MyNoteRow, type MyNotes, type NoteAnswers, type NoteField, type TeamNote, type TeamNoteRow, type TeamNotes } from "@tendline/contracts";
+import { LAST_NOTE_WORDS, listPage, listSize, listSort, MY_NOTE_FILTERS, MY_NOTE_SORT_START, MY_NOTE_SORTS, TEAM_NOTES_PAGE, type MyNoteSearch, type MyNoteSort, type LastNote, type MyNoteRow, type MyNotes, type NoteAnswers, type NoteField, type TeamNote, type TeamNoteRow, type TeamNotes } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { addendaOf, readsWholeNote, startableTemplates } from "./individual-notes.ts";
@@ -167,7 +167,7 @@ export function teamNoteRoutes(db: Db) {
   // VISIT-24: the reader's own notes. Every draft they can still finish, then their submitted notes a page at a time.
   r.get("/me/notes", async (c) => {
     if (!c.var.userId) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
-    return c.json(await myNotes(c, c.var.userId, c.req.query("status"), asked(c), null));
+    return c.json(await myNotes(c, c.var.userId, c.req.query(), null));
   });
 
   // The same by words typed: the individual's name or UCI. They go in the body, never a URL.
@@ -175,18 +175,20 @@ export function teamNoteRoutes(db: Db) {
     if (!c.var.userId) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
     const body: unknown = await c.req.json().catch(() => null);
     const { q } = parseSearchWords(body);
-    const status = (body as { status?: unknown }).status;
-    return c.json(await myNotes(c, c.var.userId, typeof status === "string" ? status : undefined, 1, q));
+    const said = Object.fromEntries(Object.entries(body as object).filter(([, v]) => typeof v === "string"));
+    return c.json(await myNotes(c, c.var.userId, said, q));
   });
 
-  function myNotes(c: Context<Env>, me: string, status: string | undefined, at: number, q: string | null): Promise<MyNotes> {
+  function myNotes(c: Context<Env>, me: string, asks: Partial<Omit<MyNoteSearch, "q">>, q: string | null): Promise<MyNotes> {
+    const { key, down } = listSort(asks.sort, MY_NOTE_SORTS, MY_NOTE_SORT_START);
+    const size = listSize(asks.size);
     return inTenant(c, async (tx): Promise<MyNotes> => {
       // A draft of a cancelled visit can never be submitted, so it is not one to finish.
       const DRAFT = sql`(${individualNotes.submittedAt} is null and (${visits.status} is null or ${visits.status} <> 'cancelled'))`;
       const like = q ? `%${q}%` : null;
       const words = like ? or(ilike(sql`${clients.firstName} || ' ' || ${clients.lastName}`, like), ilike(clients.uci, like)) : undefined;
       const mine = and(eq(individualNotes.createdBy, me), or(DRAFT, NEWEST), words);
-      const view = MY_NOTE_FILTERS.find((x) => x === status) ?? "all";
+      const view = MY_NOTE_FILTERS.find((x) => x === asks.status) ?? "all";
       const [n] = await tx
         .select({ drafts: sql<number>`(count(*) filter (where ${DRAFT}))::int`, submitted: sql<number>`(count(*) filter (where ${NEWEST}))::int` })
         .from(individualNotes)
@@ -195,7 +197,13 @@ export function teamNoteRoutes(db: Db) {
         .where(mine);
       const counts = { all: n!.drafts + n!.submitted, drafts: n!.drafts, submitted: n!.submitted };
       const total = counts[view];
-      const page = Math.min(at, Math.max(1, Math.ceil(total / MY_NOTES_PAGE)));
+      const page = Math.min(listPage(asks.page), Math.max(1, Math.ceil(total / size)));
+      const by: Record<MyNoteSort, SQL> = {
+        name: sql`lower(${clients.firstName} || ' ' || ${clients.lastName})`,
+        date: sql`coalesce(${visits.scheduledStart}, ${individualNotes.createdAt})`,
+        service: sql`lower(coalesce(${vendorServices.name}, ${noteTemplates.name}))`,
+        state: sql`(${individualNotes.submittedAt} is not null)`,
+      };
       const rows = await tx
         .select({
           id: individualNotes.id,
@@ -214,9 +222,9 @@ export function teamNoteRoutes(db: Db) {
         .leftJoin(authorizations, eq(authorizations.id, visits.authorizationId))
         .leftJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
         .where(and(mine, view === "drafts" ? DRAFT : view === "submitted" ? NEWEST : undefined))
-        .orderBy(sql`${individualNotes.submittedAt} is not null`, sql`coalesce(${individualNotes.submittedAt}, ${individualNotes.updatedAt}) desc`, desc(individualNotes.id))
-        .limit(MY_NOTES_PAGE)
-        .offset((page - 1) * MY_NOTES_PAGE);
+        .orderBy(down ? desc(by[key]) : asc(by[key]), sql`coalesce(${individualNotes.submittedAt}, ${individualNotes.updatedAt}) desc`, desc(individualNotes.id))
+        .limit(size)
+        .offset((page - 1) * size);
       await tx.insert(auditEvents).values(audit(c, "view", "individual_note", null, null, { list: "my_notes", count: rows.length }));
       const items = rows.map(({ saved, submitted, start, ...r }): MyNoteRow => ({ ...r, start: split(start)!, savedAt: split(saved)!, submittedAt: split(submitted) }));
       return { today: await todayOf(tx), items, counts, total, page };

@@ -145,7 +145,7 @@ export interface TodoItem {
   action: ReactNode;
 }
 
-const TONE = { waiting: "bg-primary/10 text-primary", warning: "bg-warning/15 text-warning-content", error: "bg-error/15 text-error" } as const;
+const TONE = { waiting: "bg-primary/10 text-primary", warning: "bg-warning/15 text-warning", error: "bg-error/15 text-error" } as const;
 
 /**
  * D-132: To do, first on every home. TODO_ROWS jobs at most, then "See all N".

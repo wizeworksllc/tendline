@@ -2,16 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
-import { OPERATOR_EVENT_QUERY, type OperatorEvent, type OperatorEventPage, type OperatorEventQuery } from "@tendline/contracts";
+import { OPERATOR_EVENT_ACTIONS, OPERATOR_EVENT_QUERY, OPERATOR_EVENT_SORT_START, type OperatorEventSort, type OperatorEvent, type OperatorEventPage, type OperatorEventQuery } from "@tendline/contracts";
 import { consoleWords, domainSetupWords, terms } from "@tendline/i18n";
 import { ScrollText } from "@tendline/ui/icons";
 import { IndexList } from "@tendline/ui/index-parts";
-import { ListToolbar } from "@tendline/ui/list-toolbar";
+import type { SortColumn } from "@tendline/ui/list-sort";
 import { PageHeader } from "@tendline/ui/page-header";
-import { Pager } from "@/components/pager";
+import { IndexFilters, ListFoot, SortHead } from "@/components/list-parts";
 import { getJson } from "@/lib/api";
 import { clock, monthName, plainDay } from "@/lib/format";
-import { AuditFilters } from "./audit-filters";
 
 export const metadata: Metadata = { title: "Audit log" };
 
@@ -19,6 +18,14 @@ const t = consoleWords;
 const domainKind = terms("en").domainKind;
 /** Addresses shown in a row before the rest fold into "and 2 more". */
 const HOSTS_SHOWN = 3;
+
+const COLUMNS: Record<OperatorEventSort, SortColumn<OperatorEventSort>> = {
+  when: { key: "when", label: "When", holds: "date" },
+  operator: { key: "operator", label: t.auditFilters.operator, holds: "text" },
+  action: { key: "action", label: t.auditFilters.action, holds: "text" },
+  tenant: { key: "tenant", label: t.auditFilters.tenant, holds: "text" },
+};
+const head = (key: OperatorEventSort, className?: string) => <SortHead column={COLUMNS[key]} start={OPERATOR_EVENT_SORT_START} {...(className ? { className } : {})} />;
 
 /** The addresses an agency was made with or went live on, the first few by name. */
 function Hosts({ hosts }: { hosts: string[] }) {
@@ -148,24 +155,29 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
         description="Every change an operator made in the console: agencies, addresses, add-ons, training courses, two-person requests and restore tests. What support did inside an agency is in that agency's own audit log, which its Owners read."
       />
 
-      {/* D-143: the filters are the top of the list's card. */}
+      {/* C10: the choices are in the address, so a view can be shared; the API applies them together. */}
       <IndexList
         toolbar={
-          <ListToolbar>
-            <AuditFilters log={log} />
-          </ListToolbar>
+          <IndexFilters
+            filters={[
+              { key: "action", label: t.auditFilters.action, icon: "kind", options: [{ value: "", label: t.auditFilters.allActions }, ...OPERATOR_EVENT_ACTIONS.map((a) => ({ value: a, label: t.operatorEvent[a] }))] },
+              { key: "tenant", label: t.auditFilters.tenant, icon: "partner", options: [{ value: "", label: t.auditFilters.allTenants }, ...log.tenants.map((x) => ({ value: x.id, label: x.name }))] },
+              { key: "operator", label: t.auditFilters.operator, icon: "staff", options: [{ value: "", label: t.auditFilters.allOperators }, ...log.operators.map((o) => ({ value: o.id, label: o.name }))] },
+            ]}
+            sorts={{ columns: Object.values(COLUMNS), start: OPERATOR_EVENT_SORT_START }}
+          />
         }
       >
       {log.items.length ? (
         <Card className="@container overflow-hidden">
           <Table size="sm" stack="xl">
-            <caption className="sr-only">Operator changes{chosen ? ` to ${chosen.name}` : ""}, newest first</caption>
+            <caption className="sr-only">Operator changes{chosen ? ` to ${chosen.name}` : ""}</caption>
             <thead>
               <tr>
-                <th scope="col">When</th>
-                <th scope="col" className="hidden @4xl:table-cell">Operator</th>
-                <th scope="col" className="hidden @xl:table-cell">What</th>
-                <th scope="col" className="hidden @xl:table-cell">Tenant</th>
+                {head("when")}
+                {head("operator", "hidden @4xl:table-cell")}
+                {head("action", "hidden @xl:table-cell")}
+                {head("tenant", "hidden @xl:table-cell")}
                 <th scope="col" className="hidden @xl:table-cell">Detail</th>
               </tr>
             </thead>
@@ -214,7 +226,7 @@ export default async function AuditLogPage({ searchParams }: { searchParams: Pro
           </CardBody>
         </Card>
       )}
-      <Pager page={log.page} pageSize={log.pageSize} total={log.total} />
+      <ListFoot page={log.page} total={log.total} />
       </IndexList>
     </div>
   );
