@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { Button } from "@wizeworks/silicaui-react";
+import { Trash2 } from "@tendline/ui/icons";
 import { ConsequenceDialog, type ConsequenceLine } from "@tendline/ui/consequence-dialog";
 import { useWords } from "./lang";
 
@@ -18,6 +19,7 @@ export function RemoveButton({
   cancelLabel,
   impact,
   remove,
+  foot = false,
 }: {
   label: string;
   /** The button's full name where a list repeats it, starting with the label: "End: Tomás Reyes". */
@@ -30,6 +32,8 @@ export function RemoveButton({
   impact: () => Promise<{ lines: ConsequenceLine[] | null; error: string | null }>;
   /** Returns why it was refused, or null once done. */
   remove: () => Promise<string | null>;
+  /** At the foot of a side panel, beside full-size buttons, only a bin; the label is its name. */
+  foot?: boolean;
 }) {
   const { t } = useWords();
   const [open, setOpen] = useState(false);
@@ -53,7 +57,11 @@ export function RemoveButton({
   return (
     <>
       {/* A row action: the same small button as every other row action (Settings: Users "Change roles"), 44 px on a phone. */}
-      <Button size="sm" className="max-sm:min-h-11" aria-label={name} onClick={openDialog}>{label}</Button>
+      {foot ? (
+        <Button className="btn-square" aria-label={label} title={label} onClick={openDialog}><Trash2 aria-hidden /></Button>
+      ) : (
+        <Button size="sm" className="max-sm:min-h-11" aria-label={name} onClick={openDialog}>{label}</Button>
+      )}
       <ConsequenceDialog
         open={open}
         onOpenChange={setOpen}

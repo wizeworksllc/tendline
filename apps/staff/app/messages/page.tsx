@@ -1,70 +1,60 @@
 import type { Metadata } from "next";
-import { Card, CardBody, List, ListRow } from "@wizeworks/silicaui-react";
-import { ALL_VIEW_PAGE, MESSAGE_VIEWS, type MessageView, type WebsiteMessageList } from "@tendline/contracts";
+import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
+import { MESSAGE_LIST_QUERY, MESSAGE_VIEWS, messageSortStart, type MessageListQuery } from "@tendline/contracts";
+import { PageAlerts } from "@tendline/ui/alerts";
+import { Mail } from "@tendline/ui/icons";
+import { IndexList } from "@tendline/ui/index-parts";
+import { ListSearch } from "@tendline/ui/list-rows";
 import { PageHeader } from "@tendline/ui/page-header";
-import { Pager } from "@/components/pager";
-import { pageOf } from "@/lib/page-of";
-import { StatusTabs } from "@/components/status-tabs";
-import { api } from "@/lib/api";
+import { IndexFilters, ListFoot } from "@/components/list-parts";
+import { SetUp } from "@/components/settings/set-up";
 import { getWords } from "@/lib/lang";
-import { readerZone } from "@/lib/zone";
-import { MessageActions } from "./message-actions";
+import { listMessages } from "./data";
+import { lateGroups, messageColumns, messageFilters } from "./messages";
+import { MessageResults, MessagesTable } from "./messages-table";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getWords();
   return { title: t.clients.messages.title };
 }
 
-async function getMessages(view: MessageView, page: number): Promise<WebsiteMessageList> {
-  const res = await api(`/website-messages?view=${view}&page=${page}`);
-  if (!res.ok) throw new Error(`GET /website-messages failed with ${res.status}`);
-  return (await res.json()) as WebsiteMessageList;
-}
-
 /**
- * WEB-16: what visitors wrote on the website's contact page. Waiting ones
- * oldest first, so the longest wait is on top; done ones newest first. Each
- * shows who wrote, how to answer, what it is about and the whole message.
+ * WEB-16: what visitors wrote on the website's contact page. D-160, the index page standard (D-159): it starts on
+ * Waiting with the longest wait on top, and a message opens beside the list. The ones that waited 3 days are in the pill.
  */
-export default async function MessagesPage({ searchParams }: { searchParams: Promise<{ view?: string; page?: string }> }) {
+export default async function MessagesPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
-  const view = MESSAGE_VIEWS.find((v) => v === raw.view) ?? "open";
-  const [list, zone, { t, terms, f }] = await Promise.all([getMessages(view, pageOf(raw.page)), readerZone(), getWords()]);
+  const filters: MessageListQuery = Object.fromEntries(MESSAGE_LIST_QUERY.map((k) => [k, raw[k] || undefined]));
+  const view = MESSAGE_VIEWS.find((v) => v === filters.view) ?? "open";
+  const [list, { lang, t }] = await Promise.all([listMessages(filters), getWords()]);
   const w = t.clients.messages;
-  const when = (iso: string) => f.stamp(iso, zone ?? undefined);
 
   return (
-    <div className="flex flex-col gap-page">
-      <PageHeader title={w.title} description={w.lede} />
-      <StatusTabs
-        label={w.tabs}
-        tabs={MESSAGE_VIEWS.map((v) => ({ label: { open: w.waiting, done: w.done, all: w.all }[v], href: v === "open" ? "/messages" : `/messages?view=${v}`, count: list.counts[v], current: v === view }))}
-      />
-      {list.items.length ? (
-        <Card>
-          <CardBody className="gap-0 px-5 py-1 sm:px-6">
-            <List>
-              {list.items.map((m) => (
-                <ListRow key={m.id} className="flex flex-col items-stretch gap-3 border-t border-base-300 px-0 py-4 first:border-t-0">
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <span className="font-semibold">{m.name}</span>
-                    <span className="text-sm text-secondary">{when(m.receivedAt)}</span>
-                  </div>
-                  <p className="text-sm text-secondary">
-                    {[terms.messageTopic[m.topic], m.email, m.phone, m.lang === "es" ? w.inSpanish : null].filter(Boolean).join(" · ")}
-                  </p>
-                  <p className="whitespace-pre-line break-words">{m.body}</p>
-                  {m.doneAt && <p className="text-sm text-secondary">{w.doneBy(m.doneBy, when(m.doneAt))}</p>}
-                  <MessageActions message={m} />
-                </ListRow>
-              ))}
-            </List>
-          </CardBody>
-        </Card>
-      ) : (
-        <p className="text-secondary">{{ open: w.noneWaiting, done: w.noneDone, all: w.noneAll }[view]}</p>
-      )}
-      {view === "all" && <Pager page={list.page} pageSize={ALL_VIEW_PAGE} total={list.counts.all} />}
-    </div>
+    <ListSearch>
+      <div className="flex flex-col gap-page">
+        <PageHeader title={w.title} description={w.lede} actions={<SetUp page="messages" />} />
+        <PageAlerts name="messages" groups={lateGroups(list.late, lang)} />
+        <IndexList toolbar={<IndexFilters filters={messageFilters(list.counts, lang)} sorts={{ columns: Object.values(messageColumns(lang)), start: messageSortStart(view) }} />}>
+          <MessageResults filters={filters} view={view}>
+            {list.items.length ? (
+              <>
+                <MessagesTable items={list.items} view={view} />
+                <ListFoot page={list.page} total={list.total} />
+              </>
+            ) : (
+              <Card>
+                <CardBody>
+                  <EmptyState
+                    icon={<Mail aria-hidden />}
+                    title={list.counts[view] ? w.noMatch : w.noneTitle}
+                    description={list.counts[view] ? undefined : { open: w.noneWaiting, done: w.noneDone, all: w.noneAll }[view]}
+                  />
+                </CardBody>
+              </Card>
+            )}
+          </MessageResults>
+        </IndexList>
+      </div>
+    </ListSearch>
   );
 }

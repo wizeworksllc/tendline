@@ -1,0 +1,19 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "place": "clients"
+    }
+  },
+  "requirements": [
+    "WEB-16"
+  ],
+  "en": {
+    "title": "Messages from your website are easier to answer",
+    "text": "Find, filter and sort them. Click one to read it beside the list, then call, email or mark it done. You are told when one has waited 3 days."
+  },
+  "es": {
+    "title": "Los mensajes de su sitio web son más fáciles de responder",
+    "text": "Búsquelos, fíltrelos y ordénelos. Haga clic en uno para leerlo junto a la lista y luego llame, escriba o márquelo como hecho. Se le avisa cuando uno lleva 3 días."
+  }
+}

@@ -21,6 +21,7 @@ import { seedCrisis } from "./crisis.ts";
 import { seedTasks } from "./tasks.ts";
 import { seedMessages } from "./messages.ts";
 import { seedQuestions } from "./questions.ts";
+import { seedWebsiteMessages } from "./website-messages.ts";
 import { seedIncidents } from "./incidents.ts";
 import { seedReferrals } from "./referrals.ts";
 import { seedSupervisorVisits } from "./supervisor-visits.ts";
@@ -379,6 +380,8 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       lines.push(toDo ? `${t.slug}: ${toDo} tasks` : `${t.slug}: already has tasks, left as is`);
       const asked = await withTenant(db, { tenantId: t.id }, (tx) => seedQuestions(tx, t.slug));
       lines.push(asked ? `${t.slug}: ${asked} questions to the office` : `${t.slug}: already has questions, left as is`);
+      const wrote = await withTenant(db, { tenantId: t.id }, (tx) => seedWebsiteMessages(tx));
+      lines.push(wrote ? `${t.slug}: ${wrote} messages from the website` : `${t.slug}: already has messages from the website, or no office staff; left as is`);
       const reported = await withTenant(db, { tenantId: t.id }, (tx) => seedIncidents(tx, t.slug));
       lines.push(reported ? `${t.slug}: ${reported} incidents` : `${t.slug}: already has incidents, left as is`);
       const said = await withTenant(db, { tenantId: t.id }, (tx) => seedMessages(tx, t.slug));

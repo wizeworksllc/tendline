@@ -108,6 +108,7 @@ export const SET_UP = {
   communityPartners: ["service-log-templates", "note-templates"],
   visits: ["service-log-templates", "note-templates", "visit-verification"],
   individuals: ["service-log-templates", "note-templates", "plan-templates", "import", "record-retention"],
+  messages: ["website"],
   plans: ["plan-templates", "report-deadlines"],
   incidents: ["incident-kinds"],
   staff: ["users", "onboarding", "supervision"],

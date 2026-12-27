@@ -107,6 +107,37 @@ describe("website messages (WEB-16)", () => {
     expect(JSON.stringify(rows)).not.toContain("Saturdays");
   });
 
+  it("WEB-16 D-160 sorts, filters by topic, finds words sent in the body, opens one, and lists what waited 3 days", async () => {
+    const tenantId = (await resolveTenant(t.app.db, staffHost))!.tenantId;
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`insert into app.website_messages (name, phone, topic, body, lang, received_at, done_at) values
+        ('Zoe Late', '(559) 555-0190', 'careers', 'Any openings?', 'en', now() - interval '4 days 2 hours', null),
+        ('Abe Exact', '(559) 555-0191', 'careers', 'Weekend shifts?', 'en', now() - interval '3 days 1 minute', null),
+        ('Ann Almost', '(559) 555-0192', 'careers', 'A question', 'en', now() - interval '2 days 23 hours', null),
+        ('Old Done', '(559) 555-0193', 'careers', 'Thank you', 'en', now() - interval '9 days', now())`),
+    );
+    const get = async (query: string) => (await (await call(`/website-messages?${query}`, staffHost)).json()) as WebsiteMessageList;
+    const names = (l: WebsiteMessageList) => l.items.map((m) => m.name);
+    // Waiting starts with the longest wait; All with the newest. Done ones never count as late.
+    expect(names(await get("topic=careers"))).toEqual(["Zoe Late", "Abe Exact", "Ann Almost"]);
+    expect(names(await get("topic=careers&view=all"))).toEqual(["Ann Almost", "Abe Exact", "Zoe Late", "Old Done"]);
+    expect(names(await get("topic=careers&sort=-name"))).toEqual(["Zoe Late", "Ann Almost", "Abe Exact"]);
+    const page = await get("topic=private_pay");
+    expect([page.items.length, page.total, page.late.map((m) => [m.name, m.waitedDays])]).toEqual([10, 10, [["Zoe Late", 4], ["Abe Exact", 3]]]);
+
+    const find = async (body: object) => (await (await call("/website-messages/search", staffHost, { method: "POST", body: JSON.stringify(body) })).json()) as WebsiteMessageList;
+    expect(names(await find({ q: "WEEKEND abe" }))).toEqual(["Abe Exact"]);
+    expect(names(await find({ q: "old", view: "all" }))).toEqual(["Old Done"]);
+    // A percent sign is a character, not a wildcard.
+    expect((await find({ q: "%", view: "all" })).total).toBe(0);
+
+    const one = page.late[0]!.id;
+    const got = await call(`/website-messages/${one}`, staffHost);
+    expect(await got.json()).toMatchObject({ name: "Zoe Late", body: "Any openings?", waitedDays: 4, doneAt: null });
+    expect((await call(`/website-messages/${one}`, "app.tk.localhost")).status).toBe(404);
+    expect((await call("/website-messages/not-an-id", staffHost)).status).toBe(404);
+  });
+
   it("WEB-16 a visitor's words cannot be changed afterwards", async () => {
     const tenantId = (await resolveTenant(t.app.db, staffHost))!.tenantId;
     await expect(withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.website_messages set body = 'changed'`))).rejects.toMatchObject({ cause: { message: "a website message cannot be changed" } });
