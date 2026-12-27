@@ -22,10 +22,10 @@
   ],
   "en": {
     "title": "See the month's hours on Service logs",
-    "text": "Color tiles show the hours scheduled this month against what is authorized, who is short or over, and what is completed, used and approved. Click a tile to open its list."
+    "text": "Color tiles show the month's hours: scheduled, authorized, short, over, completed, used and approved. Click a tile to open its list. The Usage list shows each individual's initials and hours."
   },
   "es": {
     "title": "Vea las horas del mes en Registros de servicio",
-    "text": "Mosaicos de color muestran las horas programadas del mes frente a las autorizadas, a quién le faltan o sobran, y lo realizado, usado y aprobado. Toque un mosaico para abrir su lista."
+    "text": "Mosaicos de color muestran las horas del mes: programadas, autorizadas, faltantes, de más, realizadas, usadas y aprobadas. Toque uno para abrir su lista, con las iniciales y horas de cada persona."
   }
 }
