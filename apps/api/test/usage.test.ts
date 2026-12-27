@@ -118,7 +118,11 @@ describe("VISIT-31 D-153 the month's usage", () => {
     expect(await logs("/approvals", "&who=supervisor")).toBe(1);
     expect(await logs("/approvals", "&who=consultant")).toBe(3);
     expect(await logs("/approvals", "&who=nobody")).toBe(4);
-    expect(await logs("/me/service-logs", "&who=consultant", cam)).toBe(2);
+    // D-157: the office lists the approved ones, however they were approved.
+    await addVisit(anaRegular, ana, cam, `${YEAR}-05-08`, "approved");
+    const approved = await json<{ total: number; counts: { approved: number } }>(send(`/approvals?view=approved&month=${YEAR}-05`));
+    expect([approved.total, approved.counts.approved]).toEqual([1, 1]);
+    expect(await logs("/me/service-logs", "&who=consultant", cam)).toBe(3);
     expect(await logs("/me/service-logs", "&who=supervisor", cam)).toBe(0);
   });
 

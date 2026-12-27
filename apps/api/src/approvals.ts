@@ -40,8 +40,8 @@ const orderOf = ({ key, down }: ListSort<ApprovalSort>): SQL[] => (key === "wait
 /** D-146: a visit that happened and has no submitted log: checked out, or its booked time passed with no check-in. */
 const NO_SUBMITTED_LOG = or(and(eq(visits.status, "in_progress"), isNotNull(visits.checkOutAt)), and(eq(visits.status, "scheduled"), sql`${visits.scheduledEnd} <= now()`));
 
-/** Which view of the approvals page a visit is under besides All, if any. */
-function viewOf(r: Row, last: ApprovalEntry | null, since: number): Exclude<ApprovalView, "all"> | null {
+/** Which view of the approvals page a visit is under besides All and Approved, if any. */
+function viewOf(r: Row, last: ApprovalEntry | null, since: number): Exclude<ApprovalView, "all" | "approved"> | null {
   if (r.v.status === "submitted") return "review";
   if (r.v.status === "in_progress" || r.v.status === "scheduled") return "todo";
   if (r.v.status === "sent_back") return "sent_back";
@@ -53,7 +53,7 @@ export function approvalRoutes(db: Db) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
 
-  // ?view=review|todo|sent_back|auto|all  ?month=YYYY-MM  ?service=<kind>  ?staff=<id>  ?client=<id>  ?who=consultant|supervisor  ?sort=  ?size=  ?page= (D-155).
+  // ?view=review|todo|sent_back|approved|auto|all  ?month=YYYY-MM  ?service=<kind>  ?staff=<id>  ?client=<id>  ?who=consultant|supervisor  ?sort=  ?size=  ?page= (D-155).
   // Without a sort, what waits longest is first, so nothing waits at the bottom; without a size, every row comes.
   // All is every service log, however old, the newest first (D-139). It holds the reader's own too.
   r.get("/approvals", async (c) => {
@@ -117,11 +117,12 @@ export function approvalRoutes(db: Db) {
         });
       const ownWaiting = placed.filter((p) => p.own).length;
       const every = and(HAS_SERVICE_LOG, fits);
-      const counts = { review: 0, todo: 0, sent_back: 0, auto: 0, all: await tx.$count(visits, every) } satisfies Record<ApprovalView, number>;
+      const approved = and(inArray(visits.status, ["approved", "billed", "locked"]), fits);
+      const counts = { review: 0, todo: 0, sent_back: 0, auto: 0, approved: await tx.$count(visits, approved), all: await tx.$count(visits, every) } satisfies Record<ApprovalView, number>;
       for (const p of placed) if (p.view) counts[p.view] += 1;
       const here = placed.filter((p) => p.view === view).map((p) => p.x.v.id);
-      const shown = await serviceLogPage(tx, view === "all" ? every : inArray(visits.id, here), page, orderOf(sort), view !== "all" && view !== "auto");
-      const decided = view === "all" ? await latestOf(tx, shown.rows.map((x) => x.v.id)) : latest;
+      const shown = await serviceLogPage(tx, view === "all" ? every : view === "approved" ? approved : inArray(visits.id, here), page, orderOf(sort), view !== "all" && view !== "approved" && view !== "auto");
+      const decided = view === "all" || view === "approved" ? await latestOf(tx, shown.rows.map((x) => x.v.id)) : latest;
       const items: ApprovalItem[] = shown.rows.map((x) => ({ ...summaryOut(x), last: decided.get(x.v.id) ?? null }));
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: "approvals", view, count: items.length }));
       return { items, counts, page: shown.page, total: shown.total, ownWaiting, client: await personAsked(tx, by.client) };
