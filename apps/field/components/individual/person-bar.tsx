@@ -5,9 +5,9 @@ import { AlertTriangle, ShieldAlert } from "@tendline/ui/icons";
 import type { Words } from "@/components/today/top-card";
 import { AddLogLink } from "@/components/service-logs/add-log-link";
 import { CrisisLine } from "@/components/visit/visit-bar";
+import { reportHref } from "@/lib/incidents";
 
 const crisisPlanOf = (k: MyClient) => `/plans/${k.crisisPlanId}?from=/individuals/${k.client.id}`;
-const reportAbout = (k: MyClient) => `/incidents?report=new&about=${k.client.id}`;
 
 /**
  * VISIT-23, D-131: the buttons in an individual's header, on every tab: Add
@@ -24,7 +24,7 @@ export function PersonActions({ k, crisisLine, words: { t } }: { k: MyClient; cr
           {t.home.crisisPlan}
         </Button>
       )}
-      <Button render={<Link href={reportAbout(k)} />} className="whitespace-nowrap max-sm:px-2 max-[24rem]:text-sm">
+      <Button render={<Link href={reportHref(k.client.id)} scroll={false} />} className="whitespace-nowrap max-sm:px-2 max-[24rem]:text-sm">
         <AlertTriangle aria-hidden />
         {t.home.reportIncident}
       </Button>

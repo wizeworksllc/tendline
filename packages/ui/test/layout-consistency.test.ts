@@ -215,6 +215,7 @@ const FIXED_TABLES: Record<string, string> = {
   "apps/staff/app/settings/payroll-file/page.tsx": "payroll file columns: one name per row",
   "apps/staff/app/settings/visit-verification/page.tsx": "the checks and their limits, two columns",
   "apps/staff/app/billing/page.tsx": "Regional Centers by month: centers down, months across, shown only from 56rem; narrower is one month as a list (D-107)",
+  "apps/staff/app/individuals/client-record.tsx": "the first three plans in the side column: plan and state, two short columns (D-161)",
   "apps/staff/app/reports/home/graphs.tsx": "a graph's numbers as a table: months down, the series across (D-106)",
 };
 

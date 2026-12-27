@@ -141,9 +141,9 @@ test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referra
     await modal.getByRole("button", { name: "Schedule visit", exact: true }).click();
   }
   await page.waitForURL(/\/visits\/[^/?]+$/);
-  // The record shows it as the next visit; the visit itself names the consultant.
+  // D-161: the record lists it under Coming visits; the visit itself names the consultant.
   await open(page, clientUrl);
-  await page.getByText("Next visit:").getByRole("link").click();
+  await page.getByRole("region", { name: "Coming visits" }).locator("tbody").getByRole("link").first().click();
   await expect(page.locator("[data-side-panel]")).toContainText(CONSULTANT);
   await expect(page.locator("[data-side-panel]")).toContainText(last);
   await office.close();

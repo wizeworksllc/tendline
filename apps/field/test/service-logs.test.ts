@@ -26,7 +26,7 @@ describe("the Service logs page", () => {
   });
 
   it("VISIT-30 D-148 offers Add service log on the list, an individual, a Regional Center and a community partner", () => {
-    for (const page of ["components/service-logs/service-logs-screen.tsx", "components/individual/person-bar.tsx", "app/regional-centers/[id]/page.tsx", "app/community-partners/[id]/page.tsx"]) {
+    for (const page of ["components/service-logs/service-logs-screen.tsx", "components/individual/person-bar.tsx", "app/regional-centers/[id]/(record)/layout.tsx", "app/community-partners/[id]/(record)/layout.tsx"]) {
       expect(read(page), page).toContain("<AddLogLink");
     }
   });

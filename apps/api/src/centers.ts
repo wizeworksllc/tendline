@@ -5,8 +5,8 @@
 // schedule gets null for those parts.
 import { Hono, type Context } from "hono";
 import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
-import { auditEvents, authorizations, clients, placeAssignments, regionalCenters, staff, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { BILLING_ENTER_MONTHS, roleCan, type CenterPage, type CenterWork, type CenterWorkList, type ClientService, type CenterEnding, type ServiceGap } from "@tendline/contracts";
+import { auditEvents, authorizations, clients, invoices, placeAssignments, regionalCenters, staff, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { BILLING_ENTER_MONTHS, CENTER_INVOICE_MONTHS, roleCan, type CenterAuthorizations, type CenterInvoices, type CenterPage, type CenterWork, type CenterWorkList, type ClientService, type CenterEnding, type ServiceGap } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { agencyToday, centerMonths } from "./billing.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
@@ -168,9 +168,47 @@ async function seenAt(tx: Tx, id: string): Promise<number> {
   return r!.n;
 }
 
+/** AUTH-04, D-161: every authorization of the center's individuals, what ends first on top. */
+async function authorizationsOf(tx: Tx, id: string): Promise<CenterAuthorizations> {
+  const today = await agencyToday(tx);
+  const ending = new Set((await endingFor(tx, [id])).map((e) => e.id));
+  const rows = await tx
+    .select({
+      id: authorizations.id,
+      number: authorizations.number,
+      client: { id: clients.id, firstName: clients.firstName, lastName: clients.lastName, uci: clients.uci },
+      service: { name: vendorServices.name, unit: vendorServices.unit },
+      startDate: authorizations.startDate,
+      endDate: authorizations.endDate,
+      unitsAuthorized: authorizations.unitsAuthorized,
+      unitsUsed: authorizations.unitsUsed,
+      status: authorizations.status,
+    })
+    .from(authorizations)
+    .innerJoin(clients, eq(clients.id, authorizations.clientId))
+    .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
+    .where(eq(clients.regionalCenterId, id))
+    .orderBy(asc(authorizations.endDate), asc(clients.lastName), asc(clients.firstName));
+  return { today, items: rows.map((r) => ({ ...r, open: r.status !== "ended" && r.endDate >= today, ending: ending.has(r.id) })) };
+}
+
+/** How many months its Invoices tab has: from its first visit or invoice to this month, and never fewer than the overview shows. */
+async function invoiceMonths(tx: Tx, id: string): Promise<number> {
+  const [r] = await tx.execute<{ n: number | null }>(sql`
+    select ((extract(year from age(date_trunc('month', current_date), f.first)) * 12 + extract(month from age(date_trunc('month', current_date), f.first))) + 1)::int as n
+    from (select date_trunc('month', least(
+      (select min(${invoices.month}) from ${invoices} where ${invoices.regionalCenterId} = ${id}),
+      (select min(${served}) from ${visits} join ${authorizations} on ${authorizations.id} = ${visits.authorizationId}
+        join ${vendorServices} on ${vendorServices.id} = ${authorizations.vendorServiceId}
+        where ${vendorServices.regionalCenterId} = ${id} and ${visits.checkInAt} is not null)
+    )) as first) f`);
+  return Math.min(CENTER_INVOICE_MONTHS, Math.max(PAGE_MONTHS, r?.n ?? 0));
+}
+
+const monthsOf = async (tx: Tx, center: CenterRow, count: number) => (await centerMonths(tx, [center], count)).map((m) => ({ ...m.centers[0]!, month: m.month }));
+
 async function pageOf(tx: Tx, center: CenterRow, seesVisits: boolean): Promise<CenterPage> {
   const ending = await endingFor(tx, [center.id]);
-  const months = await centerMonths(tx, [center], PAGE_MONTHS);
   return {
     ...(await loadDetail(tx, center.id))!,
     today: await agencyToday(tx),
@@ -179,7 +217,11 @@ async function pageOf(tx: Tx, center: CenterRow, seesVisits: boolean): Promise<C
     seen: seesVisits ? await seenAt(tx, center.id) : null,
     clientsWithOpenAuthorizations: await clientsWithOpenAuthorizations(tx, center.id),
     coordinators: await coordinatorsOf(tx, center.id),
-    months: months.map((m) => ({ ...m.centers[0]!, month: m.month })),
+    months: await monthsOf(tx, center, PAGE_MONTHS),
+    counts: {
+      authorizations: await tx.$count(authorizations, inArray(authorizations.clientId, tx.select({ id: clients.id }).from(clients).where(eq(clients.regionalCenterId, center.id)))),
+      invoices: await invoiceMonths(tx, center.id),
+    },
   };
 }
 
@@ -202,6 +244,30 @@ export function centerRoutes(db: Db) {
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   });
+
+  /** One of the lists behind a center's tabs. Each names individuals or their money, so reading it is on record. */
+  const listOf = <T>(list: string, read: (tx: Tx, center: CenterRow) => Promise<{ body: T; count: number }>) => async (c: Context<Env>) => {
+    const id = c.req.param("id") ?? "";
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const body = await inTenant(c, async (tx) => {
+      const [center] = await tx.select().from(regionalCenters).where(eq(regionalCenters.id, id));
+      if (!center) return null;
+      const got = await read(tx, center);
+      await tx.insert(auditEvents).values(audit(c, "view", "regional_center", id, null, { list, count: got.count }));
+      return got.body;
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  };
+
+  r.get("/centers/:id/authorizations", listOf("authorizations", async (tx, center) => {
+    const body = await authorizationsOf(tx, center.id);
+    return { body, count: body.items.length };
+  }));
+
+  r.get("/centers/:id/invoices", listOf("invoices", async (tx, center) => {
+    const body: CenterInvoices = { today: await agencyToday(tx), months: await monthsOf(tx, center, await invoiceMonths(tx, center.id)) };
+    return { body, count: body.months.length };
+  }));
 
   return r;
 }

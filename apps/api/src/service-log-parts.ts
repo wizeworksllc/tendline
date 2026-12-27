@@ -2,7 +2,7 @@
 // service and individual a list is narrowed to, the individuals words match, and
 // the visits the notice pill lists.
 import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
-import { approvals, authorizations, clients, staff, vendorServices, visits, type Tx } from "@tendline/db";
+import { approvals, authorizations, clients, facilities, staff, vendorServices, visits, type Tx } from "@tendline/db";
 import {
   CLIENT_SERVICES,
   SERVICE_LOG_NOTICE_ROWS,
@@ -25,6 +25,13 @@ export interface NarrowedTo {
   service?: string | undefined;
   staff?: string | undefined;
   client?: string | undefined;
+  /** D-161: the visits of the people at this community partner now, and those authorized by this Regional Center. */
+  facility?: string | undefined;
+  center?: string | undefined;
+  /** The people at the community partners this private-pay customer pays for. */
+  customer?: string | undefined;
+  /** Words typed: a name, a UCI, the consultant, the service or what was done. */
+  q?: string | undefined;
   /** Whose work it is: consultants or supervisors, as the usage tiles split it (D-156). */
   who?: string | undefined;
 }
@@ -38,9 +45,31 @@ export function narrowed(tx: Tx, by: NarrowedTo): SQL | undefined {
     kind ? inArray(visits.authorizationId, tx.select({ id: authorizations.id }).from(authorizations).innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId)).where(eq(vendorServices.kind, kind))) : undefined,
     by.staff && UUID.test(by.staff) ? eq(visits.staffId, by.staff) : undefined,
     by.client && UUID.test(by.client) ? eq(visits.clientId, by.client) : undefined,
+    by.facility && UUID.test(by.facility) ? inArray(visits.clientId, tx.select({ id: clients.id }).from(clients).where(eq(clients.facilityId, by.facility))) : undefined,
+    by.center && UUID.test(by.center) ? inArray(visits.authorizationId, tx.select({ id: authorizations.id }).from(authorizations).innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId)).where(eq(vendorServices.regionalCenterId, by.center))) : undefined,
+    by.customer && UUID.test(by.customer)
+      ? inArray(visits.clientId, tx.select({ id: clients.id }).from(clients).innerJoin(facilities, eq(facilities.id, clients.facilityId)).where(eq(facilities.customerId, by.customer)))
+      : undefined,
+    by.q ? holding(tx, by.q) : undefined,
     who ? sql`${visits.id} in ${visitsBy(who)}` : undefined,
   );
 }
+
+const likeOf = (q: string) => `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+
+/** The visits that hold these words: who it was for, their UCI, who went, the service, or what was done. */
+function holding(tx: Tx, q: string): SQL {
+  const like = likeOf(q);
+  return or(
+    inArray(visits.clientId, tx.select({ id: clients.id }).from(clients).where(or(ilike(sql`${clients.firstName} || ' ' || ${clients.lastName}`, like), ilike(clients.uci, like)))),
+    inArray(visits.staffId, tx.select({ id: staff.id }).from(staff).where(ilike(staff.name, like))),
+    inArray(visits.authorizationId, tx.select({ id: authorizations.id }).from(authorizations).innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId)).where(ilike(vendorServices.name, like))),
+    ilike(visits.servicesPerformed, like),
+  )!;
+}
+
+/** What a request narrows the list to; from the address, or from a search's body. */
+export const narrowOf = (get: (key: string) => string | undefined): NarrowedTo => ({ month: get("month"), staff: get("staff"), service: get("service"), client: get("client"), who: get("who"), facility: get("facility"), center: get("center"), customer: get("customer") });
 
 const PERSON = { id: clients.id, firstName: clients.firstName, lastName: clients.lastName, uci: clients.uci };
 const withLog = (tx: Tx, where: SQL | undefined) => inArray(clients.id, tx.select({ id: visits.clientId }).from(visits).where(and(HAS_SERVICE_LOG, where)));
@@ -54,7 +83,7 @@ export async function personAsked(tx: Tx, id: string | undefined, where?: SQL): 
 
 /** The individuals with a service log whose name or UCI has these words. */
 export function peopleMatching(tx: Tx, q: string, where?: SQL): Promise<ServiceLogPerson[]> {
-  const like = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
+  const like = likeOf(q);
   return tx
     .select(PERSON)
     .from(clients)

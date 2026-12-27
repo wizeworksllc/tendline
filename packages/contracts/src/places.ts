@@ -78,8 +78,17 @@ export interface PlaceClient {
   firstName: string;
   lastName: string;
   city: string | null;
+  /** The reader's own last and next visit with them. */
+  lastVisit: LocalTime | null;
   nextVisit: LocalTime | null;
 }
+
+/** D-161: what the individuals of a place sort by. */
+export const PLACE_CLIENT_SORTS = ["name", "last", "next"] as const;
+export type PlaceClientSort = (typeof PLACE_CLIENT_SORTS)[number];
+/** D-161: one place's page, under its header. A customer billed directly with no place of its own has no tabs. */
+export const MY_PLACE_TABS = ["overview", "individuals", "service-logs", "notes"] as const;
+export type MyPlaceTab = (typeof MY_PLACE_TABS)[number];
 
 /** The clients at a place: the person's own in full, everyone else by initials only (CLIENT-01). */
 export interface PlaceClients {

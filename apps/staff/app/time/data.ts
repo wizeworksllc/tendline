@@ -1,5 +1,5 @@
 import { cache } from "react";
-import type { MyTime, MyTravel, PersonTravel, PersonWeek, TeamTravel, TeamWeek, TimeEntryView, TimeReview, TimeReviewView } from "@tendline/contracts";
+import type { MyTime, MyTravel, PersonTime, PersonTravel, PersonWeek, TeamTravel, TeamWeek, TimeEntryView, TimeReview, TimeReviewView } from "@tendline/contracts";
 import { listSize } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
@@ -36,6 +36,14 @@ export const getTeamWeek = cache((week?: string, team?: string): Promise<TeamWee
 
 /** TIME-01 (D-103): one person's week. */
 export const getPersonWeek = cache((id: string, week?: string): Promise<PersonWeek | null> => maybe(`/time/people/${encodeURIComponent(id)}${q({ week })}`));
+
+/** D-161: one person's days and entries for their staff record; null when their time is not the reader's to approve. */
+export const getPersonDays = cache(async (id: string): Promise<PersonTime | null> => {
+  const res = await api(`/time/people/${encodeURIComponent(id)}/days`);
+  if (res.status === 404 || res.status === 403) return null;
+  if (!res.ok) throw new Error(`GET /time/people/:id/days failed with ${res.status}`);
+  return (await res.json()) as PersonTime;
+});
 
 /** EXP-05 (D-103): a month of everyone's mileage and expenses. */
 export const getTeamTravel = cache((month?: string): Promise<TeamTravel> => read(`/travel/team${q({ month })}`));

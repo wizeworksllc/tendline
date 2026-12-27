@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
 import type { ClientReportDeadlines } from "@tendline/contracts";
 import { FileClock } from "@tendline/ui/icons";
+import { PersonAvatar } from "@/components/person-avatar";
 import { StateLabel } from "@/components/state-label";
 import { getWords } from "@/lib/lang";
 import { dueHref, dueTone } from "@/lib/report-deadlines";
@@ -18,7 +19,7 @@ export async function ReportDeadlines({ clientId, data, today, canWrite, open }:
   const add = canWrite && open && data.kinds.length > 0 && data.writers.length > 0;
   const past = data.history.filter((d) => d.metOn !== null || d.state === "late");
   return (
-    <section aria-labelledby="reports-due" className="mt-4 flex flex-col gap-3">
+    <section aria-labelledby="reports-due" className="flex flex-col gap-3">
       <div className="flex min-h-10 flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-0.5">
           <Heading level={2} size={5} id="reports-due">{w.title}</Heading>
@@ -49,7 +50,12 @@ export async function ReportDeadlines({ clientId, data, today, canWrite, open }:
                 {data.items.map((s) => (
                   <tr key={s.id}>
                     <th scope="row">{s.kind.name}</th>
-                    <td data-label={w.writer}>{s.writer.name}</td>
+                    <td data-label={w.writer}>
+                      <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                        <PersonAvatar name={s.writer.name} photoId={null} size="sm" label={false} className="flex-none" />
+                        {s.writer.name}
+                      </span>
+                    </td>
                     <td data-label={w.repeats}>{s.everyMonths ? w.every(s.everyMonths) : w.once}</td>
                     <td data-label={w.nextDue} className="tabular-nums">
                       {s.next ? <Link href={dueHref(s.next)} className="link link-hover">{f.dateShort(s.next.dueOn)}</Link> : "–"}

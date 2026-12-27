@@ -1,2 +1,2 @@
 /** D-152: the same form, pressed on another page, over that page. */
-export { default } from "@/app/staff/[id]/edit/page";
+export { default } from "@/app/staff/[id]/(forms)/edit/page";

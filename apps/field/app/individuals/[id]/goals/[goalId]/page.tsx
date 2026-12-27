@@ -36,7 +36,7 @@ export default async function GoalPage({ params }: { params: Promise<{ id: strin
         facts={[name, goalHow(g, { t, f })].join(" · ")}
       />
       <RecordColumns
-        main={<GoalCard goal={g} named={false} />}
+        main={<GoalCard goal={g} />}
         side={g.points.length > 0 && (
           <Card>
             <CardBody className="gap-0.5 pb-1">

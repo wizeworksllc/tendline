@@ -2,8 +2,8 @@
 import type { Goal } from "@tendline/contracts";
 import type { Tone } from "@/components/state-label";
 
-/** A value with its unit, the same in the staff app, the portal and the chart. */
-export { goalValue } from "@tendline/ui/goal-value";
+/** A value with its unit and a goal's state in words, the same in the staff app, the portal and the chart. */
+export { goalState, goalValue } from "@tendline/ui/goal-value";
 
 /** Met and reached are good news; paused waits; an active goal not reached yet is plain. */
 export function goalTone(g: Pick<Goal, "status"> & { reached: boolean }): Tone {

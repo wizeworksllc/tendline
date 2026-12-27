@@ -651,6 +651,12 @@ export function parseSearchWords(raw: unknown): ServiceLogSearch {
   return { q: requiredText(asBody(raw).q, "Search", 1, 100) };
 }
 
+/** A list asked for by words typed (D-161): the words, and the filters, sort and page beside them. */
+export function parseListSearch(raw: unknown): { q: string; get: (key: string) => string | undefined } {
+  const b = asBody(raw);
+  return { q: parseSearchWords(raw).q, get: (key) => (typeof b[key] === "string" && b[key] ? b[key] : undefined) };
+}
+
 /** VISIT-27, VISIT-28: PUT /visits/:id/service-log/details, on the log's form. All as they stand; an empty one is taken away. */
 export function parseServiceLogDetails(raw: unknown, fields: readonly NoteField[]): ServiceLogDetails {
   const b = asBody(raw);

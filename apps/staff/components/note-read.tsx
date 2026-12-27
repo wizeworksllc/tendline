@@ -6,7 +6,7 @@ import { StateLabel } from "@/components/state-label";
 import { ViewPanel } from "@/components/view-panel";
 import { getWords } from "@/lib/lang";
 import { answerText } from "@/app/visits/individual-note";
-import { TONE } from "@/app/individuals/[id]/visits-table";
+import { STATUS_TONE } from "@/lib/visits";
 
 /**
  * VISIT-20, VISIT-25, D-152: one submitted note in the side panel, read only, with its addenda. A visit's note links to
@@ -21,7 +21,7 @@ export async function NoteRead({ n, path, back, about = false }: { n: TeamNote; 
       path={path}
       back={back}
       title={about ? `${who} · ${n.service}` : n.service}
-      badge={n.status ? <StateLabel text={terms.visitStatus[n.status]} tone={TONE[n.status]} /> : <StateLabel text={w.noVisit} tone="muted" />}
+      badge={n.status ? <StateLabel text={terms.visitStatus[n.status]} tone={STATUS_TONE[n.status]} /> : <StateLabel text={w.noVisit} tone="muted" />}
       sub={w.submitted(f.dateShort(n.submittedAt.day), f.clock(n.submittedAt.time), n.staff.name)}
     >
       <SidePanelBody>

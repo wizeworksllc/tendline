@@ -522,7 +522,7 @@ export function visitRoutes(db: Db) {
 
   r.get("/visits/range", async (c) => {
     const body = await inTenant(c, async (tx): Promise<VisitRange> => {
-      const { from, to, today, view, rows } = await rangeRows(c, tx);
+      const { from, to, today, view, rows, clientId } = await rangeRows(c, tx);
       const count = (v: VisitView) => rows.filter((x) => inView(x, v)).length;
       const counts: VisitCounts = { all: count("all"), attention: count("attention"), upcoming: count("upcoming"), done: count("done"), cancelled: count("cancelled") };
       const shown = rows.filter((x) => inView(x, view)).map(summaryOut);
@@ -539,7 +539,7 @@ export function visitRoutes(db: Db) {
       const size = listSize(c.req.query("size"));
       const { items, page } = pageRows(sorted, c.req.query("page"), size);
       const pages = Math.max(1, Math.ceil(shown.length / size));
-      await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: `range:${from}..${to}`, view, count: items.length }));
+      await tx.insert(auditEvents).values(audit(c, "view", "visit", null, clientId, { list: `range:${from}..${to}`, view, count: items.length }));
       return { from, to, regions: await regionsOf(tx), today, items, total: shown.length, page, pages, counts, totals: { minutes, units } };
     });
     return c.json(body);

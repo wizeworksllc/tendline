@@ -1,76 +1,66 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
-import { INCIDENT_PAGE_SIZE } from "@tendline/contracts";
+import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
+import { INCIDENT_VIEWS, incidentSortStart, listSize } from "@tendline/contracts";
 import { ShieldAlert } from "@tendline/ui/icons";
-import { Pager } from "@/components/pager";
-import { StateLabel } from "@/components/state-label";
+import { IndexList } from "@tendline/ui/index-parts";
+import { IndexFilters, ListFoot } from "@/components/list-parts";
+import { ONE_PAGE, type Asked } from "@/components/record-lists/record-lists";
 import { TabLede } from "@/components/tab-lede";
 import { incidentOptions, listIncidents } from "@/app/incidents/data";
 import { getWords } from "@/lib/lang";
-import { kindName } from "@/lib/incidents";
 import { getClient } from "../../../data";
+import { clientIncidentColumns, ClientIncidentsTable } from "../../incidents-table";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getWords();
   return { title: t.quality.incidents.title };
 }
 
-/** QA-02: a client's incidents, for those who see the client. Newest first; each opens in full. */
-export default async function ClientIncidentsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ page?: string }> }) {
-  const { id } = await params;
+/** QA-02, D-161: a client's incidents, for those who see the client. Newest first; each opens in full. */
+export default async function ClientIncidentsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Asked> }) {
+  const [{ id }, asked] = await Promise.all([params, searchParams]);
   const client = await getClient(id);
   if (!client) notFound();
-  const [list, options, { lang, t: words, terms, f }] = await Promise.all([listIncidents({ view: "all", client: id, page: (await searchParams).page }), incidentOptions(), getWords()]);
+  const view = INCIDENT_VIEWS.find((v) => v === asked.view) ?? "all";
+  const [list, options, { t: words, terms }] = await Promise.all([
+    listIncidents({ view, client: id, sort: asked.sort, size: String(listSize(asked.size)), page: asked.page }),
+    incidentOptions(),
+    getWords(),
+  ]);
   const t = words.quality.incidents;
-  const today = options.now.day;
   return (
-    <section aria-labelledby="incidents-title" className="flex flex-col gap-4">
+    <section aria-labelledby="incidents-title" className="flex flex-col gap-page">
       <h2 id="incidents-title" className="sr-only">{t.title}</h2>
       <TabLede text={t.clientTab}>
         {/* The address holds the individual's ID only, never a name. */}
-        <Link href={`/incidents/new?client=${encodeURIComponent(id)}`} className="btn">{t.report}</Link>
+        <Link href={`/incidents/new?client=${encodeURIComponent(id)}`} className="btn">{t.clientAdd}</Link>
       </TabLede>
-      {list.items.length ? (
-        <Card>
-          <Table size="sm" stack="xl">
-            <thead>
-              <tr>
-                <th scope="col">{t.colWhen}</th>
-                <th scope="col">{t.colKind}</th>
-                <th scope="col">{t.colReporter}</th>
-                <th scope="col" className="text-end">{t.colActions}</th>
-                <th scope="col">{t.colState}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {list.items.map((x) => {
-                const when = f.label(f.dayTime(x.occurredAt, today));
-                const kind = kindName(x.kind, lang, terms);
-                return (
-                  <tr key={x.id} className="row-link-host">
-                    <th scope="row" className="font-normal whitespace-nowrap">
-                      <Link href={`/incidents/${x.id}`} className="row-link font-semibold" aria-label={t.openIncident(kind, when)}>{when}</Link>
-                    </th>
-                    <td data-label={t.colKind}>{kind}</td>
-                    <td data-label={t.colReporter} className="whitespace-nowrap">{x.reportedBy.name}</td>
-                    <td data-label={t.colActions} className="text-end tabular-nums">{x.openActions}</td>
-                    <td>{x.reviewed ? <StateLabel text={t.reviewed} tone="ok" /> : <StateLabel text={t.waiting} tone="warning" />}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </Table>
-        </Card>
-      ) : (
-        <Card>
-          <CardBody>
-            <EmptyState icon={<ShieldAlert aria-hidden />} title={t.clientNone} />
-          </CardBody>
-        </Card>
-      )}
-      <Pager page={list.page} pageSize={INCIDENT_PAGE_SIZE} total={list.counts.all} />
+      <IndexList
+        toolbar={
+          list.counts.all > ONE_PAGE ? (
+            <IndexFilters
+              filters={[{ key: "view", label: t.shown, icon: "status", start: "all", resets: ["sort"], options: INCIDENT_VIEWS.map((v) => ({ value: v, label: terms.incidentView[v], count: list.counts[v] })) }]}
+              find="findFilter"
+              sorts={{ columns: Object.values(clientIncidentColumns(words)), start: incidentSortStart(view) }}
+            />
+          ) : undefined
+        }
+      >
+        {list.items.length ? (
+          <div className="@container">
+            <ClientIncidentsTable items={list.items} today={options.now.day} view={view} />
+          </div>
+        ) : (
+          <Card>
+            <CardBody>
+              <EmptyState icon={<ShieldAlert aria-hidden />} title={list.counts.all ? t.clientNoMatch : t.clientNone} description={list.counts.all ? terms.incidentViewEmpty[view] : t.clientNoneText} />
+            </CardBody>
+          </Card>
+        )}
+        <ListFoot page={list.page} total={list.counts[view]} />
+      </IndexList>
     </section>
   );
 }

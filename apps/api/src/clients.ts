@@ -30,10 +30,8 @@ import {
   pageRows,
   sortRows,
   CLIENT_LIST_STATUSES,
-  CLIENT_VISIT_RANGES,
   type ClientOverview,
   type ClientPlans,
-  type ClientVisits,
   type Authorization,
   type ClientCounts,
   type ClientDetail,
@@ -47,11 +45,11 @@ import { audit, changedFields } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { acknowledges, Invalid, parseAuthorization, parseAuthorizationTerms, parseClient } from "./parse.ts";
 import { renewalRequestsFor } from "./renewal-requests.ts";
-import { guardAssignment } from "./staff.ts";
+import { guardAssignment, workingOn } from "./staff.ts";
 import { noGeocoder, type GeocodingAdapter } from "@tendline/adapter-geocoding";
 import { clientPlans, currentPlans } from "./plans.ts";
 import { endCard, issueCard, type CardPlaceOf } from "./cards.ts";
-import { cell, rowsQuery, summaryOut as visitOut } from "./visits.ts";
+import { cell } from "./visits.ts";
 import { dayOf, local, split, viewerTodayStart } from "./time.ts";
 import { clientPhoto, photosOf } from "./photos.ts";
 
@@ -162,6 +160,9 @@ async function authsFor(tx: Tx, clientIds: string[]): Promise<AuthRow[]> {
   return rows.map((r) => ({ ...r.a, service: r.service, renewalRequestedOn: r.renewalRequestedOn, renewalRequests: requests.get(r.a.id) ?? [] }));
 }
 
+/** What the list reads from an address or a search's body: the page's filters, and whose record it is inside. */
+const LIST_KEYS = [...CLIENT_LIST_QUERY, "staff"] as const;
+
 function clientQuery(tx: Tx, where: SQL | undefined) {
   return tx
     .select({
@@ -224,9 +225,6 @@ async function loadDetail(tx: Tx, id: string): Promise<ClientDetail | null> {
   };
 }
 
-/** A visit counts once it was due: booked visits still to come are left out of the record's history. */
-const due = sql`${visits.scheduledStart} <= now()`;
-const VISIT_PAGE = 25;
 /** Units a week are worked out over this many weeks. */
 const PACE_WEEKS = 4;
 
@@ -234,8 +232,11 @@ const PACE_WEEKS = 4;
 async function countsOf(tx: Tx, id: string): Promise<ClientDetail["counts"]> {
   const [row] = await tx.execute<ClientDetail["counts"]>(sql`
     select
-      (select count(*)::int from app.visits where client_id = ${id} and status <> 'cancelled' and scheduled_start <= now()) as "visits",
+      (select count(*)::int from app.visits where client_id = ${id} and (status in ('submitted', 'sent_back', 'approved', 'billed', 'locked') or (status = 'in_progress' and check_out_at is not null))) as "serviceLogs",
+      (select count(*)::int from app.individual_notes n where n.client_id = ${id} and n.submitted_at is not null
+        and not exists (select 1 from app.individual_notes newer where newer.visit_id = n.visit_id and newer.version > n.version and newer.submitted_at is not null)) as "notes",
       (select count(*)::int from app.plans where client_id = ${id}) as "plans",
+      (select count(*)::int from app.goals where client_id = ${id}) as "goals",
       (select count(*)::int from app.crisis_calls where client_id = ${id}) as "crisisCalls",
       -- The Documents tab lists signed plans beside the files, so its count is both (CLIENT-07).
       (select count(*)::int from app.documents where client_id = ${id} and archived_at is null)
@@ -252,7 +253,6 @@ async function overview(tx: Tx, id: string, open: { id: string }[]): Promise<Cli
   const [scan] = card
     ? await tx.select({ at: local(max(visits.checkInAt)) }).from(visits).where(eq(visits.checkInCardId, card.id))
     : [];
-  const recent = await rowsQuery(tx, and(eq(visits.clientId, id), ne(visits.status, "cancelled"), due));
   const first = open[0];
   const [used] = first
     ? await tx
@@ -262,7 +262,6 @@ async function overview(tx: Tx, id: string, open: { id: string }[]): Promise<Cli
     : [];
   return {
     card: card ? { shortCode: card.shortCode, since: card.since, lastScan: split(scan?.at ?? null) } : null,
-    recentVisits: recent.reverse().slice(0, 4).map(visitOut),
     plans: currentPlans(plans),
     pace: first ? { authorizationId: first.id, unitsPerWeek: Math.round((Number(used!.units) / PACE_WEEKS) * 10) / 10 } : null,
   };
@@ -312,6 +311,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
         : undefined,
       rc && UUID.test(rc) ? eq(clients.regionalCenterId, rc) : undefined,
       f.bcba ? (bcba ? eq(clients.bcbaId, bcba) : sql`false`) : undefined,
+      f.staff ? (UUID.test(f.staff) ? sql`${clients.id} in (${workingOn(sql`${f.staff}::uuid`)})` : sql`false`) : undefined,
     );
     {
       const rows = await clientQuery(tx, and(shared, status === "all" ? undefined : eq(clients.status, status)));
@@ -400,7 +400,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
     });
   }
 
-  // ?status=active|on_hold|discharged|all  ?rc=<Regional Center id>  ?attention=ending|unauthorized|intake (the "No plan" pill)  ?sort=<CLIENT_SORTS, - first for the other way>  ?bcba=me|<staff id>  ?size=10|25|50|100  ?page=1
+  // ?status=active|on_hold|discharged|all  ?rc=<Regional Center id>  ?attention=ending|unauthorized|intake (the "No plan" pill)  ?sort=<CLIENT_SORTS, - first for the other way>  ?bcba=me|<staff id>  ?staff=<id> (D-161)  ?size=10|25|50|100  ?page=1
   // No search words here: they go to POST /clients/search, so no URL or access log holds a client's name.
   // CLIENT-01: the list as a spreadsheet (CSV), with the filters on screen and every page. Audited as an export.
   r.get("/clients/export", async (c) => {
@@ -421,7 +421,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
 
   r.get("/clients", async (c) => {
     if (c.req.query("q") !== undefined) return fail(c, 400, "VALIDATION", "Send search words to POST /clients/search, not in the URL");
-    return c.json(await list(c, Object.fromEntries(CLIENT_LIST_QUERY.map((k) => [k, c.req.query(k)]))));
+    return c.json(await list(c, Object.fromEntries(LIST_KEYS.map((k) => [k, c.req.query(k)]))));
   });
 
   // The same list, filtered by words typed: a name or a UCI.
@@ -431,7 +431,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
     const b = raw as Record<string, unknown>;
     const pick = (k: string) => (typeof b[k] === "string" ? (b[k] as string) : undefined);
     const q = pick("q");
-    return c.json(await list(c, { ...Object.fromEntries(CLIENT_LIST_QUERY.map((k) => [k, pick(k)])), ...(q ? { q } : {}) }));
+    return c.json(await list(c, { ...Object.fromEntries(LIST_KEYS.map((k) => [k, pick(k)])), ...(q ? { q } : {}) }));
   });
 
   r.get("/clients/:id", async (c) => {
@@ -476,58 +476,6 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
       const o = await overview(tx, id, open);
       await tx.insert(auditEvents).values(audit(c, "view", "client", id, id, { tab: "overview" }));
       return o;
-    });
-    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
-  });
-
-  // ?range=authorization|90d|all  ?page=. The client's visits, newest first, with what they add up to.
-  r.get("/clients/:id/visits", async (c) => {
-    const id = c.req.param("id");
-    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
-    const asked = CLIENT_VISIT_RANGES.find((x) => x === c.req.query("range"));
-    const page = Math.max(1, Number.parseInt(c.req.query("page") ?? "1", 10) || 1);
-    const body = await inTenant(c, async (tx): Promise<ClientVisits | null> => {
-      const [client] = await tx.select({ id: clients.id }).from(clients).where(eq(clients.id, id));
-      if (!client) return null;
-      const [auth] = await tx
-        .select({ a: authorizations, unit: vendorServices.unit })
-        .from(authorizations)
-        .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
-        .where(and(eq(authorizations.clientId, id), ne(authorizations.status, "ended")))
-        .orderBy(asc(authorizations.endDate))
-        .limit(1);
-      // With no open authorization, the default is the last 90 days.
-      const range = asked ?? (auth ? "authorization" : "90d");
-      const [day] = await tx.execute<{ d: string }>(sql`select (current_date - 90)::text as d`);
-      const since = range === "authorization" && auth ? auth.a.startDate : range === "all" ? null : day!.d;
-      const rows = await rowsQuery(
-        tx,
-        and(eq(visits.clientId, id), due, since ? sql`${visits.scheduledStart} >= ${since}::date` : undefined),
-      );
-      const all = rows.reverse().map(visitOut);
-      const held = all.filter((v) => v.status !== "cancelled" && v.status !== "missed");
-      const checked = held.filter((v) => v.checkOut !== null);
-      const pages = Math.max(1, Math.ceil(all.length / VISIT_PAGE));
-      const p = Math.min(page, pages);
-      await tx.insert(auditEvents).values(audit(c, "view", "visit", null, id, { list: "client", range, count: all.length }));
-      return {
-        range,
-        since,
-        authorization: auth
-          ? { id: auth.a.id, number: auth.a.number, unitsAuthorized: auth.a.unitsAuthorized, unitsUsed: auth.a.unitsUsed, unit: auth.unit }
-          : null,
-        summary: {
-          visits: held.length,
-          units: Math.round(held.reduce((n, v) => n + (v.units ?? 0), 0) * 100) / 100,
-          verifiedFirstPass: checked.length ? Math.round((checked.filter((v) => v.verification === "verified").length / checked.length) * 100) : null,
-          cancelled: all.filter((v) => v.status === "cancelled").length,
-          missed: all.filter((v) => v.status === "missed").length,
-        },
-        items: all.slice((p - 1) * VISIT_PAGE, p * VISIT_PAGE),
-        total: all.length,
-        page: p,
-        pages,
-      };
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   });

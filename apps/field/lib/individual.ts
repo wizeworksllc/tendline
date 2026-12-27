@@ -1,7 +1,8 @@
 // VISIT-23: how one individual's page reads: who to call and why, how a goal
 // is doing, and the hours left. Pure, so the tests check it without a page.
-import { LEGAL_REPRESENTATIVES, type Language, type ClientContact, type MyClient, type MyClientGoal, type MyClientPlace, type ServiceUnit, type VisitCall } from "@tendline/contracts";
+import { LEGAL_REPRESENTATIVES, type Language, listSort, MY_CLIENT_COMING_SORTS, MY_CLIENT_GOAL_SORTS, sortRows, type ClientContact, type MyClient, type MyClientGoal, type MyClientComingSort, type MyClientGoalSort, type MyClientVisits, type MyClientPlace, type ServiceUnit, type VisitCall } from "@tendline/contracts";
 import type { FieldFormat, FieldWords, Terms } from "@tendline/i18n";
+import type { SortColumn } from "@tendline/ui/list-sort";
 import { goalAmount } from "./visit-record";
 
 interface Words {
@@ -16,6 +17,10 @@ export interface CallRow {
   name: string;
   who: string;
   phone: string | null;
+  /** To write to them, where the page gives one. */
+  email?: string | null;
+  /** A place, not a person: its initials are in a rounded square. */
+  place?: true;
 }
 
 /** "Mother, speaks Spanish": who a contact is, and their language when it is not English. */
@@ -31,9 +36,10 @@ export const visitCalls = (calls: VisitCall[], words: Pick<Words, "t" | "terms">
     name: c.name,
     who: c.kind === "contact" ? contactRole(c, words) : c.kind === "bcba" ? words.t.visit.calls.bcba : words.t.visit.calls.desk,
     phone: c.phone,
+    ...(c.kind === "contact" || c.kind === "bcba" ? {} : { place: true as const }),
   }));
 
-const desk = (k: MyClient, { t }: Words): CallRow[] => (k.facility ? [{ key: "desk", name: k.facility.name, who: t.visit.calls.desk, phone: k.facility.phone }] : []);
+const desk = (k: MyClient, { t }: Words): CallRow[] => (k.facility ? [{ key: "desk", name: k.facility.name, who: t.visit.calls.desk, phone: k.facility.phone, place: true }] : []);
 const bcba = (k: MyClient, { t }: Words): CallRow[] => (k.bcba ? [{ key: "bcba", name: k.bcba.name, who: t.visit.calls.bcba, phone: k.bcba.phone }] : []);
 const coordinator = (k: MyClient, { t }: Words): CallRow[] => (k.coordinator ? [{ key: "coordinator", name: k.coordinator.name, who: t.clients.profile.coordinator, phone: k.coordinator.phone }] : []);
 const contacts = (k: MyClient, words: Words): CallRow[] => k.contacts.map((c) => ({ key: c.id, name: c.name, who: contactRole(c, words), phone: c.phone }));
@@ -74,10 +80,51 @@ export function goalHow(g: Pick<MyClientGoal, "method" | "target" | "direction">
   return `${w.how[g.method]}. ${w.target(goalAmount(g.method, g.target, words), g.direction, g.method)}`;
 }
 
+/** D-161: what the goals sort by. The ones not reached yet are first. */
+export const GOAL_START: MyClientGoalSort = "state";
+export const goalColumns = ({ t }: Pick<Words, "t">): Record<MyClientGoalSort, SortColumn<MyClientGoalSort>> => ({
+  name: { key: "name", label: t.clients.goals.goal, holds: "text" },
+  last: { key: "last", label: t.clients.goals.lastScore, holds: "date" },
+  state: { key: "state", label: t.clients.goals.state, holds: "status" },
+});
+/** The goals in the order asked. One never measured is last by its score. */
+export const goalRows = (goals: readonly MyClientGoal[], sort: string | undefined): MyClientGoal[] =>
+  sortRows(goals, listSort(sort, MY_CLIENT_GOAL_SORTS, GOAL_START), {
+    name: (g) => g.name,
+    last: (g) => g.points.at(-1)?.day,
+    state: (g) => (g.status === "met" ? 2 : g.reached ? 1 : 0),
+  });
+
+/** D-161: what the coming visits sort by. The next one is first. */
+export const COMING_START: MyClientComingSort = "when";
+export const comingColumns = ({ t }: Pick<Words, "t">): Record<MyClientComingSort, SortColumn<MyClientComingSort>> => ({
+  when: { key: "when", label: t.clients.visits.visit, holds: "date" },
+  service: { key: "service", label: t.clients.visits.service, holds: "text" },
+  who: { key: "who", label: t.clients.visits.who, holds: "text" },
+  where: { key: "where", label: t.clients.visits.where, holds: "text" },
+});
+export type ComingVisit = MyClientVisits["coming"][number];
+export const visitPlace = (v: ComingVisit, terms: Words["terms"]) => v.facility ?? terms.visitLocation[v.location];
+/** The coming visits in the order asked; the ones of one service, person or place stay by time. */
+export const comingRows = (visits: readonly ComingVisit[], sort: string | undefined, { terms }: Pick<Words, "terms">): ComingVisit[] =>
+  sortRows(visits, listSort(sort, MY_CLIENT_COMING_SORTS, COMING_START), {
+    when: (v) => `${v.start.day} ${v.start.time}`,
+    service: (v) => v.service,
+    who: (v) => v.staff,
+    where: (v) => visitPlace(v, terms),
+  });
+
 /** What is left on one authorization: in hours where the unit is time, else in its own unit. */
 export function unitsText(u: { unit: ServiceUnit; left: number; authorized: number }, f: FieldFormat) {
   const perHour = u.unit === "15min" ? 4 : u.unit === "hour" ? 1 : null;
   return perHour ? { time: true, left: f.units(u.left / perHour, "hour"), of: f.number(u.authorized / perHour, 2) } : { time: false, left: f.units(u.left, u.unit), of: f.number(u.authorized) };
+}
+
+/** "34" and "48 hours": what is used of one authorization, on the same units. */
+export function unitsUsed(u: { unit: ServiceUnit; left: number; authorized: number }, f: FieldFormat) {
+  const { left: total } = unitsText({ ...u, left: u.authorized }, f);
+  const perHour = u.unit === "15min" ? 4 : 1;
+  return { used: f.number((u.authorized - u.left) / perHour, 2), total };
 }
 
 /** "2 Fake Street, Clovis 93611"; empty with no street on file. */

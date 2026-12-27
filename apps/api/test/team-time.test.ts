@@ -11,6 +11,7 @@ import type {
   ClientDetail,
   MyTime,
   MyTimeOff,
+  PersonTime,
   PersonTravel,
   PersonWeek,
   RegionalCenterDetail,
@@ -140,6 +141,18 @@ describe("The office's Time and mileage (D-103)", () => {
     expect(await status(`/time/people/${cruz}`, bea)).toBe(404);
     // Nobody opens their own here.
     expect(await status(`/time/people/${ops}`, ops)).toBe(404);
+  });
+
+  it("TIME-01 TIME-03 D-161 lists a person's days for their record, only for someone whose time the reader approves", async () => {
+    const { items } = await get<PersonTime>(`/time/people/${ana}/days`, bea);
+    const tue = plus(monday, 1);
+    expect(items.map((x) => [x.kind, x.day, x.minutes])).toEqual([["entry", plus(monday, 2), 30], ["entry", tue, 60], ["visits", tue, 90]]);
+    expect(items[2]).toMatchObject({ visits: 1, sessions: 0, todo: 0, review: 1 });
+    expect(items[0]).toMatchObject({ entry: { status: "sent_back" } });
+    expect(await status(`/time/people/${cruz}/days`, bea)).toBe(404);
+    expect(await status(`/time/people/${ana}/days`, ana)).toBe(403);
+    // Nobody opens their own here.
+    expect(await status(`/time/people/${ops}/days`, ops)).toBe(404);
   });
 
   it("TIME-03 opens an entry with the rest of that person's day", async () => {

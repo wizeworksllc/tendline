@@ -73,6 +73,8 @@ function badges(lang: Lang): Record<string, string> {
   add("console", { notBuilt: consoleWords.notBuilt, lowContrast: consoleWords.lowContrast });
   const p = portalWords(lang);
   add("portal", { toSign: p.toSign, waiting: p.waiting, final: p.final, readUpdate: p.readUpdate, toConfirm: p.toConfirm, itemFallback: p.itemFallback });
+  const fp = fieldWords(lang).clients.plans;
+  add("field.plans", { current: fp.current, draft: fp.draft, signing: fp.signing });
   return out;
 }
 

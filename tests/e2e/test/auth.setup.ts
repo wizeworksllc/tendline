@@ -17,9 +17,10 @@ function readKeys(): Keys {
   return existsSync(KEYS_FILE) ? (JSON.parse(readFileSync(KEYS_FILE, "utf8")) as Keys) : {};
 }
 
-/** Turns two-step off for each test login with no saved key, so setup can turn it on with a known one. Local database only. */
-async function resetTwoStep(keys: Keys): Promise<void> {
-  const missing = TWO_STEP.filter((n) => !keys[n]).map((n) => LOGINS[n].email);
+/** Turns two-step off for each test login asked for with no saved key, so setup can turn it on with a known one. Local database only. */
+async function resetTwoStep(keys: Keys, asked: (n: LoginName) => boolean): Promise<void> {
+  // Only the ones this run signs in: other stacks share the database, and a reset ends their sign-ins.
+  const missing = TWO_STEP.filter((n) => asked(n) && !keys[n]).map((n) => LOGINS[n].email);
   if (!missing.length) return;
   const url = process.env.DATABASE_OWNER_URL ?? "";
   if (!/@(localhost|127\.0\.0\.1)(:\d+)?\//.test(url)) throw new Error("The browser tests reset two-step sign-in only on a local database");
@@ -158,10 +159,11 @@ setup("sign in every test login", async ({ browser }) => {
   expect(password.length, "DEV_STAFF_PASSWORD in .env").toBeGreaterThan(11);
   mkdirSync(AUTH_DIR, { recursive: true });
   const keys = readKeys();
-  await resetTwoStep(keys);
   // A stack of your own may run only some apps: E2E_LOGINS=owner signs in just those.
   const only = process.env.E2E_LOGINS?.split(",");
-  for (const name of (Object.keys(LOGINS) as LoginName[]).filter((n) => !only || only.includes(n))) {
+  const asked = (n: LoginName) => !only || only.includes(n);
+  await resetTwoStep(keys, asked);
+  for (const name of (Object.keys(LOGINS) as LoginName[]).filter(asked)) {
     const login = LOGINS[name];
     // A saved sign-in that still works is kept: signing in on every run trips the code and password rate limits.
     if (await stillSignedIn(browser, name, originOf(login))) continue;

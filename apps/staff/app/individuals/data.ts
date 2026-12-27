@@ -2,11 +2,11 @@ import { cache } from "react";
 import type {
   ClientGoals,
   GoalDetail,
-  ClientAvailability, ClientCardSheet, ClientContacts, ClientDiagnoses, ClientReportDeadlines, ClientDetail, ClientDocuments, ClientList, ClientListQuery, ClientOverview, ClientPlans, ClientTeam, ClientVisitRange, ClientVisits, RenewalDraft, StaffMember,
+  ClientAvailability, ClientCardSheet, ClientContacts, ClientDiagnoses, ClientReportDeadlines, ClientDetail, ClientDocuments, ClientList, ClientListQuery, ClientListScope, ClientOverview, ClientPlans, ClientTeam, RenewalDraft, StaffMember,
 } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
-export type ClientFilters = ClientListQuery;
+export type ClientFilters = ClientListQuery & ClientListScope;
 
 export async function listClients(f: ClientFilters): Promise<ClientList> {
   const params = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]);
@@ -36,16 +36,8 @@ async function read<T>(path: string): Promise<T | null> {
   return (await res.json()) as T;
 }
 
-/** The record's first tab: the card, recent visits, current plans and the pace of units (CLIENT-01). */
+/** The record's first tab: the card, current plans and the pace of units (CLIENT-01). */
 export const getOverview = cache((id: string) => read<ClientOverview>(`/clients/${encodeURIComponent(id)}/overview`));
-
-/** The client's visits for a period, newest first. */
-export const getClientVisits = cache((id: string, range: ClientVisitRange | undefined, page: string | undefined) => {
-  const p = new URLSearchParams();
-  if (range) p.set("range", range);
-  if (page) p.set("page", page);
-  return read<ClientVisits>(`/clients/${encodeURIComponent(id)}/visits${p.size ? `?${p}` : ""}`);
-});
 
 /** AUTH-06: a starting point for a renewal request: the next period, units at the rate used so far, and the coordinator. */
 export const getRenewalDraft = cache((id: string, authId: string) =>

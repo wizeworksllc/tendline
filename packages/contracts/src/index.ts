@@ -678,7 +678,11 @@ export const CLIENT_EXPORT_QUERY = ["status", "rc", "bcba", "attention", "sort"]
  */
 export const CLIENT_FILTERS = ["status", "attention", "rc", "bcba"] as const;
 /** POST /api/v1/clients/search: the same filters plus the words typed, sent in the body so no URL or log holds them. */
-export type ClientSearch = ClientListQuery & { q?: string };
+export type ClientSearch = ClientListQuery & ClientListScope & { q?: string };
+/** D-161: ?staff=<id>: only those this person works on, as their BCBA or on their team. For a list inside their record, never a filter of the page. */
+export interface ClientListScope {
+  staff?: string;
+}
 
 /** GET /api/v1/clients/:id (CLIENT-01). Every read is audited (PLAT-03). */
 /** VISIT-03, APPR-02: a community place the client goes, saved from a visit checked in there. */
@@ -710,8 +714,8 @@ export interface ClientDetail extends ClientSummary {
   places: ClientPlace[];
   dischargedAt: string | null;
   authorizations: Authorization[];
-  /** The numbers on the record's tabs: visits that were due (not cancelled), plan versions, crisis calls. */
-  counts: { visits: number; plans: number; crisisCalls: number; documents: number };
+  /** The numbers on the record's tabs: service logs, submitted notes, plan versions, goals, crisis calls, documents. */
+  counts: { serviceLogs: number; notes: number; plans: number; goals: number; crisisCalls: number; documents: number };
   /** The newest final crisis plan, for the header's "Open crisis plan"; null when there is none. */
   crisisPlanId: string | null;
   /** PLAT-12: the client's photo, for staff who see the client; null shows initials. Never sent to the portal. */
@@ -723,7 +727,7 @@ export interface ClientDetail extends ClientSummary {
 }
 
 /** The tabs of a client's record (CLIENT-01, CLIENT-09). Each is its own URL under the record's. */
-export const CLIENT_TABS = ["overview", "profile", "visits", "notes", "plans", "goals", "authorizations", "documents", "crisis-calls", "incidents", "team", "contacts"] as const;
+export const CLIENT_TABS = ["overview", "profile", "service-logs", "notes", "plans", "goals", "authorizations", "documents", "crisis-calls", "incidents", "team", "contacts"] as const;
 export type ClientTab = (typeof CLIENT_TABS)[number];
 
 /** CLIENT-04, CLIENT-06: why a visit code (a row in cards) stopped working. */
@@ -763,8 +767,6 @@ export interface ClientCard {
 /** GET /api/v1/clients/:id/overview: the record's first tab. Audited as a view of the client. */
 export interface ClientOverview {
   card: ClientCard | null;
-  /** The last four visits that have started or were due, newest first. */
-  recentVisits: VisitSummary[];
   /** The current version of each plan: a draft or one out for signature when there is one, else the final one. */
   plans: PlanSummary[];
   /**
@@ -1221,33 +1223,6 @@ export interface ImportResult {
   updated: number;
 }
 
-/** The periods the client's visits tab can show. */
-export const CLIENT_VISIT_RANGES = ["all", "authorization", "90d"] as const;
-export type ClientVisitRange = (typeof CLIENT_VISIT_RANGES)[number];
-
-/** GET /api/v1/clients/:id/visits?range=&page= (VISIT, CLIENT-01). Newest first. */
-export interface ClientVisits {
-  range: ClientVisitRange;
-  /** The first day counted, or null for every visit. */
-  since: string | null;
-  /** The authorization the default range follows: the open one that ends first. */
-  authorization: { id: string; number: string; unitsAuthorized: number; unitsUsed: number; unit: ServiceUnit } | null;
-  summary: {
-    /** Visits that started, not counting cancelled or missed ones. */
-    visits: number;
-    units: number;
-    /** Percent of checked-out visits that passed every check, or null with none. */
-    verifiedFirstPass: number | null;
-    cancelled: number;
-    /** VISIT-01 (D-55): visits that were due and did not happen. Not in `visits`. */
-    missed: number;
-  };
-  items: VisitSummary[];
-  total: number;
-  page: number;
-  pages: number;
-}
-
 /** GET /api/v1/clients/:id/plans: every version of every plan, newest version first within each plan. */
 export interface ClientPlans {
   items: PlanSummary[];
@@ -1457,7 +1432,7 @@ export interface PartnerContact {
 /** GET /api/v1/partners/:id (D-111). Visits and incidents are null for a reader who may not see them. */
 export interface PartnerDetail {
   facility: PartnerPlace;
-  individuals: { id: string; firstName: string; lastName: string; consultants: string[]; lastVisit: string | null; nextVisit: LocalTime | null }[];
+  individuals: { id: string; firstName: string; lastName: string; uci: string | null; consultants: string[]; lastVisit: string | null; nextVisit: LocalTime | null }[];
   /** Visits at the place this month, and how many of its individuals had one in the last seven days. */
   visits: { done: number; booked: number; seenThisWeek: number } | null;
   /** Incidents of the individuals here: those the office has not reviewed, and how many in 90 days. */
@@ -2032,6 +2007,14 @@ export type ApprovalListQuery = Partial<Record<(typeof APPROVAL_LIST_QUERY)[numb
 export interface ServiceLogSearch {
   q: string;
 }
+/**
+ * D-161: the record a list of service logs is about. facility and center: the people there now, and the authorizations of
+ * that center. customer: the people at the community partners this private-pay customer pays for.
+ */
+export const SERVICE_LOG_SCOPES = ["client", "staff", "facility", "center", "customer"] as const;
+export type ServiceLogScope = { of: (typeof SERVICE_LOG_SCOPES)[number]; id: string };
+/** POST /api/v1/approvals/list and /me/service-logs/list: the list by the words typed: a name, a UCI, the consultant, the service or what was done. */
+export type ServiceLogListSearch = ApprovalListQuery & { facility?: string; center?: string; customer?: string; q: string };
 /** An individual with a service log, to narrow the list to (D-154). */
 export type ServiceLogPerson = VisitSummary["client"];
 /** The first ones that match, by name. */
@@ -2409,6 +2392,20 @@ export interface PersonWeek {
   week: MyWeek;
   today: string;
 }
+
+/** D-161: one line of a person's time: a day's visits and sessions together, or one entry of other work. */
+export type PersonTimeRow =
+  | { kind: "visits"; day: string; minutes: number; visits: number; sessions: number; /** Logs still to submit or sent back, and those that wait for review. */ todo: number; review: number }
+  | { kind: "entry"; day: string; minutes: number; entry: TimeEntry };
+/** GET /api/v1/time/people/:id/days: their time over the last PERSON_TIME_DAYS days, newest first. */
+export interface PersonTime {
+  today: string;
+  items: PersonTimeRow[];
+}
+export const PERSON_TIME_DAYS = 90;
+export const PERSON_TIME_SORTS = ["day", "hours", "status"] as const;
+export type PersonTimeSort = (typeof PERSON_TIME_SORTS)[number];
+export const PERSON_TIME_SORT_START = "-day";
 
 /** GET /api/v1/time/:id: one entry, with the rest of that person's day around it. */
 export interface TimeEntryView {
@@ -4390,6 +4387,7 @@ export * from "./questions.ts";
 export * from "./messages.ts";
 export * from "./places.ts";
 export * from "./centers.ts";
+export * from "./record-tabs.ts";
 export * from "./my-work.ts";
 export * from "./list.ts";
 export * from "./usage.ts";
@@ -6419,6 +6417,9 @@ export interface TenantList {
 export type TenantDomainRow = DomainSetupRow;
 
 /** withdrawn: the asker took it back. expired: nobody answered within OPERATOR_REQUEST_WAIT_HOURS. */
+/** D-161: what an agency's settled requests sort by. */
+export const OPERATOR_REQUEST_SORTS = ["asked", "kind", "by", "state"] as const;
+export type OperatorRequestSort = (typeof OPERATOR_REQUEST_SORTS)[number];
 export type OperatorRequestState = "waiting" | "approved" | "declined" | "withdrawn" | "expired" | "running" | "ended";
 
 export interface OperatorRequest {

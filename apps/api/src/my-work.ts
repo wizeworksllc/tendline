@@ -10,8 +10,8 @@ import { sessionsWhere } from "./facility-sessions.ts";
 import { type Env, fail, zoneOf } from "./http.ts";
 import { agencyRules } from "./holidays.ts";
 import { noteStateOf } from "./individual-notes.ts";
-import { parseSearchWords } from "./parse.ts";
-import { narrowed, noticesOf, peopleMatching, personAsked, type NarrowedTo } from "./service-log-parts.ts";
+import { parseListSearch, parseSearchWords } from "./parse.ts";
+import { narrowed, narrowOf, noticesOf, peopleMatching, personAsked, type NarrowedTo } from "./service-log-parts.ts";
 import { addDays, dayStart, local, mondayOf, split, viewerToday } from "./time.ts";
 import { HAS_SERVICE_LOG, historyOf, inOrder, LOG_ORDER, pageOf, rowsQuery, serviceLogPage, summaryOut, type PageAsked } from "./visits.ts";
 
@@ -151,7 +151,16 @@ export function myWorkRoutes(db: Db) {
     const me = c.var.userId;
     if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in to see your service logs");
     const view = SERVICE_LOG_VIEWS.find((v) => v === c.req.query("view")) ?? "all";
-    return c.json(await myLogs(c, me, view, { month: c.req.query("month"), service: c.req.query("service"), client: c.req.query("client"), who: c.req.query("who") }, listSort(c.req.query("sort"), MY_LOG_SORTS, MY_LOG_SORT_START[view]), pageOf(c.req.query("page"), c.req.query("size"))));
+    return c.json(await myLogs(c, me, view, narrowOf((k) => c.req.query(k)), listSort(c.req.query("sort"), MY_LOG_SORTS, MY_LOG_SORT_START[view]), pageOf(c.req.query("page"), c.req.query("size"))));
+  });
+
+  // D-161: the same list by words typed. They go in the body, never a URL.
+  r.post("/me/service-logs/list", async (c) => {
+    const me = c.var.userId;
+    if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in to see your service logs");
+    const { q, get } = parseListSearch(await c.req.json().catch(() => null));
+    const view = SERVICE_LOG_VIEWS.find((v) => v === get("view")) ?? "all";
+    return c.json(await myLogs(c, me, view, { ...narrowOf(get), q }, listSort(get("sort"), MY_LOG_SORTS, MY_LOG_SORT_START[view]), pageOf(get("page"), get("size"))));
   });
 
   // D-154: what the notice pill lists: the person's visits not submitted and the ones sent back, whatever month they are in.
@@ -160,9 +169,11 @@ export function myWorkRoutes(db: Db) {
     if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in to see your service logs");
     return c.json(
       await inTenant(c, async (tx): Promise<ServiceLogAttention> => {
-        const groups = await noticesOf(tx, { todo: LOG.unsubmitted, sent_back: LOG.sent_back }, eq(visits.staffId, me));
+        // D-161: a record's page asks for its own only.
+        const mine = and(eq(visits.staffId, me), narrowed(tx, narrowOf((k) => c.req.query(k))));
+        const groups = await noticesOf(tx, { todo: LOG.unsubmitted, sent_back: LOG.sent_back }, mine);
         await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: "my_service_logs_attention", count: groups.reduce((n, g) => n + g.items.length, 0) }));
-        const review = await tx.$count(visits, and(eq(visits.staffId, me), LOG.review));
+        const review = await tx.$count(visits, and(mine, LOG.review));
         return { review, groups };
       }),
     );

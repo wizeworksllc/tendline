@@ -1,7 +1,7 @@
 // PLAT-07 (D-114): Regional Centers as the office works with them: what each
 // one still needs, whose authorizations end soon, and where its months stand.
 // The settings themselves (RegionalCenter, VendorService) are in index.ts.
-import type { BillingCenterMonth, RegionalCenterDetail, RegionalCenterInput, RegionalCenterSummary, ServiceUnit, VendorServiceInput } from "./index.ts";
+import type { AuthorizationStatus, BillingCenterMonth, RegionalCenterDetail, RegionalCenterInput, RegionalCenterSummary, ServiceUnit, VendorServiceInput } from "./index.ts";
 
 /** What stops a service's visits from being billed (a rate) or written up (its note form). */
 export interface ServiceGap {
@@ -62,8 +62,52 @@ export interface CenterPage extends RegionalCenterDetail {
   /** Service Coordinators named on this center's active individuals, by name. */
   coordinators: { name: string; email: string | null; phone: string | null; clients: number }[];
   /** BILL-01, BILL-05: this month so far, then the months before, newest first. */
-  months: (BillingCenterMonth & { month: string })[];
+  months: CenterMonth[];
+  /** D-161: the numbers on its Authorizations and Invoices tabs. */
+  counts: { authorizations: number; invoices: number };
 }
+export type CenterMonth = BillingCenterMonth & { month: string };
+
+/** D-161: which authorizations of a center its tab shows. "ending": within 30 days, with nothing after it (AUTH-04). */
+export const CENTER_AUTHORIZATION_VIEWS = ["all", "open", "ending", "ended"] as const;
+export type CenterAuthorizationView = (typeof CENTER_AUTHORIZATION_VIEWS)[number];
+export const CENTER_AUTHORIZATION_SORTS = ["client", "service", "used", "ends"] as const;
+export type CenterAuthorizationSort = (typeof CENTER_AUTHORIZATION_SORTS)[number];
+/** What ends first is on top. */
+export const CENTER_AUTHORIZATION_SORT_START = "ends";
+export interface CenterAuthorization {
+  id: string;
+  number: string;
+  client: { id: string; firstName: string; lastName: string; uci: string | null };
+  service: { name: string; unit: ServiceUnit };
+  startDate: string;
+  endDate: string;
+  unitsAuthorized: number;
+  unitsUsed: number;
+  status: AuthorizationStatus;
+  /** Not ended, and its last day has not passed. */
+  open: boolean;
+  ending: boolean;
+}
+/** GET /api/v1/centers/:id/authorizations: every authorization of the center's individuals. */
+export interface CenterAuthorizations {
+  today: string;
+  items: CenterAuthorization[];
+}
+
+/** Months the Invoices tab goes back. */
+export const CENTER_INVOICE_MONTHS = 12;
+export const CENTER_INVOICE_SORTS = ["month", "amount", "state"] as const;
+export type CenterInvoiceSort = (typeof CENTER_INVOICE_SORTS)[number];
+export const CENTER_INVOICE_SORT_START = "-month";
+/** GET /api/v1/centers/:id/invoices: this month so far and the months before it since the first visit, newest first. */
+export interface CenterInvoices {
+  today: string;
+  months: CenterMonth[];
+}
+export const CENTER_SERVICE_SORTS = ["service", "code", "rate"] as const;
+export type CenterServiceSort = (typeof CENTER_SERVICE_SORTS)[number];
+export const CENTER_SERVICE_SORT_START = "service";
 
 /** PATCH /api/v1/settings/vendor-services/:id: only the fields sent change. A rate and its start go together, and add a new rate. */
 export type VendorServiceChange = Partial<VendorServiceInput> & { active?: boolean };

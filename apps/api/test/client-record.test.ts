@@ -1,4 +1,4 @@
-// The client record's tabs: overview, visits, team, contacts and documents
+// The client record's tabs: overview, coming visits, team, contacts and documents
 // (CLIENT-01, CLIENT-05, CLIENT-07). Synthetic people only.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
@@ -6,7 +6,7 @@ import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { memoryStorage } from "@tendline/adapter-storage";
-import type { ClientContacts, ClientDetail, ClientDocuments, ClientOverview, ClientTeam, ClientVisits, Impact, RegionalCenterSummary, StaffDetail, VisitRange, VisitSummary } from "@tendline/contracts";
+import type { ClientContacts, ClientDetail, ClientDocuments, ClientOverview, ClientTeam, Impact, RegionalCenterSummary, StaffDetail, VisitRange, VisitSummary } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 import { sniff } from "../src/documents.ts";
 import { visitsCsv } from "../src/visits.ts";
@@ -58,23 +58,41 @@ const audits = (entity: string) =>
   );
 
 describe("client overview and visits (CLIENT-01)", () => {
-  it("CLIENT-01 answers the overview and the visits tab for a client with no visits yet", async () => {
+  it("CLIENT-01 answers the overview and the visits of a client with no visits yet", async () => {
     const overview = await get<ClientOverview>(`/clients/${clientId}/overview`);
-    expect(overview.recentVisits).toEqual([]);
     expect(overview.plans).toEqual([]);
     expect(overview.pace).toBeNull();
     // No final crisis plan yet, so the header has no "Open crisis plan".
     expect((await get<ClientDetail>(`/clients/${clientId}`)).crisisPlanId).toBeNull();
-    const visits = await get<ClientVisits>(`/clients/${clientId}/visits?range=all`);
-    expect(visits.range).toBe("all");
-    expect(visits.since).toBeNull();
+    const visits = await get<VisitRange>(`/visits/range?client=${clientId}`);
     expect(visits.total).toBe(0);
-    expect(visits.summary).toEqual({ visits: 0, units: 0, verifiedFirstPass: null, cancelled: 0, missed: 0 });
+    expect(visits.counts).toEqual({ all: 0, attention: 0, upcoming: 0, done: 0, cancelled: 0 });
+    // D-161: the client's old visits list is gone; the range answers for one client.
+    expect((await call(`/clients/${clientId}/visits`, host)).status).toBe(404);
   });
 
   it("CLIENT-01 keeps another agency's client out of reach", async () => {
     expect((await call(`/clients/${clientId}/overview`, tk)).status).toBe(404);
-    expect((await call(`/clients/${clientId}/visits`, tk)).status).toBe(404);
+    const theirs = await get<VisitRange>(`/visits/range?client=${clientId}`, tk);
+    expect([theirs.total, theirs.items]).toEqual([0, []]);
+  });
+
+  it("VISIT-01 PLAT-01 one client's visits are audited on that client, and refused to a role that cannot read the schedule", async () => {
+    expect((await call(`/visits/range?client=${clientId}&view=upcoming`, host)).status).toBe(200);
+    const [seen] = await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute<{ n: number }>(sql`select count(*)::int as n from app.audit_events where entity = 'visit' and action = 'view' and client_id = ${clientId} and detail->>'view' = 'upcoming'`),
+    );
+    expect(seen!.n).toBe(1);
+    const billing = ((await (await send("/staff", "POST", { name: "Billing Fixture", email: "billing.fixture@demo.example.test", roles: ["billing"], title: "Billing" })).json()) as StaffDetail).id;
+    expect((await call(`/visits/range?client=${clientId}`, host, { headers: { "x-tendline-dev-staff": billing } })).status).toBe(403);
+  });
+
+  it("GOAL-01 the record counts the client's goals, for the Goals tab", async () => {
+    const goals = async () => (await get<ClientDetail>(`/clients/${clientId}`)).counts.goals;
+    expect(await goals()).toBe(0);
+    const goal = { name: "Asks for a break", measure: "Asks with a card or a word", method: "trials", service: "fbs", target: 80, direction: "at_least", metAfter: 3 };
+    expect((await send(`/clients/${clientId}/goals`, "POST", goal)).status).toBe(201);
+    expect(await goals()).toBe(1);
   });
 });
 

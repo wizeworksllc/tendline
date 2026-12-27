@@ -1,11 +1,35 @@
 import Link from "next/link";
 import { Card, Table } from "@wizeworks/silicaui-react";
 import type { Authorization } from "@tendline/contracts";
+import type { StaffWords } from "@tendline/i18n";
+import { OpenCell, OpenHead } from "@tendline/ui/index-parts";
+import { RowShown } from "@tendline/ui/list-rows";
+import type { SortColumn } from "@tendline/ui/list-sort";
+import { SortHead } from "@/components/list-parts";
 import { StateLabel } from "@/components/state-label";
 import { UnitsBar } from "@/components/units-bar";
 import { authState } from "@/lib/clients";
 import { getWords } from "@/lib/lang";
 import { ChangeTermsDialog } from "../dialogs";
+
+// slop-ok: the columns of this one table
+export const AUTH_KEYS = ["service", "number", "dates", "used", "status"] as const;
+type AuthKey = (typeof AUTH_KEYS)[number];
+/** Open ones first, as the API gives them. */
+export const AUTHS_START = "status";
+export function authColumns(t: StaffWords): Record<AuthKey, SortColumn<AuthKey>> {
+  const w = t.clients.authorizations;
+  return {
+    service: { key: "service", label: t.clients.field.service, holds: "text" },
+    number: { key: "number", label: w.number, holds: "text" },
+    dates: { key: "dates", label: w.dates, holds: "date" },
+    used: { key: "used", label: w.unitsUsed, holds: "number" },
+    status: { key: "status", label: t.clients.field.status, holds: "status" },
+  };
+}
+
+/** On a tablet the number is under the service, so the row's buttons keep their room. */
+const NUMBER = "@xl:@max-4xl:hidden";
 
 const serviceCodes = (a: Authorization) =>
   `${a.service.vendorNumber}, ${a.service.serviceCode}${a.service.subCode ? `-${a.service.subCode}` : ""}`;
@@ -58,6 +82,7 @@ async function CompactAuthorizations({ authorizations, clientId, today }: { auth
             <th scope="col">{k.service}</th>
             <th scope="col">{w.unitsUsed}</th>
             <th scope="col">{k.status}</th>
+            <OpenHead label={t.shared.index.open} />
           </tr>
         </thead>
         <tbody>
@@ -77,6 +102,7 @@ async function CompactAuthorizations({ authorizations, clientId, today }: { auth
               <td className="whitespace-nowrap">
                 <StateLabel {...authState(a, today, lang)} />
               </td>
+              <OpenCell />
             </tr>
           ))}
         </tbody>
@@ -85,8 +111,10 @@ async function CompactAuthorizations({ authorizations, clientId, today }: { auth
   );
 }
 
-/** A table that stacks each authorization into a block on a narrow screen, so nothing scrolls sideways. */
-/** today: the reader's, for "Ends in 3 days". compact: Overview's three-column form. */
+/**
+ * A table that stacks each authorization into a block on a narrow screen, so nothing scrolls sideways.
+ * today: the reader's, for "Ends in 3 days". compact: Overview's three-column form. The full one is in a `HeldList`.
+ */
 export async function AuthorizationsTable({
   authorizations,
   clientId,
@@ -104,28 +132,27 @@ export async function AuthorizationsTable({
   const { t, f } = await getWords();
   const w = t.clients.authorizations;
   const k = t.clients.field;
+  const columns = authColumns(t);
   const successor = new Map(authorizations.filter((a) => a.supersedesId).map((a) => [a.supersedesId!, a]));
   return (
     <Card>
       <Table size="sm" stack="xl">
         <thead>
           <tr>
-            <th scope="col">{k.service}</th>
-            <th scope="col">{w.number}</th>
-            <th scope="col">{w.dates}</th>
-            <th scope="col">{w.unitsUsed}</th>
-            <th scope="col">{k.status}</th>
+            {AUTH_KEYS.map((key) => <SortHead key={key} column={columns[key]} start={AUTHS_START} {...(key === "number" ? { className: NUMBER } : {})} />)}
             {actions && <th scope="col"><span className="sr-only">{k.actions}</span></th>}
           </tr>
         </thead>
         <tbody>
           {authorizations.map((a) => (
-            <tr key={a.id}>
-              <th scope="row">
+            <RowShown key={a.id} id={a.id}>
+            <tr>
+              <th scope="row" className="font-semibold">
                 {a.service.name}
-                <div className="font-mono font-normal text-secondary">{serviceCodes(a)}</div>
+                <div className="font-mono text-sm font-normal whitespace-nowrap text-secondary">{serviceCodes(a)}</div>
+                <div className="hidden font-mono text-sm font-normal text-secondary @xl:@max-4xl:block">{a.number}</div>
               </th>
-              <td data-label={w.number}>
+              <td data-label={w.number} className={NUMBER}>
                 <span className="font-mono">{a.number}</span>
                 {a.version > 1 && <div className="text-secondary">{k.version(a.version)}</div>}
               </td>
@@ -144,6 +171,7 @@ export async function AuthorizationsTable({
                 </td>
               )}
             </tr>
+            </RowShown>
           ))}
         </tbody>
       </Table>

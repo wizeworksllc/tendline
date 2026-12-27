@@ -309,13 +309,14 @@ export function incidentRoutes(db: Db) {
     const reader = readerOf(c);
     const view = INCIDENT_VIEWS.find((v) => v === c.req.query("view")) ?? "waiting";
     const client = c.req.query("client");
+    const facility = c.req.query("facility");
     const page = Math.max(1, Number.parseInt(c.req.query("page") ?? "1", 10) || 1);
     // A list inside a record sends no size.
     const size = c.req.query("size") ? listSize(c.req.query("size")) : INCIDENT_PAGE_SIZE;
     const sort = listSort(c.req.query("sort"), INCIDENT_SORTS, incidentSortStart(view));
     const body = await inTenant(c, async (tx): Promise<IncidentList> => {
       const me = reader.me ?? "00000000-0000-0000-0000-000000000000";
-      const scope = client && UUID.test(client) ? eq(incidents.clientId, client) : undefined;
+      const scope = client && UUID.test(client) ? eq(incidents.clientId, client) : facility && UUID.test(facility) ? inArray(incidents.clientId, tx.select({ id: clients.id }).from(clients).where(eq(clients.facilityId, facility))) : undefined;
       const [n] = await tx
         .select(Object.fromEntries(INCIDENT_VIEWS.map((v) => [v, sql<number>`(count(*) filter (where ${VIEW[v](me)}))::int`])) as Record<IncidentView, SQL<number>>)
         .from(incidents)
@@ -354,7 +355,7 @@ export function incidentRoutes(db: Db) {
         .limit(size)
         .offset((Math.min(page, pages) - 1) * size);
       if (rows.length) {
-        await tx.insert(auditEvents).values(audit(c, "view", "incident", null, scope ? client! : null, { list: view, count: rows.length }));
+        await tx.insert(auditEvents).values(audit(c, "view", "incident", null, client && UUID.test(client) ? client : null, { list: view, count: rows.length }));
       }
       const items: IncidentRow[] = rows.map((x) => ({
         id: x.i.id,

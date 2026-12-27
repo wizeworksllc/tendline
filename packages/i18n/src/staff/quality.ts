@@ -82,7 +82,12 @@ const en = {
     actionDone: (when: string, by: string | null) => (by ? `Done ${when} by ${by}` : `Done ${when}`),
     openTask: "Open task",
     clientTab: "Incidents about this individual, newest first. Each one opens in full.",
-    clientNone: "No incidents about this individual.",
+    clientNone: "No incidents about this individual",
+    clientNoneText: "An incident shows here after someone adds it.",
+    clientNoMatch: "No incidents match",
+    clientAdd: "Add incident",
+    what: "What",
+    writtenBy: (name: string) => `Written by ${name}`,
     /** QA-02, QA-03: the lines on Today. */
     today: {
       waiting: (n: number) => (n === 1 ? "1 incident waiting for review" : `${n} incidents waiting for review`),
@@ -367,7 +372,12 @@ const es: Words = {
     actionDone: (when, by) => (by ? `Hecha ${when} por ${by}` : `Hecha ${when}`),
     openTask: "Abrir tarea",
     clientTab: "Incidentes sobre esta persona, los más nuevos primero. Cada uno se abre completo.",
-    clientNone: "No hay incidentes sobre esta persona.",
+    clientNone: "No hay incidentes sobre esta persona",
+    clientNoneText: "Un incidente aparece aquí después de que alguien lo agrega.",
+    clientNoMatch: "Ningún incidente coincide",
+    clientAdd: "Agregar incidente",
+    what: "Qué",
+    writtenBy: (name) => `Escrito por ${name}`,
     today: {
       waiting: (n) => (n === 1 ? "1 incidente espera revisión" : `${n} incidentes esperan revisión`),
       waitingText: "Revíselo y agregue las acciones correctivas.",

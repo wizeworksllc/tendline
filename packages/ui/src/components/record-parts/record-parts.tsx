@@ -55,8 +55,9 @@ export function RecordHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="flex flex-wrap items-start justify-between gap-4 md:flex-nowrap">
-      <div className="flex min-w-0 items-start gap-3.5">
+    <header className="flex flex-wrap items-start gap-4">
+      {/* The name keeps 20rem; buttons that leave it less go under it, also beside an open panel. */}
+      <div className="flex min-w-0 flex-1 basis-80 items-start gap-3.5">
         {photo && <span className="flex shrink-0 max-sm:hidden">{photo}</span>}
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
@@ -69,14 +70,14 @@ export function RecordHeader({
           {facts && <p className="text-secondary">{facts}</p>}
         </div>
       </div>
-      {actions && <div className="flex max-w-full shrink-0 flex-wrap gap-2 max-sm:w-full max-sm:*:min-h-11 max-sm:*:flex-1 sm:ms-auto">{actions}</div>}
+      {actions && <div className="flex max-w-full shrink-0 flex-wrap gap-2 max-sm:w-full max-sm:*:min-h-11 max-sm:*:flex-1">{actions}</div>}
     </header>
   );
 }
 
 /**
  * D-131: a record's main column and side column. Two thirds and one third from
- * 64rem of page width, one column below it with the side column after the
+ * 62rem of page width (a 1366 px window beside the sidebar), one column below it with the side column after the
  * main one. The side column holds the record's facts (Details, Team,
  * Authorization): each a card with its heading and one small button.
  * `sideFirst` puts the side column first in one column, for a side column a
@@ -86,8 +87,8 @@ export function RecordColumns({ main, side, sideFirst = false }: { main: ReactNo
   if (!side) return <div className="flex min-w-0 flex-col gap-page">{main}</div>;
   return (
     <div className="@container">
-      <div className="grid grid-cols-1 items-start gap-page @5xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className={`flex min-w-0 flex-col gap-page ${sideFirst ? "@max-5xl:order-2" : ""}`}>{main}</div>
+      <div className="grid grid-cols-1 items-start gap-page @min-[62rem]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className={`flex min-w-0 flex-col gap-page ${sideFirst ? "@max-[62rem]:order-2" : ""}`}>{main}</div>
         <div className="flex min-w-0 flex-col gap-page">{side}</div>
       </div>
     </div>
@@ -121,11 +122,11 @@ export function RecordSection({
     <section aria-labelledby={id} className="flex flex-col gap-3">
       <div className="flex min-h-10 flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <Heading level={2} size={5} id={id}>{title}</Heading>
-        {/* layout.md, Section headers: the link first, then the button, so buttons line up at the row's end. */}
+        {/* layout.md, Section headers: the button, then the way to the whole list at the row's end. */}
         {(all || action) && (
           <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
-            {all && <Link href={all.href} className="link link-hover inline-flex min-h-11 items-center text-sm font-semibold sm:min-h-0">{all.label}</Link>}
             {action}
+            {all && <Link href={all.href} className="link link-hover inline-flex min-h-11 items-center text-sm font-semibold sm:min-h-0">{all.label}</Link>}
           </div>
         )}
       </div>

@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { enterInvoice, importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
-import type { CenterPage, CenterWork, CenterWorkList, ClientDetail, RegionalCenter, RegionalCenterDetail, StaffDetail, VendorService } from "@tendline/contracts";
+import type { CenterAuthorizations, CenterInvoices, CenterPage, CenterWork, CenterWorkList, ClientDetail, RegionalCenter, RegionalCenterDetail, StaffDetail, VendorService } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
 let t: TestDatabase;
@@ -201,6 +201,25 @@ describe("Regional Centers for the office (PLAT-07, D-114)", () => {
     await expect(direct(sql`unit = 'day'`)).rejects.toThrow();
     const [, last] = (await page(center)).months;
     expect(last).toMatchObject({ month: lastMonth(), state: "entered", invoice: { amountCents: 4 * 2875 + 2 * 9740 } });
+  });
+
+  it("AUTH-04 BILL-05 D-161 lists every authorization of the center's individuals, and its months since the first visit", async () => {
+    const one = await page(center);
+    const list = await json<CenterAuthorizations>(call(`/centers/${center}/authorizations`, { staff: billing }));
+    expect(list.items.map((a) => a.number).sort()).toEqual(["44100001", "44100002", "44100003", "44100009"]);
+    expect(one.counts.authorizations).toBe(4);
+    // What ends first is on top. It is not "ending": the next one is on file.
+    expect(list.items[0]).toMatchObject({ number: "44100001", client: { id: client, firstName: "Lia" }, service: { name: "Parent training", unit: "15min" }, open: true, ending: false });
+    const months = (await json<CenterInvoices>(call(`/centers/${center}/invoices`, { staff: billing }))).months;
+    expect(months).toHaveLength(one.counts.invoices);
+    expect(months.slice(0, 3)).toEqual(one.months);
+    expect(months[1]).toMatchObject({ month: lastMonth(), state: "entered" });
+
+    for (const tab of ["authorizations", "invoices"]) {
+      expect((await call(`/centers/${center}/${tab}`, { staff: consultant })).status).toBe(403);
+      expect((await call(`/centers/${center}/${tab}`, { as: "app.tk.localhost" })).status).toBe(404);
+      expect((await call(`/centers/not-an-id/${tab}`)).status).toBe(404);
+    }
   });
 
   it("PLAT-01 leaves assigned staff and visits out for Billing, and is closed to consultants", async () => {

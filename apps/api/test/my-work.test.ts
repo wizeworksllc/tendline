@@ -155,6 +155,11 @@ describe("NAV-15 the consultant app's own lists (D-91)", () => {
     expect(pill.review).toBe(1);
     expect(pill.groups.map((g) => [g.key, g.ids])).toEqual([["todo", [visit.unfinished]], ["sent_back", [visit.back]]]);
     expect((await mine<ServiceLogAttention>("/me/service-logs/attention", noa)).groups).toEqual([]);
+    // D-161: by words typed, only ever the person's own.
+    const words = async (who: string, q: string) => ((await (await send("/me/service-logs/list", "POST", { q }, who)).json()) as MyServiceLogs).total;
+    expect(await words(cam, "ana fix")).toBe(5);
+    expect(await words(cam, "nobody")).toBe(0);
+    expect(await words(noa, "ana fix")).toBe(0);
     // One service narrows the list and its counts, never what is owed in all.
     const kind = all.items[0]!.visit.service.kind!;
     const other = CLIENT_SERVICES.find((k) => k !== kind)!;

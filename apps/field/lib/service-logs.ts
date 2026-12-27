@@ -1,5 +1,18 @@
 // The Service logs page's own addresses (VISIT-19, D-148). Ids and fixed words only, never a name.
-import type { ServiceLogView } from "@tendline/contracts";
+import type { MyLogSort, ServiceLogView } from "@tendline/contracts";
+import { usageWords, type FieldWords, type Lang } from "@tendline/i18n";
+import type { SortColumn } from "@tendline/ui/list-sort";
+
+/** D-155: the columns the person sorts their service logs by. state: what a record's lists call the last one (D-161). */
+export function logColumns({ lang, t }: { lang: Lang; t: Pick<FieldWords, "serviceLogs"> }, state?: string): Record<MyLogSort, SortColumn<MyLogSort>> {
+  const w = t.serviceLogs;
+  return {
+    client: { key: "client", label: w.individual, holds: "text" },
+    visit: { key: "visit", label: w.visit, holds: "date" },
+    service: { key: "service", label: w.serviceDone, short: usageWords(lang).service, holds: "text" },
+    status: { key: "status", label: state ?? w.status, holds: "status" },
+  };
+}
 
 /** The list's address: the view, the service it is narrowed to, the page of All. */
 export function serviceLogsHref(view: ServiceLogView, opts: { service?: string | undefined; page?: number } = {}): string {

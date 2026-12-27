@@ -10,7 +10,6 @@ import type {
   ReportSchedules,
   AuditLog,
   ClientContacts,
-  ClientVisits,
   VisitDetail,
   CrisisCallList,
   ClientDetail,
@@ -383,7 +382,7 @@ describe("missed visits (VISIT-01)", () => {
     return id;
   };
 
-  it("VISIT-01 marks a visit missed with the reason, once its start has passed, and counts it on the client's Visits tab", async () => {
+  it("VISIT-01 marks a visit missed with the reason, once its start has passed, and lists it among the client's visits", async () => {
     const due = await visitNow("05", 30);
     expect(await message(await send(`/visits/${due}/missed`, "POST", { reason: "other" }))).toBe("Say what happened");
     expect((await send(`/visits/${due}/missed`, "POST", { reason: "lost" })).status).toBe(400);
@@ -398,9 +397,8 @@ describe("missed visits (VISIT-01)", () => {
     expect(await message(await send(`/visits/${later}/missed`, "POST", { reason: "client_ill" }))).toBe(
       "A visit can be marked missed once its start time has passed. Cancel it instead",
     );
-    const tab = await get<ClientVisits>(`/clients/${clientId}/visits?range=all`);
-    expect(tab.summary.missed).toBe(1);
-    expect(tab.items.some((x) => x.id === due && x.status === "missed")).toBe(true);
+    const tab = await get<VisitRange>(`/visits/range?client=${clientId}&size=100`);
+    expect(tab.items.filter((x) => x.status === "missed").map((x) => x.id)).toEqual([due]);
   });
 });
 

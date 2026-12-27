@@ -1,12 +1,14 @@
 // BILL-07 (D-110): what the Customers list and one customer's page say to do
 // next, and the list's order. Pure, so the test can hold made-up data.
-import type { CustomerDetail, CustomerSummary } from "@tendline/contracts";
+import type { CustomerDetail, CustomerSummary, CustomerTab } from "@tendline/contracts";
 import { staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
 import type { ActLine } from "@/components/act-list";
 import { BASE } from "@/lib/private-pay";
 import { lateLine } from "./home";
 
 export const customerPage = (id: string) => `${BASE}/customers/${id}`;
+/** D-161: a tab's own address. */
+export const customerTab = (id: string, tab: CustomerTab) => (tab === "overview" ? customerPage(id) : `${customerPage(id)}/${tab}`);
 /** The customer's page with the rate dialog already open, or the page that edits its details (D-131). */
 const formAt = (id: string, form: "rate" | "edit") => (form === "edit" ? `${customerPage(id)}/edit` : `${customerPage(id)}?open=${form}`);
 

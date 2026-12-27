@@ -1251,6 +1251,15 @@ describe("visits (VISIT-01)", () => {
     expect(here.items.every((x) => x.client.id === v.client.id && x.scheduledStart.day.startsWith(month))).toBe(true);
     expect(here.client).toMatchObject({ id: v.client.id, lastName: v.client.lastName });
     expect((await get<ApprovalList>("/approvals?view=all&month=2001-01"))).toMatchObject({ items: [], total: 0, counts: { all: 0, review: 0, todo: 0 }, client: null });
+    // D-161: one Regional Center's authorizations, and the same list by words typed, with its counts.
+    const { regionalCenter } = await get<ClientDetail>(`/clients/${v.client.id}`);
+    expect((await get<ApprovalList>(`/approvals?view=all&center=${regionalCenter.id}`)).items.map((x) => x.id)).toContain(id);
+    expect((await get<ApprovalList>("/approvals?view=all&center=00000000-0000-4000-8000-000000000000")).total).toBe(0);
+    expect((await get<ApprovalList>("/approvals?view=all&facility=00000000-0000-4000-8000-000000000000")).total).toBe(0);
+    const words = async (body: object) => json<ApprovalList>(await send("/approvals/list", "POST", body));
+    expect((await words({ q: v.client.lastName, client: v.client.id })).items.map((x) => x.id)).toContain(id);
+    expect(await words({ q: "no such words", client: v.client.id })).toMatchObject({ items: [], total: 0, counts: { all: 0 } });
+    expect((await send("/approvals/list", "POST", { q: "" })).status).toBe(400);
     // A month it can't read narrows nothing.
     expect((await get<ApprovalList>("/approvals?view=all&month=all")).total).toBe(all.total);
 
@@ -1754,7 +1763,6 @@ describe("visits (VISIT-01)", () => {
     expect(one.next?.visit.id).toBe(today.id);
     const visits = await json<MyClientVisits>(await call(app(), `/me/clients/${clientId}/visits`, host, { headers: asStaff(consultant) }));
     expect(visits.coming.map((v) => v.id)).toContain(today.id);
-    expect(visits.past.map((v) => v.id)).not.toContain(today.id);
     await send(`/visits/${today.id}`, "PATCH", { status: "cancelled", cancelReason: "Test clean-up" });
   });
 

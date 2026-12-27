@@ -22,7 +22,6 @@ import type {
   ImportKind,
   ContactRelationship,
   ClientTab,
-  ClientVisitRange,
   RenewalRequestStatus,
   AuditAction,
   AuditEntity,
@@ -243,7 +242,6 @@ export interface Terms {
   sirInjury: Record<SirInjury, string>;
   sirPart: Record<SirPart, string>;
   clientTab: Record<ClientTab, string>;
-  clientVisitRange: Record<ClientVisitRange, string>;
   /** AUTH-06: where a renewal request stands. */
   renewalRequestStatus: Record<RenewalRequestStatus, string>;
   caseRole: Record<CaseRole, string>;
@@ -353,6 +351,8 @@ export interface Terms {
   goalMethod: Record<GoalMethod, string>;
   /** GOAL-01: a goal's state, as a one-word badge. */
   goalStatus: Record<GoalStatus, string>;
+  /** GOAL-01: an active goal whose last values met its target; the BCBA has not closed it. */
+  goalReached: string;
   /** GOAL-01: which side of the target counts as reached. */
   goalDirection: Record<GoalDirection, string>;
   /** GOAL-04: a change marked on the chart. */
@@ -706,7 +706,7 @@ const en: Terms = {
   clientTab: {
     overview: "Overview",
     profile: "Profile",
-    visits: "Visits",
+    "service-logs": "Service logs",
     notes: "Notes",
     plans: "Plans",
     goals: "Goals",
@@ -717,7 +717,6 @@ const en: Terms = {
     team: "Team",
     contacts: "Contacts",
   },
-  clientVisitRange: { authorization: "This authorization", "90d": "Last 90 days", all: "All" },
   renewalRequestStatus: { draft: "Draft", sent: "Sent", answered: "Answered" },
   caseRole: { consultant: "Behavior consultant", crisis_backup: "Crisis line backup", bcba: "BCBA" },
   contactRelationship: {
@@ -1108,6 +1107,7 @@ const en: Terms = {
   seriesEnd: { until: "On a day", count: "After a number of visits" },
   goalMethod: { count: "Count", rate: "Rate per hour", duration: "Minutes", trials: "Percent of trials correct" },
   goalStatus: { active: "Active", paused: "Paused", met: "Met" },
+  goalReached: "Reached",
   goalDirection: { at_least: "At or above", at_most: "At or below" },
   goalChange: { added: "Added", target: "New target", edited: "Edited", paused: "Paused", resumed: "Resumed", met: "Met" },
   goalUnit: { count: "", rate: "/h", duration: " min", trials: "%" },
@@ -1459,7 +1459,7 @@ const es: Terms = {
   clientTab: {
     overview: "Resumen",
     profile: "Perfil",
-    visits: "Visitas",
+    "service-logs": "Registros de servicio",
     notes: "Notas",
     plans: "Planes",
     goals: "Metas",
@@ -1470,7 +1470,6 @@ const es: Terms = {
     team: "Equipo",
     contacts: "Contactos",
   },
-  clientVisitRange: { authorization: "Esta autorización", "90d": "Últimos 90 días", all: "Todas" },
   renewalRequestStatus: { draft: "Borrador", sent: "Enviada", answered: "Respondida" },
   caseRole: { consultant: "Consultor de conducta", crisis_backup: "Respaldo de la línea de crisis", bcba: "BCBA" },
   contactRelationship: {
@@ -1861,6 +1860,7 @@ const es: Terms = {
   seriesEnd: { until: "En una fecha", count: "Después de un número de visitas" },
   goalMethod: { count: "Conteo", rate: "Tasa por hora", duration: "Minutos", trials: "Porcentaje de intentos correctos" },
   goalStatus: { active: "Activa", paused: "En pausa", met: "Cumplida" },
+  goalReached: "Alcanzada",
   goalDirection: { at_least: "En o sobre", at_most: "En o bajo" },
   goalChange: { added: "Agregada", target: "Nueva meta", edited: "Editada", paused: "En pausa", resumed: "Reanudada", met: "Cumplida" },
   goalUnit: { count: "", rate: "/h", duration: " min", trials: "%" },
