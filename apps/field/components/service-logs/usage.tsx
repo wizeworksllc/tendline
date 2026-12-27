@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { MY_LOG_SORT_START, MY_LOG_SORTS, SERVICE_LOG_OWED_GROUPS, SERVICE_LOG_VIEWS, CLIENT_SERVICES, type MyLogSort, type MyServiceLogs, type ServiceLogAttention, type UsageMonth, type VisitSummary } from "@tendline/contracts";
+import { MY_LOG_SORT_START, MY_LOG_SORTS, SERVICE_LOG_OWED_GROUPS, SERVICE_LOG_VIEWS, CLIENT_SERVICES, type MyServiceLogs, type ServiceLogAttention, type UsageMonth, type VisitSummary } from "@tendline/contracts";
 import { listPageWords, usageWords } from "@tendline/i18n";
-import { ListFoot, type SortColumn } from "@tendline/ui/list-page";
+import { ListFoot } from "@tendline/ui/list-page";
 import { ServiceLogBar, ServiceLogNotices } from "@tendline/ui/service-log-list";
 import { UsageList, UsageTiles, type UsageApp } from "@tendline/ui/usage";
 import { findMyLogPeople } from "@/app/service-logs/actions";
@@ -12,7 +12,7 @@ import { useWords } from "@/components/lang";
 import { usePageAddress } from "@/components/page-behind";
 import { PersonAvatar } from "@/components/person-avatar";
 import { clientName } from "@/lib/format";
-import { openLogHref } from "@/lib/service-logs";
+import { logColumns, openLogHref } from "@/lib/service-logs";
 import { openUsageHref } from "@/lib/usage";
 
 export function useUsageApp(): UsageApp {
@@ -20,18 +20,6 @@ export function useUsageApp(): UsageApp {
   const router = useRouter();
   const { params } = usePageAddress();
   return { path: "/service-logs", params: new URLSearchParams(params), navigate: (href) => router.replace(href, { scroll: false }), turn: (href) => router.push(href), link: Link, words: usageWords(lang), listWords: listPageWords(lang).list, f };
-}
-
-/** D-155: the columns the person sorts their service logs by. */
-export function useLogColumns(): Record<MyLogSort, SortColumn<MyLogSort>> {
-  const { lang, t } = useWords();
-  const w = t.serviceLogs;
-  return {
-    client: { key: "client", label: w.individual, holds: "text" },
-    visit: { key: "visit", label: w.visit, holds: "date" },
-    service: { key: "service", label: w.serviceDone, short: usageWords(lang).service, holds: "text" },
-    status: { key: "status", label: w.status, holds: "status" },
-  };
 }
 
 /** D-155: the pages of the logs, and how many a page has. */
@@ -43,8 +31,8 @@ export function LogsFoot({ page, total }: { page: number; total: number }) {
 /** D-154: the top of Service logs: the one place to filter, then the month's numbers. The shared parts with this app's router and words. */
 export function LogsTop({ usage, list, attention }: { usage: UsageMonth; list: Pick<MyServiceLogs, "view" | "counts" | "total" | "client">; attention: ServiceLogAttention }) {
   const app = useUsageApp();
-  const columns = useLogColumns();
   const { lang, t, terms } = useWords();
+  const columns = logColumns({ lang, t });
   const w = t.serviceLogs;
   const { counts } = list;
   const count = { all: counts.all, todo: SERVICE_LOG_OWED_GROUPS.reduce((n, g) => n + counts[g], 0), review: counts.review, approved: counts.approved };
@@ -75,8 +63,8 @@ export function LogsTop({ usage, list, attention }: { usage: UsageMonth; list: P
   );
 }
 
-/** D-154: what needs a look, in the pill over the page. */
-export function LogNotices({ attention }: { attention: ServiceLogAttention }) {
+/** D-154: what needs a look, in the pill over the page. listHref: the list that has them all; a record's own tab on its page (D-161). */
+export function LogNotices({ attention, listHref = "/service-logs?view=todo&month=all" }: { attention: ServiceLogAttention; listHref?: string }) {
   const { lang, terms, f } = useWords();
   const place = (v: VisitSummary) => {
     const at = v.serviceLogLocation;
@@ -90,7 +78,7 @@ export function LogNotices({ attention }: { attention: ServiceLogAttention }) {
       name={clientName}
       place={place}
       openHref={(id) => openLogHref(id)}
-      listHref={{ todo: "/service-logs?view=todo&month=all", sent_back: "/service-logs?view=todo&month=all" }}
+      listHref={{ todo: listHref, sent_back: listHref }}
       consultant={false}
     />
   );

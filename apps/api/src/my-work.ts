@@ -169,9 +169,11 @@ export function myWorkRoutes(db: Db) {
     if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in to see your service logs");
     return c.json(
       await inTenant(c, async (tx): Promise<ServiceLogAttention> => {
-        const groups = await noticesOf(tx, { todo: LOG.unsubmitted, sent_back: LOG.sent_back }, eq(visits.staffId, me));
+        // D-161: a record's page asks for its own only.
+        const mine = and(eq(visits.staffId, me), narrowed(tx, narrowOf((k) => c.req.query(k))));
+        const groups = await noticesOf(tx, { todo: LOG.unsubmitted, sent_back: LOG.sent_back }, mine);
         await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: "my_service_logs_attention", count: groups.reduce((n, g) => n + g.items.length, 0) }));
-        const review = await tx.$count(visits, and(eq(visits.staffId, me), LOG.review));
+        const review = await tx.$count(visits, and(mine, LOG.review));
         return { review, groups };
       }),
     );

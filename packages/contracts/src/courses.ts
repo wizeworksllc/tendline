@@ -335,3 +335,7 @@ export interface PlatformCourseSent {
   people: number;
   late: number;
 }
+
+/** D-161: what the agencies of a Tendline course sort by. */
+export const COURSE_AGENCY_SORTS = ["name", "sent", "finished"] as const;
+export type CourseAgencySort = (typeof COURSE_AGENCY_SORTS)[number];

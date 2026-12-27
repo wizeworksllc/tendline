@@ -1,7 +1,7 @@
 // The consultant app's Schedule, Service logs, Regional Centers, Community
 // partners, Mileage and expenses, and Settings words (D-91), English and
 // Spanish. Value lists come from terms(); dates and amounts arrive formatted.
-import type { PlaceWhy } from "@tendline/contracts";
+import type { MyPlaceTab, PlaceWhy } from "@tendline/contracts";
 
 const en = {
   schedule: {
@@ -139,6 +139,8 @@ const en = {
     individual: "Individual",
     serviceDone: "Service and what was done",
     status: "Status",
+    /** D-161: the reader's own, on a record's page. */
+    yours: "Your service logs",
     /** One log's row, for a screen reader. */
     row: (client: string, day: string) => `${client}, visit on ${day}`,
     /** D-146: on a row with nothing written under Services performed. */
@@ -186,7 +188,6 @@ const en = {
     all: (n: number) => `See all ${n}`,
     aboutText: "Every submitted note about this individual, whoever wrote it.",
     mineText: "The submitted notes you wrote about this individual.",
-    hereText: "Every submitted note about the people here now, whoever wrote it.",
     none: "No submitted notes yet",
     noneText: "A note shows here after it is submitted.",
     writtenBy: (name: string) => `by ${name}`,
@@ -205,6 +206,20 @@ const en = {
     pages: "Pages",
   },
   places: {
+    /** D-161: one place's page: its tabs and its lists. */
+    tabs: "Parts of the record",
+    tab: { overview: "Overview", individuals: "Individuals", "service-logs": "Service logs", notes: "Notes" } satisfies Record<MyPlaceTab, string> as Record<MyPlaceTab, string>,
+    individual: "Individual",
+    lastVisit: "Last visit",
+    nextVisit: "Next visit",
+    noVisits: "None yet",
+    noneBooked: "None booked",
+    noPerson: "No individual with that name",
+    /** "Group home in Fresno". */
+    kindIn: (kind: string, city: string) => `${kind} in ${city}`,
+    details: "Details",
+    phone: "Phone",
+    onList: "On your list",
     centersTitle: "Regional Centers",
     centersLede: "The ones the office assigned you to, and the ones your individuals belong to.",
     partnersTitle: "Community partners",
@@ -230,16 +245,11 @@ const en = {
     yours: "Your individuals",
     /** Badge: the office assigned the person to this place. */
     assigned: "Assigned",
-    assignedText: "The office assigned you to this place.",
-    throughText: "You see this place because an individual you are assigned to is here. It leaves your list when that ends.",
     backToCenters: "Back to Regional Centers",
     backToPartners: "Back to Community partners",
-    contact: "Who to call",
     noContact: "No phone on file",
     call: (name: string) => `Call ${name}`,
     email: (name: string) => `Email ${name}`,
-    coordinators: "Service Coordinators",
-    noCoordinators: "No Service Coordinator on file for your individuals here.",
     address: "Address",
     noAddress: "No address on file",
     map: (name: string) => `Map of ${name}`,
@@ -249,10 +259,7 @@ const en = {
     othersText: "People other staff work with, by initials.",
     noOthers: "Nobody else is here.",
     othersMore: (shown: number, total: number) => `The first ${shown} of ${total}.`,
-    next: (when: string) => `Next visit ${when}`,
-    noNext: "No visit booked",
     comingUp: "Your visits and sessions here",
-    noComing: "Nothing booked here.",
   },
   travel: {
     tabs: "Time and mileage",
@@ -495,6 +502,7 @@ const es: typeof en = {
     individual: "Persona",
     serviceDone: "Servicio y lo que se hizo",
     status: "Estado",
+    yours: "Sus registros de servicio",
     row: (client, day) => `${client}, visita del ${day}`,
     notWritten: "Aún sin escribir",
     add: "Agregar registro",
@@ -536,7 +544,6 @@ const es: typeof en = {
     all: (n) => `Ver las ${n}`,
     aboutText: "Todas las notas enviadas sobre esta persona, sin importar quién las escribió.",
     mineText: "Las notas enviadas que usted escribió sobre esta persona.",
-    hereText: "Todas las notas enviadas sobre las personas que están aquí ahora, sin importar quién las escribió.",
     none: "Aún no hay notas enviadas",
     noneText: "Una nota aparece aquí después de enviarse.",
     writtenBy: (name) => `por ${name}`,
@@ -553,6 +560,18 @@ const es: typeof en = {
     pages: "Páginas",
   },
   places: {
+    tabs: "Partes del registro",
+    tab: { overview: "Resumen", individuals: "Personas", "service-logs": "Registros", notes: "Notas" },
+    individual: "Persona",
+    lastVisit: "Última visita",
+    nextVisit: "Próxima visita",
+    noVisits: "Aún ninguna",
+    noneBooked: "Ninguna",
+    noPerson: "Ninguna persona con ese nombre",
+    kindIn: (kind, city) => `${kind} en ${city}`,
+    details: "Datos",
+    phone: "Teléfono",
+    onList: "En su lista",
     centersTitle: "Centros Regionales",
     centersLede: "Los que la oficina le asignó, y los de las personas con quienes trabaja.",
     partnersTitle: "Socios comunitarios",
@@ -576,16 +595,11 @@ const es: typeof en = {
     city: "Ciudad",
     yours: "Sus personas",
     assigned: "Asignado",
-    assignedText: "La oficina le asignó este lugar.",
-    throughText: "Ve este lugar porque una persona asignada a usted está aquí. Sale de su lista cuando eso termina.",
     backToCenters: "Volver a Centros Regionales",
     backToPartners: "Volver a Socios comunitarios",
-    contact: "A quién llamar",
     noContact: "Sin teléfono registrado",
     call: (name) => `Llamar a ${name}`,
     email: (name) => `Escribir a ${name}`,
-    coordinators: "Coordinadores de servicios",
-    noCoordinators: "No hay coordinador de servicios registrado para sus personas aquí.",
     address: "Dirección",
     noAddress: "Sin dirección registrada",
     map: (name) => `Mapa de ${name}`,
@@ -595,10 +609,7 @@ const es: typeof en = {
     othersText: "Personas con quienes trabaja otro personal, por iniciales.",
     noOthers: "No hay nadie más aquí.",
     othersMore: (shown, total) => `Las primeras ${shown} de ${total}.`,
-    next: (when) => `Próxima visita ${when}`,
-    noNext: "Sin visita programada",
     comingUp: "Sus visitas y sesiones aquí",
-    noComing: "Nada programado aquí.",
   },
   travel: {
     tabs: "Tiempo y millaje",

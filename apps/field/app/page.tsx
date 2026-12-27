@@ -14,6 +14,7 @@ import { DueSoonPanel, NewsPanel, NextDaysPanel, OnCallPanel, TodayTodo } from "
 import { TopCard, type UnderWay } from "@/components/today/top-card";
 import { getBranding } from "@/lib/api";
 import { addDays } from "@/lib/days";
+import { reportHref } from "@/lib/incidents";
 import { getWords } from "@/lib/lang";
 import { read } from "@/lib/read";
 import { dayEnd, dayStops, visitsToSubmit, topStop, type Stop } from "@/lib/today";
@@ -86,7 +87,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         title={w.title}
         end={
           <span className={`hidden gap-2.5 lg:flex ${BAR_ACTIONS}`}>
-            <Button render={<Link href="/incidents?report=new" />}>
+            <Button render={<Link href={reportHref()} scroll={false} />}>
               <ShieldAlert aria-hidden />
               {w.reportIncident}
             </Button>

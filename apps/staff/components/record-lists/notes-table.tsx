@@ -73,7 +73,12 @@ export function RecordNotesTable({ scope, items, short = false }: { scope: NoteS
                 <td>
                   <span className="flex flex-col items-start gap-0.5">
                     {n.visitId ? <StateLabel text={w.submitted} tone="ok" /> : <StateLabel text={w.noVisit} tone="muted" />}
-                    {person && <span className="hidden text-sm whitespace-nowrap text-secondary @xl:@max-4xl:block">{n.staff.name}</span>}
+                    {person && (
+                      <span className="hidden items-center gap-1.5 text-sm whitespace-nowrap text-secondary @xl:@max-4xl:flex">
+                        <PersonAvatar name={n.staff.name} photoId={null} size="xs" label={false} className="flex-none" />
+                        {n.staff.name}
+                      </span>
+                    )}
                   </span>
                 </td>
                 <OpenCell />

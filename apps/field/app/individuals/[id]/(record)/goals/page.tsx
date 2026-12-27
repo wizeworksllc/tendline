@@ -1,53 +1,27 @@
-import Link from "next/link";
-import { Card, CardBody, EmptyState, List, ListRow } from "@wizeworks/silicaui-react";
-import { ChevronRight, Target } from "@tendline/ui/icons";
-import { personGoals } from "@/app/individuals/data";
-import { CardHead } from "@/components/card-head";
-import { GoalCard } from "@/components/individual/goal-card";
-import { RecordGrid } from "@/components/individual/record-grid";
+import { Target } from "@tendline/ui/icons";
+import { IndexList } from "@tendline/ui/index-parts";
+import { ListSearch } from "@tendline/ui/list-rows";
+import { person, personGoals } from "@/app/individuals/data";
+import { GoalsTable } from "@/components/individual/goals-table";
+import { IndexFilters, ListRows } from "@/components/list-parts";
+import { NoRows, ONE_PAGE, type Asked } from "@/components/record-lists/record-lists";
+import { GOAL_START, goalColumns, goalRows } from "@/lib/individual";
 import { getWords } from "@/lib/lang";
 
-/** GOAL-04, VISIT-23: a chart for each goal worked on now, and the goals already met. */
-export default async function GoalsPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
-  const [goals, { t, f }] = await Promise.all([personGoals(id), getWords()]);
-  const w = t.clients.goals;
-  const href = (goalId: string) => `/individuals/${id}/goals/${goalId}`;
-  const active = goals.items.filter((g) => g.status === "active");
-  const met = goals.items.filter((g) => g.status === "met");
+/** GOAL-04, D-161: every goal worked on now or met, with its state. Each opens its own page, with the chart. */
+export default async function GoalsPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Asked> }) {
+  const [{ id }, asked] = await Promise.all([params, searchParams]);
+  const [, goals, words] = await Promise.all([person(id), personGoals(id), getWords()]);
+  const w = words.t.clients.goals;
+  const rows = goalRows(goals.items, asked.sort);
+  if (!rows.length) return <NoRows icon={<Target aria-hidden />} title={w.none} text={w.noneText} />;
   return (
-    <RecordGrid
-      side={
-        met.length > 0 && (
-          <Card>
-            <CardBody className="gap-1">
-              <CardHead title={w.met} />
-              <List className="-mx-2">
-                {met.map((g) => (
-                  <ListRow key={g.id} className="row-link-host min-h-14 items-center gap-3 px-2 py-2">
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <Link href={href(g.id)} className="row-link font-semibold text-base-content no-underline">{g.name}</Link>
-                      {g.metOn && <span className="text-sm text-secondary">{w.metOn(f.date(g.metOn))}</span>}
-                    </span>
-                    <ChevronRight aria-hidden className="size-4 shrink-0 text-secondary" />
-                  </ListRow>
-                ))}
-              </List>
-            </CardBody>
-          </Card>
-        )
-      }
-    >
-      {active.map((g) => (
-        <GoalCard key={g.id} goal={g} href={href(g.id)} />
-      ))}
-      {active.length === 0 && (
-        <Card>
-          <CardBody>
-            <EmptyState icon={<Target aria-hidden />} title={w.none} description={w.noneText} />
-          </CardBody>
-        </Card>
-      )}
-    </RecordGrid>
+    <ListSearch>
+      <IndexList toolbar={rows.length > ONE_PAGE ? <IndexFilters filters={[]} find="findLog" sorts={{ columns: Object.values(goalColumns(words)), start: GOAL_START }} /> : undefined}>
+        <ListRows rows={rows.map((g) => ({ id: g.id, text: `${g.name} ${g.measure}` }))} empty={<NoRows title={w.noMatch} />}>
+          <GoalsTable id={id} goals={rows} words={words} />
+        </ListRows>
+      </IndexList>
+    </ListSearch>
   );
 }

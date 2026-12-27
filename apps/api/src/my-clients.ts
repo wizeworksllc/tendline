@@ -1,20 +1,18 @@
 // The consultant's own clients: the list (VISIT-15), and one person's page in
-// five tabs (VISIT-23). Minimum necessary: the person, where they are and who
-// to call, the plans in use, units left, the team's visits and what the notes
-// say. Contacts without a signed release are left out, unless they speak for
+// its tabs (VISIT-23, D-161). Minimum necessary: the person, where they are and who
+// to call, the plans in use, units left and the team's coming visits. Contacts without a signed release are left out, unless they speak for
 // the client. The age but no birth date, and no authorization numbers.
 // Row-level security still narrows a consultant to their own clients; this
 // narrows further, to the clients this person is on the team of or has a visit
 // with from 30 days ago on, whatever role they have. Every read is audited.
 import { Hono, type Context } from "hono";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql, type SQL } from "drizzle-orm";
-import { auditEvents, authorizations, clientPlaces, clients, clientTeam, facilities, plans, regionalCenters, staff, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { auditEvents, authorizations, clientPlaces, clients, clientTeam, facilities, goals, incidents, plans, regionalCenters, staff, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   PLAN_TYPES,
   roleCan,
   type MyClient,
   type MyClientList,
-  type MyClientPastVisit,
   type MyClientPlan,
   type MyClientPlans,
   type MyClientProfile,
@@ -23,23 +21,23 @@ import {
   type PlanSectionTemplate,
   type PlanStep,
   type RoleCapability,
+  MY_CLIENT_GOALS_SHOWN,
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { contactsOf, shareableContacts } from "./client-people.ts";
 import { diagnosesOf } from "./diagnoses.ts";
 import { fieldGoalsOf } from "./goals.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
-import { sentBackWords } from "./my-day.ts";
 import { myPlaces } from "./places.ts";
 import { readsWholeNote } from "./individual-notes.ts";
-import { lastNoteAbout, SUBMITTED_NOTE, submittedCount, submittedNotes } from "./team-notes.ts";
+import { submittedCount } from "./team-notes.ts";
 import { dayOf, dayStart, split, viewerToday, viewerTodayStart } from "./time.ts";
-import { rowsQuery, summaryOut } from "./visits.ts";
+import { HAS_SERVICE_LOG, rowsQuery, summaryOut } from "./visits.ts";
 
 const NOT_FOUND = "No individual of yours with that ID";
 const NOT_YOUR_ROLE = "Your role does not read this part of the record";
-/** How many visits each list on the Visits tab shows. */
-const VISITS_SHOWN = 5;
+/** The most coming visits a page lists: many weeks of them. */
+const COMING_MAX = 60;
 
 /** Not cancelled, and not done: not checked in, or checked in and not out. */
 const OPEN = sql`(${visits.status} = 'scheduled' or (${visits.status} = 'in_progress' and ${visits.checkOutAt} is null))`;
@@ -149,8 +147,8 @@ export function myClientRoutes(db: Db) {
     });
 
   part("/me/clients/:id", null, async ({ c, tx, me, id, today }): Promise<MyClient> => {
-    const [row] = await tx.select({ k: clients, at: facilities }).from(clients).leftJoin(facilities, eq(facilities.id, clients.facilityId)).where(eq(clients.id, id));
-    const { k, at } = row!;
+    const [row] = await tx.select({ k: clients, at: facilities, center: sql<string>`coalesce(${regionalCenters.shortName}, ${regionalCenters.name})`, age: sql<number>`extract(year from age(app.viewer_today(), ${clients.dob}))::int` }).from(clients).innerJoin(regionalCenters, eq(regionalCenters.id, clients.regionalCenterId)).leftJoin(facilities, eq(facilities.id, clients.facilityId)).where(eq(clients.id, id));
+    const { k, at, center, age } = row!;
     const people = await contactsOf(tx, id);
     const contacts = people ? shareableContacts(people, c.var.roles).items : [];
     const [bcba] = k.bcbaId ? await tx.select({ name: staff.name, phone: staff.phone }).from(staff).where(eq(staff.id, k.bcbaId)) : [];
@@ -163,23 +161,31 @@ export function myClientRoutes(db: Db) {
     const [next] = await rowsQuery(tx, and(eq(visits.clientId, id), eq(visits.staffId, me), COMING)).limit(1);
     const [site] = next?.v.facilityId ? await tx.select({ name: facilities.name }).from(facilities).where(eq(facilities.id, next.v.facilityId)) : [];
     const [seen] = next ? await tx.select({ id: visits.id }).from(visits).where(and(eq(visits.clientId, id), isNotNull(visits.checkInAt))).limit(1) : [];
-    const back = (await rowsQuery(tx, and(eq(visits.clientId, id), eq(visits.staffId, me), eq(visits.status, "sent_back")))).at(-1);
-    const said = back && (await sentBackWords(tx, [back]))[0];
-    const lastNote = readsWholeNote(c.var.roles) ? await lastNoteAbout(tx, id) : null;
-    await tx.insert(auditEvents).values(audit(c, "view", "client", id, id, { screen: "field_client", ...(lastNote ? { lastNote: lastNote.noteId } : {}) }));
+    const reads = (cap: RoleCapability) => roleCan(c.var.roles, cap, "read");
+    const counts: MyClient["counts"] = {
+      serviceLogs: await tx.$count(visits, and(eq(visits.clientId, id), eq(visits.staffId, me), HAS_SERVICE_LOG)),
+      notes: readsWholeNote(c.var.roles) ? await submittedCount(tx, id) : null,
+      goals: reads("goals") ? await tx.$count(goals, and(eq(goals.clientId, id), inArray(goals.status, [...MY_CLIENT_GOALS_SHOWN]))) : null,
+      plans: reads("plans") ? await tx.$count(plans, and(eq(plans.clientId, id), ne(plans.status, "superseded"))) : null,
+      // The incidents' own policy keeps this to those the reader sees (QA-02).
+      incidents: await tx.$count(incidents, eq(incidents.clientId, id)),
+    };
+    await tx.insert(auditEvents).values(audit(c, "view", "client", id, id, { screen: "field_client" }));
     return {
       today,
       client: { id: k.id, firstName: k.firstName, lastName: k.lastName },
+      age,
+      center,
+      language: k.language,
+      counts,
       service: auths[0]?.name ?? null,
       home: { addressLine: k.addressLine, city: k.city, zip: k.zip, point: pointOf(k.addressLat, k.addressLng) },
       facility: at && { id: at.id, name: at.name, type: at.type, phone: at.phone, addressLine: at.addressLine, city: at.city, zip: at.zip, point: pointOf(at.addressLat, at.addressLng) },
       contacts: contacts.map(({ id: cid, name, relationship, detail, phone, language, contactBy, releaseExpiresOn }) => ({ id: cid, name, relationship, detail, phone, language, contactBy, releaseExpiresOn })),
       bcba: bcba ? { name: bcba.name, phone: bcba.phone } : null,
       coordinator: k.coordinatorName ? { name: k.coordinatorName, phone: k.coordinatorPhone } : null,
-      crisisPlanId: roleCan(c.var.roles, "plans", "read") ? ((await crisisPlans(tx, [id])).get(id)?.id ?? null) : null,
+      crisisPlanId: reads("plans") ? ((await crisisPlans(tx, [id])).get(id)?.id ?? null) : null,
       next: next ? { visit: summaryOut(next), facility: site?.name ?? null, first: !seen } : null,
-      sentBack: back ? { visitId: back.v.id, start: split(back.start)!, by: said?.by ?? null, words: said?.words ?? null } : null,
-      lastNote,
       units: auths.map((a) => ({ service: a.name, unit: a.unit, left: Math.max(0, a.authorized - a.used), authorized: a.authorized, endDate: a.endDate })),
     };
   });
@@ -209,58 +215,29 @@ export function myClientRoutes(db: Db) {
   });
 
   part("/me/clients/:id/visits", null, async ({ c, tx, me, id, today }): Promise<MyClientVisits> => {
-    const about = (...more: (SQL | undefined)[]) => and(eq(visits.clientId, id), ...more);
-    const mineOnly = c.req.query("who") === "mine";
-    const coming = await rowsQuery(tx, about(COMING)).limit(VISITS_SHOWN);
-    const reads = readsWholeNote(c.var.roles);
-    const past = reads
-      ? await tx
-          .select({ id: visits.id })
-          .from(visits)
-          .where(about(ne(visits.status, "cancelled"), sql`not ${COMING}`, sql`${visits.scheduledStart} < now()`, mineOnly ? eq(visits.staffId, me) : or(eq(visits.staffId, me), SUBMITTED_NOTE)))
-          .orderBy(desc(visits.scheduledStart), desc(visits.id))
-          .limit(VISITS_SHOWN)
-      : [];
-    const rows = past.length ? (await rowsQuery(tx, inArray(visits.id, past.map((p) => p.id)))).reverse() : [];
-    const notes = await submittedNotes(tx, rows.map((x) => x.v.id));
-    const returned = await sentBackWords(tx, rows.filter((x) => x.v.staffId === me));
-    const team = await tx
-      .select({ id: staff.id, name: staff.name, role: clientTeam.role, phone: staff.phone })
-      .from(clientTeam)
-      .innerJoin(staff, eq(staff.id, clientTeam.staffId))
-      .where(and(eq(clientTeam.clientId, id), or(isNull(clientTeam.endedOn), sql`${clientTeam.endedOn} >= ${today}::date`)))
-      .orderBy(asc(staff.name));
-    const [bcba] = await tx.select({ id: staff.id, name: staff.name, phone: staff.phone }).from(clients).innerJoin(staff, eq(staff.id, clients.bcbaId)).where(eq(clients.id, id));
-    const everyone = [...(bcba ? [{ ...bcba, role: "bcba" as const }] : []), ...team];
-    await tx.insert(auditEvents).values(audit(c, "view", "visit", null, id, { screen: "field_client", count: coming.length + rows.length }));
+    const coming = await rowsQuery(tx, and(eq(visits.clientId, id), COMING)).limit(COMING_MAX);
+    const at = coming.flatMap((x) => x.v.facilityId ?? []);
+    const sites = new Map(at.length ? (await tx.select({ id: facilities.id, name: facilities.name }).from(facilities).where(inArray(facilities.id, at))).map((f) => [f.id, f.name]) : []);
+    await tx.insert(auditEvents).values(audit(c, "view", "visit", null, id, { screen: "field_client", count: coming.length }));
     return {
       today,
-      coming: coming.map((x) => ({ id: x.v.id, start: split(x.start)!, end: split(x.end)!, service: x.serviceName, staff: x.staffName, mine: x.v.staffId === me, underWay: x.v.status === "in_progress", late: x.late })),
-      past: rows.map((x): MyClientPastVisit => {
-        const back = returned.find((b) => b.visitId === x.v.id);
-        return {
-          id: x.v.id,
-          start: split(x.start)!,
-          status: x.v.status,
-          minutes: summaryOut(x).minutes,
-          staff: x.staffName,
-          mine: x.v.staffId === me,
-          service: { name: x.serviceName, unit: x.unit },
-          units: x.v.units,
-          servicesPerformed: x.v.servicesPerformed,
-          noteId: notes.get(x.v.id)?.noteId ?? null,
-          words: notes.get(x.v.id)?.words ?? null,
-          sentBack: back ? { by: back.by, words: back.words } : null,
-        };
-      }),
-      notes: reads ? await submittedCount(tx, id, mineOnly ? me : undefined) : 0,
-      // The BCBA can be on the team list too; each person shows once.
-      team: everyone.filter((p, i) => p.id !== me && everyone.findIndex((q) => q.id === p.id) === i),
+      coming: coming.map((x) => ({
+        id: x.v.id,
+        start: split(x.start)!,
+        end: split(x.end)!,
+        service: x.serviceName,
+        staff: x.staffName,
+        mine: x.v.staffId === me,
+        location: x.v.locationType,
+        facility: x.v.facilityId ? (sites.get(x.v.facilityId) ?? null) : null,
+        underWay: x.v.status === "in_progress",
+        late: x.late,
+      })),
     };
   });
 
   // CLIENT-09 (D-89): who the person is. The age, never the birth date.
-  part("/me/clients/:id/profile", null, async ({ c, tx, me, id }): Promise<MyClientProfile> => {
+  part("/me/clients/:id/profile", null, async ({ c, tx, me, id, today }): Promise<MyClientProfile> => {
     const [k] = await tx
       .select({
         firstName: clients.firstName,
@@ -280,6 +257,14 @@ export function myClientRoutes(db: Db) {
     const open = await myPlaces(tx, me);
     const places = await tx.selectDistinct({ name: clientPlaces.name }).from(clientPlaces).where(eq(clientPlaces.clientId, id)).orderBy(asc(clientPlaces.name));
     const diagnoses = roleCan(c.var.roles, "diagnoses", "read") ? ((await diagnosesOf(tx, id))?.items ?? []) : null;
+    const onTeam = await tx
+      .select({ id: staff.id, name: staff.name, role: clientTeam.role, phone: staff.phone })
+      .from(clientTeam)
+      .innerJoin(staff, eq(staff.id, clientTeam.staffId))
+      .where(and(eq(clientTeam.clientId, id), or(isNull(clientTeam.endedOn), sql`${clientTeam.endedOn} >= ${today}::date`)))
+      .orderBy(asc(staff.name));
+    const [bcba] = await tx.select({ id: staff.id, name: staff.name, phone: staff.phone }).from(clients).innerJoin(staff, eq(staff.id, clients.bcbaId)).where(eq(clients.id, id));
+    const everyone = [...(bcba ? [{ ...bcba, role: "bcba" as const }] : []), ...onTeam];
     await tx.insert(auditEvents).values(audit(c, "view", "client", id, id, { screen: "field_profile", ...(diagnoses ? { diagnoses: diagnoses.length } : {}) }));
     return {
       ...who,
@@ -287,6 +272,8 @@ export function myClientRoutes(db: Db) {
       places: places.map((p) => p.name),
       center: { ...center, open: open.centers.some((x) => x.id === center.id) },
       facilityOpen: open.partners.some((x) => x.id === facilityId),
+      // The BCBA can be on the team list too; each person shows once.
+      team: everyone.filter((p, i) => p.id !== me && everyone.findIndex((q) => q.id === p.id) === i),
     };
   });
 

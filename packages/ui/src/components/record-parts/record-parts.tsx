@@ -33,8 +33,7 @@ export function PageCrumbs({ items, link: Link }: { items: Crumb[]; link: LinkLi
  * D-131 (record pages): who or what the record is. The photo or initials
  * (64 px; hidden on a phone), the name with its state badge, one line of facts,
  * and at most three buttons at the right: the main job primary, rare ones
- * behind More, last. They go under the name when the page is narrow, as beside an open
- * panel; on a phone they share the width there.
+ * behind More, last. On a phone the buttons share the width under the name.
  */
 export function RecordHeader({
   titleId,
@@ -56,30 +55,29 @@ export function RecordHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="@container">
-      <div className="flex flex-wrap items-start justify-between gap-4 @3xl:flex-nowrap">
-        <div className="flex min-w-0 items-start gap-3.5">
-          {photo && <span className="flex shrink-0 max-sm:hidden">{photo}</span>}
-          <div className="flex min-w-0 flex-col gap-1">
-            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-              <h1 id={titleId}>
-                {title}
-                {aside && <span className="font-normal text-secondary"> {aside}</span>}
-              </h1>
-              {badge}
-            </div>
-            {facts && <p className="text-secondary">{facts}</p>}
+    <header className="flex flex-wrap items-start gap-4">
+      {/* The name keeps 20rem; buttons that leave it less go under it, also beside an open panel. */}
+      <div className="flex min-w-0 flex-1 basis-80 items-start gap-3.5">
+        {photo && <span className="flex shrink-0 max-sm:hidden">{photo}</span>}
+        <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+            <h1 id={titleId}>
+              {title}
+              {aside && <span className="font-normal text-secondary"> {aside}</span>}
+            </h1>
+            {badge}
           </div>
+          {facts && <p className="text-secondary">{facts}</p>}
         </div>
-        {actions && <div className="flex max-w-full shrink-0 flex-wrap gap-2 max-sm:w-full max-sm:*:min-h-11 max-sm:*:flex-1 sm:ms-auto">{actions}</div>}
       </div>
+      {actions && <div className="flex max-w-full shrink-0 flex-wrap gap-2 max-sm:w-full max-sm:*:min-h-11 max-sm:*:flex-1">{actions}</div>}
     </header>
   );
 }
 
 /**
  * D-131: a record's main column and side column. Two thirds and one third from
- * 64rem of page width, one column below it with the side column after the
+ * 62rem of page width (a 1366 px window beside the sidebar), one column below it with the side column after the
  * main one. The side column holds the record's facts (Details, Team,
  * Authorization): each a card with its heading and one small button.
  * `sideFirst` puts the side column first in one column, for a side column a
@@ -89,8 +87,8 @@ export function RecordColumns({ main, side, sideFirst = false }: { main: ReactNo
   if (!side) return <div className="flex min-w-0 flex-col gap-page">{main}</div>;
   return (
     <div className="@container">
-      <div className="grid grid-cols-1 items-start gap-page @5xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-        <div className={`flex min-w-0 flex-col gap-page ${sideFirst ? "@max-5xl:order-2" : ""}`}>{main}</div>
+      <div className="grid grid-cols-1 items-start gap-page @min-[62rem]:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <div className={`flex min-w-0 flex-col gap-page ${sideFirst ? "@max-[62rem]:order-2" : ""}`}>{main}</div>
         <div className="flex min-w-0 flex-col gap-page">{side}</div>
       </div>
     </div>

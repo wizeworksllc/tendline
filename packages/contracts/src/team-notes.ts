@@ -28,7 +28,8 @@ export interface TeamNoteRow {
 export const TEAM_NOTE_SORTS = ["date", "client", "service", "writer"] as const;
 export type TeamNoteSort = (typeof TEAM_NOTE_SORTS)[number];
 export const TEAM_NOTE_SORT_START = "-date";
-export const TEAM_NOTE_QUERY = ["sort", "size", "page"] as const;
+/** who: "mine" keeps one individual's notes to the reader's own. */
+export const TEAM_NOTE_QUERY = ["who", "sort", "size", "page"] as const;
 export type TeamNoteQuery = Partial<Record<(typeof TEAM_NOTE_QUERY)[number], string>>;
 /** Whose notes: one individual's, or those about the people of a community partner or a Regional Center now. */
 export const NOTE_SCOPES = ["client", "facility", "center"] as const;
@@ -36,7 +37,7 @@ export type NoteScope = { of: (typeof NOTE_SCOPES)[number]; id: string };
 /** POST /api/v1/me/team-notes/search: the same list by the words typed: a name, a UCI, the writer, the service. In the body, never a URL. */
 export type TeamNoteSearch = TeamNoteQuery & NoteScope & { q: string };
 
-/** GET /api/v1/me/clients/:id/notes, /me/places/partners/:id/notes and /me/places/centers/:id/notes, with ?sort, ?size and ?page. Newest first. */
+/** GET /api/v1/me/clients/:id/notes, /me/places/partners/:id/notes and /me/places/centers/:id/notes, with ?sort, ?size and ?page. Newest first. One individual's take ?who=mine too. */
 export interface TeamNotes {
   items: TeamNoteRow[];
   total: number;

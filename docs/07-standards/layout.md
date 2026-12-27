@@ -191,7 +191,7 @@ Status: **Locked** (D-131). From the [dialogs, drawers and pages standard](https
 1. **Breadcrumb** (`PageCrumbs`): the list it belongs to, then the record. Never the app name.
 2. **Header** (`RecordHeader`): the photo or two initials for a person or place (64 px, hidden on a phone), the name with its state badge, one line of facts joined by " · ", and at most three buttons at the right: the main job primary, Edit plain, rare or destructive ones behind More (`MoreMenu`), last.
 3. **Tabs** when the record has parts that are pages of their own (each tab its own URL, with its count): `LinkTabs` as on the individual's record. A record with one part has no tabs.
-4. **Columns** (`RecordColumns`): the main column (two thirds) and the side column (one third) from 64rem of page width; one column below it, the side column after the main one.
+4. **Columns** (`RecordColumns`): the main column (two thirds) and the side column (one third) from 62rem of page width; one column below it, the side column after the main one.
    - **Main column**: up to four numbers (`StatStrip`) when they help (D-133), then sections (`RecordSection`): a heading with "See all N" at its right, and a card of three rows at most (the whole row opens its record).
    - **Side column**: the record's facts as cards (Details, Team, Authorization), each with its heading and one small button (Edit, Change) that opens a dialog of one to four fields.
 5. A change opens a **modal** over the record (D-152).

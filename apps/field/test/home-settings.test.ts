@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { CHECKLIST_WHO, type ChecklistItem, type StaffChecklists } from "@tendline/contracts";
 import { fieldWords } from "@tendline/i18n";
+import { reportHref } from "@/lib/incidents";
 import { docState, settingsAttention, settingsPages } from "@/lib/settings-pages";
 
 const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
@@ -26,7 +27,8 @@ describe("D-132 Today is a home", () => {
   });
 
   it("VISIT-01 D-132 keeps Check in, Report incident and Log time", () => {
-    expect(page).toContain('href="/incidents?report=new"');
+    expect(page).toContain("<Link href={reportHref()} scroll={false} />");
+    expect(reportHref()).toBe("/incidents/new");
     expect(page).toContain('href="/time"');
     expect(read("components/today/top-card.tsx")).toContain("/check-in");
   });

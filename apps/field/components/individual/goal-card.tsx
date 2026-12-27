@@ -1,20 +1,18 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { Card, CardBody, Heading } from "@wizeworks/silicaui-react";
+import { Card, CardBody } from "@wizeworks/silicaui-react";
 import type { MyClientGoal } from "@tendline/contracts";
 import { GoalChart } from "@tendline/ui/goal-chart";
 import { useWords } from "@/components/lang";
-import { goalHow } from "@/lib/individual";
 import { goalAmount } from "@/lib/visit-record";
 
 /**
  * GOAL-04: one goal's values over time. The large value is the point picked on
- * the line, the last one to start with. `named={false}` on the goal's own page,
- * where its header already says the name and how it is measured.
+ * the line, the last one to start with. The page's header says the name and how it is
+ * measured.
  */
-export function GoalCard({ goal: g, href, named = true }: { goal: MyClientGoal; href?: string; named?: boolean }) {
+export function GoalCard({ goal: g }: { goal: MyClientGoal }) {
   const { t, f, terms } = useWords();
   const w = t.clients.goals;
   const [picked, setPicked] = useState(g.points.length - 1);
@@ -23,12 +21,6 @@ export function GoalCard({ goal: g, href, named = true }: { goal: MyClientGoal; 
     <Card className="@container">
       <CardBody className="gap-3">
         <div className="flex flex-col gap-1 @md:flex-row @md:items-start @md:justify-between @md:gap-page">
-          {named && (
-            <div className="flex min-w-0 flex-col gap-0.5">
-              <Heading level={2} size={6}>{g.name}</Heading>
-              <span className="text-sm text-secondary">{goalHow(g, { t, f })}</span>
-            </div>
-          )}
           {point && (
             <p className="flex shrink-0 items-baseline gap-2" aria-live="polite">
               <span className="text-xl font-semibold tabular-nums">{goalAmount(g.method, point.value, { t, f })}</span>
@@ -56,11 +48,6 @@ export function GoalCard({ goal: g, href, named = true }: { goal: MyClientGoal; 
           />
         ) : (
           <p className="text-sm text-secondary">{w.noValues}</p>
-        )}
-        {href && g.points.length > 0 && (
-          <Link href={href} className="link link-hover inline-flex min-h-7 items-center self-start text-sm font-semibold text-primary max-lg:min-h-11">
-            {w.every}
-          </Link>
         )}
       </CardBody>
     </Card>

@@ -83,7 +83,12 @@ export function RecordLogsTable({ of, items, view = "all", short = false }: { of
                 <td>
                   <span className="flex flex-col items-start gap-0.5">
                     <StateLabel text={state.text} tone={state.tone} />
-                    {staff && <span className="text-sm whitespace-nowrap text-secondary @4xl:hidden">{v.staff.name}</span>}
+                    {staff && (
+                      <span className="flex items-center gap-1.5 text-sm whitespace-nowrap text-secondary @4xl:hidden">
+                        <PersonAvatar name={v.staff.name} photoId={null} size="xs" label={false} className="flex-none" />
+                        {v.staff.name}
+                      </span>
+                    )}
                   </span>
                 </td>
                 <OpenCell />

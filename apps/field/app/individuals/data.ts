@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { notFound } from "next/navigation";
-import type { MyClient, MyClientGoals, MyClientList, MyClientPlans, MyClientProfile, MyClientVisits, NoteWriter } from "@tendline/contracts";
+import type { MyClient, MyClientGoals, MyClientList, MyClientPlans, MyClientProfile, MyClientVisits } from "@tendline/contracts";
 import { api } from "@/lib/api";
 import { read, readOne } from "@/lib/read";
 
@@ -24,5 +24,6 @@ const part = <T>(id: string, rest: string) => readOne<T>(`/me/clients/${encodeUR
 
 export const personGoals = (id: string) => part<MyClientGoals>(id, "goals");
 export const personPlans = (id: string) => part<MyClientPlans>(id, "plans");
-export const personVisits = (id: string, who: NoteWriter) => part<MyClientVisits>(id, `visits?who=${who}`);
+/** The team's coming visits (D-161). */
+export const personVisits = (id: string) => part<MyClientVisits>(id, "visits");
 export const personProfile = (id: string) => part<MyClientProfile>(id, "profile");

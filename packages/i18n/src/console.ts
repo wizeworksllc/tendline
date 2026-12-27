@@ -29,6 +29,15 @@ export const consoleWords = {
   more: "More",
   /** D-131: the tenant record's header and dialogs. */
   tenant: {
+    /** D-161: the settled requests, as a table. */
+    requests: {
+      title: "Past requests",
+      asked: "Asked",
+      request: "Request",
+      by: "Asked by",
+      state: "State",
+      decided: (name: string, day: string) => `By ${name}, ${day}`,
+    },
     list: "Tenants",
     created: (day: string) => `created ${day}`,
     liveSince: (day: string) => `Live since ${day}`,
@@ -311,8 +320,6 @@ export const consoleWords = {
     people: (done: number, total: number) => `${done} of ${total} ${total === 1 ? "person" : "people"}`,
     nobody: "Nobody has it",
     countsOnly: "Counts only. You never see a person's name or their answers.",
-    seeAll: (n: number) => `All ${n} agencies`,
-    seeFewer: "See fewer",
     /** D-131: the side card that holds the course's summary. */
     aboutCourse: "About",
     noSummary: "No summary yet",
@@ -329,6 +336,7 @@ export const consoleWords = {
     stays: "Finished courses and certificates stay",
     staysText: "You can send it again later.",
     lessons: "Lessons",
+    lesson: "Lesson",
     lessonsText: "How many people finished each one.",
     lessonName: (n: number, title: string) => `${n}. ${title}`,
     done: (n: number, total: number) => `${n} of ${total} done`,
