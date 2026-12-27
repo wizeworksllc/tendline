@@ -287,13 +287,21 @@ async function checksFor(tx: Tx, p: { startsOn: string; endsOn: string }): Promi
 /**
  * PAY-01 (D-108): once the agency has a period, the ones after it are made for
  * it, each starting the day after the last one ends and as long as it, up to
- * the one that holds today. Two reads at once can't make a period twice: an
- * overlap is skipped. Each made period is audited, marked auto, with no maker kept on the row.
+ * the one that holds today. Two reads at once can't make a period twice: they
+ * take turns. Each made period is audited, marked auto, with no maker kept on the row.
  */
 async function makePeriods(tx: Tx, c: Context<Env>, today: string): Promise<void> {
+  let locked = false;
   for (let made = 0; made < MAX_MADE; made++) {
     const [last] = await tx.select({ startsOn: payPeriods.startsOn, endsOn: payPeriods.endsOn }).from(payPeriods).orderBy(desc(payPeriods.endsOn)).limit(1);
     if (!last || last.endsOn >= today) return;
+    // The overlap rule can't see a period another request has not saved yet, so the makers take turns, then look again.
+    if (!locked) {
+      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${c.var.tenantId}::text || ':pay_periods'))`);
+      locked = true;
+      made--;
+      continue;
+    }
     const [next] = await tx.execute<{ s: string; e: string }>(
       sql`select (${last.endsOn}::date + 1)::text as s, (${last.endsOn}::date + (${last.endsOn}::date - ${last.startsOn}::date) + 1)::text as e`,
     );

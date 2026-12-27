@@ -81,3 +81,23 @@ export function waitingText(home: BillingHome, lang: Lang): { cents: number; tex
       : w.waitingNone;
   return { cents, text };
 }
+
+/**
+ * BILL-06, BILL-07, D-159: the invoices somebody paid too little on, for the pill: a Regional Center's month, or a
+ * private-pay invoice with a part still owed. id: what makes it new again, so another payment shows it once more.
+ */
+export function paidShort(home: Pick<BillingHome, "months" | "today">, pay: Pick<PrivatePayOverview, "invoices">, lang: Lang): { id: string; title: string; text: string; href: string }[] {
+  const w = staffWords(lang).office.billing.home;
+  const f = staffFormat(lang);
+  return [
+    ...home.months.flatMap((m) =>
+      m.centers.flatMap((c) => {
+        const left = c.invoice?.paidCents != null ? c.invoice.amountCents - c.invoice.paidCents : 0;
+        return left > 0 ? [{ id: `${c.invoice!.id}:${left}`, title: w.todo.month(centerName(c.center), monthShort(m.month, lang)), text: w.short.text(f.money(left), f.money(c.invoice!.amountCents)), href: sheetHref(c.center.id, m.month, home.today) }] : [];
+      }),
+    ),
+    ...pay.invoices
+      .filter((i) => i.paidCents !== null && i.owedCents > 0)
+      .map((i) => ({ id: `${i.id}:${i.owedCents}`, title: `${invoiceName(i, lang)}, ${i.customer.name}`, text: w.short.text(f.money(i.owedCents), f.money(i.amountCents)), href: `/billing/private-pay/${i.id}` })),
+  ];
+}

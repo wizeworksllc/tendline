@@ -159,6 +159,10 @@ describe("The office's Time and mileage (D-103)", () => {
     const own = await log(ops, plus(monday, 2), "07:00", "08:00");
     const waiting = (await get<TimeReview>("/time?view=waiting", ops)).items;
     expect(waiting.map((e) => e.id)).not.toContain(own.id);
+    // D-159: with a size the list comes in pages and in the order asked for.
+    const paged = await get<TimeReview>("/time?view=waiting&size=10&sort=-length", ops);
+    expect([paged.page, paged.total]).toEqual([1, waiting.length]);
+    expect(paged.items.map((e) => e.minutes)).toEqual([...paged.items.map((e) => e.minutes)].sort((a, b) => b - a));
     const ids = [...waiting.map((e) => e.id), own.id];
     expect((await send("/time/approve", "POST", { ids: [] }, ops)).status).toBe(400);
     expect((await send("/time/approve", "POST", { ids: ["not-an-id"] }, ops)).status).toBe(400);

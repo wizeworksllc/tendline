@@ -10,13 +10,17 @@ import {
   CONTENT_LIMITS,
   CONTENT_STAFF_AUDIENCES,
   QUESTION_MAX,
+  QUESTION_SORTS,
   QUESTION_VIEWS,
+  listPage,
+  listSize,
+  listSort,
+  questionSortStart,
   type OfficeQuestion,
   type QuestionList,
   type QuestionView,
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
-import { allPage } from "./all-page.ts";
 import { insertDraft } from "./content.ts";
 import { fail, UUID, zoneOf, type Env } from "./http.ts";
 import { asBody, requiredText } from "./parse.ts";
@@ -84,7 +88,7 @@ export function questionRoutes(db: Db) {
     return row ? questionOut(row, answersQuestions(c.var.roles)) : null;
   };
 
-  // ?view=mine|open|answered|all  ?page=. All but mine are the office's; anyone else sees only their own.
+  // ?view=mine|open|answered|all  ?sort= ?size= ?page=. With no page, one list of up to 200. All but mine are the office's; anyone else sees only their own.
   r.get("/questions", async (c) => {
     const office = answersQuestions(c.var.roles);
     const me = c.var.userId ?? null;
@@ -100,13 +104,15 @@ export function questionRoutes(db: Db) {
           all: sql<number>`(count(*) filter (where ${office}::boolean))::int`,
         })
         .from(officeQuestions);
-      const { page, limit, offset } = allPage(c, view, n!.all, 200);
+      const size = c.req.query("page") ? listSize(c.req.query("size")) : 200;
+      const page = Math.min(listPage(c.req.query("page")), Math.max(1, Math.ceil(n![view] / size)));
+      const sort = listSort(c.req.query("sort"), QUESTION_SORTS, questionSortStart(view));
+      const by = { asked: officeQuestions.askedAt, question: sql`lower(${officeQuestions.question})`, who: askers.name, state: sql`${officeQuestions.answeredAt} is not null` }[sort.key];
       const rows = await questionsQuery(tx)
         .where(VIEW[view](me))
-        // Waiting questions oldest first, so the longest wait is answered first; answers newest first.
-        .orderBy(view === "open" ? asc(officeQuestions.askedAt) : view === "answered" ? desc(officeQuestions.answeredAt) : desc(officeQuestions.askedAt))
-        .limit(limit)
-        .offset(offset);
+        .orderBy(sort.down ? desc(by) : asc(by), desc(officeQuestions.askedAt), asc(officeQuestions.id))
+        .limit(size)
+        .offset((page - 1) * size);
       return { items: rows.map((x) => questionOut(x, office)), counts: n as Record<QuestionView, number>, page, office };
     });
     return c.json(body);

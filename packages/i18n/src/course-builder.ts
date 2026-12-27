@@ -35,8 +35,6 @@ const en = {
     waiting: (day: string) => `Changes from ${day} are saved, but nobody sees them yet.`,
     review: "Review",
     tabs: { all: "All", drafts: "Drafts", retired: "Retired" },
-    tabsLabel: "Courses by state",
-    search: "Course name",
     status: "Status",
     lessons: "Lessons",
     length: "Length",
@@ -51,7 +49,6 @@ const en = {
     noDraftsText: "A new course is a draft until you publish it.",
     noRetired: "No retired courses",
     noRetiredText: "A course you retire is kept here, with who finished it.",
-    pages: "Pages of courses",
   },
 
   /** The New course dialog. */
@@ -381,8 +378,6 @@ const es: CourseBuilderWords = {
     waiting: (day) => `Los cambios del ${day} están guardados, pero nadie los ve todavía.`,
     review: "Revisar",
     tabs: { all: "Todos", drafts: "Borradores", retired: "Retirados" },
-    tabsLabel: "Cursos por estado",
-    search: "Nombre del curso",
     status: "Estado",
     lessons: "Lecciones",
     length: "Duración",
@@ -397,7 +392,6 @@ const es: CourseBuilderWords = {
     noDraftsText: "Un curso nuevo es un borrador hasta que usted lo publica.",
     noRetired: "No hay cursos retirados",
     noRetiredText: "Un curso que usted retira se guarda aquí, con quienes lo terminaron.",
-    pages: "Páginas de cursos",
   },
 
   create: {

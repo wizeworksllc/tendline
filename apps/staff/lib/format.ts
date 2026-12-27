@@ -6,6 +6,10 @@ const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD
 /** "$99.10". The same in both languages; f.money matches it. */
 export const dollars = (cents: number) => money.format(cents / 100);
 
+const wholeMoney = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+/** "$17,817": for a tile, where the list it opens has the cents. Under a dollar it keeps them, so it never says $0 for money there is. */
+export const tileDollars = (cents: number) => (Math.abs(cents) > 0 && Math.abs(cents) < 100 ? dollars(cents) : wholeMoney.format(cents / 100));
+
 /** Cents from what a person typed: "96.2", "$96.20", "1,250". Null when it is not an amount. */
 export function centsFrom(typed: string): number | null {
   const s = typed.replace(/[$,\s]/g, "");

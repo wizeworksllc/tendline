@@ -1,98 +1,113 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Card, CardBody, EmptyState, Input, Table } from "@wizeworks/silicaui-react";
+import { Avatar, Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
+import { PORTAL_SHIFT_VIEWS, listSort, sortRows } from "@tendline/contracts";
+import { initials } from "@tendline/ui";
 import { CalendarDays, Search } from "@tendline/ui/icons";
-import { ListToolbar } from "@tendline/ui/list-toolbar";
-import { Pager } from "@/components/pager";
+import { IndexList, OpenCell, OpenHead } from "@tendline/ui/index-parts";
+import { ListSearch, RowShown } from "@tendline/ui/list-rows";
+import type { SortColumn } from "@tendline/ui/list-sort";
+import { indexToolbar } from "@tendline/i18n";
+import { IndexFilters, ListRows, SortHead, ViewMenu } from "@/components/list-parts";
 import { label, monthName, shortDay } from "@/lib/format";
 import { words } from "@/lib/lang";
 import { signedIn } from "@/lib/session";
 import { readerToday } from "@/lib/zone";
-import { dayParam, monthEnd, monthStart, placeHref, type Place } from "../place";
+import { addMonths, dayParam, holdsToday, monthEnd, monthStart, placeHref, type Place } from "../place";
 import { RosterFrame } from "../roster-frame";
 import { rosterFor } from "../roster";
 import { shiftHref } from "../shift-row";
 import { shiftName, shiftWhen } from "../shift-text";
-import { IndexList } from "@tendline/ui/index-parts";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await words(await signedIn());
   return { title: t.rosterTitle };
 }
 
-const PAGE_SIZE = 25;
+const SORTS = ["day", "name", "facility"] as const; // slop-ok: the columns of this one table
+const START = "-day";
+/** The months the bar offers, from the one shown: before and after it. */
+const MONTHS_AROUND = [-2, -1, 0, 1, 2];
 
 /**
- * PORTAL-04: a month of shifts as a table, in time order: who, the day, the start and end ("next day" past midnight),
- * and the facility when there is more than one. Each row opens its shift (D-64). The search by name sits above the
- * card at the right ("Search on list pages", layout.md); staff names are not about residents, so it can live in the
- * address. 25 rows a page. On a phone each row is a card: the name, then the day and the times.
+ * PORTAL-04, D-159: a month of shifts as a table, the newest first: who, the day, the start and end ("next day" past
+ * midnight), and the facility when there is more than one. Each row opens its shift (D-64). The search bar has the
+ * month, the facility and the other roster views. A name typed there stays in the page. On a phone each row is a card.
  */
-export default async function ShiftsListPage({ searchParams }: { searchParams: Promise<{ on?: string; q?: string; page?: string }> }) {
+export default async function ShiftsListPage({ searchParams }: { searchParams: Promise<{ on?: string; sort?: string; facility?: string }> }) {
   const me = await signedIn();
   const params = await searchParams;
   const [{ lang, t }, today] = await Promise.all([words(me), readerToday()]);
   const on = dayParam(params.on) ?? today;
-  const q = params.q?.trim().slice(0, 80) ?? "";
   const [first, last] = [monthStart(on), monthEnd(on)];
   const roster = await rosterFor(first, last);
-  const place: Place = { view: "list", on, q: q || undefined };
-  const month = label(monthName(on, lang), lang);
+  const place: Place = { view: "list", on };
+  const name = (day: string) => label(monthName(day, lang), lang);
+  const month = name(on);
   const several = roster.facilities.length > 1;
   const placeOf = (id: string) => roster.facilities.find((f) => f.id === id)?.name ?? "";
+  const facility = roster.facilities.find((f) => f.id === params.facility) ?? null;
   const inMonth = roster.shifts.filter((s) => s.start.day >= first && s.start.day <= last);
-  const needles = q.toLocaleLowerCase(lang).split(/\s+/).filter(Boolean);
-  const shown = needles.length ? inMonth.filter((s) => needles.every((w) => s.name.toLocaleLowerCase(lang).includes(w))) : inMonth;
-  const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
-  const page = Math.min(pages, Math.max(1, Number(params.page) || 1));
-  const rows = shown.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  const rows = sortRows(facility ? inMonth.filter((s) => s.facilityId === facility.id) : inMonth, listSort(params.sort, SORTS, START), {
+    day: (s) => `${s.start.day}T${s.start.time}`,
+    name: (s) => s.name,
+    facility: (s) => placeOf(s.facilityId),
+  });
+  const columns = {
+    name: { key: "name", label: t.shiftPerson, holds: "text" },
+    day: { key: "day", label: t.shiftDay, holds: "date" },
+    facility: { key: "facility", label: t.shiftFacility, holds: "text" },
+  } satisfies Record<(typeof SORTS)[number], SortColumn>;
+  const head = (key: (typeof SORTS)[number], className?: string) => <SortHead column={columns[key]} start={START} {...(className ? { className } : {})} />;
+  const to = (day: string) => ({ on: holdsToday("list", day, roster.today) ? "" : day });
 
   return (
-    <RosterFrame place={place} roster={roster} period={month} onNow={false} lang={lang} t={t}>
-      {inMonth.length === 0 ? (
-        <Card>
-          <CardBody>
-            <EmptyState icon={<CalendarDays aria-hidden />} title={t.noShiftsIn(month)} description={t.noShiftsText} />
-          </CardBody>
-        </Card>
-      ) : (
+    <ListSearch>
+      <RosterFrame place={place} roster={roster} period={month} onNow={false} listed lang={lang} t={t}>
         <IndexList
           toolbar={
-            <ListToolbar start={<p className="text-sm text-secondary md:text-base">{t.listCount(shown.length, month)}</p>}>
-              <form role="search" action="/shifts/list" className="relative w-full sm:w-72">
-                {on !== roster.today && <input type="hidden" name="on" value={on} />}
-                <label htmlFor="shift-q" className="sr-only">{t.listSearch}</label>
-                <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-secondary" />
-                <Input id="shift-q" name="q" type="search" defaultValue={q} placeholder={t.listSearch} className="w-full pl-9" enterKeyHint="search" />
-              </form>
-            </ListToolbar>
+            <IndexFilters
+              filters={several ? [{ key: "facility", label: t.shiftFacility, icon: "place", options: [{ value: "", label: t.allFacilities }, ...roster.facilities.map((f) => ({ value: f.id, label: f.name }))] }] : []}
+              period={{
+                label: t.shiftMonth,
+                value: month,
+                before: to(addMonths(on, -1)),
+                after: to(addMonths(on, 1)),
+                choices: MONTHS_AROUND.map((n) => ({ label: name(addMonths(on, n)), changes: to(addMonths(on, n)), on: n === 0 })),
+                ...(holdsToday("list", on, roster.today) ? {} : { reset: { on: "" } }),
+              }}
+              sorts={{ columns: Object.values(columns).filter((c) => several || c.key !== "facility"), start: START }}
+            >
+              <ViewMenu label={t.shiftViewLabel} value={t.shiftView.list} options={PORTAL_SHIFT_VIEWS.map((v) => ({ label: t.shiftView[v], href: placeHref({ view: v, on }, roster.today), on: v === "list" }))} />
+            </IndexFilters>
           }
         >
-          {shown.length === 0 ? (
+          {inMonth.length === 0 ? (
             <Card>
               <CardBody>
-                <EmptyState
-                  icon={<Search aria-hidden />}
-                  title={t.noShiftMatch(q)}
-                  description={t.noMatchesText}
-                  actions={
-                    <Link href={placeHref({ view: "list", on }, roster.today)} className="btn">
-                      {t.clearSearch}
-                    </Link>
-                  }
-                />
+                <EmptyState icon={<CalendarDays aria-hidden />} title={t.noShiftsIn(month)} description={t.noShiftsText} />
               </CardBody>
             </Card>
           ) : (
-            <>
+            <ListRows
+              rows={rows.map((s) => ({ id: s.id, text: `${s.name} ${placeOf(s.facilityId)}` }))}
+              empty={
+                <Card>
+                  <CardBody>
+                    <EmptyState icon={<Search aria-hidden />} title={t.noShiftMatch} description={t.noMatchesText} />
+                  </CardBody>
+                </Card>
+              }
+            >
               <Card className="@container">
                 <Table size="sm" stack="xl" aria-label={t.monthTable(month)}>
                   <thead>
                     <tr>
-                      <th scope="col">{t.shiftPerson}</th>
-                      <th scope="col" className="hidden @xl:table-cell">{t.shiftDay}</th>
+                      {head("name")}
+                      {head("day", "hidden @xl:table-cell")}
                       <th scope="col" className="hidden @xl:table-cell">{t.colShiftTime}</th>
-                      {several && <th scope="col" className="hidden @xl:table-cell">{t.shiftFacility}</th>}
+                      {several && head("facility", "hidden @xl:table-cell")}
+                      <OpenHead label={indexToolbar[lang].open} />
                     </tr>
                   </thead>
                   <tbody>
@@ -100,36 +115,43 @@ export default async function ShiftsListPage({ searchParams }: { searchParams: P
                       const when = shiftWhen(s, lang, t);
                       const day = label(shortDay(s.start.day, lang), lang);
                       return (
-                        <tr key={s.id} className="row-link-host">
-                          <th scope="row">
-                            <Link
-                              href={shiftHref(s, place)}
-                              aria-label={several ? `${shiftName(s, lang, t)}, ${placeOf(s.facilityId)}` : shiftName(s, lang, t)}
-                              className="row-link font-semibold text-base-content no-underline"
-                            >
-                              {s.name}
-                            </Link>
-                            <span className="block text-sm font-normal text-secondary @xl:hidden">
-                              {day} · {when.from} – {when.to}
-                              {several && ` · ${placeOf(s.facilityId)}`}
-                            </span>
-                          </th>
-                          <td className="hidden whitespace-nowrap @xl:table-cell">{day}</td>
-                          <td className="hidden whitespace-nowrap tabular-nums @xl:table-cell">
-                            {when.from} – {when.to}
-                          </td>
-                          {several && <td className="hidden @xl:table-cell">{placeOf(s.facilityId)}</td>}
-                        </tr>
+                        <RowShown key={s.id} id={s.id}>
+                          <tr className="row-link-host">
+                            <th scope="row">
+                              <span className="flex min-w-0 items-center gap-3">
+                                <Avatar aria-hidden color="primary" size="sm" className="flex-none">{initials(null, s.name)}</Avatar>
+                                <span className="min-w-0">
+                                  <Link
+                                    href={shiftHref(s, place)}
+                                    aria-label={several ? `${shiftName(s, lang, t)}, ${placeOf(s.facilityId)}` : shiftName(s, lang, t)}
+                                    className="row-link font-semibold text-base-content no-underline"
+                                  >
+                                    {s.name}
+                                  </Link>
+                                  <span className="block text-sm font-normal text-secondary @xl:hidden">
+                                    {day} · {when.from} – {when.to}
+                                    {several && ` · ${placeOf(s.facilityId)}`}
+                                  </span>
+                                </span>
+                              </span>
+                            </th>
+                            <td className="hidden whitespace-nowrap @xl:table-cell">{day}</td>
+                            <td className="hidden whitespace-nowrap tabular-nums @xl:table-cell">
+                              {when.from} – {when.to}
+                            </td>
+                            {several && <td className="hidden @xl:table-cell">{placeOf(s.facilityId)}</td>}
+                            <OpenCell />
+                          </tr>
+                        </RowShown>
                       );
                     })}
                   </tbody>
                 </Table>
               </Card>
-              <Pager page={page} pageSize={PAGE_SIZE} total={shown.length} lang={lang} />
-            </>
+            </ListRows>
           )}
         </IndexList>
-      )}
-    </RosterFrame>
+      </RosterFrame>
+    </ListSearch>
   );
 }

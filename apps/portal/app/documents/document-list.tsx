@@ -1,89 +1,47 @@
 "use client";
 
-import { Fragment, useMemo, useRef, useState, type ReactNode } from "react";
-import { Button, Card, CardBody, EmptyState, Field, FieldControl, FieldLabel, Input, InputGroup, InputGroupAddon, InputGroupButton, Table } from "@wizeworks/silicaui-react";
+import { Fragment, type ReactNode } from "react";
+import { Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
 import { portalWords, type Lang } from "@tendline/i18n";
-import { Search, X } from "@tendline/ui/icons";
+import { FileText, Search } from "@tendline/ui/icons";
+import type { IndexFilter } from "@tendline/ui/index-filters";
 import { IndexList } from "@tendline/ui/index-parts";
-import { ListToolbar } from "@tendline/ui/list-toolbar";
+import { RowShown, rowMatches, useListSearch } from "@tendline/ui/list-rows";
+import { IndexFilters, ListRows, SortHead } from "@/components/list-parts";
+import { DOCUMENT_SORT_START, documentColumns, type DocumentSort } from "./sorts";
 
-/** One document, drawn on the server as a phone row and a table row. find: the words the search reads. */
-export type DocumentListRow = { key: string; find: string; row: ReactNode; line: ReactNode };
-
-/** "Rene Núñez" matches "rene nunez": case and accents fold away. */
-const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+/** One document, drawn on the server as a phone row and a table row. text: the words the search reads. */
+export type DocumentListRow = { key: string; text: string; row: ReactNode; line: ReactNode };
 
 /**
- * PORTAL-02: the documents with a search over each title and who it is for, as you type. The typed words stay
- * in the page, never in the address, because a name may be in them. The search sits above the list, at the right
- * (ListToolbar, "Search on list pages" in layout.md). A phone or tablet gets one list; a computer gets a table.
+ * PORTAL-02, D-159: the documents, with the search bar over each title and who it is for. The typed words stay in the
+ * page, never in the address, because a name may be in them. The bar also finds the news and guides below (`ShelfGroups`).
+ * none: nothing has been shared with this person yet. A phone or tablet gets one list; a computer gets a table.
  */
-export function DocumentList({ rows, many, lang }: { rows: DocumentListRow[]; many: boolean; lang: Lang }) {
+export function DocumentList({ rows, none, filters, many, lang }: { rows: DocumentListRow[]; none: boolean; filters: IndexFilter[]; many: boolean; lang: Lang }) {
   const t = portalWords(lang);
-  const [q, setQ] = useState("");
-  const input = useRef<HTMLInputElement>(null);
-  const folded = useMemo(() => rows.map((r) => fold(r.find)), [rows]);
-  const needles = fold(q).split(/\s+/).filter(Boolean);
-  const shown = needles.length ? rows.filter((_, i) => needles.every((w) => folded[i]!.includes(w))) : rows;
-  const clear = () => {
-    setQ("");
-    input.current?.focus();
-  };
-
+  const columns = documentColumns(t);
+  const head = (key: DocumentSort) => <SortHead column={columns[key]} start={DOCUMENT_SORT_START} />;
   return (
-    // D-143: the search sits at the top of the list's card; on a phone, in a card of its own.
-    <IndexList
-      toolbar={
-        <ListToolbar>
-            <Field className="w-full sm:w-72">
-              <FieldLabel className="sr-only">{t.documentSearch}</FieldLabel>
-              <InputGroup className="w-full">
-                <InputGroupAddon placement="start">
-                  <Search aria-hidden className="size-4" />
-                </InputGroupAddon>
-                <FieldControl
-                  // The browser's own × is hidden: the clear button below says its name in the reader's language.
-                  render={<Input ref={input} type="search" className={`input-affix-start w-full [&::-webkit-search-cancel-button]:appearance-none ${q ? "input-affix-end" : ""}`} />}
-                  value={q}
-                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
-                  placeholder={t.documentSearch}
-                  autoComplete="off"
-                  enterKeyHint="search"
-                />
-                {q && (
-                  <InputGroupAddon placement="end">
-                    <InputGroupButton aria-label={t.clearSearch} onClick={clear}>
-                      <X aria-hidden className="size-4" />
-                    </InputGroupButton>
-                  </InputGroupAddon>
-                )}
-              </InputGroup>
-            </Field>
-          </ListToolbar>
-      }
-    >
-      {shown.length === 0 ? (
-        <Card>
-          <CardBody>
-            <EmptyState
-              size="sm"
-              icon={<Search aria-hidden />}
-              title={t.noDocumentMatch(q.trim())}
-              description={t.noMatchesText}
-              actions={<Button onClick={clear}>{t.clearSearch}</Button>}
-            />
-          </CardBody>
-        </Card>
-      ) : (
-        <>
+      <IndexList toolbar={<IndexFilters find="findTitle" filters={filters} sorts={{ columns: Object.values(columns).filter((c) => many || c.key !== "client"), start: DOCUMENT_SORT_START }} />}>
+        <ListRows
+          rows={rows.map((r) => ({ id: r.key, text: r.text }))}
+          empty={
+            <Card>
+              <CardBody>
+                {none ? <EmptyState icon={<FileText aria-hidden />} title={t.documents} description={t.noDocuments} /> : <EmptyState size="sm" icon={<Search aria-hidden />} title={t.noDocumentMatch} description={t.noMatchesText} />}
+              </CardBody>
+            </Card>
+          }
+        >
           {/* A phone or tablet: one list, each row the width of the screen. */}
           <Card className="lg:hidden">
             <CardBody className="py-1">
               <ul className="flex flex-col">
-                {shown.map((r) => (
-                  <li key={r.key} className="border-t border-base-300 first:border-t-0">
-                    {r.row}
-                  </li>
+                {rows.map((r) => (
+                  <RowShown key={r.key} id={r.key}>
+                    <li className="border-t border-base-300 first:border-t-0">{r.row}</li>
+                  </RowShown>
                 ))}
               </ul>
             </CardBody>
@@ -94,24 +52,55 @@ export function DocumentList({ rows, many, lang }: { rows: DocumentListRow[]; ma
               <caption className="sr-only">{t.documents}</caption>
               <thead>
                 <tr>
-                  <th scope="col">{t.colDocument}</th>
-                  {many && <th scope="col">{t.colFor}</th>}
-                  <th scope="col">{t.colDetails}</th>
-                  <th scope="col">{t.colStatus}</th>
+                  {head("title")}
+                  {many && head("client")}
+                  {head("date")}
+                  {head("status")}
                   <th scope="col">
                     <span className="sr-only">{t.opensFile}</span>
                   </th>
                 </tr>
               </thead>
               <tbody>
-                {shown.map((r) => (
-                  <Fragment key={r.key}>{r.line}</Fragment>
+                {rows.map((r) => (
+                  <RowShown key={r.key} id={r.key}>{r.line}</RowShown>
                 ))}
               </tbody>
             </Table>
           </Card>
-        </>
-      )}
-    </IndexList>
+        </ListRows>
+      </IndexList>
   );
+}
+
+/** Columns never outnumber the items: one item takes the full width, two never leave a third column empty. */
+const COLUMNS: Record<number, string> = { 1: "", 2: "@3xl:grid-cols-2", 3: "@3xl:grid-cols-2 @4xl:grid-cols-3" };
+
+export type ShelfGroup = { id: string; label: string; items: { id: string; text: string; card: ReactNode }[] };
+
+/** CONTENT-02: the agency's news, then its guides, that hold the words typed in the page's search bar. */
+export function ShelfGroups({ groups, lang }: { groups: ShelfGroup[]; lang: Lang }) {
+  const t = portalWords(lang);
+  const q = useListSearch()?.words ?? "";
+  const shown = groups.map((g) => ({ ...g, items: g.items.filter((x) => rowMatches(x.text, q)) })).filter((g) => g.items.length > 0);
+  if (!shown.length)
+    return (
+      <Card>
+        <CardBody>
+          <EmptyState size="sm" icon={<Search aria-hidden />} title={t.noMatches(q.trim())} description={t.noMatchesText} />
+        </CardBody>
+      </Card>
+    );
+  return shown.map((g) => (
+    <div key={g.id} className="flex flex-col gap-1.5">
+      <Heading level={3} size={6} id={`shelf-${g.id}`}>{g.label}</Heading>
+      <div className="@container">
+        <ul aria-labelledby={`shelf-${g.id}`} className={`grid grid-cols-1 gap-3 md:gap-4 ${COLUMNS[Math.min(g.items.length, 3)]}`}>
+          {g.items.map((x) => (
+            <Fragment key={x.id}>{x.card}</Fragment>
+          ))}
+        </ul>
+      </div>
+    </div>
+  ));
 }

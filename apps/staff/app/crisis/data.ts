@@ -14,6 +14,8 @@ export interface CallFilters {
   bcba?: string | undefined;
   /** One client's calls, for their record. */
   client?: string | undefined;
+  sort?: string | undefined;
+  size?: string | undefined;
   page?: string | undefined;
   /** The last few days, unpaged, for the crisis line page. */
   recent?: boolean;
@@ -24,6 +26,8 @@ export async function listCalls(f: CallFilters): Promise<CrisisCallList> {
   const params = new URLSearchParams({ view: f.view });
   if (f.bcba) params.set("bcba", f.bcba);
   if (f.client) params.set("client", f.client);
+  if (f.sort) params.set("sort", f.sort);
+  if (f.size) params.set("size", f.size);
   if (f.page) params.set("page", f.page);
   if (f.recent) params.set("recent", "1");
   const res = await api(`/crisis-calls?${params}`);

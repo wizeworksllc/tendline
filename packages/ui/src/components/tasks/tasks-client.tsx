@@ -1,17 +1,18 @@
 "use client";
 
 import { PageNote } from "../page-note/page-note.tsx";
-import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
-import { useToast, AlertDescription, Button, EmptyState, Field, FieldControl, FieldLabel, Filter, FilterItem, List, ListRow, SearchInput, Textarea } from "@wizeworks/silicaui-react";
+import { createContext, useContext, useEffect, useMemo, useState, useTransition, type ReactNode } from "react";
+import { useToast, AlertDescription, Button, EmptyState, Field, FieldControl, FieldLabel, Filter, FilterItem, List, ListRow, Textarea } from "@wizeworks/silicaui-react";
 import { TASK_MAX } from "@tendline/contracts";
 import type { Lang } from "@tendline/i18n";
 import { CalendarDays, Check, Circle, CircleCheck, Repeat } from "../../icons.ts";
 import { DateField } from "../date-field/date-field.tsx";
+import { useListSearch } from "../list-page/list-rows.tsx";
 import { TaskDueBadge } from "./tasks.tsx";
-import { quickDays, type Doable, type TaskRowGroup } from "./view.ts";
+import { quickDays, type Doable, type TaskRowsPage } from "./view.ts";
 
 // The parts of the Tasks page a person clicks (D-137): the tick at the start of a row
-// and its Undo, the list with its find box, Mark done with a note, and Change day.
+// and its Undo, the list and what its search finds, Mark done with a note, and Change day.
 
 /** Long enough to read the toast and reach Undo. */
 const UNDO_MS = 10_000;
@@ -95,54 +96,72 @@ export function DoneCircle({ task, label, title }: { task: Doable; label: string
 /** The words the list needs, worked out on the server. */
 export interface TaskListWords {
   tasks: string;
-  find: string;
   noMatch: string;
+  searching: string;
   clearSearch: string;
   markDone: string;
-  /** "Mark done: Renew CPR card", one for each row that can be ticked. */
-  markOne: Record<string, string>;
 }
 
 type LinkLike = React.ComponentType<{ href: string; className?: string; "aria-current"?: "page" | undefined; "aria-label"?: string; scroll?: boolean; children: React.ReactNode }>;
 
+/** Search after a short pause in typing. */
+const FIND_AFTER_MS = 250;
+
 /**
- * TASK-04: the tasks under Overdue, Today, Next 7 days and Later (Done: This week, Earlier), with the Show menu
- * and Filters (`toolbar`) and a find box, which never goes in the address (a name there is PHI). Each row opens
- * its task (D-64); the circle ticks it off. `link` is the app's own Link. `footer`: the pager. `empty`: what shows when
- * the choice holds no task at all.
+ * TASK-04: the tasks under Overdue, Today, Next 7 days and Later (Done: This week, Earlier), or in one run when they are
+ * sorted another way. D-159: words typed in the page's search bar (`ListSearch`) show what `find`, the app's action,
+ * answers instead; they never go in the address (a name there is PHI). Each row opens its task (D-64); the circle ticks
+ * it off. `link` is the app's own Link, `foot` its ListFoot. `empty`: what shows when the choice holds no task at all.
  */
-export function TaskList({ groups, chosenId, href, words, link: Link, toolbar, footer, empty }: {
-  groups: TaskRowGroup[];
+export function TaskList({ rows, find, chosenId, href, words, link: Link, foot: Foot, empty }: {
+  rows: TaskRowsPage;
+  find: (words: string, page: number) => Promise<TaskRowsPage>;
   chosenId: string | null;
   href: (id: string) => string;
   words: TaskListWords;
   link: LinkLike;
-  toolbar: React.ReactNode;
-  footer?: React.ReactNode;
+  foot: React.ComponentType<{ page: number; total: number }>;
   empty: React.ReactNode;
 }) {
-  const [q, setQ] = useState("");
-  const find = q.trim().toLocaleLowerCase();
-  const shown = find ? groups.map((g) => ({ ...g, rows: g.rows.filter((r) => r.search.includes(find)) })).filter((g) => g.rows.length) : groups;
+  const search = useListSearch();
+  const typed = search?.words.trim() ?? "";
+  const at = search?.page ?? 1;
+  const [found, setFound] = useState<{ typed: string; rows: TaskRowsPage } | null>(null);
+  const [pending, start] = useTransition();
+  // `rows` is new once a task is ticked off, so what was found is looked up again.
+  useEffect(() => {
+    if (!typed) return setFound(null);
+    let current = true;
+    const wait = setTimeout(() => {
+      start(async () => {
+        const next = await find(typed, at);
+        if (current) setFound({ typed, rows: next });
+      });
+    }, FIND_AFTER_MS);
+    return () => {
+      current = false;
+      clearTimeout(wait);
+    };
+  }, [typed, at, find, rows]);
+  const shown = typed ? (found?.rows ?? null) : rows;
+  const waiting = typed !== "" && (pending || found?.typed !== typed);
   return (
-    <nav aria-label={words.tasks} className="flex min-h-0 flex-1 flex-col">
-      <div className="flex flex-wrap items-center gap-3 p-3 lg:p-4 [&>*:last-child]:min-w-[12rem] [&>*:last-child]:flex-1">
-        {toolbar}
-        <SearchInput aria-label={words.find} placeholder={words.find} value={q} onValueChange={setQ} />
-      </div>
-      {!groups.length ? (
+    <nav aria-label={words.tasks} aria-busy={waiting} className="flex min-h-0 flex-1 flex-col">
+      {typed !== "" && <p role="status" className={waiting ? "px-5 pt-3 text-sm text-secondary" : "sr-only"}>{waiting ? words.searching : shown?.total ? "" : words.noMatch}</p>}
+      {!typed && !rows.groups.length ? (
         empty
-      ) : shown.length ? (
-        <div className="flex flex-col gap-4 px-2 pb-24 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
-          {shown.map((g) => (
-            <section key={g.group} aria-labelledby={`tasks-${g.group}`} className="flex flex-col gap-1">
-              <h3 id={`tasks-${g.group}`} className={`px-3 text-sm font-semibold ${g.group === "overdue" ? "text-error" : "text-secondary"}`}>{g.heading}</h3>
+      ) : shown?.groups.length ? (
+        <>
+        <div className="flex flex-col gap-4 px-2 py-3 lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
+          {shown.groups.map((g) => (
+            <section key={g.group} aria-labelledby={g.heading ? `tasks-${g.group}` : undefined} className="flex flex-col gap-1">
+              {g.heading && <h3 id={`tasks-${g.group}`} className={`px-3 text-sm font-semibold ${g.group === "overdue" ? "text-error" : "text-secondary"}`}>{g.heading}</h3>}
               <List className="gap-0.5">
                 {g.rows.map((r) => {
                   const current = r.id === chosenId;
                   return (
                     <ListRow key={r.id} className={`row-link-host flex-wrap items-start gap-2 rounded-field py-2 pe-3 ps-1 hover:bg-base-200 ${current ? "lg:bg-primary/10 lg:hover:bg-primary/10" : ""}`}>
-                      {r.doable ? <DoneCircle task={r.doable} label={words.markOne[r.id] ?? words.markDone} title={words.markDone} /> : <span aria-hidden className="size-11 shrink-0" />}
+                      {r.doable ? <DoneCircle task={r.doable} label={shown.markOne[r.id] ?? words.markDone} title={words.markDone} /> : <span aria-hidden className="size-11 shrink-0" />}
                       <span className="flex min-w-0 flex-1 flex-col gap-0.5 pt-2">
                         <Link href={href(r.id)} scroll={false} aria-current={current ? "page" : undefined} aria-label={r.label} className={`row-link font-semibold text-base-content no-underline ${r.done ? "text-secondary" : ""}`}>
                           {r.title}
@@ -167,10 +186,13 @@ export function TaskList({ groups, chosenId, href, words, link: Link, toolbar, f
               </List>
             </section>
           ))}
-          {footer}
         </div>
-      ) : (
-        <EmptyState size="sm" title={words.noMatch} actions={<Button variant="ghost" onClick={() => setQ("")}>{words.clearSearch}</Button>} />
+        <div className="border-t border-base-300 px-(--card-edge) py-3 max-lg:pb-24">
+          <Foot page={shown.page} total={shown.total} />
+        </div>
+        </>
+      ) : waiting ? null : (
+        <EmptyState size="sm" title={words.noMatch} actions={<Button variant="ghost" onClick={() => search?.set("")}>{words.clearSearch}</Button>} />
       )}
     </nav>
   );

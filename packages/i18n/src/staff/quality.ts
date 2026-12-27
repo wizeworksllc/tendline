@@ -132,6 +132,8 @@ const en = {
   },
   special: {
     tab: "Special reports",
+    dueTitle: (n: number) => `${n} special ${n === 1 ? "report" : "reports"} to finish`,
+    dueList: "Open special reports",
     lede: "Incidents that may need a report to a Regional Center. The soonest deadline is first. A report stays here 30 days after it is sent, for updates.",
     due: "Due",
     sent: "Sent in the last 30 days",
@@ -414,6 +416,8 @@ const es: Words = {
   },
   special: {
     tab: "Informes especiales",
+    dueTitle: (n) => `${n} ${n === 1 ? "informe especial" : "informes especiales"} por terminar`,
+    dueList: "Abrir los informes especiales",
     lede: "Incidentes que pueden requerir un informe a un Centro Regional. El plazo más cercano va primero. Un informe queda aquí 30 días después de enviarse, para actualizaciones.",
     due: "Pendientes",
     sent: "Enviados en los últimos 30 días",

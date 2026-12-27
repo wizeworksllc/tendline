@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
-import { FIELD_INCIDENT_TABS, INCIDENT_PAGE_SIZE, type FieldIncidentTab, type Incident, type IncidentList as List_, type IncidentOptions } from "@tendline/contracts";
+import { listSize, FIELD_INCIDENT_TABS, incidentSortStart, type FieldIncidentTab, type Incident, type IncidentList as List_, type IncidentOptions } from "@tendline/contracts";
 import { Plus, ShieldAlert } from "@tendline/ui/icons";
+import { IndexList } from "@tendline/ui/index-parts";
 import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
-import { IndexFilters } from "@/components/index-filters";
-import { Pager } from "@/components/pager";
+import { IndexFilters, ListFoot } from "@/components/list-parts";
 import { PageCrumbs } from "@/components/record-parts";
 import { api } from "@/lib/api";
 import { clientName } from "@/lib/format";
@@ -13,9 +13,8 @@ import { incidentsHref, reportHref } from "@/lib/incidents";
 import { getWords } from "@/lib/lang";
 import { read } from "@/lib/read";
 import { readerToday } from "@/lib/zone";
-import { IncidentList } from "./incident-list";
+import { incidentColumns, IncidentList } from "./incident-list";
 import { IncidentPanel } from "./incident-panel";
-import { IndexList } from "@/components/index-parts";
 
 /** One incident, or null when it is gone or not the reader's to see: the screen says so. */
 export async function openIncident(id: string): Promise<Incident | null> {
@@ -32,16 +31,16 @@ export async function openIncident(id: string): Promise<Incident | null> {
  * width, with the way back to the list; reporting or changing one is a modal (D-152).
  * `open`: the incident asked for.
  * `client`: the list narrowed to one individual.
- * D-131, the index page standard: the line of what waits and Report incident, then the filters (Status first,
- * kept as `?view=`, and the individual), then the table.
+ * D-131, D-159, the index page standard: the line of what waits and Report incident, then the search bar (Status,
+ * kept as `?view=`, and the individual), then the table. sort, size: as the address says them; the API reads them.
  */
-export async function IncidentsScreen({ view: asked, open, client, page }: { page: number; view?: FieldIncidentTab; open?: string; client?: string }) {
+export async function IncidentsScreen({ view: asked, open, client, page, sort, size }: { page: number; sort: string | undefined; size: string | undefined; view?: FieldIncidentTab; open?: string; client?: string }) {
   const words = await getWords();
   const w = words.t.incidents;
   const opened = open ? await openIncident(open) : null;
   // A notice opens an incident with no tab: the tab is the one it is on.
   const view: FieldIncidentTab = asked ?? (opened?.review ? "reviewed" : "waiting");
-  const q = new URLSearchParams({ view, page: String(page), ...(client ? { client } : {}) });
+  const q = new URLSearchParams({ view, page: String(page), size: String(listSize(size)), ...(sort ? { sort } : {}), ...(client ? { client } : {}) });
   const [list, options, today] = await Promise.all([read<List_>(`/incidents?${q}`), read<IncidentOptions>("/incidents/options"), readerToday()]);
   const named = client ? options.clients.find((c) => c.id === client) : undefined;
   const filter = named ? client! : null;
@@ -88,27 +87,26 @@ export async function IncidentsScreen({ view: asked, open, client, page }: { pag
         <IndexList
           toolbar={
             <IndexFilters
-              path="/incidents"
-              title={w.filtersTitle}
+              sorts={{ columns: Object.values(incidentColumns(words.t)), start: incidentSortStart(view) }}
               filters={[
                 {
                   key: "view",
                   label: w.views,
-                  place: "row",
+                  icon: "status",
                   start: "waiting",
-                  resets: ["open", "page"],
+                  resets: ["sort"],
                   options: FIELD_INCIDENT_TABS.map((x) => ({ value: x, label: w.view[x], count: list.counts[x] })),
                 },
                 // One individual, once there are two to choose from.
                 ...(options.clients.length > 1 || filter
-                  ? [{ key: "client", label: w.individual, place: "wide" as const, resets: ["open", "page"], options: [{ value: "", label: w.everyone }, ...options.clients.map((c) => ({ value: c.id, label: clientName(c) }))] }]
+                  ? [{ key: "client", label: w.individual, icon: "people" as const, options: [{ value: "", label: w.everyone }, ...options.clients.map((c) => ({ value: c.id, label: clientName(c) }))] }]
                   : []),
               ]}
             />
           }
         >
           <IncidentList list={list} view={view} client={filter} today={today} words={words} />
-          <Pager page={list.page} pageSize={INCIDENT_PAGE_SIZE} total={list.counts[view]} drops={["open"]} />
+          {list.items.length > 0 && <ListFoot page={list.page} total={list.counts[view]} />}
         </IndexList>
       </main>
     </>

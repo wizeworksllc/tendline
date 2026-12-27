@@ -20,6 +20,12 @@ export const INCIDENT_ANSWERS = ["place", "kind", "what", "hurt", "injuries", "s
 export type IncidentAnswer = (typeof INCIDENT_ANSWERS)[number];
 
 export const INCIDENT_PAGE_SIZE = 50;
+
+/** D-159: ?sort= of the incidents: what happened, when, whose, who reported it, and reviewed or not. */
+export const INCIDENT_SORTS = ["kind", "when", "client", "reporter", "state"] as const;
+export type IncidentSort = (typeof INCIDENT_SORTS)[number];
+/** Waiting starts with the oldest, the others with the newest. */
+export const incidentSortStart = (view: IncidentView): string => (view === "waiting" ? "when" : "-when");
 export const INCIDENT_MAX = { place: 200, what: 4000, injuries: 2000, actionTaken: 2000, reviewNote: 2000, kindName: 60, staff: 20 } as const;
 
 /** One of the agency's incident kinds. A default has a code and the screens' words; one the agency added has its own name. */

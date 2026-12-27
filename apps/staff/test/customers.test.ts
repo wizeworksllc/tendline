@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { CustomerDetail, CustomerSummary, PrivateInvoiceSummary, UnbilledWork } from "@tendline/contracts";
-import { byMoney, customerTodo, matchesCustomer, setupLines } from "../app/billing/private-pay/customers";
+import { rowMatches } from "@tendline/ui/list-rows";
+import { customerText } from "../app/billing/private-pay/customer-list";
+import { byMoney, customerTodo, setupLines } from "../app/billing/private-pay/customers";
 
 // Made-up customers and invoices: synthetic data only. Today is December 21, 2026.
 const summary = (name: string, over: Partial<CustomerSummary> = {}): CustomerSummary => ({
@@ -35,7 +37,7 @@ describe("Customers (BILL-07, D-110)", () => {
 
   it("BILL-07 finds a customer by name, contact or city", () => {
     const cu = summary("Cedar Grove", { contactName: "Owen Brooks", city: "Clovis" });
-    expect(["cedar", " BROOKS", "clov", "", "fresno"].map((q) => matchesCustomer(cu, q))).toEqual([true, true, true, true, false]);
+    expect(["cedar", " BROOKS", "clov", "", "fresno"].map((q) => rowMatches(customerText(cu), q))).toEqual([true, true, true, true, false]);
   });
 
   it("BILL-07 VISIT-10 says what to do for one customer: late, finished work, drafts, then a missing email", () => {

@@ -1,7 +1,7 @@
 // Tasks (TASK-01 to TASK-04, D-137): what the list and the open task show,
 // worked out once on the server so the office and consultant apps say the same
 // thing. Pure. A task names an individual only in the app, never in a notice.
-import type { Task, TaskClient, TaskRepeat } from "@tendline/contracts";
+import type { Task, TaskClient, TaskList, TaskRepeat } from "@tendline/contracts";
 import type { FieldFormat, FieldWords } from "@tendline/i18n";
 
 export type TaskWords = FieldWords["tasks"];
@@ -84,13 +84,21 @@ export interface TaskRow {
   /** Set when the reader can tick it off here. */
   doable: Doable | null;
   done: boolean;
-  /** What the find box matches: the title and who. Never put in the address. */
-  search: string;
+}
+
+/** A page of the list, ready to draw: what the server works out, and what the search finds. */
+export interface TaskRowsPage {
+  groups: TaskRowGroup[];
+  /** "Mark done: Renew CPR card", one for each row that can be ticked. */
+  markOne: Record<string, string>;
+  page: number;
+  total: number;
 }
 
 export interface TaskRowGroup {
   group: TaskGroup;
-  heading: string;
+  /** Null: the list is not in the order of its due days, so it has no headings. */
+  heading: string | null;
   rows: TaskRow[];
 }
 
@@ -107,15 +115,17 @@ export function dueText(task: Grouped, today: string, f: FieldFormat, w: TaskWor
 /**
  * TASK-04: the list as rows under their headings. `repeats`: the words for each repeat. `clientName`: how this
  * app names the individual (the consultant app says "Ana R."); the office's whole name when left out. `mixed`: the
- * list holds open and done tasks together (D-139), so the headings of the done ones say so.
+ * list holds open and done tasks together (D-139), so the headings of the done ones say so. `grouped`: false when the
+ * list is sorted by something else than the due day (D-159).
  */
 export function taskRows(
   tasks: Task[],
-  { me, today, f, w, repeats, mixed = false, clientName = (task) => taskClientName(task, w) }: { me: string; today: string; f: FieldFormat; w: TaskWords; repeats: Record<TaskRepeat, string>; mixed?: boolean; clientName?: (task: Task) => string | null },
+  { me, today, f, w, repeats, mixed = false, grouped = true, clientName = (task) => taskClientName(task, w) }: { me: string; today: string; f: FieldFormat; w: TaskWords; repeats: Record<TaskRepeat, string>; mixed?: boolean; grouped?: boolean; clientName?: (task: Task) => string | null },
 ): TaskRowGroup[] {
-  return groupTasks(tasks, today).map(({ group, tasks: some }) => ({
+  const groups = grouped || !tasks.length ? groupTasks(tasks, today) : [{ group: "later" as const, tasks }];
+  return groups.map(({ group, tasks: some }) => ({
     group,
-    heading: mixed && (group === "thisWeek" || group === "earlier") ? w.doneGroup[group] : w.group[group],
+    heading: !grouped ? null : mixed && (group === "thisWeek" || group === "earlier") ? w.doneGroup[group] : w.group[group],
     rows: some.map((task) => {
       const title = taskTitle(task, w);
       const who =
@@ -132,8 +142,13 @@ export function taskRows(
         label: w.rowLabel(title, due.text),
         doable: !task.done && task.assignee.id === me && task.can.finish ? { id: task.id, title: task.title, fromCrisisCall: task.fromCrisisCall, dueOn: task.dueOn, repeat: task.repeat } : null,
         done: !!task.done,
-        search: `${title} ${who} ${client ?? ""}`.toLocaleLowerCase(),
       };
     }),
   }));
+}
+
+/** One page of the list from the API, as rows with the words of their ticks. */
+export function taskPage(list: Pick<TaskList, "items" | "page" | "total">, options: Parameters<typeof taskRows>[1]): TaskRowsPage {
+  const groups = taskRows(list.items, options);
+  return { groups, markOne: Object.fromEntries(groups.flatMap((g) => g.rows.filter((x) => x.doable).map((x) => [x.id, options.w.markOne(x.title)]))), page: list.page, total: list.total };
 }

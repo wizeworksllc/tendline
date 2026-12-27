@@ -3,7 +3,7 @@ import { Card, CardBody } from "@wizeworks/silicaui-react";
 import { clientScopeOf, type StaffSummary } from "@tendline/contracts";
 import { LastActive } from "@/components/last-active";
 import { PersonAvatar } from "@/components/person-avatar";
-import { RowMatch } from "@/components/row-search";
+import { RowShown } from "@tendline/ui/list-rows";
 import { SignInState } from "@/components/sign-in-state";
 import { getWords } from "@/lib/lang";
 import { InviteDialog, RolesDialog } from "./dialogs";
@@ -26,7 +26,7 @@ export async function UserCards({ people }: { people: StaffSummary[] }) {
         {people.map((p) => {
           const roles = p.roles.map((r) => terms.staffRole[r]).join(", ");
           return (
-            <RowMatch key={p.id} text={userText(p)}>
+            <RowShown key={p.id} id={p.id}>
               <li className="flex">
                 <Card className="row-link-host w-full">
                   <CardBody className="gap-3">
@@ -67,7 +67,7 @@ export async function UserCards({ people }: { people: StaffSummary[] }) {
                   </CardBody>
                 </Card>
               </li>
-            </RowMatch>
+            </RowShown>
           );
         })}
       </ul>

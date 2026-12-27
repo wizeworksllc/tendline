@@ -1,13 +1,11 @@
 import Link from "next/link";
 import { Card, CardBody, EmptyState, List, ListRow } from "@wizeworks/silicaui-react";
-import type { ContentKind } from "@tendline/contracts";
 import { ChevronRight, MessageCircleQuestion, Newspaper } from "@tendline/ui/icons";
 import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { getWords } from "@/lib/lang";
 import { SavedCopy } from "./saved-copy";
 import { getMyLibrary } from "./data";
 import { getMyQuestions } from "./questions/data";
-import { pinnedFirst } from "./order";
 import { Shelves } from "./shelves";
 
 export async function generateMetadata() {
@@ -17,14 +15,12 @@ export async function generateMetadata() {
 /**
  * CONTENT-02, CONTENT-03: the announcements and library articles addressed to
  * this person, pinned first, then newest first (F21), each marked when it is new, changed or waits for
- * a confirmation. A phone reads one column; from 768 px the two kinds sit side by side.
- * D-131, the index page standard: the Kind of item filter and the search over the shelves (Shelves).
+ * a confirmation. D-131, D-159, the index page standard: one list, with the kind as a filter (Shelves).
  */
 export default async function LibraryPage() {
   const [list, { t }, asked] = await Promise.all([getMyLibrary(), getWords(), getMyQuestions()]);
   // Someone who also publishes gets drafts and ended items in this list; a reader sees only what is out.
   const live = list.items.filter((x) => x.status === "live");
-  const of = (kind: ContentKind) => pinnedFirst(live.filter((x) => x.kind === kind));
 
   return (
     <>
@@ -39,11 +35,9 @@ export default async function LibraryPage() {
             </CardBody>
           </Card>
         ) : (
-          <>
-            <Shelves announcements={of("announcement")} articles={of("article")} />
-          </>
+          <Shelves items={live} />
         )}
-        {/* CONTENT-10: questions to the office, under the shelves; the whole row opens them (D-64). */}
+        {/* CONTENT-10: questions to the office, under the list; the whole row opens them (D-64). */}
         <Card className="overflow-hidden">
           <CardBody className="p-0">
             <List aria-label={t.questions.title}>

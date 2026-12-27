@@ -1,19 +1,22 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
-import { STAFF_ATTENTION, STAFF_LIST_QUERY, STAFF_LIST_STATUSES } from "@tendline/contracts";
+import { STAFF_ATTENTION, STAFF_LIST_QUERY, STAFF_LIST_STATUSES, STAFF_SORT_START } from "@tendline/contracts";
 import { Download, IdCard } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
-import { StatStrip } from "@tendline/ui/stat-strip";
-import { IndexList, IndexNumber, IndexViews } from "@/components/index-parts";
-import { Pager } from "@/components/pager";
+import { PageAlerts } from "@tendline/ui/alerts";
+import { IndexList } from "@tendline/ui/index-parts";
+import { ListSearch } from "@tendline/ui/list-rows";
+import { IndexFilters, IndexViews, ListFoot, ListTiles } from "@/components/list-parts";
+import { monthShort } from "@/lib/billing";
+import { credentialLine } from "@/lib/staff";
 import { SetUp } from "@/components/settings/set-up";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { listStaffPage, type StaffFilters } from "./data";
-import { StaffToolbar } from "./filters";
+import { staffColumns, staffFilters } from "./filters";
 import { StaffCards } from "./staff-cards";
-import { StaffResults, StaffSearchProvider } from "./staff-search";
+import { StaffResults } from "./staff-search";
 import { StaffTable } from "./staff-table";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,19 +26,18 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * STAFF-01, STAFF-03: everyone on the team, with the credential that needs attention first.
- * D-131, the index page standard: the header, the number strip (each number sets the Show filter), the row
- * of filters with the search and the Table/Cards switch, then the list and its pager. The search words stay
- * out of the address: they go to the API from the browser, under the filters on screen.
+ * D-131, D-159, the index page standard: the header, the search bar, the tiles (each sets the Show filter), then the
+ * list and its foot. The search words stay out of the address: they go to the API under the filters on screen.
  */
 export default async function StaffPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
   // Search words are not read from the address any more (D-131); an old link with ?q= opens the whole list.
   const f: StaffFilters = Object.fromEntries(STAFF_LIST_QUERY.filter((k) => k !== "q").map((k) => [k, raw[k] || undefined]));
   const status = STAFF_LIST_STATUSES.find((s) => s === f.status) ?? "active";
-  const [can, { lang, t: words }] = await Promise.all([rights(), getWords()]);
+  const [can, { lang, t: words, terms }] = await Promise.all([rights(), getWords()]);
   const t = words.visits.staff;
-  const list = await listStaffPage({ ...f, status });
-  const { items, month, counts, attention, total, page, pageSize } = list;
+  const [list, lapsed] = await Promise.all([listStaffPage({ ...f, status }), listStaffPage({ status: "active", attention: "lapsed", sort: "credentials", page: "1" })]);
+  const { items, month, counts, attention, total, page } = list;
 
   const cards = raw.view === "cards";
   const href = (changes: Partial<StaffFilters> & { view?: string }) => {
@@ -45,16 +47,14 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
   };
   const filtering = Boolean(f.role);
   // STAFF-01: the export keeps the filters shown, and holds every match, not just this page. Never search words.
-  const exportQuery = new URLSearchParams(Object.entries({ status: f.status, role: f.role, attention: f.attention }).filter(([, v]) => v) as [string, string][]);
+  const exportQuery = new URLSearchParams(Object.entries({ status: f.status, role: f.role, attention: f.attention, sort: f.sort }).filter(([, v]) => v) as [string, string][]);
   const exportHref = `/staff/export${exportQuery.size ? `?${exportQuery}` : ""}`;
   const pills = { lapsed: t.lapsedPill, expiring: t.expiringPill };
-  const shows = status === "active" && counts.active > 0 ? STAFF_ATTENTION.map((a) => ({ key: a, label: pills[a], count: attention[a] })) : [];
-  // The line under the title stays on Inactive; on Active the number strip says how many and how they stand.
-  const summary = status === "inactive" ? t.former(counts.inactive) : undefined;
-  const view = <IndexViews cards={cards} tableHref={href({ view: undefined, page: f.page })} cardsHref={href({ view: "cards", page: f.page })} words={words.shared.index} />;
+  const shows = status === "active" && counts.active > 0 ? STAFF_ATTENTION.map((a) => ({ value: a, label: pills[a], count: attention[a] })) : [];
+  const summary = status === "inactive" ? t.former(counts.inactive) : t.lede;
 
   return (
-    <StaffSearchProvider>
+    <ListSearch>
       <div className="flex flex-col gap-page">
         <PageHeader
           title={t.title}
@@ -78,35 +78,58 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
           }
         />
 
-        {shows.length > 0 && (
-          <StatStrip label={t.numbers}>
-            {[
-              { key: "all", title: t.activeTab, count: counts.active, href: href({ attention: undefined }), current: !f.attention },
-              ...shows.map((x) => ({ key: x.key, title: x.label, count: x.count, href: href({ attention: x.key }), current: f.attention === x.key })),
-            ].map((n) => (
-              // D-131: each number is a link that sets the Show filter; the one in use is marked.
-              <IndexNumber key={n.key} href={n.href} title={n.title} count={n.count} current={n.current} />
-            ))}
-          </StatStrip>
-        )}
+        <PageAlerts
+          name="staff"
+          groups={[
+            {
+              key: "lapsed",
+              title: t.lapsedSoon(lapsed.total),
+              short: t.lapsedShort(lapsed.total),
+              text: t.lapsedText,
+              tone: "warning",
+              ids: lapsed.total ? [`${lapsed.total}`, ...lapsed.items.map((p) => p.id)] : [],
+              items: lapsed.items.map((p) => {
+                const line = credentialLine(p.credentials, lang);
+                return { id: p.id, title: p.name, text: line.name ? t.credentialDetail(line.name, line.when) : line.text, aside: line.text, act: { label: words.shared.index.open, href: `/staff/${p.id}` } };
+              }),
+              list: { href: "/staff?attention=lapsed", label: t.lapsedList },
+              over: true,
+            },
+          ]}
+        />
 
-        {/* D-143: the toolbar is the top of the list's card; in Cards view, a card of its own. */}
         <IndexList
           cards={cards}
           toolbar={
-        <StaffToolbar
-          statuses={STAFF_LIST_STATUSES.map((s) => ({ value: s, label: { active: t.activeTab, inactive: t.inactiveTab, all: t.all }[s], count: counts[s] }))}
-          shows={shows.length ? [{ value: "", label: t.all, count: counts.active }, ...shows.map((x) => ({ value: x.key, label: x.label, count: x.count }))] : []}
-          exportHref={items.length > 0 ? exportHref : null}
-          view={view}
-        />
+            <IndexFilters
+              filters={staffFilters(words, terms, {
+                statuses: STAFF_LIST_STATUSES.map((s) => ({ value: s, label: { active: t.activeTab, inactive: t.inactiveTab, all: t.all }[s], count: counts[s] })),
+                shows: shows.length ? [{ value: "", label: t.all }, ...shows] : [],
+              })}
+              sorts={{ columns: Object.values(staffColumns(words, monthShort(month, lang))), start: STAFF_SORT_START }}
+              exportHref={items.length > 0 ? exportHref : null}
+            >
+              <IndexViews cards={cards} tableHref={href({ view: undefined, page: f.page })} cardsHref={href({ view: "cards", page: f.page })} />
+            </IndexFilters>
+          }
+          numbers={
+            shows.length > 0 ? (
+              <ListTiles
+                label={t.numbers}
+                tiles={[
+                  { key: "active", label: t.activeTitle, value: counts.active, sub: t.activeSub, tone: "main", href: href({ attention: undefined }), on: !f.attention },
+                  { key: "lapsed", label: t.lapsedPill, short: t.lapsedTile, value: attention.lapsed, sub: t.lapsedSub, tone: "over", href: href({ attention: "lapsed" }), on: f.attention === "lapsed" },
+                  { key: "expiring", label: t.expiringTitle, short: t.expiringTile, value: attention.expiring, sub: t.expiringSub, tone: "short", href: href({ attention: "expiring" }), on: f.attention === "expiring" },
+                ]}
+              />
+            ) : undefined
           }
         >
         <StaffResults filters={{ ...f, status }} cards={cards}>
           {items.length ? (
             <>
               {cards ? <StaffCards people={items} month={month} lang={lang} /> : <StaffTable people={items} month={month} lang={lang} />}
-              <Pager page={page} pageSize={pageSize} total={total} />
+              <ListFoot page={page} total={total} />
             </>
           ) : (
             <Card>
@@ -127,6 +150,6 @@ export default async function StaffPage({ searchParams }: { searchParams: Promis
         </StaffResults>
         </IndexList>
       </div>
-    </StaffSearchProvider>
+    </ListSearch>
   );
 }

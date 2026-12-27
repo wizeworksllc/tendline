@@ -4,7 +4,7 @@ import Behind from "@/app/library/questions/page";
 export default function WithItsList({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <Behind />
+      <Behind searchParams={Promise.resolve({})} />
       {children}
     </>
   );

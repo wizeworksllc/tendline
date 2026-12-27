@@ -7,9 +7,13 @@ import { auditEvents, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   AUDIT_CUSTOM_MAX_DAYS,
   AUDIT_LOG_QUERY,
-  AUDIT_PAGE_SIZE,
   AUDIT_RANGES,
+  AUDIT_SORT_START,
+  AUDIT_SORTS,
   AUDIT_VIEWS,
+  listPage,
+  listSize,
+  listSort,
   type AuditAction,
   type AuditEntity,
   type AuditEntry,
@@ -126,7 +130,7 @@ export function auditLogRoutes(db: Db) {
     return { from: from!, to: to! };
   }
 
-  // ?view=  ?days=7|30|90 or ?from=&to=  ?staff=<id>  ?client=<id>  ?page=  ?export=csv
+  // ?view=  ?days=7|30|90 or ?from=&to=  ?staff=<id>  ?client=<id>  ?sort=<AUDIT_SORTS, - first for the other way>  ?size=10|25|50|100  ?page=  ?export=csv
   r.get("/audit", async (c) => {
     if (c.req.query("q") !== undefined) return fail(c, 400, "VALIDATION", "Send search words to POST /settings/audit/search, not in the URL");
     return read(c, Object.fromEntries(AUDIT_LOG_QUERY.map((k) => [k, c.req.query(k)])));
@@ -153,8 +157,10 @@ export function auditLogRoutes(db: Db) {
     const staffId = q.staff && UUID.test(q.staff) ? q.staff : null;
     const clientId = q.client && UUID.test(q.client) ? q.client : null;
     const exporting = q.export === "csv";
-    const page = exporting ? 1 : Math.max(1, Math.min(10_000, Number.parseInt(q.page ?? "1", 10) || 1));
-    const pageSize = exporting ? EXPORT_LIMIT : AUDIT_PAGE_SIZE;
+    const page = exporting ? 1 : listPage(q.page);
+    const pageSize = exporting ? EXPORT_LIMIT : listSize(q.size);
+    const sort = listSort(q.sort, AUDIT_SORTS, AUDIT_SORT_START);
+    const by = { when: sql`a.at`, who: sql`s.name`, action: sql`a.action::text` }[sort.key];
     // Break-glass stays in view for at least 30 days, whatever period is picked.
     const glassDays = Math.max(days, BREAK_GLASS_DAYS);
 
@@ -184,7 +190,7 @@ export function auditLogRoutes(db: Db) {
           left join app.staff s on s.id = a.actor_id
           left join app.clients k on k.id = a.client_id
           where ${shown}
-          order by a.at desc, a.id
+          order by ${by} ${sort.down ? sql`desc` : sql`asc`} nulls last, a.at desc, a.id
           limit ${pageSize} offset ${(page - 1) * pageSize}`),
         tx.execute<Record<AuditView, number>>(sql`
           select count(*)::int as "all",

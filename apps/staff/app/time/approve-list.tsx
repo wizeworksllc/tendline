@@ -8,6 +8,7 @@ import { hoursWords } from "@tendline/i18n";
 import { guardAction } from "@tendline/ui/app-updated";
 import { Check } from "@tendline/ui/icons";
 import { useWords } from "@/components/lang";
+import { PersonAvatar } from "@/components/person-avatar";
 import { StateLabel, type Tone } from "@/components/state-label";
 import { initialFormState } from "@/lib/form-state";
 import { approveManyTime } from "./actions";
@@ -15,6 +16,8 @@ import { approveManyTime } from "./actions";
 export interface ApproveRow {
   id: string;
   kind: string;
+  /** Whose it is, where the list is not by person. */
+  who?: string | null;
   /** "Fri, Dec 18, 12:00 to 12:45 PM · Adrian S." */
   line: string;
   length: string;
@@ -29,7 +32,8 @@ export interface ApproveRow {
 
 export interface ApproveGroup {
   id: string;
-  name: string;
+  /** Null: the entries of everyone in one run. */
+  name: string | null;
   /** "Team of Marisol Vega" or "The office approves". */
   aside: string;
   rows: ApproveRow[];
@@ -63,7 +67,7 @@ export function ApproveList({ groups, select }: { groups: ApproveGroup[]; select
   return (
     <Card className="overflow-hidden">
       {select && (
-        <form action={action} className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 border-b border-base-300 bg-base-200 px-4 py-2.5">
+        <form action={action} className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-2 border-b border-base-300 bg-base-200 px-(--card-edge) py-2.5">
           <label className="flex min-h-11 items-center gap-3">
             <Checkbox
               color="primary"
@@ -89,17 +93,22 @@ export function ApproveList({ groups, select }: { groups: ApproveGroup[]; select
         </form>
       )}
       {groups.map((g) => (
-        <section key={g.id} aria-labelledby={`who-${g.id}`}>
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 border-b border-base-300 px-4 pt-4 pb-2">
-            <Heading id={`who-${g.id}`} level={3} size={6}>{g.name}</Heading>
-            <span className="text-sm text-secondary">{g.aside}</span>
-          </div>
+        <section key={g.id} aria-labelledby={g.name ? `who-${g.id}` : undefined}>
+          {g.name && (
+            <div className="flex flex-wrap items-center justify-between gap-x-3 border-b border-base-300 px-(--card-edge) pt-4 pb-2">
+              <span className="flex items-center gap-3">
+                <PersonAvatar name={g.name} photoId={null} size="sm" label={false} className="flex-none" />
+                <Heading id={`who-${g.id}`} level={3} size={6}>{g.name}</Heading>
+              </span>
+              <span className="text-sm text-secondary">{g.aside}</span>
+            </div>
+          )}
           <List>
             {g.rows.map((r) => (
               <ListRow
                 key={r.id}
                 aria-current={r.current ? "true" : undefined}
-                className={`row-link-host min-h-16 items-center gap-3 border-b border-base-300 px-4 py-2.5 last:border-b-0 ${r.current ? "bg-primary/10" : ""}`}
+                className={`row-link-host min-h-16 items-center gap-3 border-b border-base-300 px-(--card-edge) py-2.5 last:border-b-0 ${r.current ? "bg-primary/10" : ""}`}
               >
                 {select && (
                   <Checkbox
@@ -110,7 +119,9 @@ export function ApproveList({ groups, select }: { groups: ApproveGroup[]; select
                     onChange={(e) => toggle(r.id, e.target.checked)}
                   />
                 )}
+                {r.who && <PersonAvatar name={r.who} photoId={null} size="sm" label={false} className="flex-none" />}
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  {r.who && <span className="font-semibold">{r.who}</span>}
                   <span className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
                     <Link href={r.href} scroll={false} aria-label={r.label} className="row-link font-semibold text-base-content no-underline">
                       {r.kind}

@@ -1,6 +1,7 @@
+import { rowMatches } from "@tendline/ui/list-rows";
 import { describe, expect, it } from "vitest";
 import type { CustomerSummary, FacilitySession, PartnerPlace, SessionToFix } from "@tendline/contracts";
-import { inKind, listTodo, matchesPartner, partnerBadge, partnersOf, partnerTodo, splitSessions } from "../app/community-partners/partners";
+import { inKind, listTodo, partnerText, partnerBadge, partnersOf, partnerTodo, splitSessions } from "../app/community-partners/partners";
 
 const place = (name: string, extra: Partial<PartnerPlace> = {}): PartnerPlace => ({
   id: name,
@@ -53,8 +54,8 @@ describe("VISIT-17 community partners (D-89, D-111)", () => {
 
   it("VISIT-17 finds a partner by its name, its city or its assigned staff", () => {
     const [p] = partnersOf([place("Oak Home", { assigned: ["Sofía Cárdenas"] })], []);
-    for (const q of ["oak", "FRESNO", "cárdenas", " "]) expect(matchesPartner(p!, q), q).toBe(true);
-    expect(matchesPartner(p!, "madera")).toBe(false);
+    for (const q of ["oak", "FRESNO", "cárdenas", " "]) expect(rowMatches(partnerText(p!), q), q).toBe(true);
+    expect(rowMatches(partnerText(p!), "madera")).toBe(false);
   });
 });
 

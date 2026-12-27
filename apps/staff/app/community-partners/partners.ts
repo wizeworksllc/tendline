@@ -37,12 +37,9 @@ export function partnersOf(places: PartnerPlace[], customers: CustomerSummary[])
 export const inKind = (p: Partner, kind: PartnerKind): boolean =>
   kind === "private_pay" ? p.customer !== null || p.place.customer !== null : p.place?.type === kind;
 
-/** Name, city or assigned staff holds the words typed. */
-export function matchesPartner(p: Partner, q: string): boolean {
-  const s = q.trim().toLowerCase();
-  const { name, city } = p.place ?? p.customer;
-  return !s || [name, city ?? "", ...(p.place?.assigned ?? [])].some((x) => x.toLowerCase().includes(s));
-}
+export const partnerId = (p: Partner) => (p.place ?? p.customer).id;
+/** What the list's search reads: the name, the city and the assigned staff. */
+export const partnerText = (p: Partner) => [(p.place ?? p.customer).name, (p.place ?? p.customer).city, ...(p.place?.assigned ?? [])].filter(Boolean).join(" ");
 
 /** Finished work at a place with nobody to bill: it shows on no Billing page. */
 export const noPayer = (p: Pick<PartnerPlace, "unbilled" | "customer">) => p.unbilled > 0 && p.customer === null;

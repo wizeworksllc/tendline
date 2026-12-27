@@ -25,8 +25,8 @@ describe("Before you export (PAY-01, D-108)", () => {
     expect(items.map((x) => [x.key, x.done, x.link?.href])).toEqual([
       ["visits", false, "/approvals?view=review&month=all"],
       ["sessions", false, undefined],
-      ["time", false, "/time"],
-      ["time-off", false, "/time-off"],
+      ["time", false, "/time?tab=approve"],
+      ["time-off", false, "/time-off?view=requests"],
       ["rates", false, "/settings/mileage"],
       ["late", true, undefined],
     ]);

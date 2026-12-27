@@ -8,6 +8,9 @@ export const refreshAfterClose = () => {
   stale = true;
 };
 
+/** On the server a page kept in `~` is known by where its files are; the browser knows it by its address. Both must read the same. */
+const plain = (path: string) => path.replace("/~/", "/");
+
 const Behind = createContext<{ path: string; query: URLSearchParams | null } | null>(null);
 
 /**
@@ -15,7 +18,8 @@ const Behind = createContext<{ path: string; query: URLSearchParams | null } | n
  * has its own: its filters, pager and tabs read it with `usePageAddress`, so they keep working beside an open panel.
  * The app passes its router's words: `segments` of the page itself, `now` and `params` of the address, and its `refresh`.
  */
-export function PageBehind({ segments, now, params, refresh, children }: { segments: string[]; now: string; params: string; refresh: () => void; children: ReactNode }) {
+export function PageBehind({ segments, now: at, params, refresh, children }: { segments: string[]; now: string; params: string; refresh: () => void; children: ReactNode }) {
+  const now = plain(at);
   useEffect(() => {
     if (!stale) return;
     stale = false;
@@ -32,7 +36,8 @@ export function PageBehind({ segments, now, params, refresh, children }: { segme
 }
 
 /** The page's own path and query, also while something is open over it. `over`: something is. */
-export function usePageAddress(now: string, params: URLSearchParams): { path: string; params: URLSearchParams; over: boolean } {
+export function usePageAddress(at: string, params: URLSearchParams): { path: string; params: URLSearchParams; over: boolean } {
+  const now = plain(at);
   const behind = use(Behind);
   if (!behind || behind.path === now) return { path: now, params, over: false };
   return { path: behind.path, params: behind.query ?? new URLSearchParams(), over: true };

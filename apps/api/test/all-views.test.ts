@@ -43,6 +43,32 @@ describe("All hides nothing (D-139)", () => {
     expect((await get<StaffList>("/staff")).items.map((s) => s.id)).not.toContain(left);
   });
 
+  it("D-159 STAFF-01 sorts by a column both ways, and each page has the rows asked for", async () => {
+    for (const name of ["Zora Test", "Abel Test", "Mona Test"]) await person(name, ["consultant"]);
+    const names = async (q: string) => (await get<StaffList>(`/staff?status=all&page=1${q}`)).items.map((s) => s.name);
+    const up = await names("&sort=name&size=100");
+    expect(up).toEqual([...up].sort((a, b) => a.localeCompare(b)));
+    expect(await names("&sort=-name&size=100")).toEqual([...up].reverse());
+    // An unknown sort or size is the one the list starts with.
+    expect(await names("&sort=email&size=7")).toEqual(up.slice(0, 10));
+    expect((await get<StaffList>("/staff?status=all&page=99&size=10")).page).toBe(Math.ceil(up.length / 10));
+  });
+
+  it("D-159 CONTENT-10 questions sort and page; with no page asked, every one comes", async () => {
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`insert into app.office_questions (question, asked_by, asked_at)
+        select 'Question ' || lpad(n::text, 2, '0'), ${owner}, now() - make_interval(hours => n) from generate_series(1, 12) n`),
+    );
+    const asked = async (q: string) => (await get<QuestionList>(`/questions?view=${q}`)).items.map((x) => x.question.slice(-2));
+    // Waiting ones start with the longest wait, all of them with the newest.
+    expect((await asked("open&page=1"))[0]).toBe("12");
+    expect((await asked("all&page=1"))[0]).toBe("01");
+    expect(await asked("all&page=1")).toHaveLength(10);
+    expect(await asked("all&page=2")).toEqual(["11", "12"]);
+    expect(await asked("all")).toHaveLength(12);
+    expect((await asked("all&page=1&sort=-question"))[0]).toBe("12");
+  });
+
   it("D-139 CLIENT-01 All counts every status", async () => {
     const all = await get<ClientList>("/clients?status=all");
     expect(all.total).toBe(all.counts.all);
@@ -75,6 +101,6 @@ describe("All hides nothing (D-139)", () => {
       expect(items.length, path).toBe(Math.min(counts.all!, ALL_VIEW_PAGE));
       for (const o of others) expect(counts.all!, `${path} ${o}`).toBeGreaterThanOrEqual(counts[o]!);
     }
-    expect((await get<QuestionList>("/questions?view=all")).counts.all).toBe(0);
+    expect((await get<QuestionList>("/questions?view=all")).counts.all).toBe(12);
   });
 });

@@ -52,9 +52,11 @@ describe("VISIT-32 FilterBar", () => {
 
   it("VISIT-32 Filters and the view buttons are joined on after the box, never in it", () => {
     const out = bar("");
-    const [box, filtersAt, cards] = [out.indexOf(listPageWords("en").bar.find), out.indexOf("filter-bar-end"), out.lastIndexOf("filter-bar-end")];
+    const box = out.indexOf(listPageWords("en").bar.add);
+    const cards = out.indexOf(">Cards<");
     expect(box).toBeGreaterThan(0);
-    expect(filtersAt).toBeGreaterThan(box);
-    expect(cards).toBeGreaterThan(filtersAt);
+    expect(cards).toBeGreaterThan(box);
+    // Filters is always last, at the bar's right end.
+    expect(out.lastIndexOf(`>${listPageWords("en").bar.filters}<`)).toBeGreaterThan(cards);
   });
 });

@@ -234,14 +234,18 @@ export const STAFF_ROLES = ["owner", "operations", "billing", "bcba", "consultan
 export type StaffRole = (typeof STAFF_ROLES)[number];
 
 /** The query keys GET /api/v1/staff reads, also the staff page's URL. */
-export const STAFF_LIST_QUERY = ["status", "q", "role", "attention", "page"] as const;
+export const STAFF_LIST_QUERY = ["status", "q", "role", "attention", "sort", "size", "page"] as const;
+/** D-159: what the staff list can be sorted by. */
+export const STAFF_SORTS = ["name", "role", "supervisor", "caseload", "hours", "credentials"] as const;
+export type StaffSort = (typeof STAFF_SORTS)[number];
+export const STAFF_SORT_START = "name";
 /** STAFF-01, D-131: the staff list's Status filter, and its Show filter (a credential lapsed or missing, or one that ends within 30 days). */
 export const STAFF_LIST_STATUSES = ["all", "active", "inactive"] as const;
 export type StaffListStatus = (typeof STAFF_LIST_STATUSES)[number];
 export const STAFF_ATTENTION = ["lapsed", "expiring"] as const;
 export type StaffAttention = (typeof STAFF_ATTENTION)[number];
 /** STAFF-01: the filters the staff export keeps; every match, never a page. */
-export const STAFF_EXPORT_QUERY = ["status", "q", "role", "attention"] as const;
+export const STAFF_EXPORT_QUERY = ["status", "q", "role", "attention", "sort"] as const;
 export type StaffListQuery = Partial<Record<(typeof STAFF_LIST_QUERY)[number], string>>;
 
 /** GET /api/v1/staff (STAFF-01). */
@@ -660,7 +664,11 @@ export interface ClientList {
 
 /** The query keys GET /api/v1/clients reads, also the clients page's URL. Never a search word: a name in a URL is PHI. */
 /** bcba: "me" for the reader's own caseload, or a BCBA's staff ID (CLIENT-01). */
-export const CLIENT_LIST_QUERY = ["status", "rc", "bcba", "attention", "sort", "page"] as const;
+export const CLIENT_LIST_QUERY = ["status", "rc", "bcba", "attention", "sort", "size", "page"] as const;
+/** D-159: what the list can be sorted by. `ending` is the open authorization that ends first, `used` how much of it is used. */
+export const CLIENT_SORTS = ["name", "center", "bcba", "used", "ending", "visit"] as const;
+export type ClientSort = (typeof CLIENT_SORTS)[number];
+export const CLIENT_SORT_START = "name";
 export type ClientListQuery = Partial<Record<(typeof CLIENT_LIST_QUERY)[number], string>>;
 /** GET /api/v1/clients/export (CLIENT-01): the list's filters, every page, as CSV. */
 export const CLIENT_EXPORT_QUERY = ["status", "rc", "bcba", "attention", "sort"] as const;
@@ -1770,11 +1778,14 @@ export const VISIT_LIST_QUERY = ["day", "view", "staff", "region"] as const;
 export type VisitListQuery = Partial<Record<(typeof VISIT_LIST_QUERY)[number], string>>;
 
 /** The query keys GET /api/v1/visits/range reads, also the List view's URL. Never a client name. */
-export const VISIT_RANGE_QUERY = ["from", "to", "view", "staff", "region", "client", "page"] as const;
+export const VISIT_RANGE_QUERY = ["from", "to", "view", "staff", "region", "client", "sort", "size", "page"] as const;
+/** D-159: what the list of visits can be sorted by; it starts on the newest visit. */
+export const VISIT_SORTS = ["visit", "client", "service", "staff", "state"] as const;
+export type VisitSort = (typeof VISIT_SORTS)[number];
+export const VISIT_SORT_START = "-visit";
 export type VisitRangeQuery = Partial<Record<(typeof VISIT_RANGE_QUERY)[number], string>>;
 /** The longest period the List view and its export cover, in days: one quarter. */
 export const VISIT_RANGE_MAX_DAYS = 92;
-export const VISIT_RANGE_PAGE = 50;
 
 /** GET /api/v1/visits/range: visits from one day to another, oldest first, for the List view and payroll checks. */
 export interface VisitRange {
@@ -2206,10 +2217,20 @@ export type TimeEntryStatus = (typeof TIME_ENTRY_STATUSES)[number];
 export const ALL_VIEW_PAGE = 50;
 /** TIME-03: the review list's views. */
 export const TIME_REVIEW_VIEWS = ["all", "waiting", "sent_back", "approved"] as const;
-/** D-103: the tabs of the office's Time and mileage. */
-export const TIME_PAGE_TABS = ["approve", "team", "miles", "mine"] as const;
+/** D-103: the lists of the office's Time and mileage. D-159: it starts on the first. */
+export const TIME_PAGE_TABS = ["team", "approve", "miles", "mine"] as const;
 export type TimePageTab = (typeof TIME_PAGE_TABS)[number];
 export type TimeReviewView = (typeof TIME_REVIEW_VIEWS)[number];
+/** D-159: ?sort= of the review list, which starts by person, each person's oldest day first. */
+export const TIME_REVIEW_SORTS = ["person", "day", "length"] as const;
+export type TimeReviewSort = (typeof TIME_REVIEW_SORTS)[number];
+export const TIME_REVIEW_SORT_START = "person";
+/** ?sort= of the team's week and of the team's miles; both start by name. */
+export const TEAM_WEEK_SORTS = ["name", "visits", "other", "total"] as const;
+export type TeamWeekSort = (typeof TEAM_WEEK_SORTS)[number];
+export const TEAM_TRAVEL_SORTS = ["name", "trips", "miles", "mileage", "expenses", "total"] as const;
+export type TeamTravelSort = (typeof TEAM_TRAVEL_SORTS)[number];
+export const TEAM_SORT_START = "name";
 /** TIME-01: an entry lasts at most this long. */
 export const TIME_ENTRY_MAX_HOURS = 16;
 /** TIME-01: time is logged for today or up to this many days back. */
@@ -2323,7 +2344,9 @@ export const TIME_WEEKS_BACK = 52;
 export interface TimeReview {
   items: TimeEntry[];
   counts: Record<TimeReviewView, number>;
-  /** The page of the `all` view shown (D-139); 1 on the others. */
+  /** How many the view and the person match, on every page. */
+  total: number;
+  /** The page shown: with ?size= (D-159) of any view, else of the `all` view (D-139). */
   page: number;
   /** D-103: the pay period open now; null when there is none. */
   period: OpenPayPeriod | null;
@@ -2448,6 +2471,10 @@ export type TimeOffStatus = (typeof TIME_OFF_STATUSES)[number];
 /** PTO-02: the review list's views. */
 export const TIME_OFF_REVIEW_VIEWS = ["all", "waiting", "approved", "declined"] as const;
 export type TimeOffReviewView = (typeof TIME_OFF_REVIEW_VIEWS)[number];
+/** D-159: ?sort= of the requests, and of the reader's own. What waits starts with the first day that comes first, the rest with the newest. */
+export const TIME_OFF_SORTS = ["person", "days", "kind", "hours", "status"] as const;
+export type TimeOffSort = (typeof TIME_OFF_SORTS)[number];
+export const timeOffSortStart = (view: TimeOffReviewView | "mine"): string => (view === "waiting" ? "days" : "-days");
 /** PTO-01: one request covers at most this many days. */
 export const TIME_OFF_MAX_DAYS = 93;
 /** PTO-01: a request can start up to this many days back (a sick day asked for afterwards). */
@@ -2516,7 +2543,11 @@ export interface MyTimeOff {
 export interface TimeOffReview {
   items: TimeOff[];
   counts: Record<TimeOffReviewView, number>;
-  /** The page of the `all` view shown (D-139); 1 on the others. */
+  /** Everyone with a request the reader decides, for the person filter. */
+  people: { id: string; name: string }[];
+  /** How many the view and the person match, on every page. */
+  total: number;
+  /** The page shown: with ?size= (D-159) of any view, else of the `all` view (D-139). */
   page: number;
 }
 
@@ -2604,6 +2635,10 @@ export type PlanView = (typeof PLAN_VIEWS)[number];
 /** The query keys GET /api/v1/plans reads, also the plans page's URL. Never a client name. */
 /** bcba is a staff id, or "me" for the signed-in person's own caseload. */
 export const PLAN_LIST_QUERY = ["view", "type", "bcba"] as const;
+/** D-159: ?sort= of the plans page. It starts with the review that comes next; a plan with no review day keeps the API's order after them. */
+export const PLAN_SORTS = ["client", "plan", "status", "signatures", "due", "updated"] as const;
+export type PlanSort = (typeof PLAN_SORTS)[number];
+export const PLAN_SORT_START = "due";
 export type PlanListQuery = Partial<Record<(typeof PLAN_LIST_QUERY)[number], string>>;
 /** How a template section is filled: a paragraph, a list of lines, numbered steps (title, do, say), or labelled rows. */
 export const PLAN_SECTION_KINDS = ["text", "list", "steps", "rows"] as const;
@@ -2866,7 +2901,11 @@ export type CrisisCallView = (typeof CRISIS_CALL_VIEWS)[number];
 /** How many calls GET /crisis-calls gives at a time. */
 export const CRISIS_CALLS_PAGE = 50;
 /** The query keys GET /crisis-calls reads, also the calls page's URL. Never a client name. */
-export const CRISIS_CALL_QUERY = ["view", "bcba", "page"] as const;
+export const CRISIS_CALL_QUERY = ["view", "bcba", "sort", "size", "page"] as const;
+/** D-159: ?sort= of the calls; `follow`: the open follow-ups first, then the done ones. */
+export const CRISIS_CALL_SORTS = ["received", "client", "caller", "outcome", "taker", "follow"] as const;
+export type CrisisCallSort = (typeof CRISIS_CALL_SORTS)[number];
+export const CRISIS_CALL_SORT_START = "-received";
 /** The crisis line page lists calls from this many days back. */
 export const RECENT_CALL_DAYS = 7;
 
@@ -3068,9 +3107,13 @@ export type ReferralEventKind = (typeof REFERRAL_EVENT_KINDS)[number];
 export const REFERRAL_VIEWS = ["all", "open", "waitlisted", "accepted", "declined"] as const;
 export type ReferralView = (typeof REFERRAL_VIEWS)[number];
 /** The query keys GET /referrals reads, also the page's URL. Never a person's name. */
-export const REFERRAL_LIST_QUERY = ["view", "page"] as const;
-/** D-131: the staff Referrals page's address. status is the API's view; due=late lists the late first answers (DASH-02); view=cards shows cards. */
-export const REFERRAL_PAGE_QUERY = ["status", "due", "view", "page"] as const;
+export const REFERRAL_LIST_QUERY = ["view", "due", "sort", "size", "page"] as const;
+/** D-159: what the list can be sorted by. `due` is the day of the next step, or when the first answer is due. */
+export const REFERRAL_SORTS = ["person", "step", "due", "came", "coordinator"] as const;
+export type ReferralSort = (typeof REFERRAL_SORTS)[number];
+export const REFERRAL_SORT_START = "due";
+/** D-131: the staff Referrals page's address. status is the API's view; due=late lists the late next steps, a first answer too (DASH-02); view=cards shows cards. */
+export const REFERRAL_PAGE_QUERY = ["status", "due", "view", "sort", "size", "page"] as const;
 export type ReferralPageQuery = Partial<Record<(typeof REFERRAL_PAGE_QUERY)[number], string>>;
 /** REF-04: hours to respond, not counting weekends and holidays. */
 export const REFERRAL_CLOCK_HOURS = 24;
@@ -3112,7 +3155,6 @@ export interface ReferralFacts {
 }
 
 /** Referrals on one page of the list. */
-export const REFERRAL_PAGE_SIZE = 50;
 
 /** REF-04: under this many hours left, the clock turns amber. */
 export const REFERRAL_WARN_HOURS = 4;
@@ -3281,9 +3323,11 @@ export interface ReferralList {
   now: LocalTime;
   /** WEB-03: the agency's public referral form, to send to coordinators. Null while the agency has no website address. */
   formUrl: string | null;
-  /** DASH-02 ?due=late: only new referrals past their answer time are listed, and this is how many. Null when the list is not filtered. */
+  /** DASH-02 ?due=late: only open referrals whose next step is late are listed, and this is how many. Null when the list is not filtered. */
   late: number | null;
-  /** REF-04: how many new referrals are past their answer time right now, whatever the list shows. */
+  /** How many the filters and the words match, on every page. */
+  total: number;
+  /** REF-04: how many open referrals are late now, whatever the list shows: past the first answer's time, or past the day of the next step. */
   overdue: number;
   todo: ReferralTodo;
 }
@@ -4863,7 +4907,10 @@ export type AuditView = (typeof AUDIT_VIEWS)[number];
 /** How many days back the audit log looks. */
 export const AUDIT_RANGES = [7, 30, 90] as const;
 export type AuditRange = (typeof AUDIT_RANGES)[number];
-export const AUDIT_PAGE_SIZE = 50;
+/** D-159: what the log can be sorted by. It starts with the newest. */
+export const AUDIT_SORTS = ["when", "who", "action"] as const;
+export type AuditSort = (typeof AUDIT_SORTS)[number];
+export const AUDIT_SORT_START = "-when";
 /** PLAT-03: the longest custom range, in days, from the first day to the last. */
 export const AUDIT_CUSTOM_MAX_DAYS = 366;
 
@@ -4872,7 +4919,7 @@ export const AUDIT_CUSTOM_MAX_DAYS = 366;
  * from and to (YYYY-MM-DD, both or neither) pick a custom range in place of days.
  * Search words are never here: they go in the body of POST /settings/audit/search.
  */
-export const AUDIT_LOG_QUERY = ["view", "days", "from", "to", "staff", "client", "page", "export"] as const;
+export const AUDIT_LOG_QUERY = ["view", "days", "from", "to", "staff", "client", "sort", "size", "page", "export"] as const;
 export type AuditLogQuery = Partial<Record<(typeof AUDIT_LOG_QUERY)[number], string>>;
 /** POST /api/v1/settings/audit/search: the same filters, and the words typed (a person, an action, a record, a client's name or UCI). */
 export type AuditSearch = AuditLogQuery & { q?: string };
@@ -4882,7 +4929,7 @@ export const AUDIT_SOURCES = ["staff", "field", "console", "system"] as const;
 export type AuditSource = (typeof AUDIT_SOURCES)[number];
 
 /** The query the audit log and its export take. */
-export const AUDIT_QUERY = ["view", "days", "from", "to", "staff", "client", "page"] as const;
+export const AUDIT_QUERY = ["view", "days", "from", "to", "staff", "client", "sort", "size", "page"] as const;
 
 /** One audit entry. Client data appears as initials only. */
 /** PLAT-04: what a notice is about. The words come from the screens; the row holds none. */
@@ -5160,8 +5207,8 @@ export interface MyNoteRow {
 }
 
 /**
- * GET /api/v1/me/notes?status&page: the reader's own notes in one list (D-151), the drafts they can still finish
- * first, then the submitted ones, newest first, a page at a time. POST /api/v1/me/notes/search (`MyNoteSearch`)
+ * GET /api/v1/me/notes?status&sort&size&page: the reader's own notes in one list (D-151), the drafts they can still
+ * finish first, then the submitted ones, newest first, or by one of MY_NOTE_SORTS, a page at a time. POST /api/v1/me/notes/search (`MyNoteSearch`)
  * gives the same by the words typed.
  */
 export interface MyNotes {
@@ -5176,8 +5223,13 @@ export interface MyNotes {
 export interface MyNoteSearch {
   q: string;
   status?: string;
+  sort?: string;
+  size?: string;
+  page?: string;
 }
-export const MY_NOTES_PAGE = 25;
+export const MY_NOTE_SORTS = ["name", "date", "service", "state"] as const;
+export type MyNoteSort = (typeof MY_NOTE_SORTS)[number];
+export const MY_NOTE_SORT_START = "state";
 
 /** PUT /api/v1/visits/:id/note: the draft as it stands. POST .../note/submit takes no body. */
 export interface IndividualNoteInput {
@@ -6521,10 +6573,12 @@ export const OPERATOR_EVENT_ACTIONS = [
   "course_published", "course_sent", "course_taken_back", "course_retired", "course_restored",
 ] as const;
 export type OperatorEventAction = (typeof OPERATOR_EVENT_ACTIONS)[number];
-/** Rows on one page of the operator audit log. */
-export const OPERATOR_EVENT_PAGE_SIZE = 25;
+/** D-159: what the operator audit log can be sorted by. It starts with the newest. */
+export const OPERATOR_EVENT_SORTS = ["when", "operator", "action", "tenant"] as const;
+export type OperatorEventSort = (typeof OPERATOR_EVENT_SORTS)[number];
+export const OPERATOR_EVENT_SORT_START = "-when";
 /** The console audit log's filters in the address, as GET /platform/audit takes them (C10). */
-export const OPERATOR_EVENT_QUERY = ["tenant", "action", "operator", "page"] as const;
+export const OPERATOR_EVENT_QUERY = ["tenant", "action", "operator", "sort", "size", "page"] as const;
 export type OperatorEventQuery = Partial<Record<(typeof OPERATOR_EVENT_QUERY)[number], string>>;
 
 /** What a change was. Only the keys its action uses are set. */
@@ -6577,7 +6631,7 @@ export interface OperatorEvent {
   detail: OperatorEventDetail;
 }
 
-/** GET /api/v1/platform/audit?tenant=&action=&operator=&page= : newest first, OPERATOR_EVENT_PAGE_SIZE a page. The filters combine. */
+/** GET /api/v1/platform/audit?tenant=&action=&operator=&sort=&size=&page= : newest first, 10 a page, unless asked. The filters combine. */
 export interface OperatorEventPage {
   items: OperatorEvent[];
   /** 1-based. */

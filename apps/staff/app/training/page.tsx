@@ -13,8 +13,8 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** LMS-01, LMS-02, LMS-05: the agency's courses for families and staff, how many people have each, and what is still to finish. */
-export default async function TrainingPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
-  const [{ items, canBuild }, { view: asked }, { t: words, f }] = await Promise.all([listCourses(), searchParams, getWords()]);
+export default async function TrainingPage({ searchParams }: { searchParams: Promise<{ view?: string; sort?: string }> }) {
+  const [{ items, canBuild }, { view: asked, sort }, { t: words, f }] = await Promise.all([listCourses(), searchParams, getWords()]);
   const t = words.visits.training;
   const own = items.filter((c) => !c.byTendline && c.status !== "retired");
   const add = canBuild && <NewCourseButton courses={own.map((c) => ({ id: c.id, title: c.title }))} />;
@@ -25,10 +25,13 @@ export default async function TrainingPage({ searchParams }: { searchParams: Pro
         rows={items.map((c) => ({
           ...c,
           finished: c.assigned ? t.of(c.finished, c.assigned) : null,
+          share: c.assigned ? c.finished / c.assigned : null,
+          changed: c.changedOn,
           changedOn: f.dateShort(c.changedOn),
           changedBy: c.byTendline ? t.tendline : (c.changedBy ?? ""),
         }))}
         view={(canBuild && COURSE_VIEWS.find((v) => v === asked)) || "all"}
+        sort={sort}
         builds={canBuild}
         none={<EmptyState icon={<GraduationCap aria-hidden />} title={t.noCourses} description={canBuild ? t.noCoursesBuild : t.noCoursesText} actions={add} />}
       />

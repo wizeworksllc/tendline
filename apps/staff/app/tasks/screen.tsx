@@ -1,13 +1,14 @@
 import Link from "next/link";
-import { TASK_LIST_QUERY, TASK_PAGE_SIZE, TASK_TABS, type TaskQuery, type TaskTab } from "@tendline/contracts";
+import { TASK_LIST_QUERY, TASK_SORT_START, TASK_SORTS, TASK_TABS, listSort, type TaskQuery, type TaskTab } from "@tendline/contracts";
 import { ListTodo, Plus } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
-import { TasksEmpty, TasksFrame, taskRows } from "@tendline/ui/tasks";
-import { Pager } from "@/components/pager";
+import { ListSearch } from "@tendline/ui/list-rows";
+import { TasksEmpty, TasksFrame, taskPage } from "@tendline/ui/tasks";
+import { IndexFilters } from "@/components/list-parts";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
 import { getTask, listTasks, myTaskCounts, taskOptions } from "./data";
-import { TaskFilters } from "./filters";
+import { taskColumns, taskFilters } from "./filters";
 import { TaskPanel } from "./task-panel";
 import { TaskRows } from "./task-rows";
 
@@ -19,7 +20,7 @@ const ASK: Record<TaskTab, TaskQuery> = { todo: { view: "mine" }, done: { view: 
  * everyone's, with one task open beside the list. /tasks and /tasks/[id] share it; the id is the open task. A
  * task opened from a notice shows even when the list's choice leaves it out. The same parts as the consultant
  * app (canvas page "All apps: Tasks"): from 1024 px the page fills the window, the tasks under when they are
- * due at the left, the open one at the right with Mark done at its foot.
+ * due at the left, the open one at the right with Mark done at its foot. D-159: one search bar over both.
  */
 export async function TasksScreen({ raw, chosenId }: { raw: Record<string, string | undefined>; chosenId?: string }) {
   const asked = Object.fromEntries(TASK_LIST_QUERY.map((k) => [k, raw[k] || undefined])) as Partial<Record<(typeof TASK_LIST_QUERY)[number], string>>;
@@ -30,8 +31,12 @@ export async function TasksScreen({ raw, chosenId }: { raw: Record<string, strin
   const all = tab === "all";
   // D-139: these two choices hold open and done tasks together.
   const whole = all || tab === "mine";
+  // The headings say when a task is due, so they show only in the order of the due days.
+  const sort = listSort(asked.sort, TASK_SORTS, TASK_SORT_START);
+  const grouped = sort.key === "due" && !sort.down;
+  const ask: TaskQuery = { ...ASK[tab], ...(all ? { assignee: asked.assignee, client: asked.client } : {}), sort: asked.sort, size: asked.size, page: asked.page };
   const [list, options, counts, chosen] = await Promise.all([
-    listTasks({ ...ASK[tab], ...(all ? { assignee: asked.assignee, client: asked.client } : {}), page: asked.page }),
+    listTasks(ask),
     taskOptions(),
     myTaskCounts(),
     chosenId ? getTask(chosenId) : Promise.resolve(null),
@@ -44,8 +49,7 @@ export async function TasksScreen({ raw, chosenId }: { raw: Record<string, strin
   const open = !!chosenId;
   // From 1024 px the first task shows until one is chosen; below that only a chosen one shows.
   const shown = chosen ?? (open ? null : (list.items[0] ?? null));
-  const groups = taskRows(list.items, { me, today: list.today, f, w, repeats: terms.taskRepeat, mixed: whole });
-  const markOne = Object.fromEntries(groups.flatMap((g) => g.rows.filter((r) => r.doable).map((r) => [r.id, w.markOne(r.title)])));
+  const rows = taskPage(list, { me, today: list.today, f, w, repeats: terms.taskRepeat, mixed: whole, grouped });
   const due = [counts.overdue > 0 && w.overdueCount(counts.overdue), counts.dueToday > 0 && w.todayCount(counts.dueToday)].filter(Boolean).join(", ");
   const lede = tab === "todo" ? (due ? `${due}.` : `${w.nothingDue}.`) : tab === "made" ? w.madeLede(list.counts.not_done, list.counts.overdue) : tab === "done" ? w.doneLede : tab === "mine" ? w.mineLede : w.allLede;
   const filtered = !!(asked.assignee || asked.client) && all;
@@ -58,20 +62,30 @@ export async function TasksScreen({ raw, chosenId }: { raw: Record<string, strin
   );
 
   return (
+    <ListSearch>
     <div data-fill-screen="" className="flex flex-col gap-page lg:h-full">
       <div className={open ? "max-lg:hidden" : undefined}>
         <PageHeader title={w.title} description={lede} actions={add} />
+      </div>
+      <div className={open ? "max-lg:hidden" : undefined}>
+        <IndexFilters
+          path="/tasks"
+          filters={taskFilters(words, tabs.map((x) => ({ value: x, label: w.tab[x], ...(x === "todo" ? { count: counts.open } : x === "made" ? { count: counts.given } : {}) })), all ? options : null)}
+          sorts={{ columns: taskColumns(words), start: TASK_SORT_START }}
+          find="findTask"
+        />
       </div>
       <TasksFrame
         chosen={open}
         list={
           <TaskRows
-            groups={groups}
+            rows={rows}
+            asked={ask}
+            mixed={whole}
+            grouped={grouped}
             chosenId={shown?.id ?? null}
             query={query}
-            words={{ tasks: w.title, find: w.find, noMatch: w.noSearchMatch, clearSearch: w.clearSearch, markDone: w.markDone, markOne }}
-            toolbar={<TaskFilters tabs={tabs.map((x) => ({ value: x, label: w.tab[x], ...(x === "todo" ? { count: counts.open } : x === "made" ? { count: counts.given } : {}) }))} tab={tab} options={all ? options : null} />}
-            footer={<Pager page={list.page} pageSize={TASK_PAGE_SIZE} total={list.counts[whole ? "all" : tab === "done" ? "done" : "not_done"]} />}
+            words={{ tasks: w.title, noMatch: w.noSearchMatch, searching: w.searching, clearSearch: w.clearSearch, markDone: w.markDone }}
             empty={
               <TasksEmpty
                 icon={<ListTodo />}
@@ -91,5 +105,6 @@ export async function TasksScreen({ raw, chosenId }: { raw: Record<string, strin
         }
       />
     </div>
+    </ListSearch>
   );
 }

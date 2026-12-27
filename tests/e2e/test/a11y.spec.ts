@@ -64,8 +64,8 @@ const GROUPS: Group[] = [
       { path: "/crisis/calls" },
       { path: "/staff", open: 'main a[href^="/staff/"]:not([href^="/staff/export"]):not([href="/staff/new"])' },
       // D-103: Time and mileage, each tab, with an entry and a person open.
-      { path: "/time", open: 'main a[href^="/time?open="]' },
-      { path: "/time?tab=team", open: 'main a[href*="person="]' },
+      { path: "/time?tab=approve", open: 'main a[href^="/time?tab=approve&"]' },
+      { path: "/time", open: 'main a[href*="person="]' },
       { path: "/time?tab=miles", open: 'main a[href*="person="]' },
       { path: "/time?tab=mine" },
       { path: "/training", open: 'main table a[href^="/training/"]' },

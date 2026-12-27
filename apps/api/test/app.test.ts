@@ -297,6 +297,12 @@ describe("audit log (PLAT-03)", () => {
     expect(body.people).toContainEqual({ id: staffId, name: "Audit Tester" });
     expect(body.items[1]).toMatchObject({ actor: { id: staffId, name: "Audit Tester" }, source: "staff", entity: "client", client: { id: clientId, initials: "Z.Q." } });
 
+    // D-159: a column sorts both ways; an unknown sort is the newest first.
+    const by = async (sort: string) => (await log(`?staff=${staffId}&sort=${sort}`)).items.map((e) => e.action);
+    expect(await by("action")).toEqual(["export", "sign_in", "view"]);
+    expect(await by("-action")).toEqual(["view", "sign_in", "export"]);
+    expect(await by("secret")).toEqual(["export", "view", "sign_in"]);
+
     const exports = await log(`?staff=${staffId}&view=export`);
     expect(exports.items.map((e) => e.entity)).toEqual(["invoice"]);
     expect(exports.total).toBe(1);
@@ -686,9 +692,12 @@ describe("clients and authorizations (CLIENT-01, AUTH-01)", () => {
     expect(missing.items.map((c) => c.id)).toContain(client.id);
     expect(missing.items.every((c) => c.nextAuthorization === null)).toBe(true);
     const all = await list();
-    expect(all.pageSize).toBe(50);
+    expect(all.pageSize).toBe(10);
     expect(all.total).toBe(all.counts.active);
-    expect((await list("?page=99")).items).toEqual([]);
+    // D-159: a page past the end is the last one.
+    const end = await list("?page=99");
+    expect(end.page).toBe(Math.max(1, Math.ceil(all.total / 10)));
+    expect(end.items.length).toBeGreaterThan(0);
   });
 
   it("AUTH-02 refuses a service from another Regional Center", async () => {
@@ -1074,7 +1083,7 @@ describe("visits (VISIT-01)", () => {
     expect(visit.authorization.number).toBe("55500077");
     // CLIENT-01: the client list and record show it as the next visit.
     expect((await get<ClientDetail>(`/clients/${clientId}`)).nextVisit).toEqual({ id: visit.id, start: { day: inDays(1), time: "09:00" } });
-    const clients = await get<ClientList>("/clients");
+    const clients = await get<ClientList>("/clients?size=100");
     expect(clients.items.find((c) => c.id === clientId)?.nextVisit?.id).toBe(visit.id);
     expect(clients.today).toBe(agencyToday());
 
@@ -1712,6 +1721,12 @@ describe("visits (VISIT-01)", () => {
     const row: MyClientRow | undefined = list.items.find((k) => k.id === clientId);
     expect(row).toBeTruthy();
     expect(row!.nextVisit).not.toBeNull();
+    // D-159: the list's columns: what is left on the authorization that ends first, and the BCBA by name. No numbers of the authorization, no UCI.
+    expect(row).toHaveProperty("bcba");
+    if (row!.service) expect(Object.keys(row!.service).sort()).toEqual(["authorized", "left", "name", "unit"]);
+    expect(JSON.stringify(row)).not.toMatch(/uci|rate|cents/i);
+    const names = list.items.map((c) => `${c.firstName} ${c.lastName}`);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
     const one = await json<MyClient>(await call(app(), `/me/clients/${clientId}`, host, { headers: asStaff(consultant) }));
     expect(one.client.id).toBe(clientId);
     // PLAT-10: the address as a map point for the small map, as numbers; null only when the address is not geocoded.
@@ -3644,7 +3659,8 @@ describe("payroll (PAY-01, PAY-02)", () => {
     expect(linesFor(after, staffId)).toHaveLength(1);
 
     // D-108: the next periods are made on the next read, each as long as the last, up to the one holding today.
-    const overview = await get<PayrollOverview>("/payroll");
+    // Two reads at once take turns, so neither makes a period the other has made.
+    const [overview] = await Promise.all([get<PayrollOverview>("/payroll"), get<PayrollOverview>("/payroll")]);
     const made = overview.periods.filter((p) => p.startsOn > "2026-01-01").reverse();
     expect(made[0]).toMatchObject({ startsOn: "2026-01-15", endsOn: "2026-01-28", status: "open" });
     for (const [i, p] of made.entries()) {

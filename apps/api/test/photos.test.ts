@@ -134,7 +134,7 @@ describe("profile photos (PLAT-12)", () => {
     expect((await call(`/photos/${photoId}`, {}, other)).status).toBe(404);
 
     // The audit log names the client by initials, never a name.
-    const log = (await (await call(`/settings/audit?client=${clientId}`)).json()) as AuditLog;
+    const log = (await (await call(`/settings/audit?client=${clientId}&size=100`)).json()) as AuditLog;
     const entry = log.items.find((e) => e.entityId === photoId);
     expect(entry?.client?.initials).toBe("P.F.");
   });

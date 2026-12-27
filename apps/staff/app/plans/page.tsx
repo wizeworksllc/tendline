@@ -1,18 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
-import { clientScopeOf, PLAN_LIST_QUERY, PLAN_TYPES, PLAN_VIEWS, roleCan } from "@tendline/contracts";
+import { clientScopeOf, listSort, PLAN_LIST_QUERY, PLAN_SORT_START, PLAN_SORTS, PLAN_STATUSES, PLAN_TYPES, PLAN_VIEWS, roleCan, sortRows } from "@tendline/contracts";
 import { FileText } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
-import { ActAlerts } from "@/components/act-list";
-import { IndexList } from "@/components/index-parts";
+import { PageAlerts } from "@tendline/ui/alerts";
+import { IndexList } from "@tendline/ui/index-parts";
+import { ListSearch } from "@tendline/ui/list-rows";
+import { IndexFilters, ListRows } from "@/components/list-parts";
+import { clientInitials, fullName } from "@/lib/clients";
+import { planState } from "@/lib/plans";
 import { currentUser } from "@/lib/session";
 import { SetUp } from "@/components/settings/set-up";
 import { getWords } from "@/lib/lang";
 import { listStaff } from "@/app/individuals/data";
 import { listPlans, people, planTemplates, type PlanFilters } from "./data";
 import { NewPlanDialog } from "./dialogs";
-import { PlanFilters as Filters, PlanSearch, PlansTable } from "./plans-table";
+import { planColumns, planFilters } from "./filters";
+import { PlansTable } from "./plans-table";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getWords();
@@ -21,13 +26,13 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * CLIENT-02: every client's plans, by what needs doing, with versions and signatures.
- * D-131, the index page standard: the header, a Needs a look line for the plans coming due, the row of filters
- * (Status, type, BCBA) with the search, then the table. Table only: a plan is worked by where it stands, and a
+ * D-131, the index page standard: the header, the alert of the plans to renew, the search bar
+ * (Status, type, BCBA), then the table and its foot (D-159). Table only: a plan is worked by where it stands, and a
  * card would hold the same five short facts with fewer of them on screen.
  */
 export default async function PlansPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
-  const { t, terms } = await getWords();
+  const { lang, t, terms, f: fmt } = await getWords();
   const w = t.clients.plans;
   const f: PlanFilters = Object.fromEntries(PLAN_LIST_QUERY.map((k) => [k, raw[k] || undefined]));
   const view = PLAN_VIEWS.find((v) => v === f.view) ?? "action";
@@ -42,10 +47,18 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
     planTemplates(),
     canWrite ? people() : Promise.resolve({ clients: [], staff: [] }),
     everyone ? listStaff("bcba") : Promise.resolve([]),
-    // The side card counts every plan coming due, whatever type is chosen.
-    listPlans({ view: "due", ...(bcba ? { bcba } : {}) }),
+    // The alert: every plan coming due, whatever the list shows.
+    listPlans({ view: "due" }),
   ]);
-  const { items, counts, byType, today } = list;
+  const { counts, byType, today } = list;
+  const items = sortRows(list.items, listSort(raw.sort, PLAN_SORTS, PLAN_SORT_START), {
+    client: (p) => fullName(p.client),
+    plan: (p) => p.title,
+    status: (p) => PLAN_STATUSES.indexOf(p.status),
+    signatures: (p) => (p.signatures.total ? p.signatures.signed / p.signatures.total : null),
+    due: (p) => p.reviewDue,
+    updated: (p) => `${p.updatedAt.day}T${p.updatedAt.time}`,
+  });
 
   const href = (changes: Partial<PlanFilters>) => {
     const next = { ...f, ...changes };
@@ -58,14 +71,8 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
   // Short, like Approvals: "31 need action · 8 due for review in 30 days". The filters carry the rest.
   const summary = [counts.action ? w.action(counts.action) : w.noAction, counts.due ? w.due(counts.due) : ""].filter(Boolean).join(" · ");
 
-  // Needs a look: the plans that reach their review date soon, of every type, unless the list shows just those.
-  const coming =
-    due.counts.due > 0 && !(view === "due" && !type)
-      ? [{ key: `due-${due.counts.due}`, label: w.comingDue, text: `${w.dueNext(due.counts.due)}${canWrite ? w.reviewCopies : ""}`, act: w.seeThem, href: href({ view: "due", type: undefined }) }]
-      : [];
-
   return (
-    <PlanSearch>
+    <ListSearch>
       <div className="flex flex-col gap-page">
         <PageHeader title={w.title} description={summary} actions={
               <>
@@ -75,22 +82,46 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
           }
         />
 
-        <ActAlerts name="plans" lines={coming} />
+        <PageAlerts
+          name="plans"
+          groups={[
+            {
+              key: "due",
+              tone: "warning",
+              title: w.dueTitle(due.items.length),
+              text: canWrite ? w.dueText : undefined,
+              ids: due.items.map((p) => p.id),
+              items: due.items.map((p) => ({ id: p.id, title: fullName(p.client), text: p.title, aside: fmt.dateShort(p.reviewDue!), facts: [{ label: t.clients.field.status, value: planState(p, today, lang).text, warn: true }], act: { label: t.shared.index.open, href: `/plans/${p.id}` } })),
+              list: { href: "/plans?view=due", label: w.dueList },
+            },
+          ]}
+        />
 
-        {/* D-143: the toolbar is the top of the list's card. */}
         <div className="flex flex-col gap-3">
           <IndexList
             toolbar={
-              <Filters
-                statuses={PLAN_VIEWS.map((v) => ({ value: v, label: terms.planView[v], count: counts[v] }))}
-                types={[{ value: "", label: w.everyType, count: total }, ...usedTypes.map((pt) => ({ value: pt, label: terms.planTypePlural[pt], count: byType[pt] }))]}
-                bcbas={bcbas}
+              <IndexFilters
+                filters={planFilters(t, {
+                  statuses: PLAN_VIEWS.map((v) => ({ value: v, label: terms.planView[v], count: counts[v] })),
+                  types: [{ value: "", label: w.everyType, count: total }, ...usedTypes.map((pt) => ({ value: pt, label: terms.planTypePlural[pt], count: byType[pt] }))],
+                  bcbas,
+                })}
+                sorts={{ columns: Object.values(planColumns(t)), start: PLAN_SORT_START }}
               />
             }
           >
           <div className="min-w-0 @container">
             {items.length ? (
-              <PlansTable items={items} today={today} can={{ write: canWrite, sign: roleCan(roles, "signatures", "write") }} />
+              <ListRows
+                rows={items.map((p) => ({ id: p.id, text: [fullName(p.client), clientInitials(p.client), p.client.uci, p.title].filter(Boolean).join(" ") }))}
+                empty={
+                  <Card>
+                    <EmptyState size="sm" title={w.noMatch} description={w.noMatchText} />
+                  </Card>
+                }
+              >
+                <PlansTable items={items} today={today} can={{ write: canWrite, sign: roleCan(roles, "signatures", "write") }} lang={lang} />
+              </ListRows>
             ) : (
               <Card>
                 <CardBody>
@@ -108,6 +139,6 @@ export default async function PlansPage({ searchParams }: { searchParams: Promis
           <p className="text-secondary">{w.footnote}</p>
         </div>
       </div>
-    </PlanSearch>
+    </ListSearch>
   );
 }

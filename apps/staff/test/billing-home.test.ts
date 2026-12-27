@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { BillingCenterMonth, BillingHome, HeldLine, PayPeriodSummary, PayrollOverview, PrivateInvoiceSummary, PrivatePayOverview } from "@tendline/contracts";
-import { todoLines, waitingText } from "../app/billing/home";
+import { paidShort, todoLines, waitingText } from "../app/billing/home";
 
 // Made-up centers, invoices and people: synthetic data only. Today is December 18, 2026.
 const center = (id: string, shortName: string, layoutChecked = true) => ({ id, name: `${shortName} Regional Center (fictional)`, shortName, layoutChecked });
@@ -84,5 +84,15 @@ describe("Billing home (BILL-05, BILL-06, D-107)", () => {
     const two = home({ waiting: [...home().waiting, { center: { id: "erc", name: "Eastside", shortName: "ERC" }, month: "2026-10", enteredOn: "2026-11-06", amountCents: 116400 }] });
     expect(waitingText(two, "en")).toEqual({ cents: 2055900, text: "2 months entered, not paid" });
     expect(waitingText(home({ waiting: [] }), "es").text).toBe("Cada mes registrado está pagado");
+  });
+
+  it("BILL-06 BILL-07 D-159 finds what was paid short: a center's month and a private-pay invoice, not one paid in full", () => {
+    const paid = (id: string, paidCents: number | null) => ({ ...month(center("brc", "BRC"), 1, 100000), invoice: { id, amountCents: 100000, paidCents } }) as BillingCenterMonth;
+    const months = [{ month: "2026-11", monthOver: true, centers: [paid("a", 90000)] }, { month: "2026-10", monthOver: true, centers: [paid("b", 100000)] }, { month: "2026-09", monthOver: true, centers: [paid("c", null)] }];
+    const invoices = [invoice({ paidCents: 12000, owedCents: 30000 }), invoice({ id: "i2" })];
+    expect(paidShort(home({ months }), { invoices }, "en")).toEqual([
+      { id: "a:10000", title: "BRC November", text: "$100.00 of $1,000.00 is still owed.", href: "/billing/brc?month=2026-11" },
+      { id: "i1:30000", title: "Invoice 1004, Cedar Grove Day Program", text: "$300.00 of $420.00 is still owed.", href: "/billing/private-pay/i1" },
+    ]);
   });
 });

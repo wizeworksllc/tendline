@@ -183,9 +183,8 @@ describe("layout standard (D-65)", () => {
     expect(cardsWithTables().length).toBeGreaterThan(15);
     // The class a page once had to remember.
     expect(hits(/\bcard-table\b/g)).toEqual([]);
-    // The toolbar over the rows and the pager under them share the edge.
-    const list = read("packages/ui/src/components/index-filters/index-parts.tsx");
-    expect(list.match(/px-\(--card-edge\)/g)).toHaveLength(2);
+    // The foot under the rows shares the edge.
+    expect(read("packages/ui/src/components/index-filters/index-parts.tsx")).toContain("sm:[&_[data-pager]]:px-(--card-edge)");
   });
 
   it("PLAT-08 a page header's actions are real buttons: no bare link text, ghost, outline or red button", () => {
@@ -282,5 +281,20 @@ describe("search on list pages (D-65)", () => {
       return SEARCH.test(f.text) && !/apps\/staff\/components\/sidebar\//.test(f.path);
     });
     expect(off).toEqual([]);
+  });
+});
+
+describe("D-159: every list page has the same parts", () => {
+  const own = (path: string) => !path.startsWith("packages/");
+  it("PLAT-08 a page with the search bar has no second toolbar or number strip", () => {
+    const bars = new Set(files.filter((f) => own(f.path) && /<IndexFilters[\s>]/.test(f.text)).map((f) => f.path));
+    expect(bars.size).toBeGreaterThan(30);
+    expect(hits(/<(ListToolbar|IndexNumber|StatusTabs)[\s>]/g, (p) => bars.has(p))).toEqual([]);
+  });
+  it("PLAT-08 a list with the search bar ends in the foot with its rows and pages", () => {
+    const folder = (p: string) => p.slice(0, p.lastIndexOf("/"));
+    const lists = files.filter((f) => own(f.path) && /<IndexFilters[\s>]/.test(f.text) && /<Table[\s>]/.test(f.text));
+    const foot = /<(ListFoot|ListRows|FoundList|FoundPages)[\s>]/;
+    expect(lists.filter((f) => !foot.test(f.text) && !files.some((g) => folder(g.path) === folder(f.path) && foot.test(g.text))).map((f) => f.path)).toEqual([]);
   });
 });

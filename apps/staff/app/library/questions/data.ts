@@ -3,8 +3,9 @@ import type { OfficeQuestion, QuestionList, QuestionView } from "@tendline/contr
 import { api } from "@/lib/api";
 
 /** CONTENT-10: the reader's own questions, or (Owner and Operations) the waiting or answered ones. */
-export async function listQuestions(view?: QuestionView, page = 1): Promise<QuestionList> {
-  const res = await api(`/questions${view ? `?view=${view}&page=${page}` : ""}`);
+export async function listQuestions(f: { view?: QuestionView | undefined; sort?: string | undefined; size?: string | undefined; page?: string | undefined }): Promise<QuestionList> {
+  const params = new URLSearchParams(Object.entries({ ...f, page: f.page ?? "1" }).filter(([, v]) => v) as [string, string][]);
+  const res = await api(`/questions?${params}`);
   if (!res.ok) throw new Error(`GET /questions failed with ${res.status}`);
   return (await res.json()) as QuestionList;
 }

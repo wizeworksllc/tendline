@@ -1,18 +1,20 @@
 import Link from "next/link";
 import { Card, Table } from "@wizeworks/silicaui-react";
-import type { ClientListEntry } from "@tendline/contracts";
+import { CLIENT_SORT_START, type ClientListEntry, type ClientSort } from "@tendline/contracts";
 import { PersonAvatar } from "@/components/person-avatar";
 import { StateLabel } from "@/components/state-label";
 import { UnitsBar } from "@/components/units-bar";
-import { authState, listName } from "@/lib/clients";
+import { SortHead } from "@/components/list-parts";
+import { OpenCell, OpenHead } from "@tendline/ui/index-parts";
+import { authState, fullName } from "@/lib/clients";
+import { clientColumns } from "./filters";
 import { upcoming } from "@/lib/visits";
 import { staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
 
 /**
  * CLIENT-01 list, the same compact table as Approvals (size sm, each cell one or two short lines).
  * A narrow container stacks each client into a block with their next authorization; a wide one adds the rest.
- * The center shows from 48rem, the next visit from 56rem, the BCBA from 64rem; services, which the units
- * column already names, only on the widest screens. Names, centers, BCBAs and dates never wrap: a short
+ * The center shows from 48rem, the next visit from 56rem, the BCBA from 64rem. Names, centers, BCBAs and dates never wrap: a short
  * line keeps every row the same height, so more clients fit on the screen.
  * flagMissing marks an active or on-hold client with no open authorization: their visits can't be billed,
  * and one with no plan in use yet, still in intake (a short badge beside the name, D-62).
@@ -20,8 +22,11 @@ import { staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
  * PLAT-12, D-131: the client's photo (or initials) beside their name, and their BCBA's beside the BCBA.
  */
 export function ClientsTable({ clients, flagMissing, today, lang }: { clients: ClientListEntry[]; flagMissing: boolean; today: string; lang: Lang }) {
-  const t = staffWords(lang).clients;
+  const all = staffWords(lang);
+  const t = all.clients;
   const w = t.list;
+  const columns = clientColumns(all);
+  const head = (key: ClientSort, className?: string) => <SortHead column={columns[key]} start={CLIENT_SORT_START} {...(className ? { className } : {})} />;
   const words = terms(lang);
   const f = staffFormat(lang);
   return (
@@ -29,13 +34,13 @@ export function ClientsTable({ clients, flagMissing, today, lang }: { clients: C
       <Table size="sm" stack="xl">
         <thead>
           <tr>
-            <th scope="col">{w.client}</th>
-            <th scope="col" className="hidden @3xl:table-cell">{w.center}</th>
-            <th scope="col" className="hidden @6xl:table-cell">{t.field.services}</th>
-            <th scope="col" className="hidden @5xl:table-cell">{t.field.bcba}</th>
-            <th scope="col">{w.unitsUsed}</th>
-            <th scope="col">{w.authorization}</th>
-            <th scope="col" className="hidden @4xl:table-cell">{w.nextVisit}</th>
+            {head("name")}
+            {head("center", "hidden @3xl:table-cell")}
+            {head("bcba", "hidden @5xl:table-cell")}
+            {head("used")}
+            {head("ending")}
+            {head("visit", "hidden @4xl:table-cell")}
+            <OpenHead label={all.shared.index.open} />
           </tr>
         </thead>
         <tbody>
@@ -45,10 +50,10 @@ export function ClientsTable({ clients, flagMissing, today, lang }: { clients: C
               <tr key={c.id} className="row-link-host">
                 <th scope="row" className="max-w-72 font-normal @max-xl:max-w-none">
                   <div className="flex min-w-0 items-center gap-3">
-                    <PersonAvatar name={listName(c)} photoId={c.photoId} size="sm" label={false} className="flex-none" />
+                    <PersonAvatar name={fullName(c)} photoId={c.photoId} size="sm" label={false} className="flex-none" />
                     <div className="min-w-0">
                       <div className="flex min-w-0 items-center gap-2">
-                        <Link href={`/individuals/${c.id}`} className="row-link min-w-0 truncate font-semibold">{listName(c)}</Link>
+                        <Link href={`/individuals/${c.id}`} className="row-link min-w-0 truncate font-semibold">{fullName(c)}</Link>
                         {intake && (
                           <span className="flex-none">
                             <StateLabel text={w.intakeLabel} tone="waiting" size="sm" />
@@ -60,7 +65,6 @@ export function ClientsTable({ clients, flagMissing, today, lang }: { clients: C
                   </div>
                 </th>
                 <td className="hidden whitespace-nowrap @3xl:table-cell">{c.regionalCenter.shortName ?? c.regionalCenter.name}</td>
-                <td className="hidden whitespace-nowrap @6xl:table-cell">{c.services.map((s) => words.service[s]).join(", ")}</td>
                 <td className="hidden whitespace-nowrap @5xl:table-cell">
                   {c.bcba ? (
                     <span className="flex items-center gap-2">
@@ -105,6 +109,7 @@ export function ClientsTable({ clients, flagMissing, today, lang }: { clients: C
                     <span className="text-secondary">{w.noneBooked}</span>
                   )}
                 </td>
+                <OpenCell />
               </tr>
             );
           })}

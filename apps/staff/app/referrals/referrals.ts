@@ -2,6 +2,7 @@
 // one referral stands. Pure, so the test can hold made-up data.
 import { REFERRAL_FINAL, REFERRAL_WARN_HOURS, type Language, type ReferralDetail, type ReferralEvent, type ReferralNext, type ReferralSummary, type ReferralTodo } from "@tendline/contracts";
 import { staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
+import type { NoticeGroup } from "@tendline/ui/alerts";
 import type { ActLine } from "@/components/act-list";
 import type { Tone } from "@/components/state-label";
 import { fullName } from "@/lib/clients";
@@ -40,6 +41,38 @@ export function listTodo(todo: ReferralTodo, may: { intake: boolean }, lang: Lan
     })),
     ...todo.unplanned.map((r) => ({ key: r.id, label: w.unplanned, text: w.unplannedText(fullName(r), r.lastContactOn && f.dateShort(r.lastContactOn)), ...contact(r.id) })),
   ];
+}
+
+/** D-159: the pill: the late next steps first, as the list's red tile counts them, then the rest of what to do. */
+export function todoGroups(todo: ReferralTodo, may: { intake: boolean }, today: string, lang: Lang): NoticeGroup[] {
+  const w = staffWords(lang).clients.referrals.todo;
+  const late = new Set([...todo.late, ...todo.due.filter((r) => r.next.on < today && r.next.step !== "look_again")].map((r) => r.id));
+  const lines = listTodo(todo, may, lang);
+  const group = (key: string, some: ActLine[]) => ({
+    key,
+    ids: some.map((x) => x.key),
+    items: some.map((x) => ({ id: x.key, title: x.label, text: x.text, ...(x.act && x.href ? { act: { label: x.act, href: x.href } } : {}) })),
+  });
+  const first = lines.filter((x) => late.has(x.key));
+  const rest = lines.filter((x) => !late.has(x.key));
+  return [
+    { ...group("late", first), tone: "error", title: w.lateTitle(first.length), short: w.lateShort(first.length), list: { href: "/referrals?due=late", label: w.lateList }, over: true },
+    { ...group("more", rest), tone: "warning", title: w.moreTitle(rest.length) },
+  ];
+}
+
+/** D-159: the list's Next step and Due: a new referral waits for its first answer; a decided one has no due day. */
+export function nextStep(r: ReferralSummary, today: string, lang: Lang): { text: string; sub: string | null; due: { text: string; tone: Tone } | null } {
+  const w = staffWords(lang).clients.referrals;
+  const f = staffFormat(lang);
+  const now = standing(r, today, lang);
+  if (r.status === "new") {
+    const minutes = r.minutesLeft ?? 0;
+    return { text: w.firstAnswer, sub: now.sub, due: minutes < 0 ? { text: w.todo.late, tone: "error" } : { text: left(minutes, lang), tone: minutes < REFERRAL_WARN_HOURS * 60 ? "warning" : "waiting" } };
+  }
+  if (!isOpen(r) || !r.next) return { text: now.text, sub: now.sub, due: null };
+  const due = r.next.on < today ? { text: w.todo.late, tone: "error" as const } : r.next.on === today ? { text: w.next.today, tone: "warning" as const } : { text: f.label(f.dateShort(r.next.on)), tone: "waiting" as const };
+  return { text: terms(lang).referralNextStep[r.next.step], sub: r.next.step === "look_again" ? now.sub : (r.next.staff?.name ?? null), due };
 }
 
 export interface Standing {

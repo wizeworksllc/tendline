@@ -1,140 +1,124 @@
 "use client";
 
 import Link from "next/link";
-import { usePageAddress } from "@/components/page-behind";
-import { useMemo, useState } from "react";
-import { Badge, Card, CardBody, EmptyState, Field, FieldControl, FieldLabel, Heading, Input, InputGroup, InputGroupAddon, InputGroupButton, List, ListRow } from "@wizeworks/silicaui-react";
-import { MY_LIBRARY_KINDS, type ContentRow, type MyLibraryKind } from "@tendline/contracts";
-import { ChevronRight, Search, X } from "@tendline/ui/icons";
-import { IndexFilters as Toolbar } from "@tendline/ui/index-filters";
+import { Badge, Card, Table } from "@wizeworks/silicaui-react";
+import { listSort, MY_LIBRARY_KINDS, sortRows, type ContentRow, type MyLibraryKind } from "@tendline/contracts";
+import { indexToolbar, listPageWords } from "@tendline/i18n";
+import { IndexFilters } from "@tendline/ui/index-filters";
+import { IndexList } from "@tendline/ui/index-parts";
+import { SortHead } from "@tendline/ui/list-page";
+import { ListRows, ListSearch, RowShown } from "@tendline/ui/list-rows";
+import type { SortColumn } from "@tendline/ui/list-sort";
 import { useWords } from "@/components/lang";
+import { NoneFound } from "@/components/none-found";
+import { usePageAddress } from "@/components/page-behind";
+import { ROW_ROOM, RowOpen, RowOpenHead } from "@/components/row-open";
 import { KindIcon, MarkBadge, rowMark } from "./marks";
-import { IndexList } from "@/components/index-parts";
+import { pinnedFirst } from "./order";
+
+const SORTS = ["title", "kind", "sent", "state"] as const; // slop-ok: the columns of this one table
+/** The newest first, under what is pinned. */
+const START = "-sent";
+/** What asks something of the reader first. */
+const ASKS = { warning: 0, primary: 1, success: 2, neutral: 3 };
 
 /**
- * CONTENT-02, CONTENT-05, D-131: the toolbar over News and library, then the two shelves. Kind of item first
- * (it starts on Everything, kept as `?kind=`), the search at the end. The choice changes the address in
- * place and the rows are filtered here, so the copy kept on the phone (sw.js) still filters with no signal.
- * The typed words stay in the page, never in the address.
+ * CONTENT-02, CONTENT-05, D-131, D-159: News and library in one list: the search bar (Kind of item starts on Everything,
+ * kept as `?kind=`), then the rows. A change moves the address in place and the rows are filtered, sorted and paged
+ * here, so the copy kept on the phone (sw.js) still does it with no signal. The typed words stay in the page, never in
+ * the address.
  */
-export function Shelves({ announcements, articles }: { announcements: ContentRow[]; articles: ContentRow[] }) {
-  const { t, terms } = useWords();
+export function Shelves({ items }: { items: ContentRow[] }) {
+  const { lang, t, terms, f } = useWords();
   const w = t.library;
-  const { params } = usePageAddress();
-  const kind: MyLibraryKind = MY_LIBRARY_KINDS.find((x) => x === params.get("kind")) ?? "all";
-  const [q, setQ] = useState("");
-  const match = useMemo(() => {
-    const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-    return (rows: ContentRow[]) => (words.length ? rows.filter((x) => words.every((word) => x.title.toLowerCase().includes(word))) : rows);
-  }, [q]);
-  const counts: Record<MyLibraryKind, number> = { all: announcements.length + articles.length, announcement: announcements.length, article: articles.length };
-  const shelves = [
-    { key: "announcement" as const, title: w.announcements, empty: w.noAnnouncements, items: match(announcements) },
-    { key: "article" as const, title: w.library, empty: w.noArticles, items: match(articles) },
-  ].filter((s) => kind === "all" || s.key === kind);
-  const none = q.trim() !== "" && shelves.every((s) => !s.items.length);
-
+  const lw = listPageWords(lang);
+  const { params: now } = usePageAddress();
+  const at = { path: "/library", params: new URLSearchParams(now), navigate: (href: string) => window.history.replaceState(null, "", href) };
+  const kind: MyLibraryKind = MY_LIBRARY_KINDS.find((x) => x === at.params.get("kind")) ?? "all";
+  const count = (x: MyLibraryKind) => (x === "all" ? items.length : items.filter((i) => i.kind === x).length);
+  const sort = listSort(at.params.get("sort"), SORTS, START);
+  const columns = {
+    title: { key: "title", label: w.item, holds: "text" },
+    kind: { key: "kind", label: w.kind, holds: "text" },
+    sent: { key: "sent", label: w.sent, holds: "date" },
+    state: { key: "state", label: w.state, holds: "status" },
+  } satisfies Record<(typeof SORTS)[number], SortColumn>;
+  const sorted = sortRows(kind === "all" ? items : items.filter((x) => x.kind === kind), sort, {
+    title: (x) => x.title,
+    kind: (x) => terms.contentKind[x.kind],
+    sent: (x) => x.publishAt && `${x.publishAt.day}T${x.publishAt.time}`,
+    state: (x) => ASKS[rowMark(x, w)?.color ?? "neutral"],
+  });
+  // F21: pinned items stay on top in the order the list starts with.
+  const rows = sort.key === "sent" && sort.down ? pinnedFirst(sorted) : sorted;
+  const head = (c: SortColumn) => <SortHead column={c} now={sort} start={START} at={at} />;
   return (
-    <IndexList cards={true}
-      toolbar={
-        <Toolbar
-          path="/library"
-          title={w.title}
-          filters={[{ key: "kind", label: w.kind, place: "row", start: "all", options: MY_LIBRARY_KINDS.map((x) => ({ value: x, label: terms.contentView[x], count: counts[x] })) }]}
-          params={new URLSearchParams(params)}
-          navigate={(href) => window.history.replaceState(null, "", href)}
-          words={t.index}
+    <ListSearch>
+      <IndexList
+        toolbar={
+          <IndexFilters
+            {...at}
+            words={lw}
+            exportWord={indexToolbar[lang].exportList}
+            find="findTitle"
+            filters={[{ key: "kind", label: w.kind, icon: "kind", start: "all", options: MY_LIBRARY_KINDS.map((x) => ({ value: x, label: terms.contentView[x], count: count(x) })) }]}
+            sorts={{ columns: Object.values(columns), start: START }}
+          />
+        }
+      >
+        <ListRows
+          rows={rows.map((x) => ({ id: x.id, text: x.title }))}
+          empty={<NoneFound title={kind !== "all" && !rows.length ? (kind === "announcement" ? w.noAnnouncements : w.noArticles) : t.index.noMatch} text={t.index.noMatchText} />}
+          at={at}
+          turn={(href) => window.history.pushState(null, "", href)}
+          words={lw.list}
         >
-          <Field className="w-full sm:w-72">
-            <FieldLabel className="sr-only">{w.search}</FieldLabel>
-            <InputGroup className="w-full">
-              <InputGroupAddon placement="start">
-                <Search aria-hidden className="size-4" />
-              </InputGroupAddon>
-              <FieldControl
-                // The browser's own × is hidden: the clear button below says its name in the reader's language.
-                render={<Input type="search" className={`input-affix-start w-full [&::-webkit-search-cancel-button]:appearance-none ${q ? "input-affix-end" : ""}`} />}
-                value={q}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
-                placeholder={w.search}
-                autoComplete="off"
-                enterKeyHint="search"
-              />
-              {q && (
-                <InputGroupAddon placement="end">
-                  <InputGroupButton aria-label={w.clearSearch} onClick={() => setQ("")}>
-                    <X aria-hidden className="size-4" />
-                  </InputGroupButton>
-                </InputGroupAddon>
-              )}
-            </InputGroup>
-          </Field>
-        </Toolbar>
-      }
-    >
-      {none ? (
-        <Card>
-          <CardBody>
-            <EmptyState size="sm" title={w.noMatch} description={w.noMatchText} />
-          </CardBody>
-        </Card>
-      ) : (
-        // A phone reads one column; from 768 px both kinds sit side by side, and one kind takes the width.
-        <div className={`grid grid-cols-1 gap-page md:items-start ${shelves.length > 1 ? "md:grid-cols-2" : ""}`}>
-          {shelves.map((s) => (
-            <Shelf key={s.key} title={s.title} empty={s.empty} items={s.items} />
-          ))}
-        </div>
-      )}
-    </IndexList>
-  );
-}
-
-function Shelf({ title, empty, items }: { title: string; empty: string; items: ContentRow[] }) {
-  return (
-    <Card>
-      <CardBody className="gap-1 pb-2">
-        <Heading level={2} size={6}>{title}</Heading>
-        {items.length ? (
-          <List className="-mx-1">
-            {items.map((x) => (
-              <ListRow key={x.id} className="p-0">
-                <Item x={x} />
-              </ListRow>
-            ))}
-          </List>
-        ) : (
-          <p className="py-2 text-sm text-secondary">{empty}</p>
-        )}
-      </CardBody>
-    </Card>
-  );
-}
-
-function Item({ x }: { x: ContentRow }) {
-  const { t, f } = useWords();
-  const mark = rowMark(x, t.library);
-  return (
-    <Link href={`/library/${x.id}`} className="flex min-h-14 w-full items-start gap-3 rounded-field px-1 py-2.5 text-base-content no-underline hover:bg-base-200">
-      <KindIcon kind={x.kind} />
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className={x.unread || x.updated ? "font-semibold" : "font-medium"}>{x.title}</span>
-        <span className="text-sm text-secondary">
-          {x.publishAt ? t.library.published(f.shortDay(x.publishAt.day)) : null}
-          {x.endsOn ? ` · ${t.library.until(f.shortDay(x.endsOn))}` : ""}
-        </span>
-        {(mark || x.pinned) && (
-          <span className="flex flex-wrap gap-1.5">
-            <MarkBadge mark={mark} />
-            {x.pinned && (
-              <Badge color="neutral" variant="soft" className="mt-1">
-                {t.library.pinned}
-              </Badge>
-            )}
-          </span>
-        )}
-      </span>
-      <ChevronRight aria-hidden className="mt-0.5 size-4 shrink-0 text-secondary" />
-    </Link>
+          <Card>
+            <Table size="sm" stack="xl">
+              <thead>
+                <tr>
+                  {head(columns.title)}
+                  {head(columns.kind)}
+                  {head(columns.sent)}
+                  {head(columns.state)}
+                  <RowOpenHead label={t.index.open} />
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((x) => {
+                  const mark = rowMark(x, w);
+                  return (
+                    <RowShown key={x.id} id={x.id}>
+                      <tr className={`row-link-host ${ROW_ROOM}`}>
+                        <th scope="row" className="font-normal @max-xl:basis-full">
+                          <span className="flex items-start gap-3">
+                            <KindIcon kind={x.kind} />
+                            <Link href={`/library/${x.id}`} className={`row-link min-w-0 ${x.unread || x.updated ? "font-semibold" : "font-medium"}`}>{x.title}</Link>
+                          </span>
+                        </th>
+                        <td data-label={w.kind} className="whitespace-nowrap @max-xl:hidden">{terms.contentKind[x.kind]}</td>
+                        <td className="whitespace-nowrap">
+                          <span className="flex flex-col @max-xl:flex-row @max-xl:gap-2">
+                            <span>{x.publishAt ? f.shortDay(x.publishAt.day) : ""}</span>
+                            {x.endsOn && <span className="text-sm text-secondary">{w.until(f.shortDay(x.endsOn))}</span>}
+                          </span>
+                        </td>
+                        <td className={mark || x.pinned ? "" : "@max-xl:hidden"}>
+                          <span className="flex flex-wrap items-center gap-1.5">
+                            <MarkBadge mark={mark} />
+                            {x.pinned && <Badge color="neutral" variant="soft" className="mt-1">{w.pinned}</Badge>}
+                          </span>
+                        </td>
+                        <RowOpen />
+                      </tr>
+                    </RowShown>
+                  );
+                })}
+              </tbody>
+            </Table>
+          </Card>
+        </ListRows>
+      </IndexList>
+    </ListSearch>
   );
 }

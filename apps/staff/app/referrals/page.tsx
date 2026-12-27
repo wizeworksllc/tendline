@@ -2,20 +2,21 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
-import { REFERRAL_PAGE_QUERY, REFERRAL_PAGE_SIZE, REFERRAL_VIEWS, type ReferralPageQuery } from "@tendline/contracts";
+import { REFERRAL_PAGE_QUERY, REFERRAL_SORT_START, REFERRAL_VIEWS, type ReferralPageQuery } from "@tendline/contracts";
 import { Inbox, Plus } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
-import { StatStrip } from "@tendline/ui/stat-strip";
-import { ActAlerts } from "@/components/act-list";
-import { IndexList, IndexNumber, IndexViews } from "@/components/index-parts";
-import { Pager } from "@/components/pager";
+import { PageAlerts } from "@tendline/ui/alerts";
+import { IndexList } from "@tendline/ui/index-parts";
+import { ListSearch } from "@tendline/ui/list-rows";
+import type { ListTile } from "@tendline/ui/list-tiles";
+import { IndexFilters, IndexViews, ListFoot, ListTiles } from "@/components/list-parts";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
-import { ReferralToolbar } from "./filters";
-import { listReferrals } from "./data";
+import { referralColumns, referralFilters } from "./filters";
+import { listReferrals, type ReferralFilters } from "./data";
 import { ReferralFormLinkDialog } from "./form-link-dialog";
-import { listTodo, referralPage } from "./referrals";
-import { ReferralSearch, ReferralsTable } from "./referrals-table";
+import { referralPage, todoGroups } from "./referrals";
+import { ReferralResults, ReferralsTable } from "./referrals-table";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getWords();
@@ -24,8 +25,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * REF-03 to REF-07 (D-117): what to do first, then every referral with its next step.
- * D-131, the index page standard: the header, To do, the number strip (each number sets the filters), the row of
- * filters with the search and the Table/Cards switch, then the list and its pager.
+ * D-131, D-159, the index page standard: the header, the search bar, the tiles (each sets the filters), then the list
+ * and its foot. The late next steps wait in the pill.
  */
 export default async function ReferralsPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
@@ -42,7 +43,8 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
   const status = REFERRAL_VIEWS.find((v) => v === f.status) ?? "open";
   // DASH-02: Today links here with ?due=late to list only the open referrals past their answer time.
   const late = status === "open" && f.due === "late";
-  const [list, can] = await Promise.all([listReferrals(status, f.page, late ? "late" : undefined), rights()]);
+  const filters: ReferralFilters = { view: status, due: late ? "late" : undefined, sort: f.sort, size: f.size, page: f.page };
+  const [list, can] = await Promise.all([listReferrals(filters), rights()]);
   const { answered, averageMinutes } = list.month;
   // D-131: the view lives in the address beside the filters, so a shared link opens the same way.
   const cards = f.view === "cards";
@@ -52,15 +54,15 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
     const p = new URLSearchParams(Object.entries(next).filter(([, v]) => v) as [string, string][]);
     return `/referrals${p.size ? `?${p}` : ""}`;
   };
-  const view = <IndexViews cards={cards} tableHref={href({ view: undefined, page: f.page })} cardsHref={href({ view: "cards", page: f.page })} words={t.shared.index} />;
-  const numbers = [
-    { key: "open", title: terms.referralView.open, count: list.counts.open, href: href({ status: undefined, due: undefined }), current: status === "open" && !late },
-    { key: "late", title: w.lateDue, count: list.overdue, href: href({ status: undefined, due: "late" }), current: late },
-    ...(["waitlisted", "accepted"] as const).map((v) => ({ key: v, title: terms.referralView[v], count: list.counts[v], href: href({ status: v, due: undefined }), current: status === v })),
+  const tiles: ListTile[] = [
+    { key: "open", label: w.tile.open, value: list.counts.open, sub: w.tile.openSub, tone: "main", href: href({ status: undefined, due: undefined }), on: status === "open" && !late },
+    { key: "late", label: w.tile.late, short: w.tile.lateShort, value: list.overdue, sub: w.tile.lateSub, tone: "over", href: href({ status: undefined, due: "late" }), on: late },
+    { key: "waitlisted", label: w.tile.waitlisted, short: w.tile.waitlistedShort, value: list.counts.waitlisted, sub: w.tile.waitlistedSub, tone: "step", href: href({ status: "waitlisted", due: undefined }), on: status === "waitlisted" },
+    { key: "accepted", label: w.tile.accepted, value: list.counts.accepted, sub: w.tile.acceptedSub(list.todo.noAuthorization), tone: list.todo.noAuthorization ? "short" : "approved", href: href({ status: "accepted", due: undefined }), on: status === "accepted" },
   ];
 
   return (
-    <ReferralSearch>
+    <ListSearch>
       <div className="flex flex-col gap-page">
         <PageHeader
           title={w.title}
@@ -78,30 +80,28 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
             )
           }
         />
-        <ActAlerts name="referrals" lines={listTodo(list.todo, can, lang)} />
+        <PageAlerts name="referrals" groups={todoGroups(list.todo, can, list.now.day, lang)} />
 
-        <StatStrip label={w.numbers}>
-          {numbers.map((n) => (
-            // D-131: each number is a link that sets the filters; the one in use is marked.
-            <IndexNumber key={n.key} href={n.href} title={n.title} count={n.count} current={n.current} />
-          ))}
-        </StatStrip>
-
-        {/* D-143: the toolbar is the top of the list's card; in Cards view, a card of its own. */}
         <IndexList
           cards={cards}
           toolbar={
-            <ReferralToolbar
-              statuses={REFERRAL_VIEWS.map((v) => ({ value: v, label: terms.referralView[v], count: list.counts[v] }))}
-              late={status === "open" ? list.overdue : null}
-              view={view}
-            />
+            <IndexFilters
+              filters={referralFilters(t, {
+                statuses: REFERRAL_VIEWS.map((v) => ({ value: v, label: terms.referralView[v], count: list.counts[v] })),
+                late: status === "open" ? list.overdue : null,
+              })}
+              sorts={{ columns: Object.values(referralColumns(t)), start: REFERRAL_SORT_START }}
+            >
+              <IndexViews cards={cards} tableHref={href({ view: undefined, page: f.page })} cardsHref={href({ view: "cards", page: f.page })} />
+            </IndexFilters>
           }
+          numbers={<ListTiles label={w.numbers} tiles={tiles} />}
         >
+          <ReferralResults filters={filters} cards={cards}>
           {list.items.length ? (
             <>
-              <ReferralsTable items={list.items} view={status} today={list.now.day} cards={cards} />
-              <Pager page={list.page} pageSize={REFERRAL_PAGE_SIZE} total={list.late ?? list.counts[status]} />
+              <ReferralsTable items={list.items} today={list.now.day} cards={cards} />
+              <ListFoot page={list.page} total={list.total} />
             </>
           ) : (
             <Card>
@@ -115,8 +115,9 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
               </CardBody>
             </Card>
           )}
+          </ReferralResults>
         </IndexList>
       </div>
-    </ReferralSearch>
+    </ListSearch>
   );
 }

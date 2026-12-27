@@ -27,8 +27,8 @@ export function checkItems(p: PayChecks & Pick<PayPeriodSummary, "miles" | "unra
   const c = w.checks;
   const items: Item[] = [{ key: "visits", done: p.waiting === 0, title: c.visits(p.waiting), text: c.visitsText(p.waiting), link: p.waiting ? { href: "/approvals?view=review&month=all", label: w.goApprovals } : undefined }];
   if (p.openSessions) items.push({ key: "sessions", done: false, title: c.sessions(p.openSessions), text: c.sessionsText });
-  items.push({ key: "time", done: p.waitingTime === 0, title: c.time(p.waitingTime), text: c.timeText(p.waitingTime), link: p.waitingTime ? { href: "/time", label: w.goTime } : undefined });
-  if (p.waitingTimeOff) items.push({ key: "time-off", done: false, title: c.timeOff(p.waitingTimeOff), text: c.timeOffText, link: { href: "/time-off", label: w.goTimeOff } });
+  items.push({ key: "time", done: p.waitingTime === 0, title: c.time(p.waitingTime), text: c.timeText(p.waitingTime), link: p.waitingTime ? { href: "/time?tab=approve", label: w.goTime } : undefined });
+  if (p.waitingTimeOff) items.push({ key: "time-off", done: false, title: c.timeOff(p.waitingTimeOff), text: c.timeOffText, link: { href: "/time-off?view=requests", label: w.goTimeOff } });
   items.push(
     p.unratedMiles > 0
       ? { key: "rates", done: false, title: w.unratedTitle(milesText(p.unratedMiles)), text: w.unratedText, link: { href: "/settings/mileage", label: w.setRate } }

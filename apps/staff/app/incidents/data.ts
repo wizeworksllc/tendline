@@ -3,7 +3,7 @@ import type { Incident, IncidentCounts, IncidentKind, IncidentList, IncidentOpti
 import { api } from "@/lib/api";
 
 /** QA-02: incidents the reader sees, under one view. The API audits the read. */
-export async function listIncidents(query: { view?: IncidentView; client?: string; page?: string }): Promise<IncidentList> {
+export async function listIncidents(query: { view?: IncidentView; client?: string; sort?: string; size?: string; page?: string }): Promise<IncidentList> {
   const params = new URLSearchParams(Object.entries(query).filter((e): e is [string, string] => typeof e[1] === "string" && e[1] !== ""));
   const res = await api(`/incidents${params.size ? `?${params}` : ""}`);
   if (!res.ok) throw new Error(`GET /incidents failed with ${res.status}`);

@@ -134,22 +134,22 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     supervision: started(may.supervision ? getReport("supervision", { team: "me" }) : Promise.resolve(null)),
     notes: started(may.notes ? overdueNotes(!roles.includes("owner")) : Promise.resolve(null)),
     reportsDue: started(may.reportsDue ? myReportsDue() : Promise.resolve(null)),
-    referrals: started(may.referrals ? listReferrals("open") : Promise.resolve(null)),
+    referrals: started(may.referrals ? listReferrals({ view: "open", size: "100" }) : Promise.resolve(null)),
   };
   const [day, review, clients, staff, onCall, billing, calls, toSign, toReview, noPlan, myPlans, myTasks, questions, incidents] = await Promise.all([
     may.schedule ? listVisits({}).then(withoutCancelled) : null,
     may.review ? listApprovals({ view: "review" }) : null,
-    may.authorizations ? listClients({ status: "active", attention: "ending", sort: "ending" }) : null,
+    may.authorizations ? listClients({ status: "active", attention: "ending", sort: "ending", size: "100" }) : null,
     may.credentials ? listStaffPage({ status: "active" }) : null,
     may.onCall ? onCallWeek() : null,
     may.monthEnd ? getBilling() : null,
     may.myCalls ? listCalls({ view: "all", bcba: user!.id!, recent: true }) : null,
     may.toSign ? plansToSign() : null,
     may.toReview ? plansToReview() : null,
-    may.noPlan ? listClients({ status: "active", attention: "intake", bcba: "me" }) : null,
+    may.noPlan ? listClients({ status: "active", attention: "intake", bcba: "me", size: "100" }) : null,
     may.noPlan ? listPlans({ view: "action", bcba: "me" }) : null,
     may.tasks ? myTaskCounts() : null,
-    may.questions ? listQuestions("open") : null,
+    may.questions ? listQuestions({ view: "open" }) : null,
     may.incidents ? incidentCounts() : null,
   ]);
   const [general, centers, privatePay, noteTemplates, templates] = await Promise.all([

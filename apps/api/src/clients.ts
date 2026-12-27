@@ -23,6 +23,12 @@ import {
   CLIENT_ATTENTION,
   CLIENT_EXPORT_QUERY,
   CLIENT_LIST_QUERY,
+  CLIENT_SORT_START,
+  CLIENT_SORTS,
+  listSize,
+  listSort,
+  pageRows,
+  sortRows,
   CLIENT_LIST_STATUSES,
   CLIENT_VISIT_RANGES,
   type ClientOverview,
@@ -262,7 +268,6 @@ async function overview(tx: Tx, id: string, open: { id: string }[]): Promise<Cli
   };
 }
 
-const PAGE_SIZE = 50;
 const NOT_FOUND = "No individual with that ID";
 
 /** VISIT-10: a facility named for a client must be one of the agency's active facilities. */
@@ -295,8 +300,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
     // CLIENT-01: "me" is the reader's own caseload as BCBA.
     const bcba = f.bcba === "me" ? c.var.userId : f.bcba && UUID.test(f.bcba) ? f.bcba : null;
     const attention = CLIENT_ATTENTION.find((a) => a === f.attention) ?? null;
-    const sort = f.sort === "ending" ? "ending" : "name";
-    const page = Math.max(1, Math.min(10_000, Number.parseInt(f.page ?? "1", 10) || 1));
+    const sort = listSort(f.sort, CLIENT_SORTS, CLIENT_SORT_START);
     const shared = and(
       q
         ? or(
@@ -344,19 +348,29 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
       // Plans are hidden from a reader who sees the client only on the crisis line, as authorizations are.
       const isIntake = (i: ClientListItem) => !i.planInUse && !i.crisisOnly;
       const test = { ending: isEnding, unauthorized: isUnauthorized, intake: isIntake } satisfies Record<(typeof CLIENT_ATTENTION)[number], (i: ClientListItem) => boolean>;
-      let items = attention ? all.filter(test[attention]) : all;
-      if (sort === "ending") {
-        // Soonest end first; clients with no open authorization last.
-        items = [...items].sort((a, b) => (a.nextAuthorization?.endDate ?? "9999").localeCompare(b.nextAuthorization?.endDate ?? "9999"));
-      }
-      return { status, page, items, all, grouped, today, test };
+      const found = attention ? all.filter(test[attention]) : all;
+      const upcoming = sort.key === "visit" ? await nextVisits(tx, found.map((i) => i.id)) : null;
+      // D-159: names sort as they are shown, the first name first. No open authorization or no visit is last both ways.
+      const items = sortRows(found, sort, {
+        name: (i) => `${i.firstName} ${i.lastName}`,
+        center: (i) => i.regionalCenter.shortName ?? i.regionalCenter.name,
+        bcba: (i) => i.bcba?.name,
+        used: (i) => i.nextAuthorization && i.nextAuthorization.unitsUsed / i.nextAuthorization.unitsAuthorized,
+        ending: (i) => i.nextAuthorization?.endDate,
+        visit: (i) => {
+          const at = upcoming?.get(i.id)?.start;
+          return at && `${at.day}T${at.time}`;
+        },
+      });
+      return { status, items, all, grouped, today, test };
     }
   }
 
   async function list(c: Context<Env>, f: ClientSearch): Promise<ClientList> {
     return inTenant(c, async (tx): Promise<ClientList> => {
-      const { status, page, items, all, grouped, today, test } = await matching(c, tx, f);
-      const paged = items.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+      const { status, items, all, grouped, today, test } = await matching(c, tx, f);
+      const pageSize = listSize(f.size);
+      const { items: paged, page } = pageRows(items, f.page, pageSize);
       const upcoming = await nextVisits(tx, paged.map((i) => i.id));
       // PLAT-12, D-131: the photos of the rows on screen, theirs and their BCBA's.
       const photos = await photosOf(tx, "clientId", paged.map((i) => i.id));
@@ -380,13 +394,13 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
         attention: { ending: all.filter(test.ending).length, unauthorized: all.filter(test.unauthorized).length, intake: all.filter(test.intake).length },
         total: items.length,
         page,
-        pageSize: PAGE_SIZE,
+        pageSize,
         today,
       };
     });
   }
 
-  // ?status=active|on_hold|discharged|all  ?rc=<Regional Center id>  ?attention=ending|unauthorized|intake (the "No plan" pill)  ?sort=name|ending  ?bcba=me|<staff id>  ?page=1
+  // ?status=active|on_hold|discharged|all  ?rc=<Regional Center id>  ?attention=ending|unauthorized|intake (the "No plan" pill)  ?sort=<CLIENT_SORTS, - first for the other way>  ?bcba=me|<staff id>  ?size=10|25|50|100  ?page=1
   // No search words here: they go to POST /clients/search, so no URL or access log holds a client's name.
   // CLIENT-01: the list as a spreadsheet (CSV), with the filters on screen and every page. Audited as an export.
   r.get("/clients/export", async (c) => {

@@ -17,6 +17,9 @@ import {
   TIME_ENTRY_MAX_HOURS,
   TIME_NOTE_MAX,
   TIME_REVIEW_VIEWS,
+  listSort,
+  TIME_REVIEW_SORT_START,
+  TIME_REVIEW_SORTS,
   TIME_WEEKS_BACK,
   type MyTime,
   type MyWeek,
@@ -31,7 +34,7 @@ import {
   type WeekVisit,
 } from "@tendline/contracts";
 import { audit } from "./audit.ts";
-import { allPage } from "./all-page.ts";
+import { viewPage } from "./all-page.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { asBody, clock, id as idOf, Invalid, isoDate, optionalText, requiredText } from "./parse.ts";
 import { addDays, at, dayStart, local, minutesApart, mondayOf, split, viewerToday } from "./time.ts";
@@ -104,7 +107,7 @@ const boss = alias(staff, "boss");
 const supervisor = alias(staff, "supervisor");
 
 /** The entries matching `where`, shaped, newest first. */
-export async function entries(tx: Tx, where: SQL | undefined, limit = 500, offset = 0): Promise<TimeEntry[]> {
+export async function entries(tx: Tx, where: SQL | undefined, limit = 500, offset = 0, order: SQL[] = []): Promise<TimeEntry[]> {
   const rows = await tx
     .select({
       e: timeEntries,
@@ -124,7 +127,7 @@ export async function entries(tx: Tx, where: SQL | undefined, limit = 500, offse
     // Client scope (0031) hides a client the reader may not see: the entry shows, the client does not.
     .leftJoin(clients, eq(clients.id, timeEntries.clientId))
     .where(where)
-    .orderBy(desc(timeEntries.startsAt))
+    .orderBy(...order, desc(timeEntries.startsAt))
     .limit(limit)
     .offset(offset);
   return rows.map((r) => {
@@ -360,9 +363,19 @@ export function timeEntryRoutes(db: Db) {
         })
         .from(timeEntries)
         .where(scope);
-      const { page, limit, offset } = allPage(c, view, n!.all);
-      const items = await entries(tx, and(scope, VIEW_WHERE[view], person ? eq(timeEntries.staffId, person) : undefined), limit, offset);
-      if (view === "waiting") items.reverse();
+      const where = and(scope, VIEW_WHERE[view], person ? eq(timeEntries.staffId, person) : undefined);
+      const total = person ? (await tx.select({ n: sql<number>`count(*)::int` }).from(timeEntries).where(where))[0]!.n : n![view];
+      const { page, limit, offset } = viewPage(c, view, total);
+      const paged = !!c.req.query("size");
+      const sort = listSort(c.req.query("sort"), TIME_REVIEW_SORTS, TIME_REVIEW_SORT_START);
+      const way = sql.raw(sort.down ? "desc" : "asc");
+      const order = {
+        person: [sql`lower(${staff.name}) ${way}`, asc(staff.id), asc(timeEntries.startsAt)],
+        day: [sql`${timeEntries.startsAt} ${way}`],
+        length: [sql`(${timeEntries.endsAt} - ${timeEntries.startsAt}) ${way}`],
+      }[sort.key];
+      const items = await entries(tx, where, limit, offset, paged ? order : []);
+      if (view === "waiting" && !paged) items.reverse();
       const rows = await tx
         .selectDistinct({ id: staff.id, name: staff.name, bossId: boss.id, bossName: boss.name })
         .from(timeEntries)
@@ -375,7 +388,7 @@ export function timeEntryRoutes(db: Db) {
       const [period] = await tx.execute<{ starts_on: string; ends_on: string }>(sql`
         select p.starts_on::text, p.ends_on::text from app.pay_periods p where p.status = 'open'
         order by (current_date between p.starts_on and p.ends_on) desc, p.starts_on desc limit 1`);
-      return { items, counts: { waiting: n!.waiting, sent_back: n!.sent_back, approved: n!.approved, all: n!.all }, page, people, period: period ? { startsOn: period.starts_on, endsOn: period.ends_on } : null };
+      return { items, counts: { waiting: n!.waiting, sent_back: n!.sent_back, approved: n!.approved, all: n!.all }, total, page, people, period: period ? { startsOn: period.starts_on, endsOn: period.ends_on } : null };
     });
     return c.json(body);
   });

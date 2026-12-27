@@ -15,11 +15,8 @@ import { ShiftDialog } from "./shift-dialog";
  */
 export function ShiftsBar({ place, roster, period, lang, t }: { place: Place; roster: PortalRoster; period: string; lang: Lang; t: PortalWords }) {
   const today = roster.today;
-  const homes = roster.facilities;
   const { view, on } = place;
-  const at = (v: PortalShiftView, day: string) => placeHref({ view: v, on: day, q: v === view ? place.q : undefined }, today);
-  // A new shift starts on the day shown when it is today or later, else on today.
-  const day = on < today ? today : on;
+  const at = (v: PortalShiftView, day: string) => placeHref({ view: v, on: day }, today);
   return (
     <div className="@container">
       <div className="flex flex-wrap items-center gap-3">
@@ -46,18 +43,26 @@ export function ShiftsBar({ place, roster, period, lang, t }: { place: Place; ro
             link={Link}
             views={PORTAL_SHIFT_VIEWS.map((v) => ({ key: v, text: t.shiftView[v], href: at(v, on) }))}
           />
-          <ShiftDialog
-            lang={lang}
-            title={t.addShiftTitle}
-            lede={homes.length === 1 ? t.addShiftLede(homes[0]!.name) : t.addShiftLedeMany}
-            people={roster.people}
-            facilities={homes}
-            day={day}
-            view={view}
-            today={today}
-          />
+          <AddShift place={place} roster={roster} lang={lang} t={t} />
         </div>
       </div>
     </div>
+  );
+}
+
+/** The form for a new shift, over the roster. It starts on the day shown when that is today or later, else on today. */
+export function AddShift({ place: { view, on }, roster, lang, t }: { place: Place; roster: PortalRoster; lang: Lang; t: PortalWords }) {
+  const { today, facilities: homes, people } = roster;
+  return (
+    <ShiftDialog
+      lang={lang}
+      title={t.addShiftTitle}
+      lede={homes.length === 1 ? t.addShiftLede(homes[0]!.name) : t.addShiftLedeMany}
+      people={people}
+      facilities={homes}
+      day={on < today ? today : on}
+      view={view}
+      today={today}
+    />
   );
 }

@@ -7,15 +7,13 @@ describe("roster views in the address (PORTAL-04)", () => {
     expect(placeHref({ view: "week", on: "2026-12-14" }, "2026-12-14")).toBe("/shifts");
     expect(placeHref({ view: "month", on: "2027-03-02" }, "2026-12-14")).toBe("/shifts/month?on=2027-03-02");
     expect(placeHref({ view: "day", on: "2026-12-15" }, "2026-12-14")).toBe("/shifts/day?on=2026-12-15");
-    expect(placeHref({ view: "list", on: "2026-12-14", q: "Kou" }, "2026-12-14")).toBe("/shifts/list?q=Kou");
-    // The search belongs to the List only.
-    expect(placeHref({ view: "day", on: "2026-12-14", q: "Kou" }, "2026-12-14")).toBe("/shifts/day");
+    expect(placeHref({ view: "list", on: "2026-12-14" }, "2026-12-14")).toBe("/shifts/list");
   });
 
   it("PORTAL-04 a shift's page reads the view it came from, and an unknown view is the Week", () => {
     expect(placeQuery({ view: "month", on: "2027-03-02" })).toBe("view=month&on=2027-03-02");
-    expect(placeOf({ view: "list", on: "2027-03-02", q: " Lia " }, "2026-12-14")).toEqual({ view: "list", on: "2027-03-02", q: "Lia" });
-    expect(placeOf({ view: "year", on: "not-a-day" }, "2026-12-14")).toEqual({ view: "week", on: "2026-12-14", q: undefined });
+    expect(placeOf({ view: "list", on: "2027-03-02" }, "2026-12-14")).toEqual({ view: "list", on: "2027-03-02" });
+    expect(placeOf({ view: "year", on: "not-a-day" }, "2026-12-14")).toEqual({ view: "week", on: "2026-12-14" });
   });
 
   it("PORTAL-04 the arrows step by the view's unit: a month, a week or a day", () => {

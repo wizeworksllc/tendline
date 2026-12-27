@@ -1,80 +1,72 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { CONTENT_AUDIENCES, CONTENT_FILTER_AUDIENCES } from "@tendline/contracts";
-import { hoursWords, staffWords } from "@tendline/i18n";
+import { CONTENT_AUDIENCES, CONTENT_FILTER_AUDIENCES, QUESTION_VIEWS, questionSortStart } from "@tendline/contracts";
+import { staffWords } from "@tendline/i18n";
+import { visitPeriod, weekOf } from "../app/visits/~/list/filters";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const read = (file: string) => readFileSync(`${here}../${file}`, "utf8");
 
 /** D-131, the index page standard: a list has filters, not tabs. Tabs stay only where they split a page into parts. */
 describe("list pages follow the index page standard (D-131)", () => {
-  it("CONTENT-01 CONTENT-02 D-131 News and library: the kind of item and who sees it are filters, not tabs and pills", () => {
-    const page = read("app/library/page.tsx");
-    expect(page).not.toContain("StatusTabs");
-    expect(page).not.toContain("FilterPills");
-    expect(page).toContain("<LibraryToolbar");
-    const filters = read("app/library/filters.tsx");
-    expect(filters).toContain("<IndexFilters");
-    expect(filters).toContain('{ key: "view", label: w.kindOfItem, place: "row", start: "all", options: kinds }');
-    expect(filters).toContain('{ key: "audience", label: w.whoSees, place: "wide" as const, options: audiences }');
-    // The search keeps its place at the row's end, with the filters on screen.
-    expect(filters).toContain('<form role="search" action="/library"');
-    // The audiences to filter by are a value list in contracts, not typed into the page.
-    expect(page).toContain("CONTENT_FILTER_AUDIENCES.map(");
+  it("CONTENT-01 CONTENT-02 D-131 News and library: the audiences to filter by are a value list, not typed into the page", () => {
+    expect(read("app/library/page.tsx")).toContain("CONTENT_FILTER_AUDIENCES.map(");
     expect(CONTENT_FILTER_AUDIENCES.every((a) => CONTENT_AUDIENCES.includes(a))).toBe(true);
   });
 
-  it("CONTENT-10 D-131 Questions: Waiting, Answered and My questions are one filter that starts on Waiting", () => {
-    const page = read("app/library/questions/page.tsx");
-    expect(page).not.toContain("StatusTabs");
-    expect(page).toContain("<QuestionFilters");
-    expect(read("app/library/questions/filters.tsx")).toContain('{ key: "view", label: w.shown, place: "row", start: "open", options: views }');
+  it("CONTENT-10 D-131 Questions start on Waiting with the longest wait first; the other views start with the newest", () => {
+    expect(read("app/library/questions/page.tsx")).toContain('start: "open"');
+    expect(QUESTION_VIEWS.map(questionSortStart)).toEqual(["-asked", "-asked", "asked", "-asked"]);
   });
 
-  it("PLAT-03 D-131 Audit log: the kind of action is the first filter, the individual shows once picked, the person is in the panel", () => {
+  it("PLAT-03 D-131 Audit log: the period, the kind of action, the individual once picked and the person are all in the search bar", () => {
     const page = read("app/settings/audit-log/page.tsx");
     expect(page).not.toContain("StatusTabs");
-    expect(page).toContain("<AuditFilters");
-    // The period and the search stay at the row's end.
-    expect(page).toMatch(/<AuditFilters[\s\S]*<RangeSelect[\s\S]*<PickDatesDialog[\s\S]*<AuditSearch[\s\S]*<\/AuditFilters>/);
-    const filters = read("app/settings/audit-log/filters.tsx");
-    expect(filters).toContain('{ key: "view", label: w.action, place: "row", start: "all", options: actions }');
-    expect(filters).toContain('key: "client", label: w.search.client, place: "row" as const');
-    expect(filters).toContain('{ key: "staff", label: w.person, place: "panel"');
+    expect(page).toContain('{ key: "view", label: w.action, icon: "status", start: "all"');
+    expect(page).toContain('key: "client", label: w.individual');
+    expect(page).toContain('{ key: "staff", label: w.person, icon: "staff"');
     // Only the individual's ID and initials: never a name in the address.
-    expect(filters).toContain("{ value: client.id, label: w.client(client.initials) }");
+    expect(page).toContain("{ value: log.client.id, label: w.client(log.client.initials) }");
+    // Words typed go in a request's body.
+    expect(read("app/settings/audit-log/actions.ts")).toContain('"/settings/audit/search", { method: "POST"');
   });
 
-  it("PTO-02 D-131 Time off: the tabs are the page's parts, and Waiting, Approved and Declined filter the requests", () => {
+  it("PTO-02 D-131 Time off: the page's parts are a menu in the bar, and Waiting, Approved and Declined filter the requests", () => {
     const page = read("app/time-off/page.tsx");
-    expect(page).toContain('{ label: w.tabRequests, href: href("requests"), count: review.counts.waiting, current: view === "requests" }');
-    expect(page).not.toContain("TIME_OFF_REVIEW_VIEWS.map((v) => ({ label:");
-    expect(page).toContain("<TimeOffFilters");
+    expect(page).not.toContain("StatusTabs");
+    expect(page).toContain('{ value: "requests", label: w.tabRequests, count: waiting.counts.waiting }');
+    expect(page).toContain('{ key: "status", label: w.status, icon: "status", start: "waiting"');
+    // D-159: what waits is the alert, except on the list that shows it.
+    expect(page).toContain('!(view === "requests" && status === "waiting")');
     // An address from before still opens the same list.
     expect(page).toContain('redirect(raw.view === "waiting" ? "/time-off?view=requests" : `/time-off?view=requests&status=${raw.view}`)');
-    expect(read("app/time-off/filters.tsx")).toContain('{ key: "status", label: w.status, place: "row", start: "waiting", options: statuses }');
   });
 
-  it("VISIT-01 D-131 Visits list: the status and the consultant are filters; the period and the view switch keep the visits bar", () => {
-    const page = read("app/visits/~/list/page.tsx");
-    expect(page).not.toContain("StatusTabs");
-    expect(page).toContain('<LayoutSwitch current="list"');
-    expect(page).toContain("<VisitListFilters");
-    expect(read("app/visits/~/list/range-toolbar.tsx")).not.toContain("NativeSelect");
-    const filters = read("app/visits/~/list/filters.tsx");
-    expect(filters).toContain('{ key: "view", label: w.shown, place: "row", start: "all", options: statuses }');
-    expect(filters).toContain('key: "staff", label: w.consultant, place: "row"');
+  it("VISIT-01 PAY-01 D-159 Visits list: the dates step by their own length, a whole month by months, and this week stays out of the address", () => {
+    const w = staffWords("en").visits.list;
+    const period = (from: string, to: string) => visitPeriod({ from, to }, "2026-12-26", w, "en", (d) => d);
+    // 2026-12-26 is a Saturday: its week is Monday 21 to Sunday 27.
+    expect(weekOf("2026-12-26")).toEqual({ from: "2026-12-21", to: "2026-12-27" });
+    expect(weekOf("2026-12-27")).toEqual({ from: "2026-12-21", to: "2026-12-27" });
+    const week = period("2026-12-21", "2026-12-27");
+    expect(week.reset).toBeUndefined();
+    expect(week.after).toEqual({ from: "2026-12-28", to: "2027-01-03" });
+    expect(week.choices.find((c) => c.on)?.label).toBe(w.thisWeek);
+    const month = period("2027-01-01", "2027-01-31");
+    expect(month.after).toEqual({ from: "2027-02-01", to: "2027-02-28" });
+    expect(month.before).toEqual({ from: "2026-12-01", to: "2026-12-31" });
+    expect(month.reset).toEqual({ from: "", to: "" });
+    // A pay period of 14 days steps by 14 days.
+    expect(period("2026-12-01", "2026-12-14").after).toEqual({ from: "2026-12-15", to: "2026-12-28" });
   });
 
   it("BILL-07 D-131 Customers: Active and Inactive are the Status filter, kept in the address as before", () => {
     const page = read("app/billing/private-pay/customers/page.tsx");
     expect(page).not.toContain("StatusTabs");
-    expect(page).toContain("<CustomerFilters");
     expect(page).toContain('const inactive = view === "inactive";');
-    const table = read("app/billing/private-pay/customers-table.tsx");
-    expect(table).toContain('{ key: "view", label: w.views, place: "row", start: "active", options: statuses }');
-    expect(table).toContain("<SearchInput aria-label={w.search}");
+    expect(page).toMatch(/key: "view",\s+label: w\.status,\s+icon: "status",\s+start: "active"/);
+    expect(page).toContain("<ListRows");
   });
 
   it("APPR-02 D-131 D-146 Service logs: everyone starts on All; status, service and consultant are filters, and a log opens on its own page", () => {
@@ -89,21 +81,4 @@ describe("list pages follow the index page standard (D-131)", () => {
     expect(read("app/approvals/approvals-table.tsx")).not.toContain("IndexFilters");
   });
 
-  it("CONTENT-01 PLAT-03 PTO-02 VISIT-01 BILL-07 APPR-02 D-131 names each Filters panel in English and Spanish", () => {
-    const en = staffWords("en");
-    const es = staffWords("es");
-    const titles = (w: typeof en, h: ReturnType<typeof hoursWords>) => [
-      w.office.library.filtersTitle,
-      w.work.questions.filtersTitle,
-      w.settings.audit.filtersTitle,
-      w.visits.list.filtersTitle,
-      w.office.customers.filtersTitle,
-      h.off.filtersTitle,
-    ];
-    const [english, spanish] = [titles(en, hoursWords("en")), titles(es, hoursWords("es"))];
-    expect(english.every((x) => x.startsWith("Filter "))).toBe(true);
-    expect(spanish.every((x) => x.startsWith("Filtrar "))).toBe(true);
-    expect(hoursWords("es").off.tabRequests).toBe("Solicitudes");
-    expect([en.settings.audit.allClients, es.settings.audit.allClients]).toEqual(["Every individual", "Todas las personas"]);
-  });
 });

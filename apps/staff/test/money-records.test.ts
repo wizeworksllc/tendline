@@ -19,9 +19,13 @@ describe("office money records follow the record page standard (D-131)", () => {
     expect(page).not.toContain("<header");
   });
 
-  it("BILL-01 D-131 the worksheet shows three numbers, its units in the facts line", () => {
+  it("BILL-01 D-131 D-159 the worksheet shows three numbers, each opening a view, its units in the facts line", () => {
     const page = read("app/billing/[centerId]/page.tsx");
-    expect(page.match(/<Stat>/g)).toHaveLength(3);
+    expect(page).toContain("<ListTiles");
+    expect(page.match(/href: viewHref\("(lines|codes|held)"\)/g)).toHaveLength(3);
+    // Words typed may be a person's name: they stay in the page.
+    expect(page).toContain("<ListSearch>");
+    expect(page).not.toContain('name="q"');
     expect(page).toContain("facts={s.worksheet(month, summary)}");
   });
 

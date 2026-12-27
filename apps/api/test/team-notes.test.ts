@@ -224,6 +224,19 @@ describe("VISIT-24 VISIT-25 a note with no visit, and addenda (D-128)", () => {
     expect((await json<MyNotes>(as(writer, "/me/notes?status=submitted"))).items.map((n) => n.id).sort()).toEqual([note.ana, note.bea].sort());
   });
 
+  it("VISIT-24 D-159 sorts and pages a person's own notes, in the list and in a search", async () => {
+    const byName = await json<MyNotes>(as(writer, "/me/notes?sort=name"));
+    const names = byName.items.map((n) => `${n.client.firstName} ${n.client.lastName}`);
+    expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
+    const back = await json<MyNotes>(as(writer, "/me/notes?sort=-name"));
+    expect(back.items[0]!.client.id).toBe(byName.items.at(-1)!.client.id);
+    // The submitted ones first; a page past the end is the last one, and a size that is not a choice is 10.
+    expect((await json<MyNotes>(as(writer, "/me/notes?sort=-state&size=3&page=9"))).items.map((n) => !!n.submittedAt)).toEqual([true, true, false, false]);
+    const found = await json<MyNotes>(send("/me/notes/search", "POST", { q: "ana", sort: "-date", size: "25", page: "1" }, writer));
+    const days = found.items.map((n) => `${n.start.day}T${n.start.time}`);
+    expect(days).toEqual([...days].sort().reverse());
+  });
+
   it("VISIT-24 finds a person's own notes by the individual's name, in the body and never the address", async () => {
     const found = await json<MyNotes>(send("/me/notes/search", "POST", { q: "ana" }, writer));
     expect(found.items.length).toBeGreaterThan(0);

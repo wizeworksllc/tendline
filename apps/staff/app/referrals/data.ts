@@ -1,11 +1,11 @@
-import type { KnownCoordinator, ReferralDetail, ReferralList, ReferralView } from "@tendline/contracts";
+import type { KnownCoordinator, REFERRAL_LIST_QUERY, ReferralDetail, ReferralList } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
+export type ReferralFilters = Partial<Record<(typeof REFERRAL_LIST_QUERY)[number], string>>;
+
 /** One view of the referral queue (REF-04, REF-05), with what to do first (D-117). The API audits the read. */
-export async function listReferrals(view: ReferralView, page?: string, due?: "late"): Promise<ReferralList> {
-  const params = new URLSearchParams({ view });
-  if (page) params.set("page", page);
-  if (due) params.set("due", due);
+export async function listReferrals(f: ReferralFilters): Promise<ReferralList> {
+  const params = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]);
   const res = await api(`/referrals?${params}`);
   if (!res.ok) throw new Error(`GET /referrals failed with ${res.status}`);
   return (await res.json()) as ReferralList;

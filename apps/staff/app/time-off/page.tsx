@@ -1,23 +1,26 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
-import { ALL_VIEW_PAGE, roleCan, TIME_OFF_REVIEW_VIEWS, type TimeOff, type TimeOffReviewView, type TimeOffStatus } from "@tendline/contracts";
+import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
+import { listSort, roleCan, sortRows, TIME_OFF_REVIEW_VIEWS, TIME_OFF_SORTS, timeOffSortStart, type TimeOff, type TimeOffReviewView, type TimeOffSort, type TimeOffStatus } from "@tendline/contracts";
 import { hoursWords, timeOffKindName } from "@tendline/i18n";
 import { PageHeader } from "@tendline/ui/page-header";
-import { IndexList } from "@/components/index-parts";
-import { Pager } from "@/components/pager";
-import { pageOf } from "@/lib/page-of";
-import { CalendarDays, ChevronLeft, ChevronRight } from "@tendline/ui/icons";
+import { PageAlerts } from "@tendline/ui/alerts";
+import type { BarPeriod } from "@tendline/ui/filter-bar";
+import type { IndexFilter } from "@tendline/ui/index-filters";
+import { IndexList } from "@tendline/ui/index-parts";
+import { RowShown } from "@tendline/ui/list-rows";
+import { CalendarDays } from "@tendline/ui/icons";
+import { IndexFilters, ListFoot, ListRows, SortHead } from "@/components/list-parts";
+import { PersonAvatar } from "@/components/person-avatar";
 import { zoneName } from "@tendline/ui/week-lines";
 import { StateLabel, type Tone } from "@/components/state-label";
 import { SetUp } from "@/components/settings/set-up";
-import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
 import { currentUser } from "@/lib/session";
 import { getMyTimeOff, getTimeOffCalendar, getTimeOffReview } from "./data";
 import { ApproveTimeOffButton, AskTimeOffDialog, DeclineTimeOffDialog, WithdrawTimeOffButton } from "./dialogs";
-import { TimeOffFilters } from "./filters";
+import { timeOffColumns } from "./filters";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { lang } = await getWords();
@@ -41,10 +44,10 @@ const shiftMonth = (ym: string, n: number) => {
  * who decide it (Owner, Operations, a BCBA for their team) the requests
  * waiting, approved and declined, and a month calendar of who is off. D-25:
  * full-width tables; changes open in dialogs.
- * D-131: the tabs split the page into its parts (Mine, Requests, Calendar); Waiting, Approved and Declined
+ * D-131, D-159: the parts (Mine, Requests, Calendar) are a menu in the search bar; Waiting, Approved and Declined
  * filter the one list of requests, so they are its Status filter, which starts on Waiting.
  */
-export default async function TimeOffPage({ searchParams }: { searchParams: Promise<{ view?: string; status?: string; month?: string; page?: string }> }) {
+export default async function TimeOffPage({ searchParams }: { searchParams: Promise<{ view?: string; status?: string; staff?: string; month?: string; sort?: string; size?: string; page?: string }> }) {
   const raw = await searchParams;
   const [user, { lang, terms, f }] = await Promise.all([currentUser(), getWords()]);
   const w = hoursWords(lang).off;
@@ -53,12 +56,61 @@ export default async function TimeOffPage({ searchParams }: { searchParams: Prom
   if (decides && isReviewView(raw.view)) redirect(raw.view === "waiting" ? "/time-off?view=requests" : `/time-off?view=requests&status=${raw.view}`);
   const view: View = decides && (raw.view === "calendar" || raw.view === "requests") ? raw.view : "mine";
   const status: TimeOffReviewView = TIME_OFF_REVIEW_VIEWS.find((v) => v === raw.status) ?? "waiting";
-  const [mine, review, calendar] = await Promise.all([
+  const [mine, waiting, review, calendar] = await Promise.all([
     getMyTimeOff(),
-    decides ? getTimeOffReview(view === "requests" ? status : "waiting", pageOf(raw.page)) : Promise.resolve(null),
+    // The alert: what waits for the reader's answer, whatever the page shows.
+    decides ? getTimeOffReview({ view: "waiting", size: "100" }) : Promise.resolve(null),
+    view === "requests" ? getTimeOffReview({ view: status, staff: raw.staff, sort: raw.sort, size: raw.size, page: raw.page }) : Promise.resolve(null),
     view === "calendar" ? getTimeOffCalendar(raw.month) : Promise.resolve(null),
   ]);
-  const href = (v: View) => (v === "mine" ? "/time-off" : `/time-off?view=${v}`);
+  const start = timeOffSortStart(view === "requests" ? status : "mine");
+  const { person: personColumn, ...ownColumns } = timeOffColumns(lang);
+  const columns = { person: personColumn, ...ownColumns };
+  const head = (key: TimeOffSort) => <SortHead column={columns[key]} start={start} />;
+  // The reader's own come whole, for a year back.
+  const own = sortRows(mine.items, listSort(raw.sort, TIME_OFF_SORTS, start), {
+    person: () => null,
+    days: (r) => r.firstDay,
+    kind: (r) => timeOffKindName(r.kind, lang),
+    hours: (r) => r.hours,
+    status: (r) => terms.timeOffStatus[r.status],
+  });
+  const parts: IndexFilter[] = waiting
+    ? [
+        {
+          key: "view",
+          label: w.tabs,
+          icon: "show",
+          menu: true,
+          start: "mine",
+          resets: ["status", "staff", "month", "sort", "size"],
+          options: [
+            { value: "mine", label: w.mine },
+            // The count is what waits for a decision, whichever status the list is on.
+            { value: "requests", label: w.tabRequests, count: waiting.counts.waiting },
+            { value: "calendar", label: w.tabCalendar },
+          ],
+        },
+      ]
+    : [];
+  const month = (): BarPeriod | undefined => {
+    if (!calendar) return undefined;
+    const now = calendar.today.slice(0, 7);
+    const to = (m: string) => ({ month: m === now ? "" : m });
+    return {
+      label: w.monthNav,
+      value: f.label(f.month(calendar.month)),
+      before: to(shiftMonth(calendar.month, -1)),
+      after: to(shiftMonth(calendar.month, 1)),
+      choices: [
+        { label: w.thisMonth, changes: to(now), on: calendar.month === now },
+        { label: w.nextMonth, changes: to(shiftMonth(now, 1)), on: calendar.month === shiftMonth(now, 1) },
+        { label: w.lastMonth, changes: to(shiftMonth(now, -1)), on: calendar.month === shiftMonth(now, -1) },
+      ],
+      ...(calendar.month === now ? {} : { reset: to(now) }),
+    };
+  };
+  const period = month();
   const when = (r: TimeOff) =>
     r.part ? `${f.shortDay(r.firstDay)}, ${f.clockRange(r.part.start, r.part.end)}` : r.firstDay === r.lastDay ? f.shortDay(r.firstDay) : w.dayRange(f.shortDay(r.firstDay), f.shortDay(r.lastDay));
   const hours = (r: TimeOff) => (r.kind.paid ? w.hoursValue(String(r.hours)) : w.unpaid);
@@ -91,6 +143,7 @@ export default async function TimeOffPage({ searchParams }: { searchParams: Prom
     <div className="flex flex-col gap-page">
       <PageHeader
         title={w.title}
+        description={w.lede}
         actions={
           <>
             <SetUp page="timeOff" />
@@ -98,36 +151,47 @@ export default async function TimeOffPage({ searchParams }: { searchParams: Prom
           </>
         }
       />
-      <p className="max-w-prose text-secondary">{w.lede}</p>
-
-      {review && (
-        <StatusTabs phone="select"
-          label={w.tabs}
-          tabs={[
-            { label: w.tabMine, href: href("mine"), current: view === "mine" },
-            // The count is what waits for a decision, whichever status the list is on.
-            { label: w.tabRequests, href: href("requests"), count: review.counts.waiting, current: view === "requests" },
-            { label: w.tabCalendar, href: href("calendar"), current: view === "calendar" },
+      {waiting && !(view === "requests" && status === "waiting") && (
+        <PageAlerts
+          name="time-off"
+          groups={[
+            {
+              key: "waiting",
+              tone: "warning",
+              title: w.waitTitle(waiting.counts.waiting),
+              ids: waiting.items.map((r) => r.id),
+              items: waiting.items.map((r) => ({
+                id: r.id,
+                title: r.staff.name,
+                text: timeOffKindName(r.kind, lang),
+                facts: [{ label: w.days, value: when(r) }, ...(r.toMove.length ? [{ label: w.status, value: w.toMove(r.toMove.length), warn: true }] : [])],
+                act: { label: w.answer, href: "/time-off?view=requests" },
+              })),
+              list: { href: "/time-off?view=requests", label: w.waitList },
+            },
           ]}
         />
       )}
 
       {view === "mine" ? (
-        mine.items.length ? (
+        <IndexList toolbar={parts.length || own.length ? <IndexFilters filters={parts} sorts={{ columns: Object.values(ownColumns), start }} /> : undefined}>
+        {own.length ? (
+          <ListRows rows={own.map((r) => ({ id: r.id, text: "" }))} empty={null}>
           <Card>
             <Table size="sm" stack="xl">
               <thead>
                 <tr>
-                  <th scope="col">{w.days}</th>
-                  <th scope="col">{w.kind}</th>
-                  <th scope="col">{w.hours}</th>
-                  <th scope="col">{w.status}</th>
+                  {head("days")}
+                  {head("kind")}
+                  {head("hours")}
+                  {head("status")}
                   <th scope="col" className="w-px"><span className="sr-only">{w.actions}</span></th>
                 </tr>
               </thead>
               <tbody>
-                {mine.items.map((r) => (
-                  <tr key={r.id}>
+                {own.map((r) => (
+                  <RowShown key={r.id} id={r.id}>
+                  <tr>
                     <th scope="row" className="font-semibold">{when(r)}</th>
                     <td data-label={w.kind}>{kindCell(r)}</td>
                     <td data-label={w.hours} className="whitespace-nowrap tabular-nums">{hours(r)}</td>
@@ -136,31 +200,23 @@ export default async function TimeOffPage({ searchParams }: { searchParams: Prom
                       {(r.status === "requested" || (r.status === "approved" && !r.paid)) && <WithdrawTimeOffButton request={r} what={`${timeOffKindName(r.kind, lang)}, ${when(r)}`} />}
                     </td>
                   </tr>
+                  </RowShown>
                 ))}
               </tbody>
             </Table>
           </Card>
+          </ListRows>
         ) : (
           <Card>
             <CardBody>
               <EmptyState icon={<CalendarDays aria-hidden />} title={w.noneMine} description={w.noneMineText} />
             </CardBody>
           </Card>
-        )
+        )}
+        </IndexList>
       ) : view === "calendar" && calendar ? (
-        <section aria-labelledby="off-month" className="flex flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            <Heading level={2} size={5} id="off-month" className="me-auto">{w.calendarTitle(f.month(calendar.month))}</Heading>
-            <nav aria-label={w.tabCalendar} className="flex items-center gap-1">
-              <Link href={`/time-off?view=calendar&month=${shiftMonth(calendar.month, -1)}`} className="btn btn-ghost btn-square btn-sm max-sm:min-h-11 max-sm:min-w-11" aria-label={w.prevMonth}>
-                <ChevronLeft aria-hidden />
-              </Link>
-              {calendar.month !== calendar.today.slice(0, 7) && <Link href="/time-off?view=calendar" className="btn btn-sm max-sm:min-h-11">{w.thisMonth}</Link>}
-              <Link href={`/time-off?view=calendar&month=${shiftMonth(calendar.month, 1)}`} className="btn btn-ghost btn-square btn-sm max-sm:min-h-11 max-sm:min-w-11" aria-label={w.nextMonth}>
-                <ChevronRight aria-hidden />
-              </Link>
-            </nav>
-          </div>
+        <section aria-label={w.calendarTitle(f.month(calendar.month))}>
+          <IndexList toolbar={<IndexFilters filters={parts} {...(period ? { period } : {})} />}>
           {calendar.days.length ? (
             <Card>
               <Table size="sm" stack="xl">
@@ -177,9 +233,12 @@ export default async function TimeOffPage({ searchParams }: { searchParams: Prom
                       <td data-label={w.off}>
                         <ul className="flex flex-wrap gap-x-4 gap-y-1">
                           {d.off.map((o) => (
-                            <li key={o.staff.id}>
+                            <li key={o.staff.id} className="flex items-center gap-2">
+                              <PersonAvatar name={o.staff.name} photoId={null} size="xs" label={false} className="flex-none" />
+                              <span>
                               <span className="font-medium">{o.staff.name}</span>
                               <span className="text-secondary"> · {timeOffKindName(o.kind, lang)}{o.part ? `, ${f.clockRange(o.part.start, o.part.end)}` : ""}</span>
+                              </span>
                             </li>
                           ))}
                         </ul>
@@ -196,31 +255,47 @@ export default async function TimeOffPage({ searchParams }: { searchParams: Prom
               </CardBody>
             </Card>
           )}
+          </IndexList>
         </section>
       ) : review ? (
         <section aria-label={w.tabRequests}>
-          {/* D-143: the toolbar is the top of the list's card. */}
-          <IndexList toolbar={<TimeOffFilters statuses={TIME_OFF_REVIEW_VIEWS.map((v) => ({ value: v, label: terms.timeOffReviewView[v], count: review.counts[v] }))} />}>
+          <IndexList
+            toolbar={
+              <IndexFilters
+                filters={[
+                  ...parts,
+                  { key: "status", label: w.status, icon: "status", start: "waiting", resets: ["sort"], options: TIME_OFF_REVIEW_VIEWS.map((v) => ({ value: v, label: terms.timeOffReviewView[v], count: review.counts[v] })) },
+                  { key: "staff", label: w.person, icon: "staff", options: [{ value: "", label: w.everyone }, ...review.people.map((p) => ({ value: p.id, label: p.name }))] },
+                ]}
+                sorts={{ columns: Object.values(columns), start }}
+              />
+            }
+          >
           {review.items.length ? (
             <Card>
               <Table size="sm" stack="xl">
                 <thead>
                   <tr>
-                    <th scope="col">{w.person}</th>
-                    <th scope="col">{w.days}</th>
-                    <th scope="col">{w.kind}</th>
-                    <th scope="col">{w.hours}</th>
-                    <th scope="col">{w.status}</th>
+                    {head("person")}
+                    {head("days")}
+                    {head("kind")}
+                    {head("hours")}
+                    {head("status")}
                     <th scope="col" className="w-px"><span className="sr-only">{w.actions}</span></th>
                   </tr>
                 </thead>
                 <tbody>
                   {review.items.map((r) => (
                     <tr key={r.id}>
-                      <th scope="row" className="font-semibold">{r.staff.name}</th>
+                      <th scope="row" className="font-semibold">
+                        <span className="flex items-center gap-3 @4xl:whitespace-nowrap">
+                          <PersonAvatar name={r.staff.name} photoId={null} size="sm" label={false} className="flex-none" />
+                          {r.staff.name}
+                        </span>
+                      </th>
                       <td data-label={w.days}>
                         <span className="flex flex-col gap-1">
-                          <span>{when(r)}</span>
+                          <span className="@4xl:whitespace-nowrap">{when(r)}</span>
                           {toMove(r)}
                         </span>
                       </td>
@@ -229,7 +304,7 @@ export default async function TimeOffPage({ searchParams }: { searchParams: Prom
                       <td data-label={w.status}>{statusCell(r)}</td>
                       <td className="w-px whitespace-nowrap text-end">
                         {r.status === "requested" && (
-                          <span className="inline-flex flex-wrap justify-end gap-1">
+                          <span className="inline-flex flex-wrap justify-end gap-1 @4xl:flex-nowrap">
                             <ApproveTimeOffButton id={r.id} />
                             <DeclineTimeOffDialog request={r} />
                           </span>
@@ -251,7 +326,7 @@ export default async function TimeOffPage({ searchParams }: { searchParams: Prom
               </CardBody>
             </Card>
           )}
-          {status === "all" && <Pager page={review.page} pageSize={ALL_VIEW_PAGE} total={review.counts.all} />}
+          <ListFoot page={review.page} total={review.total} />
           </IndexList>
         </section>
       ) : null}

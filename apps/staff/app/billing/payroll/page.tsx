@@ -3,10 +3,12 @@ import Link from "next/link";
 import { Breadcrumb, Card, CardBody, EmptyState, Heading, Table } from "@wizeworks/silicaui-react";
 import { CalendarRange, Download, Wallet } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
-import { StatStrip } from "@tendline/ui/stat-strip";
-import { HomeNumber, HomePanel, HomePanels, HomeRow, HomeRows, HomeTodo, TODO_ICON, TodoLink, todoAll, type TodoItem } from "@/components/home-parts";
+import { listSize, listSort, pageRows, sortRows } from "@tendline/contracts";
+import type { SortColumn } from "@tendline/ui/list-sort";
+import { ListFoot, ListTiles, SortHead } from "@/components/list-parts";
+import { HomePanel, HomePanels, HomeRow, HomeRows, HomeTodo, TODO_ICON, TodoLink, todoAll, type TodoItem } from "@/components/home-parts";
 import { StateLabel } from "@/components/state-label";
-import { dollars } from "@/lib/format";
+import { dollars, tileDollars } from "@/lib/format";
 import { SetUp } from "@/components/settings/set-up";
 import { getWords } from "@/lib/lang";
 import { hasEnded, hoursText, milesText, periodLabel, periodState } from "@/lib/payroll";
@@ -19,8 +21,10 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getWords()).t.office.payroll.title };
 }
 
-/** Exported periods shown before "Earlier periods" (D-108: a home page caps its panels). */
-const EXPORTED_SHOWN = 3;
+/** D-159: what the exported periods can be sorted by. */
+const SORTS = ["period", "staff", "visits", "hours", "miles", "mileage", "exported"] as const; // slop-ok: the columns of this one table
+type PeriodSort = (typeof SORTS)[number];
+const SORT_START = "-period";
 
 /**
  * PAY-01, PAY-02 (D-108): the period to export on top, the other open ones, then every exported one with its file.
@@ -86,8 +90,22 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
   const open = p.periods.filter((o) => o.status === "open" && o.id !== x?.id).reverse();
   const periods = x ? [x, ...open] : open;
   const exported = p.periods.filter((e) => e.status === "exported");
-  const all = raw.all === "1";
-  const shown = all ? exported : exported.slice(0, EXPORTED_SHOWN);
+  // D-159: one page of them, the newest first.
+  const shown = pageRows(
+    sortRows(exported, listSort(raw.sort, SORTS, SORT_START), { period: (e) => e.startsOn, staff: (e) => e.staff, visits: (e) => e.visits, hours: (e) => e.hours, miles: (e) => e.miles, mileage: (e) => e.mileageCents, exported: (e) => e.exportedOn }),
+    raw.page,
+    listSize(raw.size),
+  );
+  const columns: Record<PeriodSort, SortColumn<PeriodSort>> = {
+    period: { key: "period", label: w.period, holds: "date" },
+    staff: { key: "staff", label: w.staff, holds: "number" },
+    visits: { key: "visits", label: w.visits, holds: "number" },
+    hours: { key: "hours", label: w.hours, holds: "number" },
+    miles: { key: "miles", label: w.miles, holds: "number" },
+    mileage: { key: "mileage", label: w.mileage, holds: "number" },
+    exported: { key: "exported", label: t.shared.payroll.exported, holds: "date" },
+  };
+  const head = (key: PeriodSort, className?: string) => <SortHead column={columns[key]} start={SORT_START} {...(className ? { className } : {})} />;
 
   return (
     <div className="flex flex-col gap-page">
@@ -109,16 +127,19 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
         }
       />
 
-      <HomeTodo items={todo} total={todo.length} allHref={todoAll("/billing/payroll", { all: raw.all })} expanded={raw.todo === "all"} words={t.shared.home} />
+      <HomeTodo items={todo} total={todo.length} allHref={todoAll("/billing/payroll")} expanded={raw.todo === "all"} words={t.shared.home} />
 
       {x && (
-        // The period to export in four numbers; its page has all six and the people behind them.
-        <StatStrip label={label}>
-          <HomeNumber href={periodHref} title={w.staff} value={x.staff} />
-          <HomeNumber href={periodHref} title={w.visits} value={x.visits} />
-          <HomeNumber href={periodHref} title={w.hours} value={hoursText(x.hours)} />
-          <HomeNumber href={periodHref} title={w.mileage} value={dollars(x.mileageCents)} />
-        </StatStrip>
+        // The period to export in four numbers; each opens its page, with the people behind them.
+        <ListTiles
+          label={label}
+          tiles={[
+            { key: "hours", label: w.hours, value: hoursText(x.hours), sub: label, tone: "main", href: periodHref },
+            { key: "staff", label: w.staff, value: x.staff, tone: "step", href: periodHref },
+            { key: "visits", label: w.visits, value: x.visits, tone: "step", href: periodHref },
+            { key: "mileage", label: w.mileage, value: tileDollars(x.mileageCents), tone: "approved", empty: !x.mileageCents, href: periodHref },
+          ]}
+        />
       )}
 
       {periods.length > 0 && (
@@ -153,18 +174,18 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
             <caption className="sr-only">{w.caption}</caption>
             <thead>
               <tr>
-                <th scope="col">{w.period}</th>
-                <th scope="col" className="hidden text-end @4xl:table-cell">{w.staff}</th>
-                <th scope="col" className="text-end">{w.visits}</th>
-                <th scope="col" className="text-end">{w.hours}</th>
-                <th scope="col" className="hidden text-end @4xl:table-cell">{w.miles}</th>
-                <th scope="col" className="text-end">{w.mileage}</th>
-                <th scope="col">{t.shared.payroll.exported}</th>
+                {head("period")}
+                {head("staff", "hidden text-end @4xl:table-cell")}
+                {head("visits", "text-end")}
+                {head("hours", "text-end")}
+                {head("miles", "hidden text-end @4xl:table-cell")}
+                {head("mileage", "text-end")}
+                {head("exported")}
                 <th scope="col"><span className="sr-only">{pw.download}</span></th>
               </tr>
             </thead>
             <tbody>
-              {shown.map((e) => {
+              {shown.items.map((e) => {
                 const name = periodLabel(e, lang);
                 return (
                   <tr key={e.id} className="row-link-host">
@@ -190,16 +211,10 @@ export default async function PayrollPage({ searchParams }: { searchParams: Prom
             </tbody>
           </Table>
         )}
-        {(exported.length > EXPORTED_SHOWN || can.settings) && (
-          <CardBody className="flex-row flex-wrap gap-x-5 gap-y-2 pt-3">
-            {exported.length > EXPORTED_SHOWN && (
-              <Link href={all ? "/billing/payroll" : "/billing/payroll?all=1"} scroll={false} className="link link-primary text-sm font-semibold">
-                {all ? h.fewer : h.earlier(exported.length - EXPORTED_SHOWN)}
-              </Link>
-            )}
-            {can.settings && (
-              <Link href="/settings/payroll-file" className="link link-primary text-sm font-semibold">{h.fileSettings}</Link>
-            )}
+        {exported.length > 0 && <ListFoot page={shown.page} total={shown.total} />}
+        {can.settings && (
+          <CardBody className="pt-3">
+            <Link href="/settings/payroll-file" className="link link-primary self-start text-sm font-semibold">{h.fileSettings}</Link>
           </CardBody>
         )}
       </Card>

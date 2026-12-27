@@ -134,6 +134,15 @@ describe("Time off (PTO-01 to PTO-05)", () => {
     expect(new Set(bcba.items.map((r) => r.staff.id))).toEqual(new Set([ana]));
     const office = await get<TimeOffReview>("/time-off?view=waiting", ops);
     expect(new Set(office.items.map((r) => r.staff.id))).toEqual(new Set([ana, cruz]));
+    // D-159: in pages, in an order, for one person, who must be in the reader's scope.
+    const paged = await get<TimeOffReview>("/time-off?view=all&size=10&sort=-person", ops);
+    const names = paged.items.map((r) => r.staff.name.toLowerCase());
+    expect(names).toEqual([...names].sort().reverse());
+    expect([paged.page, paged.total]).toEqual([1, paged.counts.all]);
+    expect(paged.people.map((p) => p.id).sort()).toEqual([ana, cruz].sort());
+    const one = await get<TimeOffReview>(`/time-off?view=waiting&size=10&staff=${cruz}`, ops);
+    expect([one.total, one.items.length]).toEqual([1, 1]);
+    expect((await get<TimeOffReview>(`/time-off?view=waiting&size=10&staff=${cruz}`, bea)).total).toBe(0);
     expect((await send(`/time-off/${own.id}/approve`, "POST", {}, ops)).status).toBe(404);
     expect((await call("/time-off", { headers: { "x-tendline-dev-staff": ana } })).status).toBe(403);
   });

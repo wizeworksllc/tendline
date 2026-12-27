@@ -1,5 +1,6 @@
 import { cache } from "react";
 import type { MyTime, MyTravel, PersonTravel, PersonWeek, TeamTravel, TeamWeek, TimeEntryView, TimeReview, TimeReviewView } from "@tendline/contracts";
+import { listSize } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
 async function read<T>(path: string): Promise<T> {
@@ -24,8 +25,8 @@ const q = (o: Record<string, string | undefined>) => {
 /** TIME-01: the signed-in person's own time; with `week`, that week of hours (D-101). */
 export const getMyTime = cache((week?: string): Promise<MyTime> => read(`/me/time${q({ week })}`));
 
-/** TIME-03: the time the reader approves, in one view, with the open pay period. */
-export const getTimeReview = cache((view: TimeReviewView, page = 1): Promise<TimeReview> => read(`/time${q({ view, page: String(page) })}`));
+/** TIME-03, D-159: a page of the time the reader approves, in one view, with the open pay period. */
+export const getTimeReview = (f: { view: TimeReviewView; staff?: string | undefined; sort?: string | undefined; size?: string | undefined; page?: string | undefined }): Promise<TimeReview> => read(`/time${q({ ...f, size: String(listSize(f.size)) })}`);
 
 /** TIME-03 (D-103): one entry with the rest of that person's day. */
 export const getTimeEntry = cache((id: string): Promise<TimeEntryView | null> => maybe(`/time/${encodeURIComponent(id)}`));

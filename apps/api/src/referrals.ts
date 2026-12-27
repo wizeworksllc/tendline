@@ -33,10 +33,17 @@ import {
   DOCUMENT_MAX_BYTES,
   REFERRAL_CLOCK_HOURS,
   REFERRAL_FINAL,
-  REFERRAL_PAGE_SIZE,
+  REFERRAL_LIST_QUERY,
+  REFERRAL_NEXT_STEPS,
+  REFERRAL_SORT_START,
+  REFERRAL_SORTS,
   REFERRAL_STATUSES,
   REFERRAL_VIEWS,
+  listSize,
+  listSort,
+  pageRows,
   roleCan,
+  sortRows,
   STAFF_ROLES,
   type ClientService,
   type ContactRelationship,
@@ -111,6 +118,8 @@ const VIEW_STATUSES: Record<ReferralView, readonly ReferralStatus[]> = {
 
 const nextStaff = alias(staff, "next_staff");
 const pastDue: SQL = sql`${referrals.status} = 'new' and ${referrals.respondBy} < now()`;
+/** D-159: an open referral whose next step is late: the first answer, or the step the office planned. */
+const lateStep: SQL = sql`((${pastDue}) or (${referrals.status} = 'contacted' and ${referrals.nextOn} < app.viewer_today()))`;
 /** AUTH-01: accepted, and the individual has no authorization at all, so no visit can start. */
 const noAuthorization = sql<boolean>`(${referrals.status} = 'accepted'
   and exists (select 1 from app.clients k where k.id = ${referrals.clientId} and k.status = 'active')
@@ -460,23 +469,21 @@ export function referralRoutes(db: Db, { storage, email, websiteOf, cardPlace, m
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   };
 
-  // ?view=open|waitlisted|accepted|declined|all  ?page=  ?due=late (open only: new referrals past their answer time, DASH-02)
-  // Open referrals come soonest-due first; the rest newest first.
-  r.get("/referrals", async (c) => {
-    const view = REFERRAL_VIEWS.find((v) => v === c.req.query("view")) ?? "open";
-    const late = view === "open" && c.req.query("due") === "late";
-    const page = Math.max(1, Number.parseInt(c.req.query("page") ?? "1", 10) || 1);
+  // ?view=open|waitlisted|accepted|declined|all  ?due=late (open only: the next step is late, DASH-02)  ?sort=  ?size=  ?page=
+  // D-159: the next step due first is on top. An answered referral has none, so those keep the order below.
+  const list = async (c: Context<Env>, f: Partial<Record<(typeof REFERRAL_LIST_QUERY)[number] | "q", string>>) => {
+    const view = REFERRAL_VIEWS.find((v) => v === f.view) ?? "open";
+    const late = view === "open" && f.due === "late";
+    const words = (f.q ?? "").toLocaleLowerCase().split(/\s+/).filter(Boolean);
     const website = await websiteOf(c);
     const body = await inTenant(c, async (tx): Promise<ReferralList> => {
       const grouped = await tx.select({ status: referrals.status, n: sql<number>`count(*)::int` }).from(referrals).groupBy(referrals.status);
       const counts = Object.fromEntries(
         REFERRAL_VIEWS.map((v) => [v, grouped.filter((g) => VIEW_STATUSES[v].includes(g.status)).reduce((sum, g) => sum + g.n, 0)]),
       ) as Record<ReferralView, number>;
-      // REF-04: new referrals past their answer time. Counted always.
-      const where: SQL = late ? pastDue : inArray(referrals.status, VIEW_STATUSES[view]);
-      const [{ overdue }] = (await tx.select({ overdue: sql<number>`count(*)::int` }).from(referrals).where(pastDue)) as [{ overdue: number }];
-      const total = late ? overdue : counts[view];
-      const pages = Math.max(1, Math.ceil(total / REFERRAL_PAGE_SIZE));
+      // REF-04: the late next steps. Counted always.
+      const where: SQL = late ? lateStep : inArray(referrals.status, VIEW_STATUSES[view]);
+      const [{ overdue }] = (await tx.select({ overdue: sql<number>`count(*)::int` }).from(referrals).where(lateStep)) as [{ overdue: number }];
       // New ones first, the least time left on top; then by the day of the next step, those with none on top (D-117).
       const order = {
         open: [sql`(${referrals.status} = 'new') desc`, sql`case when ${referrals.status} = 'new' then ${referrals.respondBy} end`, sql`${referrals.nextOn} asc nulls first`, asc(referrals.receivedAt)],
@@ -485,11 +492,22 @@ export function referralRoutes(db: Db, { storage, email, websiteOf, cardPlace, m
         declined: [sql`${decision("at")} desc`],
         all: [desc(referrals.receivedAt)],
       }[view];
-      const rows = await referralQuery(tx)
-        .where(where)
-        .orderBy(...order)
-        .limit(REFERRAL_PAGE_SIZE)
-        .offset((Math.min(page, pages) - 1) * REFERRAL_PAGE_SIZE);
+      const rows = await referralQuery(tx).where(where).orderBy(...order);
+      const rules = await eligibility(tx);
+      const all = rows
+        .map((x) => summaryOut(x, rules))
+        .filter((x) => {
+          const text = [x.firstName, x.lastName, x.coordinator.name, x.regionalCenter.name, x.regionalCenter.shortName].join(" ").toLocaleLowerCase();
+          return words.every((w) => text.includes(w));
+        });
+      const sorted = sortRows(all, listSort(f.sort, REFERRAL_SORTS, REFERRAL_SORT_START), {
+        person: (x) => `${x.firstName} ${x.lastName}`,
+        step: (x) => (x.status === "new" ? 0 : x.next ? REFERRAL_NEXT_STEPS.indexOf(x.next.step) + 1 : null),
+        due: (x) => (x.status === "new" ? stamp(x.respondBy) : x.next?.on),
+        came: (x) => stamp(x.receivedAt),
+        coordinator: (x) => x.coordinator.name,
+      });
+      const { items, page, total } = pageRows(sorted, f.page, listSize(f.size));
       // This calendar month on the agency's calendar (D-26): how fast referrals were answered.
       const [m] = await tx
         .select({
@@ -500,22 +518,30 @@ export function referralRoutes(db: Db, { storage, email, websiteOf, cardPlace, m
         })
         .from(referrals)
         .where(sql`${referrals.receivedAt} >= date_trunc('month', now())`);
-      const rules = await eligibility(tx);
-      await tx.insert(auditEvents).values(audit(c, "view", "referral", null, null, { list: view, count: rows.length }));
+      await tx.insert(auditEvents).values(audit(c, "view", "referral", null, null, { list: view, count: items.length }));
       return {
-        items: rows.map((x) => summaryOut(x, rules)),
+        items,
         counts,
-        page: Math.min(page, pages),
-        pages,
+        page,
+        pages: Math.max(1, Math.ceil(total / listSize(f.size))),
+        total,
         month: { answered: m!.answered, averageMinutes: m!.average, late: m!.late },
         now: split(m!.now)!,
         formUrl: website ? `${website}/referral` : null,
-        late: late ? total : null,
+        late: late ? overdue : null,
         overdue,
         todo: await todoOf(tx),
       };
     });
     return c.json(body);
+  };
+  r.get("/referrals", (c) => list(c, Object.fromEntries(REFERRAL_LIST_QUERY.map((k) => [k, c.req.query(k)]))));
+  // The words typed in the search bar go in the body: a name in a URL is PHI.
+  r.post("/referrals/search", async (c) => {
+    const raw: unknown = await c.req.json().catch(() => null);
+    if (typeof raw !== "object" || raw === null) return fail(c, 400, "VALIDATION", "Send a JSON object");
+    const b = raw as Record<string, unknown>;
+    return list(c, Object.fromEntries([...REFERRAL_LIST_QUERY, "q" as const].map((k) => [k, typeof b[k] === "string" ? b[k] : undefined])));
   });
 
   // D-117: everyone the agency knows as a coordinator, from individuals and earlier referrals. The newest phone and email win.

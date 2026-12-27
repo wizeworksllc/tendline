@@ -100,7 +100,8 @@ test("BILL-01 BILL-02 BILL-05 BILL-06 last month's worksheet shows its lines and
     const line = lines.getByRole("row").filter({ hasText: made.number });
     await expect(line).toContainText(`${mark}, Flow Test`);
     await expect(line).toContainText("$80.00");
-    await page.getByRole("tab", { name: "Held 1" }).click();
+    // D-159: the tile opens the rows it counts.
+    await page.getByRole("link", { name: /^Held visits 1/ }).click();
     await page.waitForLoadState("networkidle");
     const held = page.getByRole("region", { name: "Held visits (1)" });
     await expect(held.getByRole("heading", { name: "Held visits (1)" })).toBeVisible();

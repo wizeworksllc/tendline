@@ -1,0 +1,24 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "place": "clients"
+    },
+    "field": {
+      "place": "clients"
+    },
+    "portal": {},
+    "console": {}
+  },
+  "requirements": [
+    "PLAT-08"
+  ],
+  "en": {
+    "title": "Every list has one search bar, sorting and pages",
+    "text": "Find and filter in one bar. Click a column name to sort. A list shows 10 rows, or up to 100. People have a photo or initials, and color tiles open the rows they count."
+  },
+  "es": {
+    "title": "Cada lista tiene una sola barra, orden y páginas",
+    "text": "Busque y filtre en una sola barra. Haga clic en una columna para ordenar. Se ven 10 filas, o hasta 100. Cada persona tiene foto o iniciales, y los cuadros de color abren sus filas."
+  }
+}

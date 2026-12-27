@@ -2,9 +2,11 @@
 
 import { useEffect, useId, useRef, useState, type ElementType, type KeyboardEvent, type ReactNode } from "react";
 import { Button, Drawer, DrawerContent, Input, InputGroup, InputGroupAddon } from "@wizeworks/silicaui-react";
-import type { ListPageWords } from "@tendline/i18n";
+import type { Lang, ListPageWords } from "@tendline/i18n";
 import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Search, SlidersHorizontal, UserRound, X } from "../../icons";
 import { useSide } from "../../use-side";
+import { DateField } from "../date-field/date-field";
+import { SEGMENT } from "./segment";
 
 export interface BarOption {
   value: string;
@@ -15,8 +17,9 @@ export interface BarOption {
 }
 
 /**
- * One filter, kept in the address under `key`. Its first option is always All, which hides nothing (D-139).
- * start: the option that means "not filtered"; it is left out of the address and has no tag.
+ * One filter, kept in the address under `key`. Its first option is always All, which hides nothing (D-139). Any other
+ * choice hides rows, so it has a tag, also when the list starts on it (D-159); the tag's X goes to All.
+ * start: the option the list starts on, left out of the address. All when there is none.
  * resets: the keys a change here takes off, when their choices depend on this one.
  * menu: which list the page shows (Logs or Usage), not a filter: always in the bar, and Clear leaves it.
  * sort: what the list is sorted by, not a filter: only in the menu, and Clear leaves it (D-155).
@@ -43,6 +46,25 @@ export interface BarMonth {
   short: (month: string) => string;
 }
 export const ALL_MONTHS = "all";
+export { SEGMENT } from "./segment";
+
+/**
+ * The dates the list shows, when they are not a month: a week, a pay period, or any two days. Plain data, so a page
+ * can work it out on the server. Each choice says what it sets in the address.
+ */
+export interface BarPeriod {
+  label: string;
+  /** "Dec 20 to 26". */
+  value: string;
+  /** The same length, one step back or on. Left out where there is none. */
+  before?: Record<string, string>;
+  after?: Record<string, string>;
+  choices: { label: string; changes: Record<string, string>; on?: boolean }[];
+  /** Two days picked by hand, set as `from` and `to`. drops: the keys that name the period another way. */
+  dates?: { from: string; to: string; min?: string; max?: string; lang: Lang; drops?: string[] };
+  /** What Clear sets, when the period is not the one the list starts on. */
+  reset?: Record<string, string>;
+}
 
 export interface BarPerson {
   id: string;
@@ -61,10 +83,17 @@ export interface FilterBarProps {
   quick?: { label: string; changes: Record<string, string> }[];
   /** The person the list is narrowed to, under `client`, and how words find one. The words never go into the address. */
   person?: { chosen: string | null; find: (words: string) => Promise<BarPerson[]> };
+  period?: BarPeriod;
+  /** The words that narrow the list itself, for a list with its own search (D-159). They stay in the box, never in the address. */
+  search?: { words: string; set: (words: string) => void };
+  /** What the empty box says. */
+  find?: string;
   /** A phone's main button: "Show 38 logs". */
   show: string;
-  /** View buttons (Table and Cards), joined on after Filters. */
+  /** View buttons (Table and Cards), joined on before Filters. */
   children?: ReactNode;
+  /** In a phone's menu, under the filters: what has no room beside the page's title (Export). */
+  foot?: ReactNode;
 }
 
 /** The list's address with these changes. Page 2 of one list is not page 2 of another. */
@@ -106,7 +135,7 @@ interface Group {
  * are joined onto its right end, so they extend the bar and never fill it. Where the tags do not fit, they go under
  * it; on a phone the menu fills the screen. Every filter lives in the address, never the words typed (a name is PHI).
  */
-export function FilterBar({ path, params, navigate, words: w, filters, month, quick = [], person, show, children }: FilterBarProps) {
+export function FilterBar({ path, params, navigate, words: w, filters, month, quick = [], person, period, search, find: findText = person || search ? w.find : w.add, show, children, foot }: FilterBarProps) {
   const id = useId();
   const phone = useSide() === "bottom";
   // null: closed. "": every filter. Otherwise the filter whose choices show.
@@ -118,30 +147,41 @@ export function FilterBar({ path, params, navigate, words: w, filters, month, qu
   const [found, setFound] = useState<{ q: string; people: BarPerson[] | null } | null>(null);
   const root = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
-  const typed = q.trim();
+  // The box holds the list's own search, except while one filter's choices are open. Its menu follows the words only once they are typed.
+  const [typing, setTyping] = useState(false);
+  const narrows = !!search && !at;
+  const written = narrows ? search.words : q;
+  const typed = narrows && !typing ? "" : written.trim();
 
   // A sort of another list or view means nothing here, so the list has its own first one.
   const value = (f: BarFilter) => {
     const asked = params.get(f.key) || f.start || "";
     return f.sort && !f.options.some((o) => o.value === asked) ? (f.start ?? "") : asked;
   };
-  const isOn = (f: BarFilter) => !f.menu && !f.sort && value(f) !== (f.start ?? "");
+  const allOf = (f: BarFilter) => f.options[0]?.value ?? "";
+  const isOn = (f: BarFilter) => !f.menu && !f.sort && value(f) !== allOf(f);
+  const kept = (f: BarFilter, v: string) => (v === (f.start ?? "") ? "" : v);
   const nameOf = (f: BarFilter) => f.options.find((o) => o.value === value(f))?.label ?? w.all;
   const personOn = !!person && !!params.get("client");
-  const anyOn = filters.some(isOn) || personOn || (!!month && month.value !== month.now);
+  const anyOn = filters.some(isOn) || personOn || (!!month && month.value !== month.now) || !!period?.reset || !!search?.words;
   const go = (changes: Record<string, string>) => navigate(barHref(path, params, changes));
-  const clear = () => go(Object.fromEntries([...filters.filter((f) => !f.menu && !f.sort).map((f) => f.key), "month", "client"].map((k) => [k, ""])));
-  const setFilter = (f: BarFilter, v: string) => go({ ...Object.fromEntries((f.resets ?? []).map((k) => [k, ""])), [f.key]: v === (f.start ?? "") ? "" : v });
+  const clear = () => {
+    search?.set("");
+    go({ ...Object.fromEntries(filters.filter((f) => !f.menu && !f.sort).map((f) => [f.key, kept(f, allOf(f))])), ...(month ? { month: "" } : {}), ...(person ? { client: "" } : {}), ...period?.reset });
+  };
+  const setFilter = (f: BarFilter, v: string) => go({ ...Object.fromEntries((f.resets ?? []).map((k) => [k, ""])), [f.key]: kept(f, v) });
   const setMonth = (m: string) => go({ month: m === month?.now ? "" : m });
   const monthName = (m: string, short = false) => (m === ALL_MONTHS ? w.allMonths : short ? month!.short(m) : month!.name(m));
 
   const close = () => {
     setAt(null);
+    setTyping(false);
     setQ("");
     setActive(-1);
   };
   const openAt = (where: string, from?: HTMLElement | null) => {
     setAt(where);
+    setTyping(false);
     setQ("");
     setActive(-1);
     if (month) setYear(Number((month.value === ALL_MONTHS ? month.now : month.value).slice(0, 4)));
@@ -152,12 +192,14 @@ export function FilterBar({ path, params, navigate, words: w, filters, month, qu
     if (!phone) input.current?.focus();
   };
   /** A choice made: a laptop's menu closes; a phone's goes back to the filters, so more can be set. */
-  const done = () => (phone ? (setAt(""), setQ(""), setActive(-1)) : close());
+  const done = () => (phone ? (setAt(""), setTyping(false), setQ(""), setActive(-1)) : close());
 
   useEffect(() => {
     if (at === null || phone) return;
     const away = (e: PointerEvent) => {
-      if (!root.current?.contains(e.target as Node)) close();
+      const on = e.target as Element;
+      // A calendar opened from the dates floats outside the bar.
+      if (!root.current?.contains(on) && !on.closest("[data-base-ui-portal]")) close();
     };
     document.addEventListener("pointerdown", away);
     return () => document.removeEventListener("pointerdown", away);
@@ -206,6 +248,8 @@ export function FilterBar({ path, params, navigate, words: w, filters, month, qu
       { id: "months", label: String(year), look: "months", items: Array.from({ length: 12 }, (_, i) => pick(`${year}-${String(i + 1).padStart(2, "0")}`)).filter((x) => !typed || has(x.label)) },
     ];
     groups = every.filter((g) => g.items.length && (!typed || g.id === "months"));
+  } else if (at === "period" && period) {
+    groups = [{ id: "choices", label: null, look: "rows", items: period.choices.filter((c) => !typed || has(c.label)).map((c, i): Item => ({ id: `${id}-d-${i}`, label: c.label, on: !!c.on, run: () => (go(c.changes), done()) })) }];
   } else if (sub) {
     groups = [{ id: "choices", label: null, look: "rows", items: sub.options.filter((o) => !typed || has(o.label)).map((o) => choice(sub, o)) }];
   } else if (typed) {
@@ -216,11 +260,11 @@ export function FilterBar({ path, params, navigate, words: w, filters, month, qu
         id: f.key,
         label: f.label,
         look: "rows" as const,
-        items: f.options.filter((o) => o.value !== (f.start ?? "") && has(o.label)).slice(0, MOST_FOUND).map((o) => ({ ...choice(f, o, o.detail), icon: f.icon })),
+        items: f.options.filter((o) => o.value !== allOf(f) && has(o.label)).slice(0, MOST_FOUND).map((o) => ({ ...choice(f, o, o.detail), icon: f.icon })),
       })),
     ].filter((g) => g.items.length);
   } else {
-    const opens = (key: string, label: string, icon: ElementType, now: string, on: boolean): Item => ({ id: `${id}-f-${key}`, label, icon, on, opens: true, aside: now, run: () => (setAt(key), setQ(""), setActive(-1)) });
+    const opens = (key: string, label: string, icon: ElementType, now: string, on: boolean): Item => ({ id: `${id}-f-${key}`, label, icon, on, opens: true, aside: now, run: () => (setAt(key), setTyping(false), setQ(""), setActive(-1)) });
     const menus = filters.filter((f) => f.menu);
     groups = [
       { id: "quick", label: w.quick, look: "chips" as const, items: quick.map((x, i): Item => ({ id: `${id}-q-${i}`, label: x.label, run: () => (go(x.changes), done()) })) },
@@ -231,6 +275,7 @@ export function FilterBar({ path, params, navigate, words: w, filters, month, qu
         items: [
           ...menus.map((f) => opens(f.key, f.label, f.icon, nameOf(f), false)),
           ...(month ? [opens("month", w.month, CalendarDays, monthName(month.value), month.value !== month.now)] : []),
+          ...(period ? [opens("period", period.label, CalendarDays, period.value, !!period.reset)] : []),
           ...filters.filter((f) => !f.menu).map((f) => opens(f.key, f.label, f.icon, isOn(f) || f.sort ? nameOf(f) : w.all, isOn(f))),
         ],
       },
@@ -238,7 +283,9 @@ export function FilterBar({ path, params, navigate, words: w, filters, month, qu
   }
   const items = groups.flatMap((g) => g.items);
   const now = items[active];
-  const subName = at === "month" ? w.month : sub?.label;
+  const subName = at === "month" ? w.month : at === "period" ? period?.label : sub?.label;
+  // With its own search, words that name no filter just narrow the list: there is nothing to pick.
+  const quiet = narrows && typed !== "" && !items.length;
 
   const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (at === null) {
@@ -256,13 +303,15 @@ export function FilterBar({ path, params, navigate, words: w, filters, month, qu
       document.getElementById(items[next]!.id)?.scrollIntoView({ block: "nearest" });
     } else if (e.key === "Enter") {
       e.preventDefault();
-      (now ?? (typed ? items[0] : undefined))?.run();
+      const pick = now ?? (typed && !narrows ? items[0] : undefined);
+      if (pick) pick.run();
+      else if (narrows) close();
     } else if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
       if (at) openAt("");
       else close();
-    } else if (e.key === "Backspace" && !q && at) {
+    } else if (e.key === "Backspace" && at && !q) {
       openAt("");
     } else if (e.key === "Tab" && !phone) {
       close();
@@ -274,17 +323,20 @@ export function FilterBar({ path, params, navigate, words: w, filters, month, qu
     <Input
       ref={input}
       role="combobox"
-      aria-label={subName ? w.typeIn(subName) : w.find}
+      aria-label={subName ? w.typeIn(subName) : findText}
       aria-expanded={at !== null}
       aria-controls={at !== null ? listId : undefined}
       aria-autocomplete="list"
       aria-activedescendant={now?.id}
       autoComplete="off"
-      placeholder={at === null ? w.find : subName ? w.typeIn(subName) : w.type}
-      value={q}
+      placeholder={at === null || narrows ? findText : subName ? w.typeIn(subName) : person ? w.type : findText}
+      value={written}
       onChange={(e) => {
         if (at === null) openAt("");
-        setQ(e.target.value);
+        if (narrows) {
+          setTyping(true);
+          search.set(e.target.value);
+        } else setQ(e.target.value);
         setActive(-1);
       }}
       onClick={() => at === null && openAt("")}
@@ -354,7 +406,8 @@ export function FilterBar({ path, params, navigate, words: w, filters, month, qu
         </div>
       )}
       {status && <p role="status" className="px-4 py-3 text-secondary">{status}</p>}
-      {!status && !items.length && (
+      {at === "period" && period?.dates && !typed && <Dates dates={period.dates} words={w} go={go} />}
+      {!status && !items.length && !quiet && (
         <p role="status" className="px-4 py-3">
           <span className="font-semibold">{w.none}.</span> <span className="text-secondary">{w.noneText}</span>
         </p>
@@ -387,6 +440,23 @@ export function FilterBar({ path, params, navigate, words: w, filters, month, qu
           )}
         </span>
       )}
+      {period && (
+        <span role="group" aria-label={period.label} className={`${TAG} ${ON} ${place}`}>
+          {period.before && (
+            <button type="button" aria-label={w.before} onClick={() => go(period.before!)} className={END}>
+              <ChevronLeft aria-hidden className="size-4" />
+            </button>
+          )}
+          <button type="button" aria-label={w.change(period.label, period.value)} onClick={(e) => openAt("period", e.currentTarget)} className={`min-w-0 cursor-pointer truncate ${period.before ? "" : "ps-3"} ${period.after ? "" : "pe-3"}`}>
+            {period.value}
+          </button>
+          {period.after && (
+            <button type="button" aria-label={w.after} onClick={() => go(period.after!)} className={END}>
+              <ChevronRight aria-hidden className="size-4" />
+            </button>
+          )}
+        </span>
+      )}
       {personOn && (
         <span className={`${TAG} ${ON} ${place}`}>
           <span className="truncate ps-3">{person.chosen ?? w.individual}</span>
@@ -398,7 +468,7 @@ export function FilterBar({ path, params, navigate, words: w, filters, month, qu
       {filters.filter(isOn).map((f) => (
         <span key={f.key} className={`${TAG} ${ON} ${place}`}>
           <button type="button" aria-label={w.change(f.label, nameOf(f))} onClick={(e) => openAt(f.key, e.currentTarget)} className="min-w-0 cursor-pointer truncate ps-3">{nameOf(f)}</button>
-          <button type="button" aria-label={w.remove(nameOf(f))} onClick={() => setFilter(f, f.start ?? "")} className={END}>
+          <button type="button" aria-label={w.remove(nameOf(f))} onClick={() => setFilter(f, allOf(f))} className={END}>
             <X aria-hidden className="size-4" />
           </button>
         </span>
@@ -417,7 +487,7 @@ export function FilterBar({ path, params, navigate, words: w, filters, month, qu
             {tags("@max-3xl:hidden")}
             {phone ? (
               // A phone's box opens the screen with the real one.
-              <button type="button" onClick={() => openAt("")} className="min-h-9 min-w-0 flex-1 cursor-text truncate px-1 text-start text-secondary">{w.find}</button>
+              <button type="button" onClick={() => openAt("")} className="min-h-9 min-w-0 flex-1 cursor-text truncate px-1 text-start text-secondary">{search?.words || findText}</button>
             ) : (
               box("min-w-40 flex-1")
             )}
@@ -425,15 +495,15 @@ export function FilterBar({ path, params, navigate, words: w, filters, month, qu
               <Button variant="link" size="sm" onClick={clear} className="flex-none text-base @max-3xl:hidden">{w.clear}</Button>
             )}
           </div>
+          {children}
           <button type="button" aria-expanded={at !== null} onClick={onSegment} className={`${SEGMENT} px-4 @max-xl:px-3.5`}>
             <SlidersHorizontal aria-hidden className="size-4" />
             <span className="@max-xl:sr-only">{w.filters}</span>
           </button>
-          {children}
         </div>
         <div className="flex flex-wrap items-center gap-2 @3xl:hidden">{tags("", true)}</div>
 
-        {at !== null && !phone && (
+        {at !== null && !phone && !quiet && (
           <div data-filter-menu className="popover absolute top-13 z-20 max-h-[min(32rem,70dvh)] w-116 max-w-full overflow-y-auto p-0" style={{ insetInlineStart: left }}>
             {head}
             {menu}
@@ -458,6 +528,7 @@ export function FilterBar({ path, params, navigate, words: w, filters, month, qu
           <div className="min-h-0 flex-1 overflow-y-auto">
             {head}
             {menu}
+            {!at && foot && <div className="px-4 py-3">{foot}</div>}
           </div>
           <div className="flex items-center justify-between gap-3 border-t border-base-300 px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
             <Button onClick={clear} disabled={!anyOn}>{w.clearAll}</Button>
@@ -469,11 +540,27 @@ export function FilterBar({ path, params, navigate, words: w, filters, month, qu
   );
 }
 
+/** Two days picked by hand. A new first day past the last one moves the last one with it. */
+function Dates({ dates: d, words: w, go }: { dates: NonNullable<BarPeriod["dates"]>; words: ListPageWords["bar"]; go: (changes: Record<string, string>) => void }) {
+  const id = useId();
+  const drop = Object.fromEntries((d.drops ?? []).map((k) => [k, ""]));
+  const field = (key: "from" | "to", label: string, set: (day: string) => void) => (
+    <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+      <span id={`${id}-${key}`} className="text-sm font-semibold">{label}</span>
+      <DateField mode="pick" lang={d.lang} labelledBy={`${id}-${key}`} value={d[key]} {...(d.min ? { min: d.min } : {})} {...(d.max ? { max: d.max } : {})} onValueChange={(day) => day && set(day)} />
+    </span>
+  );
+  return (
+    <div className="flex flex-wrap gap-3 border-t border-base-300 px-4 py-3">
+      {field("from", w.from, (day) => go({ ...drop, from: day, to: day > d.to ? day : d.to }))}
+      {field("to", w.to, (day) => go({ ...drop, from: day < d.from ? day : d.from, to: day }))}
+    </div>
+  );
+}
+
 const TAG = "inline-flex h-9 max-w-full flex-none items-center gap-1 rounded-full font-semibold whitespace-nowrap";
 const ON = "bg-primary/10 text-primary";
 const END = "grid size-9 flex-none cursor-pointer place-items-center rounded-full hover:bg-primary/10";
-/** One segment joined onto the bar's right end. */
-export const SEGMENT = "filter-bar-end inline-flex flex-none cursor-pointer items-center gap-2 border-s border-base-300 font-semibold hover:bg-base-200";
 
 /** The part of a name that was typed, in bold. */
 function Marked({ text, words }: { text: string; words: string }) {
