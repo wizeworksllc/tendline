@@ -70,7 +70,6 @@ export async function TasksScreen({ raw, chosenId }: { raw: Record<string, strin
             chosenId={shown?.id ?? null}
             query={query}
             words={{ tasks: w.title, find: w.find, noMatch: w.noSearchMatch, clearSearch: w.clearSearch, markDone: w.markDone, markOne }}
-            undoLabel={w.undo}
             toolbar={<TaskFilters tabs={tabs.map((x) => ({ value: x, label: w.tab[x], ...(x === "todo" ? { count: counts.open } : x === "made" ? { count: counts.given } : {}) }))} tab={tab} options={all ? options : null} />}
             footer={<Pager page={list.page} pageSize={TASK_PAGE_SIZE} total={list.counts[whole ? "all" : tab === "done" ? "done" : "not_done"]} />}
             empty={

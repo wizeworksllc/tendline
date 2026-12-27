@@ -1,8 +1,9 @@
+import { ArrivalToast } from "@tendline/ui/alerts";
 import Link from "next/link";
-import { Alert, AlertContent, AlertDescription, Badge, Button, Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wizeworks/silicaui-react";
+import { Badge, Button, Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wizeworks/silicaui-react";
 import { SCHEDULE_VIEWS, type CompanyEvent, type ScheduleView, type TimeOff } from "@tendline/contracts";
 import { hoursWords, timeOffKindName } from "@tendline/i18n";
-import { CalendarRange, ChevronLeft, ChevronRight, CircleCheck, Plus } from "@tendline/ui/icons";
+import { CalendarRange, ChevronLeft, ChevronRight, Plus } from "@tendline/ui/icons";
 import { ViewSwitch } from "@tendline/ui/view-switch";
 import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { StateLabel } from "@/components/state-label";
@@ -62,14 +63,7 @@ export default async function SchedulePage({ searchParams }: { searchParams: Pro
         >
           {w.lede}
         </PageLede>
-        {(booked > 0 || cancelled > 0) && (
-          <Alert color="success" variant="soft" role="status">
-            <CircleCheck aria-hidden />
-            <AlertContent>
-              <AlertDescription>{booked > 0 ? w.booked(booked) : w.cancelled(cancelled)}</AlertDescription>
-            </AlertContent>
-          </Alert>
-        )}
+        {(booked > 0 || cancelled > 0) && <ArrivalToast params={["booked", "cancelled"]} title={booked > 0 ? w.booked(booked) : w.cancelled(cancelled)} />}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav aria-label={period} className="flex items-center gap-2 max-sm:w-full">
             <Link href={scheduleHref(view, earlier, today)} className="btn btn-square max-sm:size-11" aria-label={view === "week" ? w.earlierWeek : w.earlierMonth}>

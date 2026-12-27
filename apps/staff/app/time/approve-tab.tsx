@@ -1,8 +1,8 @@
-import Link from "next/link";
-import { Alert, AlertActions, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
+import { PageAlerts } from "@tendline/ui/alerts";
+import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
 import { ALL_VIEW_PAGE, TIME_REVIEW_VIEWS, type StaffRole, type TimeReview, type TimeReviewView } from "@tendline/contracts";
 import { hoursWords, timeKindName } from "@tendline/i18n";
-import { CalendarDays, Clock, MousePointerClick } from "@tendline/ui/icons";
+import { Clock, MousePointerClick } from "@tendline/ui/icons";
 import { FilterPills } from "@/components/filter-pills";
 import { ListAndPanel, SidePanel } from "@/components/list-and-panel";
 import { Pager } from "@/components/pager";
@@ -59,18 +59,24 @@ export async function ApproveTab({ review, view, open, roles, words }: { review:
   const waiting = review.counts.waiting;
   const note =
     view === "waiting" && waiting > 0 ? (
-      <Alert color="warning" variant="soft">
-        <CalendarDays aria-hidden />
-        <AlertContent>
-          <AlertTitle>{o.waitNote(waiting, review.period ? f.shortDay(review.period.endsOn) : null)}</AlertTitle>
-          <AlertDescription className="max-sm:hidden">{o.payrollLine}</AlertDescription>
-        </AlertContent>
-        {office && (
-          <AlertActions className="max-sm:hidden">
-            <Link href="/billing/payroll" className="link link-primary font-semibold">{o.goPayroll}</Link>
-          </AlertActions>
-        )}
-      </Alert>
+      <PageAlerts
+        name="time-approve"
+        groups={[
+          {
+            key: "waiting",
+            tone: "warning",
+            ids: [`${review.period?.endsOn ?? ""}:${waiting}`],
+            items: [
+              {
+                id: "waiting",
+                title: o.waitNote(waiting, review.period ? f.shortDay(review.period.endsOn) : null),
+                text: o.payrollLine,
+                ...(office ? { act: { label: o.goPayroll, href: "/billing/payroll" } } : {}),
+              },
+            ],
+          },
+        ]}
+      />
     ) : null;
   const pills = (
     <FilterPills

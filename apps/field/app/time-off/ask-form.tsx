@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useActionState, useEffect, useId, useState } from "react";
-import { Alert, AlertDescription, Button, Field, FieldControl, FieldDescription, FieldLabel, Input, Label, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
+import { AlertDescription, Button, Field, FieldControl, FieldDescription, FieldLabel, Input, Label, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
 import { TIME_NOTE_MAX, type TimeOffKind } from "@tendline/contracts";
 import { hoursWords, timeOffKindName } from "@tendline/i18n";
 import { guardAction } from "@tendline/ui/app-updated";
@@ -98,9 +99,9 @@ function AskForm({ kinds, today, zone, onClose }: { kinds: TimeOffKind[]; today:
         <FieldDescription>{w.noteHint}</FieldDescription>
       </Field>
       {state?.error && (
-        <Alert color="error" variant="soft" role="alert">
+        <PageNote color="error" role="alert">
           <AlertDescription>{state.error}</AlertDescription>
-        </Alert>
+        </PageNote>
       )}
     </form>
     </FormSheet>

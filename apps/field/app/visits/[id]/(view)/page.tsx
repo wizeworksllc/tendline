@@ -1,8 +1,9 @@
+import { ArrivalToast } from "@tendline/ui/alerts";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, Button } from "@wizeworks/silicaui-react";
+import { Button } from "@wizeworks/silicaui-react";
 import type { MyDay } from "@tendline/contracts";
-import { CircleCheck, MapPin, Pencil, QrCode, ShieldAlert, UserRound } from "@tendline/ui/icons";
+import { MapPin, Pencil, QrCode, ShieldAlert, UserRound } from "@tendline/ui/icons";
 import { SidePanelBody, SidePanelFoot } from "@tendline/ui/side-panel";
 import { PlanSteps } from "@/components/plan-steps";
 import { AddLogLink } from "@/components/service-logs/add-log-link";
@@ -41,14 +42,7 @@ export default async function VisitPage({ params, searchParams }: { params: Prom
   return (
     <ViewPanel path={from} back={`/schedule?on=${v.scheduledStart.day}`} title={clientName(v.client)} sub={visitLine(mine, words)}>
       <SidePanelBody>
-        {changed === "1" && (
-          <Alert color="success" variant="soft" role="status">
-            <CircleCheck aria-hidden />
-            <AlertContent>
-              <AlertDescription>{t.change.saved}</AlertDescription>
-            </AlertContent>
-          </Alert>
-        )}
+        {changed === "1" && <ArrivalToast params={["changed"]} title={t.change.saved} />}
         <div className="flex flex-wrap gap-2 max-sm:*:min-h-11">
           <Link href={`/individuals/${v.client.id}`} className="btn">
             <UserRound aria-hidden />

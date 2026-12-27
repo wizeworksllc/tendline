@@ -1,35 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { createContext, use, useActionState, useEffect, useId, useMemo, useRef, useState } from "react";
-import {
-  Alert,
-  AlertContent,
-  AlertDescription,
-  AlertTitle,
-  Button,
-  Checkbox,
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  Field,
-  FieldControl,
-  FieldDescription,
-  FieldLabel,
-  FieldStatus,
-  Fieldset,
-  FieldsetLegend,
-  Label,
-  MultiSelect,
-  NativeSelect,
-  RadioGroup,
-  RadioOption,
-  Textarea,
-} from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Button, Checkbox, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Field, FieldControl, FieldDescription, FieldLabel, FieldStatus, Fieldset, FieldsetLegend, Label, MultiSelect, NativeSelect, RadioGroup, RadioOption, Textarea } from "@wizeworks/silicaui-react";
 import { FieldMessage } from "@tendline/ui/field-message";
 import { X } from "@tendline/ui/icons";
 import { DateField } from "@tendline/ui/date-field";
@@ -134,7 +107,7 @@ export function FormDialog({ trigger, title, description, action, submitLabel, s
         {description && <DialogDescription>{description}</DialogDescription>}
         {before}
         {asking && (
-          <Alert role="alert" color="warning" variant="soft" className="mt-4 flex-col items-start gap-3">
+          <PageNote role="alert" color="warning" className="mt-4 flex-col items-start gap-3">
             <AlertContent>
               <AlertTitle>{w.discardAsk}</AlertTitle>
               <AlertDescription>{w.discardText}</AlertDescription>
@@ -143,7 +116,7 @@ export function FormDialog({ trigger, title, description, action, submitLabel, s
               <Button ref={keep} type="button" size="sm" className="max-sm:min-h-11" onClick={() => setAsking(false)}>{w.keepEditing}</Button>
               <Button type="button" size="sm" className="max-sm:min-h-11" onClick={close}>{w.discard}</Button>
             </span>
-          </Alert>
+          </PageNote>
         )}
         {/* Mounted only while open, so each opening starts clean. */}
         <div ref={body}>
@@ -211,18 +184,18 @@ function DialogForm({
     <form ref={form} action={formAction} className="mt-2 flex flex-col gap-4">
       <FieldErrors value={fieldErrors}>{children(state.values)}</FieldErrors>
       {state.warning && (
-        <Alert role="alert" color="warning" variant="soft" className="flex-col items-start gap-3">
+        <PageNote role="alert" color="warning" className="flex-col items-start gap-3">
           <span className="whitespace-pre-line">{state.warning}</span>
           {/* AUTH-05: the next save goes ahead only with this ticked. */}
           <Checkbox name="acknowledge" value="yes" checked={understood === state} onChange={(e) => setUnderstood(e.target.checked ? state : null)} required color="warning">
             {t.shared.form.understand}
           </Checkbox>
-        </Alert>
+        </PageNote>
       )}
       {state.error && (
-        <Alert role="alert" color="error" variant="soft">
+        <PageNote role="alert" color="error">
           {state.error}
-        </Alert>
+        </PageNote>
       )}
       <DialogFooter>
         {aside && <div className="sm:me-auto">{aside}</div>}

@@ -1,7 +1,8 @@
+import { PageNote } from "@tendline/ui/page-note";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert, AlertDescription, Card, CardBody, List, ListRow } from "@wizeworks/silicaui-react";
+import { AlertDescription, Card, CardBody, List, ListRow } from "@wizeworks/silicaui-react";
 import { ContentBody } from "@tendline/ui/content-body";
 import { LOCALES } from "@tendline/i18n";
 import { Languages, Pencil, Pin } from "@tendline/ui/icons";
@@ -75,19 +76,19 @@ export default async function ContentPage({ params, searchParams }: Props) {
       />
 
       {item.fallback && (
-        <Alert color="info" variant="soft">
+        <PageNote color="info">
           <AlertDescription>{w.noSpanish}</AlertDescription>
-        </Alert>
+        </PageNote>
       )}
       {item.canEdit && !live && (
-        <Alert color={item.status === "draft" ? "warning" : "info"} variant="soft">
+        <PageNote color={item.status === "draft" ? "warning" : "info"}>
           <AlertDescription>
             {item.status === "draft" && w.isDraft}
             {item.status === "scheduled" && item.publishAt && w.scheduled(f.date(item.publishAt.day), f.clock(item.publishAt.time))}
             {item.status === "ended" && w.isEnded}
             {item.status === "archived" && w.isArchived}
           </AlertDescription>
-        </Alert>
+        </PageNote>
       )}
 
       <RecordColumns

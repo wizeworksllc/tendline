@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "../page-note/page-note";
 import { useMemo, type ComponentProps, type ElementType } from "react";
-import { Alert, Card, CardBody, EmptyState, Heading, Tabs, TabsList, TabsTab } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState, Heading, Tabs, TabsList, TabsTab } from "@wizeworks/silicaui-react";
 import type { CoursePreview, PortalCourse } from "@tendline/contracts";
 import { courseBuilderWords, localize, portalWords, type Lang } from "@tendline/i18n";
 import { Eye, GraduationCap, X } from "../../icons";
@@ -46,7 +47,7 @@ export function CoursePreviewPage({ course, lang, shown, lessonId, linkAs, go, c
 
   return (
     <article aria-labelledby="preview-title" className="flex flex-col gap-page">
-      <Alert color="info" variant="soft" className="flex-wrap items-center justify-between gap-3">
+      <PageNote color="info" className="flex-wrap items-center justify-between gap-3">
         <span className="flex min-w-0 flex-1 basis-72 items-center gap-2.5">
           <Eye aria-hidden className="size-5 shrink-0" />
           <span>
@@ -65,7 +66,7 @@ export function CoursePreviewPage({ course, lang, shown, lessonId, linkAs, go, c
             {w.close}
           </Out>
         </span>
-      </Alert>
+      </PageNote>
 
       <div lang={shown} className="flex flex-col gap-1.5">
         <h1 id="preview-title">{localize(course.title, shown)}</h1>

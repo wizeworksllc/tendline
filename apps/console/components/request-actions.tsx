@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useState, useTransition } from "react";
-import { Alert, Button } from "@wizeworks/silicaui-react";
+import { Button } from "@wizeworks/silicaui-react";
 import type { ConsequenceLine } from "@tendline/ui/consequence-dialog";
 import { consoleWords } from "@tendline/i18n";
 import { approve, decline, endAccess, openAgency, withdraw } from "@/app/actions";
@@ -111,7 +112,7 @@ export function RequestActions({
           />
         )}
       </div>
-      {error && <Alert role="alert" color="error" variant="soft">{error}</Alert>}
+      {error && <PageNote role="alert" color="error">{error}</PageNote>}
     </div>
   );
 }

@@ -4,7 +4,6 @@ import { FIELD_INCIDENT_TABS, INCIDENT_PAGE_SIZE, type FieldIncidentTab, type In
 import { Plus, ShieldAlert } from "@tendline/ui/icons";
 import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { BackLink } from "@/components/back-link";
-import { DoneBar } from "@/components/done-bar";
 import { IndexFilters } from "@/components/index-filters";
 import { Pager } from "@/components/pager";
 import { PageCrumbs } from "@/components/record-parts";
@@ -86,7 +85,6 @@ export async function IncidentsScreen({ view: asked, open, client, page }: { pag
         >
           {named ? `${clientName(named)} · ${line}` : line}
         </PageLede>
-        <DoneBar label={w.open} />
         <IndexList
           toolbar={
             <IndexFilters

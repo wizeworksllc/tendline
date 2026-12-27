@@ -1,11 +1,12 @@
+import { PageNote } from "@tendline/ui/page-note";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Card, CardBody } from "@wizeworks/silicaui-react";
 import type { ContentPage, ContentShelf } from "@tendline/contracts";
 import { ContentBody } from "@tendline/ui/content-body";
 import { LOCALES } from "@tendline/i18n";
-import { AlertTriangle, CircleCheck, Languages } from "@tendline/ui/icons";
+import { Languages } from "@tendline/ui/icons";
 import { ContentPanel } from "@/components/content-panel";
 import { RecordColumns, RecordHeader, RecordPage } from "@/components/record-parts";
 import { LanguageLink } from "@/components/top-bar";
@@ -69,19 +70,17 @@ export default async function LibraryPage({ params, searchParams }: Params) {
             main={
               <>
                 {page.fallback && (
-                  <Alert color="info" variant="soft" className="max-w-prose">
-                    <Languages aria-hidden />
+                  <PageNote color="info" className="max-w-prose" icon={<Languages aria-hidden />}>
                     <AlertDescription>{t.contentFallback}</AlertDescription>
-                  </Alert>
+                  </PageNote>
                 )}
                 {page.confirm?.again && (
-                  <Alert color="warning" variant="soft" className="max-w-prose">
-                    <AlertTriangle aria-hidden />
+                  <PageNote color="warning" className="max-w-prose">
                     <AlertContent>
                       <AlertTitle>{t.changedSince}</AlertTitle>
                       <AlertDescription>{t.changedSinceText}</AlertDescription>
                     </AlertContent>
-                  </Alert>
+                  </PageNote>
                 )}
                 {/* A phone and a tablet read the item on the page; from 1024 px it is a card (D-105). */}
                 <Card className="max-lg:contents">
@@ -92,13 +91,12 @@ export default async function LibraryPage({ params, searchParams }: Params) {
                   </CardBody>
                 </Card>
                 {page.confirm?.confirmedOn && (
-                  <Alert color="success" variant="soft" role="status" className="max-w-prose">
-                    <CircleCheck aria-hidden />
+                  <PageNote color="success" role="status" className="max-w-prose">
                     <AlertContent>
                       <AlertTitle>{t.confirmedOn(longDay(page.confirm.confirmedOn, lang, today))}</AlertTitle>
                       <AlertDescription>{t.confirmedText}</AlertDescription>
                     </AlertContent>
-                  </Alert>
+                  </PageNote>
                 )}
                 {page.confirm && !page.confirm.confirmedOn && (
                   <Card className="max-lg:contents">

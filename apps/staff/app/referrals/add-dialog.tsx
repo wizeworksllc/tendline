@@ -1,11 +1,11 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, AlertActions, AlertContent, AlertDescription, AlertTitle, Collapse, CollapseContent, CollapseTitle, Progress } from "@wizeworks/silicaui-react";
+import { AlertActions, AlertContent, AlertDescription, AlertTitle, Collapse, CollapseContent, CollapseTitle, Progress } from "@wizeworks/silicaui-react";
 import { DOCUMENT_MAX_BYTES, STAFF_REFERRAL_SOURCES, type ApiError, type KnownCoordinator, type LocalTime, type ReferralDetail, type ReferralDraft, type SamePerson } from "@tendline/contracts";
 import { FileDrop } from "@tendline/ui/file-drop";
-import { AlertTriangle } from "@tendline/ui/icons";
 import { ChoiceField, DateTextField, TextAreaField, TextField } from "@/components/form-dialog";
 import { PageForm } from "@/components/form-page";
 import { FormSection } from "@/components/record-parts";
@@ -41,8 +41,7 @@ function SamePersonAlert({ found }: { found: SamePerson }) {
     ? [w.client(fullName(client), f.date(client.dob)), `/individuals/${client.id}`]
     : [w.referral(fullName(referral!), f.dateShort(referral!.receivedAt.day)), referralPage(referral!.id)];
   return (
-    <Alert color="warning" variant="soft" role="status" className="flex-wrap">
-      <AlertTriangle aria-hidden />
+    <PageNote color="warning" role="status" className="flex-wrap">
       <AlertContent className="min-w-0 flex-1 basis-64">
         <AlertTitle>{w.title}</AlertTitle>
         <AlertDescription>{text}</AlertDescription>
@@ -50,7 +49,7 @@ function SamePersonAlert({ found }: { found: SamePerson }) {
       <AlertActions>
         <a href={href} target="_blank" rel="noopener" className="btn btn-sm max-sm:min-h-11">{w.open}</a>
       </AlertActions>
-    </Alert>
+    </PageNote>
   );
 }
 
@@ -177,9 +176,9 @@ function PdfField({ file, onFile, ai, onDraft }: { file: File | null; onFile: (f
       {reading !== null && <Progress color="primary" {...(reading < 100 ? { value: reading } : {})} label={w.reading(file?.name ?? "")} />}
       <div aria-live="polite" className="empty:hidden">
         {answer && (
-          <Alert color={answer.color} variant="soft" role="status">
+          <PageNote color={answer.color} role="status">
             {answer.text}
-          </Alert>
+          </PageNote>
         )}
       </div>
     </div>

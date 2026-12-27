@@ -1,22 +1,8 @@
 "use client";
 
+import { PageNote } from "../page-note/page-note";
 import { useRef, useState } from "react";
-import {
-  Alert,
-  Button,
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  Field,
-  FieldControl,
-  FieldDescription,
-  FieldLabel,
-  Progress,
-} from "@wizeworks/silicaui-react";
+import { Button, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, Field, FieldControl, FieldDescription, FieldLabel, Progress } from "@wizeworks/silicaui-react";
 import { CONTENT_LIMITS, CONTENT_MEDIA_LIMITS, COURSE_ACCEPT, type CaptionLanguage, type ContentMedia } from "@tendline/contracts";
 import { courseBuilderWords, type Lang } from "@tendline/i18n";
 import { FileDrop } from "../file-drop/file-drop";
@@ -113,9 +99,9 @@ export function PictureDialog({
             <FieldDescription>{w.lesson.pictureHint}</FieldDescription>
           </Field>
           {error && (
-            <Alert role="alert" color="error" variant="soft">
+            <PageNote role="alert" color="error">
               {error}
-            </Alert>
+            </PageNote>
           )}
           <DialogFooter>
             <DialogClose>

@@ -1,11 +1,11 @@
+import { PageAlerts } from "@tendline/ui/alerts";
 import Link from "next/link";
-import { Alert, AlertActions, AlertDescription, Button, Heading, Stat, StatTitle, StatValue } from "@wizeworks/silicaui-react";
+import { Heading, Stat, StatTitle, StatValue } from "@wizeworks/silicaui-react";
 import type { MyTime } from "@tendline/contracts";
-import { ChevronLeft, ChevronRight, Plus, Undo2 } from "@tendline/ui/icons";
+import { ChevronLeft, ChevronRight, Plus } from "@tendline/ui/icons";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import { TimeTabs } from "@/app/time/tabs";
 import { AppBar, PAGE, PageLede } from "@/components/app-bar";
-import { DoneBar } from "@/components/done-bar";
 import { addDays } from "@/lib/days";
 import { getWords } from "@/lib/lang";
 import { read } from "@/lib/read";
@@ -53,7 +53,6 @@ export async function TimeScreen({ week }: { week?: string }) {
           </PageLede>
           <TimeTabs current="time" t={t} sentBack={mine.sentBack.length} />
         </div>
-        <DoneBar label={w.open} />
         <div className="flex min-w-0 flex-col gap-4">
             <nav aria-label={w.weekNav} className="flex items-center gap-2">
               {wk.monday > wk.first ? (
@@ -87,13 +86,24 @@ export async function TimeScreen({ week }: { week?: string }) {
               </Stat>
             </StatStrip>
             {fix && (
-              <Alert color="warning" variant="soft" className="items-center">
-                <Undo2 aria-hidden />
-                <AlertDescription className="font-semibold">{w.sentBackBar(who, mine.sentBack.length)}</AlertDescription>
-                <AlertActions>
-                  <Button render={<Link href={entryFormHref(fix.id, fix.day)} />}>{w.fixIt}</Button>
-                </AlertActions>
-              </Alert>
+              <PageAlerts
+                name="time"
+                groups={[
+                  {
+                    key: "back",
+                    title: w.sentBackBar(who, mine.sentBack.length),
+                    tone: "warning",
+                    ids: mine.sentBack.map((e) => e.id),
+                    over: true,
+                    items: mine.sentBack.map((e) => ({
+                      id: e.id,
+                      title: f.shortDay(e.day),
+                      text: e.decided?.note ?? f.clockRange(e.start, e.end),
+                      act: { label: w.fixIt, href: entryFormHref(e.id, e.day) },
+                    })),
+                  },
+                ]}
+              />
             )}
             <HoursList week={wk} weekParam={weekParam} today={mine.today} words={words} />
         </div>

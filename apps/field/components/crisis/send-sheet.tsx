@@ -1,10 +1,11 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useState } from "react";
-import { Alert, AlertDescription, Button, Card, Field, FieldControl, FieldLabel, FieldStatus, NativeSelect, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
+import { AlertDescription, Button, Card, Field, FieldControl, FieldLabel, FieldStatus, NativeSelect, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
 import type { CrisisGoer, DirectoryPerson } from "@tendline/contracts";
 import { dial } from "@tendline/ui/call-for-help";
-import { Info, Phone } from "@tendline/ui/icons";
+import { Phone } from "@tendline/ui/icons";
 import { FormSheet } from "@/components/form-sheet";
 import { useWords } from "@/components/lang";
 
@@ -84,10 +85,9 @@ export function SendSheet({ open, onClose, goers, staff, picked, onSend }: { ope
       ) : (
         <Button className="self-start" onClick={() => setOthers(true)}>{w.chooseElse}</Button>
       )}
-      <Alert color="info" variant="soft">
-        <Info aria-hidden />
+      <PageNote color="info">
         <AlertDescription>{w.sendNote}</AlertDescription>
-      </Alert>
+      </PageNote>
     </FormSheet>
   );
 }

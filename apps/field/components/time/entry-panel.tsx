@@ -1,5 +1,5 @@
+import { PageNote } from "@tendline/ui/page-note";
 import Link from "next/link";
-import { Alert } from "@wizeworks/silicaui-react";
 import type { TimeEntry } from "@tendline/contracts";
 import { hoursWords, timeKindName } from "@tendline/i18n";
 import { Pencil } from "@tendline/ui/icons";
@@ -26,7 +26,7 @@ export function EntryPanel({ entry: e, supervisor, week, words }: { entry: TimeE
   return (
     <ViewPanel path={`/time/${e.id}`} back={timeHref(week)} title={timeKindName(e.kind, lang)} badge={<StateLabel text={state.text} tone={state.tone} />} sub={`${f.label(f.longDay(e.day))}, ${f.clockRange(e.start, e.end)}`}>
       <SidePanelBody>
-        {e.status === "sent_back" && e.decided?.note && <Alert color="warning" variant="soft">{`“${e.decided.note}”`}</Alert>}
+        {e.status === "sent_back" && e.decided?.note && <PageNote color="warning">{`“${e.decided.note}”`}</PageNote>}
         <p className="text-secondary">{line}</p>
         <SidePanelRows
           rows={[

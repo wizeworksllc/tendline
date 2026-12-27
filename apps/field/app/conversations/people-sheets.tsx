@@ -1,8 +1,9 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, AlertDescription, Button, Field, FieldControl, FieldLabel, Input, Label, MultiSelect } from "@wizeworks/silicaui-react";
+import { AlertDescription, Button, Field, FieldControl, FieldLabel, Input, Label, MultiSelect } from "@wizeworks/silicaui-react";
 import { STAFF_MESSAGE_MAX } from "@tendline/contracts";
 import { Pencil, UserPlus } from "@tendline/ui/icons";
 import { FormSheet } from "@/components/form-sheet";
@@ -71,9 +72,9 @@ export function AddPeople({ id, people, pair }: { id: string; people: { value: s
           </Field>
         )}
         {error && (
-          <Alert color="error" variant="soft" role="alert">
+          <PageNote color="error" role="alert">
             <AlertDescription>{error}</AlertDescription>
-          </Alert>
+          </PageNote>
         )}
       </FormSheet>
     </>
@@ -128,9 +129,9 @@ export function RenameGroup({ id, name: was }: { id: string; name: string }) {
           <FieldControl render={<Input maxLength={STAFF_MESSAGE_MAX.groupName} />} value={name} autoComplete="off" onChange={(e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value)} />
         </Field>
         {error && (
-          <Alert color="error" variant="soft" role="alert">
+          <PageNote color="error" role="alert">
             <AlertDescription>{error}</AlertDescription>
-          </Alert>
+          </PageNote>
         )}
       </FormSheet>
     </>

@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "../page-note/page-note.tsx";
 import { useEffect, useRef, useState, useTransition } from "react";
-import { Alert, AlertDescription, Badge, Button, EmptyState, List, ListRow, SearchInput, Textarea } from "@wizeworks/silicaui-react";
+import { AlertDescription, Badge, Button, EmptyState, List, ListRow, SearchInput, Textarea } from "@wizeworks/silicaui-react";
 import { LogOut, Send, Undo2, UserMinus } from "../../icons.ts";
 import { ConsequenceDialog } from "../consequence-dialog/consequence-dialog.tsx";
 import { ConversationAvatar } from "./messages.tsx";
@@ -118,9 +119,9 @@ export function Composer({ send, label, placeholder, sendLabel, sendingLabel, hi
       }}
     >
       {error && (
-        <Alert color="error" variant="soft" role="alert" className="py-2">
+        <PageNote color="error" role="alert" className="py-2">
           <AlertDescription>{error}</AlertDescription>
-        </Alert>
+        </PageNote>
       )}
       <div className="flex items-end gap-2">
         <Textarea

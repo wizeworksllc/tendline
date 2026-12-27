@@ -1,5 +1,6 @@
+import { PageAlerts } from "@tendline/ui/alerts";
 import Link from "next/link";
-import { Alert, AlertContent, AlertTitle, Badge, Card, Heading, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
+import { Badge, Card, Heading, List, ListColGrow, ListRow } from "@wizeworks/silicaui-react";
 import type { CalendarConnection, StaffChecklists, StaffDocuments } from "@tendline/contracts";
 import { authWords, calendarSyncWords, hoursWords } from "@tendline/i18n";
 import { ChevronRight, Smartphone, UserRound, type LucideIcon } from "@tendline/ui/icons";
@@ -59,22 +60,17 @@ export default async function SettingsPage() {
       <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
         <PageLede>{w.lede}</PageLede>
 
-        {attention.length > 0 && (
-          <Alert color="warning" variant="soft">
-            <AlertContent>
-              <AlertTitle>{w.attention}</AlertTitle>
-              <ul className="flex flex-col gap-1">
-                {attention.map((x) => (
-                  <li key={x.key} className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-                    <span className="font-semibold">{label[x.key]}</span>
-                    <span className="min-w-0 flex-1 basis-64">{text[x.key](x.count)}</span>
-                    <Link href={x.href} className="link inline-flex min-h-11 items-center font-semibold sm:min-h-0">{w.openProfile}</Link>
-                  </li>
-                ))}
-              </ul>
-            </AlertContent>
-          </Alert>
-        )}
+        <PageAlerts
+          name="settings"
+          groups={[
+            {
+              key: "mine",
+              tone: "warning",
+              ids: attention.map((x) => `${x.key}-${x.count}`),
+              items: attention.map((x) => ({ id: x.key, title: label[x.key], text: text[x.key](x.count), act: { label: w.openProfile, href: x.href } })),
+            },
+          ]}
+        />
 
         <nav aria-label={w.pages} className="@container">
           <div className="grid grid-cols-1 items-start gap-4 @5xl:grid-cols-2 @5xl:gap-page">

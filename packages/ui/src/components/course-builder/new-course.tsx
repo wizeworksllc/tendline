@@ -1,29 +1,8 @@
 "use client";
 
+import { PageNote } from "../page-note/page-note";
 import { useId, useState, useTransition } from "react";
-import {
-  Alert,
-  Button,
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  Field,
-  FieldControl,
-  FieldDescription,
-  FieldLabel,
-  Fieldset,
-  FieldsetLegend,
-  Label,
-  NativeSelect,
-  RadioGroup,
-  RadioOption,
-  Textarea,
-} from "@wizeworks/silicaui-react";
+import { Button, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Field, FieldControl, FieldDescription, FieldLabel, Fieldset, FieldsetLegend, Label, NativeSelect, RadioGroup, RadioOption, Textarea } from "@wizeworks/silicaui-react";
 import { COURSE_LIMITS as L } from "@tendline/contracts";
 import { courseBuilderWords } from "@tendline/i18n";
 import { Plus } from "../../icons";
@@ -110,9 +89,9 @@ function NewCourseForm({ app, courses }: { app: BuilderApp; courses: { id: strin
         </div>
       )}
       {error && (
-        <Alert role="alert" color="error" variant="soft">
+        <PageNote role="alert" color="error">
           {error}
-        </Alert>
+        </PageNote>
       )}
       <DialogFooter>
         <DialogClose>

@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useState, useTransition } from "react";
-import { Alert, AlertDescription, Button } from "@wizeworks/silicaui-react";
+import { AlertDescription, Button } from "@wizeworks/silicaui-react";
 import { QUESTION_MAX } from "@tendline/contracts";
 import { FormDialog, TextAreaField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
@@ -47,9 +48,9 @@ export function GuideButton({ id }: { id: string }) {
         <p className="max-w-prose text-sm text-secondary">{t.guideText}</p>
       </div>
       {error && (
-        <Alert color="error" variant="soft" role="alert">
+        <PageNote color="error" role="alert">
           <AlertDescription>{error}</AlertDescription>
-        </Alert>
+        </PageNote>
       )}
     </div>
   );

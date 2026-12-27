@@ -1,8 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Alert } from "@wizeworks/silicaui-react";
 import { MoreMenu, type MoreItem } from "@tendline/ui/more-menu";
 import type { ClientStatus, PhotoConsent } from "@tendline/contracts";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -69,7 +69,7 @@ export function ClientRecordMenu({
   return (
     <>
       {photo ? <PhotoMenu whose={{ owner: "clients", id: client.id, name: client.name, ...photo }} items={items} /> : <MoreMenu label={t.common.more} items={items} />}
-      {error && <Alert role="alert" color="error" variant="soft" className="basis-full">{error}</Alert>}
+      {error && <PageNote role="alert" color="error" className="basis-full">{error}</PageNote>}
       <ConfirmButton
         open={discharging}
         onOpenChange={setDischarging}

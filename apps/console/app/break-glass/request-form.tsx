@@ -1,7 +1,9 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
+import { useDoneToast } from "@tendline/ui/alerts";
 import { useActionState, useEffect, useRef, useState } from "react";
-import { Alert, Button, Fieldset, FieldsetLegend, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
+import { Button, Fieldset, FieldsetLegend, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
 import { BREAK_GLASS_ACCESS, BREAK_GLASS_HOURS, OPERATOR_REASON_MIN, type TenantRef } from "@tendline/contracts";
 import { consoleWords } from "@tendline/i18n";
 import { askFor } from "@/app/actions";
@@ -48,6 +50,8 @@ export function RequestForm({ tenants, approvers, tenantId }: { tenants: TenantR
   };
   const v = state.values;
   const options = Object.fromEntries(tenants.map((x) => [x.id, x.name]));
+  useDoneToast(state.saved > 0 && !state.error && !pending ? state : null, { title: "Sent", text: "It waits under Open now until a second operator answers." });
+
   return (
     <form ref={form} action={action} onSubmit={check} noValidate className="flex flex-col gap-4">
       <input type="hidden" name="kind" value="break_glass" />
@@ -89,14 +93,11 @@ export function RequestForm({ tenants, approvers, tenantId }: { tenants: TenantR
         onChange={(value) => reasonError && !shortReason(value, OPERATOR_REASON_MIN) && setReasonError(null)}
         hint={`At least ${OPERATOR_REASON_MIN} characters. The agency's Owners read this word for word.`}
       />
-      {state.error && <Alert role="alert" color="error" variant="soft">{state.error}</Alert>}
-      {state.saved > 0 && !state.error && (
-        <Alert role="status" color="info" variant="soft">Sent. It waits under Open now until a second operator answers.</Alert>
-      )}
+      {state.error && <PageNote role="alert" color="error">{state.error}</PageNote>}
       {approvers.length ? (
         <p className="text-sm text-secondary">{whoApproves(approvers)}</p>
       ) : (
-        <Alert color="warning" variant="soft">No other platform admin can approve it yet. It waits until a second one is added.</Alert>
+        <PageNote color="warning">No other platform admin can approve it yet. It waits until a second one is added.</PageNote>
       )}
       <div>
         <Button type="submit" color="primary" loading={pending} className="w-full sm:w-auto">Ask for approval</Button>

@@ -1,5 +1,6 @@
+import { PageNote } from "@tendline/ui/page-note";
 import Link from "next/link";
-import { Alert, AlertContent, AlertDescription, AlertTitle } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle } from "@wizeworks/silicaui-react";
 import { isDialablePhone, type Branding } from "@tendline/contracts";
 
 /**
@@ -31,13 +32,13 @@ export function PrintedAgency({ branding }: { branding: Branding }) {
 /** Why the page can't print yet, with the way to Settings for those who may change it. */
 export function NoLineAlert({ title, text, link, canSet }: { title: string; text: string; link: string; canSet: boolean }) {
   return (
-    <Alert color="warning" variant="soft">
+    <PageNote color="warning">
       <AlertContent>
         <AlertTitle>{title}</AlertTitle>
         <AlertDescription>
           {text} {canSet && <Link href="/settings/general" className="link">{link}</Link>}
         </AlertDescription>
       </AlertContent>
-    </Alert>
+    </PageNote>
   );
 }

@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Alert, AlertContent, AlertDescription, Card, CardBody, Field, FieldControl, FieldLabel, FieldStatus, Fieldset, Heading, SelectableCard, Textarea } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, Card, CardBody, Field, FieldControl, FieldLabel, FieldStatus, Fieldset, Heading, SelectableCard, Textarea } from "@wizeworks/silicaui-react";
 import { MANUAL_REASONS, type ManualReason } from "@tendline/contracts";
 import { Circle, CircleCheck, UserRoundCheck } from "@tendline/ui/icons";
 import { useWords } from "@/components/lang";
@@ -79,12 +80,11 @@ export function HandForm({ send, action }: Pick<CheckIn, "send"> & { action?: Re
             )}
           </Field>
 
-          <Alert color="warning" variant="soft">
-            <UserRoundCheck aria-hidden />
+          <PageNote color="warning" icon={<UserRoundCheck aria-hidden />}>
             <AlertContent>
               <AlertDescription>{m.alwaysReviewed}</AlertDescription>
             </AlertContent>
-          </Alert>
+          </PageNote>
         </form>
       </CardBody>
     </Card>

@@ -8,8 +8,10 @@
 //
 // One column, full width at every size: on a phone the facts stack label over
 // value and the buttons take the width; from 40 rem the facts sit two by two.
+import { PageNote } from "../page-note/page-note";
+import { ArrivalToast } from "../alerts/alerts";
 import { useFormStatus } from "react-dom";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Button, Card, CardBody, Heading, List, ListRow, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Badge, Button, Card, CardBody, Heading, List, ListRow, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
 import type { CalendarNotice, CalendarProvider, CalendarState, MyCalendar } from "@tendline/contracts";
 import { calendarSyncWords, terms, type Lang } from "@tendline/i18n";
 import { AlertTriangle, CalendarCheck, CircleCheck, RefreshCw } from "../../icons";
@@ -19,7 +21,7 @@ export interface CalendarConnectionProps {
   page: MyCalendar;
   /** The reader is a staff member who can connect a calendar of their own (not the sign-in-off developer, not support). */
   person: boolean;
-  /** What came back from the last action, shown once at the top. */
+  /** What came back from the last action: a toast, or a note at the top when it failed. */
   notice: CalendarNotice | null;
   /** The last sync, formatted on the reader's clock; null before the first. */
   syncedAt: string | null;
@@ -49,29 +51,15 @@ export function CalendarConnection({ lang, page, person, notice, syncedAt, conne
 
   return (
     <div className="flex flex-col gap-5">
-      {notice === "connected" && (
-        <Alert color="success" variant="soft" role="status">
-          <AlertContent>
-            <AlertTitle>{w.connected}</AlertTitle>
-            <AlertDescription>{w.connectedText}</AlertDescription>
-          </AlertContent>
-        </Alert>
-      )}
-      {notice === "disconnected" && (
-        <Alert color="success" variant="soft" role="status">
-          <AlertContent>
-            <AlertTitle>{w.disconnected}</AlertTitle>
-            <AlertDescription>{w.disconnectedText}</AlertDescription>
-          </AlertContent>
-        </Alert>
-      )}
+      {notice === "connected" && <ArrivalToast params={["calendar"]} title={w.connected} text={w.connectedText} />}
+      {notice === "disconnected" && <ArrivalToast params={["calendar"]} title={w.disconnected} text={w.disconnectedText} />}
       {notice === "failed" && (
-        <Alert color="error" variant="soft" role="alert">
+        <PageNote color="error" role="alert">
           <AlertContent>
             <AlertTitle>{w.failed}</AlertTitle>
             <AlertDescription>{w.tryAgain}</AlertDescription>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
 
       <div className="flex max-w-prose flex-col gap-2 text-secondary">
@@ -80,11 +68,11 @@ export function CalendarConnection({ lang, page, person, notice, syncedAt, conne
       </div>
 
       {!person ? (
-        <Alert variant="soft">
+        <PageNote>
           <AlertContent>
             <AlertDescription>{w.noPerson}</AlertDescription>
           </AlertContent>
-        </Alert>
+        </PageNote>
       ) : conn ? (
         <Card>
           <CardBody className="gap-4">
@@ -107,19 +95,19 @@ export function CalendarConnection({ lang, page, person, notice, syncedAt, conne
               </MetadataItem>
             </MetadataList>
             {conn.problem && (
-              <Alert color="warning" variant="soft" role="status">
+              <PageNote color="warning" role="status">
                 <AlertContent>
                   <AlertDescription>{k.calendarProblem[conn.problem]}</AlertDescription>
                 </AlertContent>
-              </Alert>
+              </PageNote>
             )}
             {conn.paused && (
-              <Alert variant="soft" role="status">
+              <PageNote role="status">
                 <AlertContent>
                   <AlertTitle>{w.paused}</AlertTitle>
                   <AlertDescription>{w.pausedText}</AlertDescription>
                 </AlertContent>
-              </Alert>
+              </PageNote>
             )}
             {conn.state === "removing" ? (
               <p className="text-sm text-secondary" role="status">{w.removing(conn.account)}</p>
@@ -162,12 +150,12 @@ export function CalendarConnection({ lang, page, person, notice, syncedAt, conne
           </CardBody>
         </Card>
       ) : (
-        <Alert variant="soft">
+        <PageNote>
           <AlertContent>
             <AlertTitle>{w.notOffered}</AlertTitle>
             <AlertDescription>{w.notOfferedText}</AlertDescription>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
     </div>
   );

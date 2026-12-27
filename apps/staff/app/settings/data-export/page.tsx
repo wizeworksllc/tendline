@@ -1,5 +1,6 @@
+import { PageNote } from "@tendline/ui/page-note";
 import type { Metadata } from "next";
-import { Alert, Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import { DATA_EXPORT_HISTORY, type DataExportRecord } from "@tendline/contracts";
 import { Download, Files, FileText, Lock, Sheet } from "@tendline/ui/icons";
 import { SettingsSection } from "@/components/settings/section";
@@ -60,9 +61,9 @@ export default async function DataExportPage() {
                 </div>
               </li>
             </ul>
-            <Alert color="warning" variant="soft">
+            <PageNote color="warning">
               <span>{w.warning}</span>
-            </Alert>
+            </PageNote>
           </CardBody>
         </Card>
       </SettingsSection>

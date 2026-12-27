@@ -4,7 +4,8 @@
 // under the individual on a booking form (the staff app's Schedule a visit,
 // the consultant app's Book visits), so the person books inside them without
 // opening the individual's record first. Nothing shows when none are set.
-import { Alert, AlertContent, AlertDescription, AlertTitle } from "@wizeworks/silicaui-react";
+import { PageNote } from "../page-note/page-note.tsx";
+import { AlertContent, AlertDescription, AlertTitle } from "@wizeworks/silicaui-react";
 import type { ClientAvailabilityWindow } from "@tendline/contracts";
 import { hoursWords, LOCALES, terms, type Lang } from "@tendline/i18n";
 import { Clock } from "../../icons.ts";
@@ -17,8 +18,7 @@ export function ClientTimes({ lang, windows, zone, range }: { lang: Lang; window
   const lines = clientWeekLines(windows, range, w.client);
   if (!lines.length) return null;
   return (
-    <Alert color="info" variant="soft" role="status">
-      <Clock aria-hidden />
+    <PageNote color="info" role="status" icon={<Clock aria-hidden />}>
       <AlertContent className="@container gap-2">
         <AlertTitle>{w.client.title}</AlertTitle>
         <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-sm @sm:grid-cols-[max-content_1fr]">
@@ -38,6 +38,6 @@ export function ClientTimes({ lang, windows, zone, range }: { lang: Lang; window
           {zone && ` ${w.editor.agencyTime(zoneName(zone, LOCALES[lang]))}`}
         </AlertDescription>
       </AlertContent>
-    </Alert>
+    </PageNote>
   );
 }

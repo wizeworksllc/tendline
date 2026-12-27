@@ -1,11 +1,7 @@
-"use client";
-
-import { useState, useTransition } from "react";
-import Link from "next/link";
-import { Alert, AlertContent, AlertTitle, Button } from "@wizeworks/silicaui-react";
-import { useWords } from "@/components/lang";
+import { PageAlerts } from "@tendline/ui/alerts";
 
 export interface ActLine {
+  /** Kept in the reader's browser once dismissed, so never a name. A line about a count has the count in it: one more is new. */
   key: string;
   label: string;
   text: string;
@@ -16,54 +12,27 @@ export interface ActLine {
   run?: () => Promise<string | null>;
 }
 
-/** How many lines show before "Show all". */
-const SHOWN = 3;
-
-/** The step of a line that runs in place, as a link's words. */
-function RunAct({ act, label, run }: { act: string; label: string; run: () => Promise<string | null> }) {
-  const [pending, start] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  return (
-    <>
-      <button type="button" className="link font-semibold" aria-label={`${act}: ${label}`} aria-busy={pending} disabled={pending} onClick={() => start(async () => setError(await run()))}>
-        {act}
-      </button>
-      {error && <span role="alert" className="w-full">{error}</span>}
-    </>
-  );
-}
-
 /**
- * BILL-05 (D-107): the things to act on at the top of a list or record page,
- * each with its one step. A home uses To do (HomeTodo, D-132) instead.
- * Nothing to act on, no box.
+ * BILL-05 (D-107, D-158): the things to act on for a list or record page, in the app's pill, each with its one step.
+ * `name`: the page, with the record's id on a record. A home uses To do (HomeTodo, D-132) instead.
  */
-export function ActList({ title, lines }: { title: string; lines: ActLine[] }) {
-  const { t } = useWords();
-  const w = t.shared.actList;
-  const [all, setAll] = useState(false);
-  if (!lines.length) return null;
-  const shown = all ? lines : lines.slice(0, SHOWN);
+export function ActAlerts({ name, lines }: { name: string; lines: ActLine[] }) {
   return (
-    <Alert color="warning" variant="soft">
-      <AlertContent>
-        <AlertTitle>{title}</AlertTitle>
-        <ul className="flex flex-col gap-1">
-          {shown.map((x) => (
-            <li key={x.key} className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
-              <span className="font-semibold">{x.label}</span>
-              <span className="min-w-0 flex-1 basis-64">{x.text}</span>
-              {x.act && x.href && <Link href={x.href} className="link font-semibold">{x.act}</Link>}
-              {x.act && x.run && <RunAct act={x.act} label={x.label} run={x.run} />}
-            </li>
-          ))}
-        </ul>
-        {lines.length > SHOWN && (
-          <Button size="sm" variant="link" className="self-start px-0" aria-expanded={all} onClick={() => setAll((on) => !on)}>
-            {all ? w.less : w.more}
-          </Button>
-        )}
-      </AlertContent>
-    </Alert>
+    <PageAlerts
+      name={name}
+      groups={[
+        {
+          key: "act",
+          tone: "warning",
+          ids: lines.map((x) => x.key),
+          items: lines.map((x) => ({
+            id: x.key,
+            title: x.label,
+            text: x.text,
+            ...(x.act && x.href ? { act: { label: x.act, href: x.href } } : x.act && x.run ? { act: { label: x.act, run: x.run } } : {}),
+          })),
+        },
+      ]}
+    />
   );
 }

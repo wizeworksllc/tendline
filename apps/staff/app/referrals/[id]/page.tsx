@@ -1,17 +1,8 @@
+import { PageNote } from "@tendline/ui/page-note";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  Alert,
-  AlertActions,
-  AlertContent,
-  AlertDescription,
-  AlertTitle,
-  Badge,
-  CardBody,
-  MetadataItem,
-  MetadataList,
-} from "@wizeworks/silicaui-react";
+import { AlertActions, AlertContent, AlertDescription, AlertTitle, Badge, CardBody, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
 import { REFERRAL_WARN_HOURS, type ReferralDetail } from "@tendline/contracts";
 import { AlertTriangle, CircleCheck, CircleX, Clock, Contact, FileText, Mail, Phone, UserRound } from "@tendline/ui/icons";
 import { MaskedUci } from "@/components/masked-uci";
@@ -123,27 +114,25 @@ async function CoordinatorActions({ r }: { r: ReferralDetail }) {
 async function EmailFailed({ r }: { r: ReferralDetail }) {
   const w = (await getWords()).t.clients.referrals.box;
   return (
-    <Alert color="error" variant="soft" role="status" className="flex-wrap">
-      <CircleX aria-hidden />
+    <PageNote color="error" role="status" className="flex-wrap" icon={<CircleX aria-hidden />}>
       <AlertContent className="min-w-0 flex-1 basis-48 sm:basis-64">
         <AlertTitle>{w.emailFailed(r.coordinator.name)}</AlertTitle>
         <AlertDescription>{w.emailFailedText}</AlertDescription>
       </AlertContent>
       <CoordinatorActions r={r} />
-    </Alert>
+    </PageNote>
   );
 }
 
 function Box({ color, Icon, title, children, actions }: { color?: "error" | "warning" | "info" | "success"; Icon: typeof Clock; title: string; children?: React.ReactNode; actions?: React.ReactNode }) {
   return (
-    <Alert color={color} variant="soft" role="status" className="flex-wrap">
-      <Icon aria-hidden />
+    <PageNote color={color} role="status" className="flex-wrap" icon={<Icon aria-hidden />}>
       <AlertContent className="min-w-0 flex-1 basis-48 sm:basis-64">
         <AlertTitle>{title}</AlertTitle>
         <AlertDescription>{children}</AlertDescription>
       </AlertContent>
       {actions}
-    </Alert>
+    </PageNote>
   );
 }
 

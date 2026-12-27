@@ -57,6 +57,7 @@ const en = {
     /** On a phone, where there is room for one word. */
     show: "Show",
     showThem: "Show them",
+    showIt: "Show it",
     look: (n: number): string => (n === 1 ? "1 thing needs a look" : `${n} things need a look`),
     small: "Make small",
     dismiss: "Dismiss",
@@ -147,6 +148,7 @@ const es: ListPageWords = {
   pill: {
     show: "Ver",
     showThem: "Mostrar",
+    showIt: "Mostrar",
     look: (n) => (n === 1 ? "1 cosa por revisar" : `${n} cosas por revisar`),
     small: "Hacer pequeño",
     dismiss: "Descartar",

@@ -1,6 +1,7 @@
 "use client";
 
-import { Alert, AlertDescription, Card, CardBody, Field, FieldControl, FieldLabel, Textarea } from "@wizeworks/silicaui-react";
+import { PageNote } from "@tendline/ui/page-note";
+import { AlertDescription, Card, CardBody, Field, FieldControl, FieldLabel, Textarea } from "@wizeworks/silicaui-react";
 import { UserCheck } from "@tendline/ui/icons";
 import { CardHead } from "@/components/card-head";
 import { useWords } from "@/components/lang";
@@ -14,12 +15,11 @@ export function LogCard({ call, set, callers, going }: CallProps & { callers: Ca
       <CardBody className="gap-5">
         <CardHead title={w.logTitle} />
         {going && (
-          <Alert color="success" variant="soft" role="status">
-            <UserCheck aria-hidden />
+          <PageNote color="success" role="status" icon={<UserCheck aria-hidden />}>
             <AlertDescription>
               <strong className="font-semibold">{w.goingNow(going)}</strong> {w.goingText}
             </AlertDescription>
-          </Alert>
+          </PageNote>
         )}
         <CallerPick call={call} set={set} callers={callers} />
         <ConcernPick call={call} set={set} />

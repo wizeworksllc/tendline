@@ -16,6 +16,13 @@ export default tseslint.config(
     files: ["**/*.ts", "**/*.tsx"],
     rules: {
       "no-restricted-imports": ["error", {
+        paths: [
+          {
+            name: "@wizeworks/silicaui-react",
+            importNames: ["Alert"],
+            message: "What needs a look goes in the pill (useAlerts), what just happened in a toast (useToast), and safety, mistakes and facts in a PageNote (D-158).",
+          },
+        ],
         patterns: [
           {
             group: CLOUD_SDKS,
@@ -32,6 +39,11 @@ export default tseslint.config(
         ],
       }],
     },
+  },
+  {
+    // The one place that draws Silica's Alert (D-158).
+    files: ["packages/ui/src/components/page-note/page-note.tsx"],
+    rules: { "no-restricted-imports": "off" },
   },
   {
     files: ["packages/adapters/**"],

@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useActionState, useRef } from "react";
-import { Alert, AlertDescription, Button, Field, FieldControl, FieldDescription, FieldLabel, Textarea } from "@wizeworks/silicaui-react";
+import { AlertDescription, Button, Field, FieldControl, FieldDescription, FieldLabel, Textarea } from "@wizeworks/silicaui-react";
 import { QUESTION_MAX } from "@tendline/contracts";
 import { guardAction } from "@tendline/ui/app-updated";
 import { useWords } from "@/components/lang";
@@ -24,9 +25,9 @@ export function AskForm() {
         <FieldDescription>{w.askText}</FieldDescription>
       </Field>
       {state?.error && (
-        <Alert color="error" variant="soft" role="alert">
+        <PageNote color="error" role="alert">
           <AlertDescription>{state.error}</AlertDescription>
-        </Alert>
+        </PageNote>
       )}
       </FormModalBody>
       <FormModalFoot>

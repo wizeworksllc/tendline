@@ -1,10 +1,11 @@
 "use client";
 
+import { PageNote } from "../page-note/page-note";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Button, Card, CardBody, Checkbox, Heading, Progress } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Badge, Button, Card, CardBody, Checkbox, Heading, Progress } from "@wizeworks/silicaui-react";
 import { CAPTION_LANGUAGES, COURSE_ACCEPT, COURSE_LIMITS as L, type CaptionLanguage, type CourseFileInfo, type EditorLesson, type Localized } from "@tendline/contracts";
 import { courseBuilderWords, type Lang } from "@tendline/i18n";
-import { AlertTriangle, Check, CircleAlert, CircleCheck, ExternalLink, FileType, Video } from "../../icons";
+import { AlertTriangle, Check, CircleCheck, ExternalLink, FileType, Video } from "../../icons";
 import { FileDrop } from "../file-drop/file-drop";
 import { keptUntil, megabytes, runTime } from "./lines";
 import { sendFile } from "./send-file";
@@ -120,8 +121,7 @@ function ChooseVideo({ course, lesson, lang, draftBase, goOn = null }: Omit<File
 
 function Problem({ title, text, action }: { title: string; text: string; action?: ReactNode }) {
   return (
-    <Alert color="error" variant="soft" role="alert">
-      <CircleAlert aria-hidden />
+    <PageNote color="error" role="alert">
       <AlertContent>
         <AlertTitle>{title}</AlertTitle>
         <AlertDescription className="flex flex-col items-start gap-2">
@@ -129,7 +129,7 @@ function Problem({ title, text, action }: { title: string; text: string; action?
           {action}
         </AlertDescription>
       </AlertContent>
-    </Alert>
+    </PageNote>
   );
 }
 
@@ -139,8 +139,7 @@ function GoOn({ file, upload, lang, back, ...props }: Omit<FileProps, "refresh">
   const [consent, setConsent] = useState(false);
   return (
     <div className="flex flex-col gap-3">
-      <Alert color="warning" variant="soft">
-        <AlertTriangle aria-hidden />
+      <PageNote color="warning">
         <AlertContent className="min-w-0 flex-1">
           <AlertTitle>{t.stoppedTitle(file.percent)}</AlertTitle>
           <AlertDescription className="flex flex-col gap-3">
@@ -150,7 +149,7 @@ function GoOn({ file, upload, lang, back, ...props }: Omit<FileProps, "refresh">
             {back}
           </AlertDescription>
         </AlertContent>
-      </Alert>
+      </PageNote>
       {upload?.problem === "not_same" && (
         <Problem
           title={t.notSameTitle}
@@ -340,9 +339,9 @@ export function DocumentCard({ lesson, lang, draftBase, refresh }: FileProps) {
             <Progress color="primary" value={up.percent} showValue label={t.sending} />
           ))}
         {up.error && (
-          <Alert role="alert" color="error" variant="soft">
+          <PageNote role="alert" color="error">
             {up.error}
-          </Alert>
+          </PageNote>
         )}
       </CardBody>
     </Card>
@@ -383,9 +382,9 @@ function CaptionRow({ lesson, lang, draftBase, refresh, which, last }: FileProps
         </Button>
       </div>
       {up.error && (
-        <Alert role="alert" color="error" variant="soft">
+        <PageNote role="alert" color="error">
           {up.error}
-        </Alert>
+        </PageNote>
       )}
     </li>
   );

@@ -1,5 +1,6 @@
+import { PageNote } from "@tendline/ui/page-note";
 import Link from "next/link";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Avatar, Badge, Card, CardBody, Heading, List, ListColGrow, ListRow, Step, Steps } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Avatar, Badge, Card, CardBody, Heading, List, ListColGrow, ListRow, Step, Steps } from "@wizeworks/silicaui-react";
 import { isDialablePhone, type Branding, type ClientContact, type PlanContent, type PlanDetail, type PlanReviewers, type PlanRow, type PlanSectionTemplate, type PlanStep, type SearchIndex } from "@tendline/contracts";
 import { CircleCheck, CircleDashed, FileText } from "@tendline/ui/icons";
 import { initials } from "@tendline/ui";
@@ -88,15 +89,15 @@ export async function PlanRecord({
       <Progress plan={plan} />
 
       {plan.status === "superseded" && latest && (
-        <Alert variant="soft">
+        <PageNote>
           <AlertContent>
             <AlertTitle>{w.replacedTitle}</AlertTitle>
             <AlertDescription>{w.replacedText(latest.version)}</AlertDescription>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
       {plan.status === "final" && plan.reviewDue && planState(plan, today, lang).tone !== "ok" && (
-        <Alert color={planState(plan, today, lang).tone === "error" ? "error" : "warning"} variant="soft">
+        <PageNote color={planState(plan, today, lang).tone === "error" ? "error" : "warning"}>
           <AlertContent>
             {/* The badge words are short (D-62); the alert names the date. */}
             <AlertTitle>{planState(plan, today, lang).tone === "error" ? planState(plan, today, lang).text : planWhen(plan, today, lang)}</AlertTitle>
@@ -104,7 +105,7 @@ export async function PlanRecord({
               {latest ? w.beingWrittenNext(latest.version) : w.reviewNote}
             </AlertDescription>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
 
       {/* D-131: the plan's words in the main column, its signers, review and versions beside them.

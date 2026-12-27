@@ -43,10 +43,11 @@ describe("no-slop (docs/07-standards/do-not-do.md)", () => {
         '<span className="rounded-full px-2.5 py-0.5">Active</span>',
         '<div className="rounded-box border border-base-300">',
         '<nav aria-label="Breadcrumb">',
+        '<Alert color="warning">Two plans end soon</Alert>',
         '<h2 className="text-lg font-semibold">Credentials</h2>',
       ].join("\n"),
     });
-    expect(ruleIds(root)).toEqual(["hand-made-chip", "hand-made-nav", "hand-made-surface", "hand-made-table", "heading-override"]);
+    expect(ruleIds(root)).toEqual(["hand-made-alert", "hand-made-chip", "hand-made-nav", "hand-made-surface", "hand-made-table", "heading-override"]);
     rmSync(root, { recursive: true });
   });
 

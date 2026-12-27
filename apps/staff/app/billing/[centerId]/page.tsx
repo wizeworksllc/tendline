@@ -1,7 +1,8 @@
+import { PageNote } from "@tendline/ui/page-note";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, Input, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, Input, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
 import { StatStrip } from "@tendline/ui/stat-strip";
 import type { StaffWords, StaffFormat } from "@tendline/i18n";
 import { WORKSHEET_VIEWS, type HeldLine, type Worksheet, type WorksheetLineOut, type WorksheetView } from "@tendline/contracts";
@@ -52,7 +53,7 @@ function StatusAlert({ w, t, f }: { w: Worksheet; t: StaffWords; f: StaffFormat 
   if (i?.paidCents != null) {
     const short = i.amountCents - i.paidCents;
     return (
-      <Alert color={short > 0 ? "warning" : "success"} variant="soft">
+      <PageNote color={short > 0 ? "warning" : "success"}>
         {short > 0 ? <AlertTriangle aria-hidden /> : <CircleCheck aria-hidden />}
         <AlertContent>
           <AlertTitle>{s.paid(dollars(i.paidCents), f.dateShort(i.paidOn!), short > 0 ? dollars(short) : null)}</AlertTitle>
@@ -61,34 +62,32 @@ function StatusAlert({ w, t, f }: { w: Worksheet; t: StaffWords; f: StaffFormat 
             {s.enteredOn(f.dateShort(i.enteredOn), i.enteredBy)}. {s.locked}
           </AlertDescription>
         </AlertContent>
-      </Alert>
+      </PageNote>
     );
   }
   if (i) {
     return (
-      <Alert variant="soft">
-        <Lock aria-hidden />
+      <PageNote icon={<Lock aria-hidden />}>
         <AlertContent>
           <AlertTitle>{s.enteredOn(f.dateShort(i.enteredOn), i.enteredBy)}</AlertTitle>
           <AlertDescription>{s.recordWhen(portal)}</AlertDescription>
         </AlertContent>
-      </Alert>
+      </PageNote>
     );
   }
   if (!w.monthOver) {
     return (
-      <Alert color="info" variant="soft">
-        <Clock aria-hidden />
+      <PageNote color="info" icon={<Clock aria-hidden />}>
         <AlertContent>
           <AlertTitle>{s.stillOpen(f.month(w.month))}</AlertTitle>
           <AlertDescription>{s.stillOpenText}</AlertDescription>
         </AlertContent>
-      </Alert>
+      </PageNote>
     );
   }
   if (!w.lines.length) return null;
   return (
-    <Alert color={w.held.length ? "warning" : "info"} variant="soft">
+    <PageNote color={w.held.length ? "warning" : "info"}>
       {w.held.length ? <AlertTriangle aria-hidden /> : <Receipt aria-hidden />}
       <AlertContent>
         <AlertTitle>{s.ready(portal)}</AlertTitle>
@@ -97,7 +96,7 @@ function StatusAlert({ w, t, f }: { w: Worksheet; t: StaffWords; f: StaffFormat 
           {s.typeLines}
         </AlertDescription>
       </AlertContent>
-    </Alert>
+    </PageNote>
   );
 }
 
@@ -212,8 +211,7 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
       <StatusAlert w={w} t={t} f={f} />
 
       {!w.center.layoutChecked && !w.invoice && (
-        <Alert color="warning" variant="soft">
-          <AlertTriangle aria-hidden />
+        <PageNote color="warning">
           <AlertContent>
             <AlertTitle>{s.notChecked(w.center.shortName ?? w.center.name)}</AlertTitle>
             <AlertDescription>
@@ -221,7 +219,7 @@ export default async function WorksheetPage({ params, searchParams }: { params: 
               <Link href={`/regional-centers/${w.center.id}?open=layout`} className="link font-semibold">{s.checkLayout}</Link>
             </AlertDescription>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
 
       {w.center.ebillingNotes && (

@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useActionState, useId, useState, useTransition } from "react";
-import { Alert, Button, Label, NativeSelect } from "@wizeworks/silicaui-react";
+import { Button, Label, NativeSelect } from "@wizeworks/silicaui-react";
 import type { CredentialType, StaffDetail, StaffMember } from "@tendline/contracts";
 import { CheckboxesField, ChoiceField, FormDialog, MultiSelectField, DateTextField, TextField, picked } from "@/components/form-dialog";
 import { PageForm } from "@/components/form-page";
@@ -205,7 +206,7 @@ export function StaffMore({ person }: { person: StaffDetail }) {
                     person.active ? { label: t.deactivateMenu, onSelect: () => setConfirming(true), danger: true } : { label: t.reactivate, onSelect: reactivate },
                 ]}
             />
-            {state.error && <Alert role="alert" color="error" variant="soft" className="basis-full">{state.error}</Alert>}
+            {state.error && <PageNote role="alert" color="error" className="basis-full">{state.error}</PageNote>}
             <FormDialog
                 open={confirming}
                 onOpenChange={setConfirming}

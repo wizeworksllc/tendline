@@ -130,7 +130,7 @@ async function familySigns(browser: Browser, planId: string, how: "draw" | "type
     await expect(page.getByRole("img", { name: "Your typed name is your signature." })).toContainText(FAMILY);
   }
   await page.getByRole("button", { name: "Sign", exact: true }).click();
-  await expect(page.getByRole("status")).toContainText("You signed the plan");
+  await expect(page.locator(".toast")).toContainText("You signed the plan");
   // The family keeps the signed copy too, under Documents.
   await page.goto(`${ORIGINS.portal}/documents`);
   await expect(page.locator(`a[href="/plans/${planId}"]`).filter({ visible: true })).toHaveCount(1);

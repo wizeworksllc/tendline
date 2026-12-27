@@ -1,3 +1,4 @@
+import { PageAlerts } from "@tendline/ui/alerts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -30,6 +31,7 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
   const other = lang === "en" ? "es" : "en";
   const today = await readerToday();
   const many = me.clients.length > 1;
+  const toSign = list.items.filter((d) => d.state === "to_sign");
 
   const dateLine = (d: PortalDocument) => {
     const day = longDay(d.date, lang, today);
@@ -44,6 +46,17 @@ export default async function DocumentsPage({ searchParams }: { searchParams: Pr
       <TopBar title={t.documents} language={<LanguageLink to={other} label={t.otherLanguage} back="/documents" />} />
       <main className={`${PAGE} flex flex-col gap-page`}>
         <p className="max-w-prose text-sm text-secondary md:text-base">{t.documentsLede}</p>
+        <PageAlerts
+          name="documents"
+          groups={[
+            {
+              key: "sign",
+              tone: "warning",
+              ids: toSign.map((d) => `${d.id}-${d.version ?? 1}`),
+              items: toSign.map((d) => ({ id: d.id, title: d.title, text: many ? `${d.client.name} · ${dateLine(d)}` : dateLine(d), act: { label: t.reviewAndSign, href: `/plans/${d.id}` } })),
+            },
+          ]}
+        />
         {list.items.length === 0 ? (
           <Card>
             <CardBody>

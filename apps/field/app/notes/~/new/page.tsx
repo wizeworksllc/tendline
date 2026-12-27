@@ -1,6 +1,7 @@
+import { PageNote } from "@tendline/ui/page-note";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, List, ListRow } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Card, CardBody, EmptyState, List, ListRow } from "@wizeworks/silicaui-react";
 import type { IndividualNoteDraft } from "@tendline/contracts";
 import { ChevronRight, Lock, Users } from "@tendline/ui/icons";
 import { myClient, myClients } from "@/app/individuals/data";
@@ -113,12 +114,11 @@ export default async function NewNotePage({ searchParams }: { searchParams: Prom
 
 function NotOnTeam({ title, text }: { title: string; text: string }) {
   return (
-    <Alert color="info" variant="soft">
-      <Lock aria-hidden />
+    <PageNote color="info" icon={<Lock aria-hidden />}>
       <AlertContent>
         <AlertTitle>{title}</AlertTitle>
         <AlertDescription>{text}</AlertDescription>
       </AlertContent>
-    </Alert>
+    </PageNote>
   );
 }

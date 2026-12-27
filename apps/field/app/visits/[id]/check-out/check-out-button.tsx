@@ -1,9 +1,10 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { Alert, AlertDescription, Button } from "@wizeworks/silicaui-react";
-import { CircleAlert, CircleCheck } from "@tendline/ui/icons";
+import { AlertDescription, Button } from "@wizeworks/silicaui-react";
+import { CircleCheck } from "@tendline/ui/icons";
 import { ActionFooter } from "@/components/action-footer";
 import { useWords } from "@/components/lang";
 import { FOOTER_MAIN } from "@/components/visit/footer";
@@ -54,10 +55,9 @@ export function CheckOutButton({ visitId, client }: { visitId: string; client: s
   return (
     <ActionFooter>
       {error ? (
-        <Alert ref={alert} tabIndex={-1} color="error" variant="soft" size="sm" className="outline-none md:max-w-md">
-          <CircleAlert aria-hidden />
+        <PageNote ref={alert} tabIndex={-1} color="error" className="outline-none md:max-w-md">
           <AlertDescription>{error}</AlertDescription>
-        </Alert>
+        </PageNote>
       ) : (
         <p className="text-sm text-secondary max-md:text-center">{t.checkout.locationOnceMore}</p>
       )}

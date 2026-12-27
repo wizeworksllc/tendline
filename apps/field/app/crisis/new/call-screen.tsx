@@ -1,9 +1,10 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Alert, AlertDescription, AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle, Button, Heading } from "@wizeworks/silicaui-react";
+import { AlertDescription, AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle, Button, Heading } from "@wizeworks/silicaui-react";
 import { CRISIS_CONCERNS, type CrisisGoer, type LocalTime, type PhoneCall, type PlanStep } from "@tendline/contracts";
 import { crisisFrameWords } from "@tendline/i18n";
 import { LeaveQuestion, useOnline } from "@tendline/ui/crisis-frame";
@@ -193,10 +194,9 @@ export function CallScreen({ person, me, started, phoneCall, plan, callers, goer
           <div className="flex flex-col gap-page lg:grid lg:grid-cols-[minmax(0,1fr)_22.5rem] lg:items-start">
             <div className="flex min-w-0 flex-col gap-page">
               {call.leftOpen && (
-                <Alert color="warning" variant="soft">
-                  <Clock aria-hidden />
+                <PageNote color="warning" icon={<Clock aria-hidden />}>
                   <AlertDescription>{w.leftOpen}</AlertDescription>
-                </Alert>
+                </PageNote>
               )}
               <SaveFields call={call} set={set} steps={plan?.steps.map((s) => s.title) ?? []} staff={staff} me={me} />
             </div>

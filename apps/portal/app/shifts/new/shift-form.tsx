@@ -1,8 +1,9 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useState, useTransition } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Alert, AlertContent, AlertTitle, Button, Field, FieldControl, FieldDescription, FieldLabel, NativeSelect, useToast } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertTitle, Button, Field, FieldControl, FieldDescription, FieldLabel, NativeSelect, useToast } from "@wizeworks/silicaui-react";
 import type { PortalShift, PortalShiftView } from "@tendline/contracts";
 import { portalWords, type Lang } from "@tendline/i18n";
 import { guardAppUpdated } from "@tendline/ui/app-updated";
@@ -93,11 +94,11 @@ export function ShiftForm({
     <>
       <FormModalBody>
       {failure && (
-        <Alert role="alert" color="error" variant="soft">
+        <PageNote role="alert" color="error">
           <AlertContent>
             <AlertTitle>{failure}</AlertTitle>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
       <Field {...(noPerson ? { status: "error" as const } : {})}>
         {/* A NativeSelect is not a Base UI control: the label and the error name it by id. */}

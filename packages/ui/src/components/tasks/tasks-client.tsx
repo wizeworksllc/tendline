@@ -1,10 +1,11 @@
 "use client";
 
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Alert, AlertActions, AlertContent, AlertDescription, AlertTitle, Button, EmptyState, Field, FieldControl, FieldLabel, Filter, FilterItem, List, ListRow, SearchInput, Textarea } from "@wizeworks/silicaui-react";
+import { PageNote } from "../page-note/page-note.tsx";
+import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
+import { useToast, AlertDescription, Button, EmptyState, Field, FieldControl, FieldLabel, Filter, FilterItem, List, ListRow, SearchInput, Textarea } from "@wizeworks/silicaui-react";
 import { TASK_MAX } from "@tendline/contracts";
 import type { Lang } from "@tendline/i18n";
-import { CalendarDays, Check, Circle, CircleAlert, CircleCheck, Repeat } from "../../icons.ts";
+import { CalendarDays, Check, Circle, CircleCheck, Repeat } from "../../icons.ts";
 import { DateField } from "../date-field/date-field.tsx";
 import { TaskDueBadge } from "./tasks.tsx";
 import { quickDays, type Doable, type TaskRowGroup } from "./view.ts";
@@ -12,19 +13,14 @@ import { quickDays, type Doable, type TaskRowGroup } from "./view.ts";
 // The parts of the Tasks page a person clicks (D-137): the tick at the start of a row
 // and its Undo, the list with its find box, Mark done with a note, and Change day.
 
-interface Said {
-  /** The task that can be undone; null when the bar says why it could not. */
-  id: string | null;
-  title: string;
-  text: string;
-}
+/** Long enough to read the toast and reach Undo. */
+const UNDO_MS = 10_000;
+
 interface Done {
-  /** Marks a task done and shows the bar. Returns why it was refused, or null. */
+  /** Marks a task done and shows the toast. Returns why it was refused, or null. */
   finish: (task: Doable, note: string) => Promise<string | null>;
-  undo: () => void;
   /** The task being sent now. */
   busy: string | null;
-  said: Said | null;
 }
 
 const Context = createContext<Done | null>(null);
@@ -36,18 +32,18 @@ export function useTaskDone(): Done {
 }
 
 /**
- * TASK-02: marking done is one tap, so the way back is one tap too. The bar stays until the next one, or until
- * the person leaves Tasks. `finish` and `undo` are the app's actions (they return why it was refused, or null);
- * `told` says what the bar says once a task is done.
+ * TASK-02: marking done is one tap, so the way back is one tap too. The toast has Undo (D-158). `finish` and `undo` are the app's actions (they return why it was refused, or null);
+ * `told` says what the toast says once a task is done, `undoLabel` is its button.
  */
-export function TaskDoneProvider({ finish, undo, told, children }: {
+export function TaskDoneProvider({ finish, undo, told, undoLabel, children }: {
   finish: (id: string, note: string) => Promise<string | null>;
   undo: (id: string) => Promise<string | null>;
   told: (task: Doable) => { title: string; text: string };
+  undoLabel: string;
   children: ReactNode;
 }) {
   const [busy, setBusy] = useState<string | null>(null);
-  const [said, setSaid] = useState<Said | null>(null);
+  const { add, close } = useToast();
   const value = useMemo<Done>(() => {
     const run = async (id: string, send: () => Promise<string | null>) => {
       setBusy(id);
@@ -57,47 +53,28 @@ export function TaskDoneProvider({ finish, undo, told, children }: {
     };
     return {
       busy,
-      said,
       async finish(task, note) {
         const refused = await run(task.id, () => finish(task.id, note));
-        if (!refused) setSaid({ id: task.id, ...told(task) });
-        return refused;
-      },
-      undo() {
-        const id = said?.id;
-        if (id) void run(id, () => undo(id)).then((refused) => setSaid(refused ? { id: null, title: refused, text: "" } : null));
+        if (refused) return refused;
+        const { title, text } = told(task);
+        const shown = add({
+          title,
+          description: text,
+          type: "success",
+          timeout: UNDO_MS,
+          actionProps: {
+            children: undoLabel,
+            onClick: () => {
+              close(shown);
+              void run(task.id, () => undo(task.id)).then((no) => no && add({ title: no, type: "error", timeout: 0 }));
+            },
+          },
+        });
+        return null;
       },
     };
-  }, [busy, said, finish, undo, told]);
+  }, [busy, finish, undo, told, undoLabel, add, close]);
   return <Context value={value}>{children}</Context>;
-}
-
-/** Above the dock on a phone; at the foot of the list from 1024 px. */
-export function DoneBar({ undoLabel }: { undoLabel: string }) {
-  const { said, undo, busy } = useTaskDone();
-  const button = useRef<HTMLButtonElement>(null);
-  const id = said?.id;
-  // The row that was ticked is gone, so the keyboard goes to the way back.
-  useEffect(() => {
-    if (id) button.current?.focus({ preventScroll: true });
-  }, [id]);
-  if (!said) return null;
-  return (
-    <div className="z-20 max-lg:fixed max-lg:inset-x-3 max-lg:bottom-[calc(var(--dock-h,4rem)+0.75rem)] md:max-lg:inset-x-8 lg:absolute lg:inset-x-4 lg:bottom-4">
-      <Alert role="status" color={id ? "neutral" : "error"} className="items-center">
-        {id ? <CircleCheck aria-hidden /> : <CircleAlert aria-hidden />}
-        <AlertContent className="min-w-0">
-          <AlertTitle>{said.title}</AlertTitle>
-          {said.text && <AlertDescription>{said.text}</AlertDescription>}
-        </AlertContent>
-        {id && (
-          <AlertActions>
-            <Button ref={button} onClick={undo} disabled={busy !== null}>{undoLabel}</Button>
-          </AlertActions>
-        )}
-      </Alert>
-    </div>
-  );
 }
 
 /** TASK-02: the round button at the start of a row. One tap, then Undo. */
@@ -223,9 +200,9 @@ export function DoneFoot({ task, words, after }: {
         <FieldControl render={<Textarea rows={2} maxLength={TASK_MAX.doneNote} placeholder={words.hint} />} value={note} onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNote(e.target.value)} />
       </Field>
       {refused && (
-        <Alert color="error" variant="soft" role="alert" className="py-2">
+        <PageNote color="error" role="alert" className="py-2">
           <AlertDescription>{refused}</AlertDescription>
-        </Alert>
+        </PageNote>
       )}
       <Button color="primary" size="lg" disabled={sending} className="w-full" onClick={() => void done()}>
         <Check aria-hidden />
@@ -291,9 +268,9 @@ export function ChangeDay({ dueOn, today, lang, save, words, tells }: {
           {calendar && <DateField mode="pick" lang={lang} aria-label={words.pickDay} min={today} placeholder={words.pickDay} value={value} onValueChange={(day) => void move(day)} />}
           {tells && <p className="text-sm text-secondary">{tells}</p>}
           {refused && (
-            <Alert color="error" variant="soft" role="alert" className="py-2">
+            <PageNote color="error" role="alert" className="py-2">
               <AlertDescription>{refused}</AlertDescription>
-            </Alert>
+            </PageNote>
           )}
         </div>
       )}

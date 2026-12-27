@@ -1,18 +1,8 @@
 "use client";
 
+import { PageNote } from "../page-note/page-note.tsx";
 import { useRef } from "react";
-import {
-  Alert,
-  AlertDescription,
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogTitle,
-  Button,
-  Skeleton,
-} from "@wizeworks/silicaui-react";
-import { CircleAlert } from "../../icons.ts";
+import { AlertDescription, AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle, Button, Skeleton } from "@wizeworks/silicaui-react";
 
 // The consequence confirm (components.md, ConsequenceDialog): before a
 // far-reaching action such as signing, the person sees what it will change,
@@ -69,10 +59,9 @@ export function ConsequenceBody({ lines, error, loadingLabel }: { lines: Consequ
         )
       )}
       {error && (
-        <Alert color="error" variant="soft" role="alert">
-          <CircleAlert aria-hidden />
+        <PageNote color="error" role="alert">
           <AlertDescription>{error}</AlertDescription>
-        </Alert>
+        </PageNote>
       )}
     </div>
   );

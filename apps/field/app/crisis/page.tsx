@@ -1,8 +1,10 @@
+import { PageNote } from "@tendline/ui/page-note";
+import { ArrivalToast } from "@tendline/ui/alerts";
 import Link from "next/link";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import type { LocalTime } from "@tendline/contracts";
 import { dial } from "@tendline/ui/call-for-help";
-import { AlertTriangle, ChevronRight, CircleCheck, Phone, PhoneIncoming } from "@tendline/ui/icons";
+import { AlertTriangle, ChevronRight, Phone, PhoneIncoming } from "@tendline/ui/icons";
 import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { CardHead } from "@/components/card-head";
 import { RunningCall } from "@/components/crisis/running-call";
@@ -47,21 +49,12 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
       <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
         <PageLede>{lede}</PageLede>
         <RunningCall me={me.id} inPage />
-        {params.saved === "1" && (
-          <Alert color="success" variant="soft" role="status">
-            <CircleCheck aria-hidden />
-            <AlertContent>
-              <AlertTitle>{w.callSaved}</AlertTitle>
-              <AlertDescription>{w.callSavedText}</AlertDescription>
-            </AlertContent>
-          </Alert>
-        )}
+        {params.saved === "1" && <ArrivalToast params={["saved"]} title={w.callSaved} text={w.callSavedText} />}
 
         <div className="flex flex-col gap-page lg:grid lg:grid-cols-[minmax(0,1fr)_20rem] lg:items-start">
           <div className="flex min-w-0 flex-col gap-page">
             {logging ? (
-              <Alert color="info" variant="soft">
-                <PhoneIncoming aria-hidden />
+              <PageNote color="info" icon={<PhoneIncoming aria-hidden />}>
                 <AlertContent>
                   <AlertTitle>{w.loggingCall(f.phone(logging.from), f.when(logging.receivedAt, today))}</AlertTitle>
                   <AlertDescription>
@@ -69,7 +62,7 @@ export default async function CrisisPage({ searchParams }: { searchParams: Promi
                     <Link href="/crisis" className="link font-semibold">{w.otherCall}</Link>
                   </AlertDescription>
                 </AlertContent>
-              </Alert>
+              </PageNote>
             ) : (
               line.on &&
               line.items.length > 0 && (

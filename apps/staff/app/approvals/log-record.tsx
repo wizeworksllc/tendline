@@ -1,10 +1,11 @@
+import { PageNote } from "@tendline/ui/page-note";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Badge } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Badge } from "@wizeworks/silicaui-react";
 import { VISIT_CHECK_FLAGS, VISIT_CHECKS, type ApprovalView, type IndividualNotePage, type VisitDetail, type VisitFlag } from "@tendline/contracts";
 import { logAnswers } from "@tendline/domain";
 import { logFieldLabel, logPlaceText, type StaffWords } from "@tendline/i18n";
-import { AlertTriangle, Download, Plus } from "@tendline/ui/icons";
+import { Download, Plus } from "@tendline/ui/icons";
 import { SidePanelAnswers, SidePanelBody, SidePanelFoot, SidePanelRows, SidePanelSection } from "@tendline/ui/side-panel";
 import { answerText, NoteAnswers } from "@/app/visits/individual-note";
 import { VisitChecks } from "@/app/visits/visit-checks";
@@ -87,22 +88,21 @@ export async function LogRecord({
           v.flags.map((flag, i) => {
             const more = [flagNote(flag, lang), context(flag, v, t), i === 0 && failed === 1 && v.flags.length === 1 && !typed ? w.othersPassed(VISIT_CHECKS.length - 1) : null].filter(Boolean).join(" ");
             return (
-              <Alert key={flag.code} color="warning" variant="soft">
-                <AlertTriangle aria-hidden />
+              <PageNote key={flag.code} color="warning">
                 <AlertContent>
                   <AlertTitle>{flagReason(flag, lang)}</AlertTitle>
                   {more && <AlertDescription>{more}</AlertDescription>}
                 </AlertContent>
-              </Alert>
+              </PageNote>
             );
           })}
         {flagged && asked && (
-          <Alert variant="soft">
+          <PageNote>
             <AlertContent>
               <AlertTitle>{words.visits.record.decided(terms.approvalDecision[asked.decision], f.dateShort(asked.at.day), asked.by?.name ?? null)}</AlertTitle>
               <AlertDescription>{asked.comment}</AlertDescription>
             </AlertContent>
-          </Alert>
+          </PageNote>
         )}
         {queue === "todo" && written && <p className="text-secondary">{w.waitingToSubmit(v.staff.name)}</p>}
         {queue === "sent_back" && <p className="text-secondary">{t.waitingFor(v.staff.name)}</p>}

@@ -1,6 +1,7 @@
+import { PageNote } from "@tendline/ui/page-note";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, EmptyState, List, ListRow, Table } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Badge, Card, CardBody, EmptyState, List, ListRow, Table } from "@wizeworks/silicaui-react";
 import { PLAN_TYPES, type PlanSectionTemplate } from "@tendline/contracts";
 import { FileText } from "@tendline/ui/icons";
 import { SettingsSection } from "@/components/settings/section";
@@ -40,12 +41,12 @@ export default async function PlanTemplatesPage({ searchParams }: { searchParams
         <>
           {/* VISIT-08: the consultant app counts behaviors only from a table marked as the target behaviors. */}
           {!templates.some((t) => t.sections.some((s) => s.kind === "rows" && s.targets)) && (
-            <Alert color="warning" variant="soft">
+            <PageNote color="warning">
               <AlertContent>
                 <AlertTitle>{w.noTargets}</AlertTitle>
                 <AlertDescription>{w.noTargetsText}</AlertDescription>
               </AlertContent>
-            </Alert>
+            </PageNote>
           )}
           <SettingsSection id="templates" title={w.templates} actions={missing.length ? <NewTemplateDialog types={missing} /> : undefined}>
             <Card>

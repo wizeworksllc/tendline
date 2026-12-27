@@ -66,7 +66,7 @@ describe("Plans list (CLIENT-02)", () => {
     expect(page).not.toContain("StatusTabs");
     expect(page).not.toContain("<aside");
     // The plans coming due are the one Needs a look line, opening that status.
-    expect(page).toContain('<ActList title={w.needsLook} lines={coming} />');
+    expect(page).toContain('<ActAlerts name="plans" lines={coming} />');
     expect(page).toContain('href: href({ view: "due", type: undefined })');
     const table = read("../app/plans/plans-table.tsx");
     expect(table).toContain("<IndexFilters");

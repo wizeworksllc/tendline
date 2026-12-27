@@ -1,8 +1,9 @@
+import { PageNote } from "@tendline/ui/page-note";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { Alert, AlertDescription, Breadcrumb, Heading } from "@wizeworks/silicaui-react";
+import { AlertDescription, Breadcrumb, Heading } from "@wizeworks/silicaui-react";
 import type { ContentPage } from "@tendline/contracts";
 import { LOCALES, type Lang } from "@tendline/i18n";
 import { ContentBody } from "@tendline/ui/content-body";
@@ -55,10 +56,9 @@ export default async function ResourcePage({ params }: Params) {
           <p className="text-secondary">{line}</p>
         </div>
         {page.fallback && (
-          <Alert color="info" variant="soft" className="max-w-3xl">
-            <Languages aria-hidden />
+          <PageNote color="info" className="max-w-3xl" icon={<Languages aria-hidden />}>
             <AlertDescription>{t.resourceFallback}</AlertDescription>
-          </Alert>
+          </PageNote>
         )}
         <article lang={page.lang}>
           <ContentBody blocks={page.body} media={{ href: (m) => `/resources/${id}/media/${m}`, locale: LOCALES[page.lang] }} />

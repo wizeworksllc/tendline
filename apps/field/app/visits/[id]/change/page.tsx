@@ -1,4 +1,5 @@
-import { Alert, AlertDescription } from "@wizeworks/silicaui-react";
+import { PageNote } from "@tendline/ui/page-note";
+import { AlertDescription } from "@wizeworks/silicaui-react";
 import type { VisitOptions } from "@tendline/contracts";
 import { FormModalBody } from "@tendline/ui/form-modal";
 import { PageModal } from "@/components/page-modal";
@@ -39,9 +40,9 @@ export default async function ChangeVisitPage({ params }: { params: Promise<{ id
     <PageModal back={visit} title={w.title} sub={`${name} · ${when} · ${v.service.name}`}>
       {v.status !== "scheduled" ? (
         <FormModalBody>
-          <Alert color="info" variant="soft">
+          <PageNote color="info">
             <AlertDescription>{w.notChangeable}</AlertDescription>
-          </Alert>
+          </PageNote>
         </FormModalBody>
       ) : (
         <ChangeForm

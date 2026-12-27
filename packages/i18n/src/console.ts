@@ -79,6 +79,8 @@ export const consoleWords = {
     neverStarted: "Never started",
     asked: (at: string) => `Asked ${at}`,
     by: (name: string) => `by ${name}`,
+    /** In the pill on Tenants: where a waiting request is answered. */
+    open: "Open break-glass",
     noAnswer: (hours: number) => `No answer in ${hours} h`,
     notApproved: "Not approved",
   },
@@ -356,6 +358,7 @@ export const consoleWords = {
   /** The Tenants list's Database column. */
   placementShort: { shared: "Shared database", dedicated: "Own database" } satisfies Record<"shared" | "dedicated", string>,
   moving: {
+    title: "This agency is being moved",
     now: (since: string) => `Moving since ${since}. Changes in this agency are paused until the copy is checked, usually a few minutes. Reading still works.`,
     how: "An engineer moves an agency with the move tool, at a quiet time. Changes pause for a few minutes while the data is copied and checked. The console never holds the database passwords a move needs.",
   },

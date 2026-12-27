@@ -1,7 +1,8 @@
+import { PageNote } from "@tendline/ui/page-note";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { Alert, Card, CardBody, EmptyState, MetadataItem, MetadataList, Progress, Table } from "@wizeworks/silicaui-react";
+import { Card, CardBody, EmptyState, MetadataItem, MetadataList, Progress, Table } from "@wizeworks/silicaui-react";
 import type { PlatformCourseDetail } from "@tendline/contracts";
 import { consoleWords, courseBuilderWords, terms } from "@tendline/i18n";
 import { CourseBadge, LESSON_ICON, editHref, previewHref } from "@tendline/ui/course-builder";
@@ -96,8 +97,7 @@ function Notice({ course, retired, isAdmin }: { course: PlatformCourseDetail; re
   if (!line) return null;
   const Icon = line.icon;
   return (
-    <Alert color="info" variant="soft" className="flex-wrap items-center gap-x-3 gap-y-2">
-      <Icon aria-hidden className="size-5 shrink-0" />
+    <PageNote color="info" className="flex-wrap items-center gap-x-3 gap-y-2" icon={<Icon aria-hidden />}>
       <span className="min-w-0 flex-1 basis-64">
         <strong className="font-semibold">{line.title}</strong> {line.text}
       </span>
@@ -106,7 +106,7 @@ function Notice({ course, retired, isAdmin }: { course: PlatformCourseDetail; re
           {t.review}
         </Link>
       )}
-    </Alert>
+    </PageNote>
   );
 }
 

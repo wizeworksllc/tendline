@@ -1,8 +1,9 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, AlertDescription, Button } from "@wizeworks/silicaui-react";
+import { AlertDescription, Button } from "@wizeworks/silicaui-react";
 import { CircleCheck, Send } from "@tendline/ui/icons";
 import { MoreMenu } from "@tendline/ui/more-menu";
 import { ConfirmButton } from "@/components/confirm-button";
@@ -32,9 +33,9 @@ export function ConfirmReadButton({ id, again }: { id: string; again: boolean })
         {pending ? w.confirming : again ? w.confirmNew : w.confirm}
       </Button>
       {error && (
-        <Alert color="error" variant="soft" role="alert">
+        <PageNote color="error" role="alert">
           <AlertDescription>{error}</AlertDescription>
-        </Alert>
+        </PageNote>
       )}
     </div>
   );

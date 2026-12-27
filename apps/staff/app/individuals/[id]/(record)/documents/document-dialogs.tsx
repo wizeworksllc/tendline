@@ -1,27 +1,9 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  Alert,
-  Button,
-  Checkbox,
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  Field,
-  FieldControl,
-  FieldLabel,
-  Label,
-  NativeSelect,
-  Progress,
-  Switch,
-} from "@wizeworks/silicaui-react";
+import { Button, Checkbox, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Field, FieldControl, FieldLabel, Label, NativeSelect, Progress, Switch } from "@wizeworks/silicaui-react";
 import { FileDrop } from "@tendline/ui/file-drop";
 import { DOCUMENT_KINDS, DOCUMENT_MAX_BYTES, type ApiError, type ClientDocument, type DocumentKind } from "@tendline/contracts";
 import { ChoiceField, FormDialog, TextField } from "@/components/form-dialog";
@@ -162,9 +144,9 @@ export function UploadDialog({ clientId }: { clientId: string }) {
             {w.shareNow}
           </Checkbox>
           {error && (
-            <Alert role="alert" color="error" variant="soft">
+            <PageNote role="alert" color="error">
               {error}
-            </Alert>
+            </PageNote>
           )}
           <DialogFooter>
             {uploading ? (

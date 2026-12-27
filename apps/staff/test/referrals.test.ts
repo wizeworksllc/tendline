@@ -75,7 +75,7 @@ describe("Referrals list (D-117)", () => {
     const lines = listTodo(todo, { intake: true }, "en");
     expect(lines.map((l) => [l.key, l.href])).toEqual([
       ["a", "/referrals/a?open=contact"],
-      ["accepted", "/referrals?status=accepted"],
+      ["accepted-2", "/referrals?status=accepted"],
       ["b", "/referrals/b"],
       ["c", "/referrals/c?open=contact"],
     ]);

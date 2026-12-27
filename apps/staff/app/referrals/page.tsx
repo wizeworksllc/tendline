@@ -6,7 +6,7 @@ import { REFERRAL_PAGE_QUERY, REFERRAL_PAGE_SIZE, REFERRAL_VIEWS, type ReferralP
 import { Inbox, Plus } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { StatStrip } from "@tendline/ui/stat-strip";
-import { ActList } from "@/components/act-list";
+import { ActAlerts } from "@/components/act-list";
 import { IndexList, IndexNumber, IndexViews } from "@/components/index-parts";
 import { Pager } from "@/components/pager";
 import { getWords } from "@/lib/lang";
@@ -78,7 +78,7 @@ export default async function ReferralsPage({ searchParams }: { searchParams: Pr
             )
           }
         />
-        <ActList title={t.office.billing.home.todo.title} lines={listTodo(list.todo, can, lang)} />
+        <ActAlerts name="referrals" lines={listTodo(list.todo, can, lang)} />
 
         <StatStrip label={w.numbers}>
           {numbers.map((n) => (

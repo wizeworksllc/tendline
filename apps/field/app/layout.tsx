@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { cookies, headers } from "next/headers";
-import { EmptyState, ToastProvider } from "@wizeworks/silicaui-react";
+import { EmptyState } from "@wizeworks/silicaui-react";
+import { AlertPill } from "@tendline/ui/alerts";
+import { AppAlerts } from "@/components/app-alerts";
 import { RunningCall } from "@/components/crisis/running-call";
-import { DoneBarProvider } from "@/components/done-bar";
 import { FieldSidebar, type FieldSidebarData } from "@/components/field-sidebar";
 import { SearchProvider } from "@/components/search";
 import { fieldLive } from "@/lib/live";
@@ -97,7 +98,7 @@ export default async function RootLayout({ children, panel, modal }: { children:
       <body className="font-sans text-base-content antialiased">
         <Hud on={hudOn()} />
         <LangProvider lang={lang}>
-        <ToastProvider>
+        <AppAlerts person={me?.id ?? ""} lang={lang}>
           {bare ? (
             children
           ) : (
@@ -108,13 +109,12 @@ export default async function RootLayout({ children, panel, modal }: { children:
                 <FieldSidebar data={await sidebarData(branding, lang)} />
                 <div className="app-canvas app-compact flex min-h-dvh min-w-0 flex-1 flex-col lg:min-h-0">
                   {me && <RunningCall me={me.id} />}
-                  <DoneBarProvider>
-                    {children}
-                    <OverPage>
-                      {panel}
-                      {modal}
-                    </OverPage>
-                  </DoneBarProvider>
+                  {children}
+                  <OverPage>
+                    {panel}
+                    {modal}
+                  </OverPage>
+                  <AlertPill />
                 </div>
               </div>
               </PageBehind>
@@ -126,7 +126,7 @@ export default async function RootLayout({ children, panel, modal }: { children:
           {/* REL-16: "A new version is ready" once a newer release is live. */}
           <UpdateReady keepsOutbox />
           <TimeZone />
-        </ToastProvider>
+        </AppAlerts>
         </LangProvider>
         {/* REL-02 P07: "The app was updated" when a button on an old page fails after a release. */}
         <AppUpdatedDialog keepsOutbox />

@@ -1,21 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useState } from "react";
-import {
-  Alert,
-  Button,
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  Field,
-  FieldControl,
-  FieldLabel,
-} from "@wizeworks/silicaui-react";
+import { Button, Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger, Field, FieldControl, FieldLabel } from "@wizeworks/silicaui-react";
 import { Check, Copy, ExternalLink, Link as LinkIcon } from "@tendline/ui/icons";
 import { useWords } from "@/components/lang";
 
@@ -56,9 +43,9 @@ export function ReferralFormLinkDialog({ url }: { url: string | null }) {
             </p>
           </div>
         ) : (
-          <Alert color="warning" variant="soft" className="mt-2">
+          <PageNote color="warning" className="mt-2">
             {w.noWebsite}
-          </Alert>
+          </PageNote>
         )}
         <DialogFooter>
           <DialogClose>

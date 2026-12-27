@@ -5,9 +5,10 @@
 // wrong codes sign the person out. The sign-in itself still ends after
 // SESSION_HOURS. The first time someone signs in on a phone, they choose the
 // code before the app opens.
+import { PageNote } from "../page-note/page-note";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { createPortal } from "react-dom";
-import { Alert, AlertContent, AlertTitle, Button, Heading, PinInput } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertTitle, Button, Heading, PinInput } from "@wizeworks/silicaui-react";
 import { LOCK_CODE_LENGTH, LOCK_TRIES, LOCKED_OUT, type Branding } from "@tendline/contracts";
 import { authWords, type AuthWords, type Lang } from "@tendline/i18n";
 import { AuthFrame } from "./auth-frame";
@@ -85,11 +86,11 @@ export function AppLock({ branding, minutes, lang, userId, name }: { branding: B
 
 export function Problem({ text }: { text: string }) {
   return (
-    <Alert color="error" variant="soft" role="alert">
+    <PageNote color="error" role="alert">
       <AlertContent>
         <AlertTitle>{text}</AlertTitle>
       </AlertContent>
-    </Alert>
+    </PageNote>
   );
 }
 

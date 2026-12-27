@@ -1,4 +1,5 @@
-import { Alert, AlertContent, AlertDescription, AlertTitle, Button } from "@wizeworks/silicaui-react";
+import { PageNote } from "@tendline/ui/page-note";
+import { AlertContent, AlertDescription, AlertTitle, Button } from "@wizeworks/silicaui-react";
 import type { SupportAccess } from "@tendline/contracts";
 import { leaveSupport } from "@/app/support/actions";
 import { getWords } from "@/lib/lang";
@@ -18,7 +19,7 @@ export async function SupportBanner({ support }: { support: SupportAccess }) {
   );
   const w = t.shared.support;
   return (
-    <Alert color="warning" variant="soft" className="mb-6 flex-wrap items-center">
+    <PageNote color="warning" className="mb-6 flex-wrap items-center">
       <AlertContent className="min-w-0 flex-1">
         <AlertTitle>{w.title(support.operatorName, support.access === "write" ? w.write : w.read, f.clock(hhmm))}</AlertTitle>
         <AlertDescription>{w.recorded}</AlertDescription>
@@ -26,6 +27,6 @@ export async function SupportBanner({ support }: { support: SupportAccess }) {
       <form action={leaveSupport}>
         <Button type="submit" size="sm">{w.leave}</Button>
       </form>
-    </Alert>
+    </PageNote>
   );
 }

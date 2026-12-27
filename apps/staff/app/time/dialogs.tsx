@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useActionState } from "react";
-import { Alert, Button } from "@wizeworks/silicaui-react";
+import { Button } from "@wizeworks/silicaui-react";
 import { Check, Plus, Undo2 } from "@tendline/ui/icons";
 import { TIME_NOTE_MAX, type TimeEntry, type TimeKind } from "@tendline/contracts";
 import { hoursWords, timeKindName } from "@tendline/i18n";
@@ -109,7 +110,7 @@ export function ApproveTimeButton({ id, panel = false }: { id: string; panel?: b
         {panel && <Check aria-hidden />}
         {w.approve}
       </Button>
-      {state.error && <Alert role="alert" color="error" variant="soft" className="basis-full">{state.error}</Alert>}
+      {state.error && <PageNote role="alert" color="error" className="basis-full">{state.error}</PageNote>}
     </form>
   );
 }

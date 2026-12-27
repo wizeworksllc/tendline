@@ -1,8 +1,9 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Alert, AlertDescription, Button, Field, FieldControl, FieldLabel, FieldStatus, Fieldset, FieldsetLegend, Input, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
+import { AlertDescription, Button, Field, FieldControl, FieldLabel, FieldStatus, Fieldset, FieldsetLegend, Input, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
 import { TASK_MAX, TASK_REPEATS, type Task, type TaskInput, type TaskOptions, type TaskRepeat } from "@tendline/contracts";
 import { Plus } from "@tendline/ui/icons";
 import { saveTask, taskOptions } from "@/app/tasks/actions";
@@ -42,9 +43,9 @@ export function NewTask({ me, today }: { me: string; today: string }) {
         <span className="max-[22.4rem]:hidden">{w.newTask}</span>
       </Button>
       {form.failed && (
-        <Alert color="error" role="alert" className="absolute top-full right-0 z-30 mt-2 w-72 max-w-[calc(100vw-2rem)]">
+        <PageNote color="error" role="alert" className="absolute top-full right-0 z-30 mt-2 w-72 max-w-[calc(100vw-2rem)]">
           <AlertDescription>{form.failed}</AlertDescription>
-        </Alert>
+        </PageNote>
       )}
       {form.options && <TaskSheet options={form.options} me={me} today={today} onClose={form.close} />}
     </span>
@@ -145,9 +146,9 @@ export function TaskSheet({ task, options, me, today, onClose }: { task?: Task; 
         />
       </Field>
       {error && (
-        <Alert color="error" variant="soft" role="alert">
+        <PageNote color="error" role="alert">
           <AlertDescription>{error}</AlertDescription>
-        </Alert>
+        </PageNote>
       )}
     </FormSheet>
   );

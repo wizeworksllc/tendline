@@ -1,17 +1,7 @@
 "use client";
+import { PageNote } from "../page-note/page-note";
 import { useState, type FormEvent } from "react";
-import {
-  Alert,
-  AlertContent,
-  AlertTitle,
-  Button,
-  Field,
-  FieldControl,
-  FieldLabel,
-  Heading,
-  PasswordInput,
-  PinInput,
-} from "@wizeworks/silicaui-react";
+import { AlertContent, AlertTitle, Button, Field, FieldControl, FieldLabel, Heading, PasswordInput, PinInput } from "@wizeworks/silicaui-react";
 import { IDLE_MINUTES, IDLE_OUT, LOCK_TRIES, LOCKED_OUT } from "@tendline/contracts";
 import { authWords, type Lang } from "@tendline/i18n";
 import { authCall, EMAIL } from "./auth-call";
@@ -100,11 +90,11 @@ export function SignInForm({
   };
 
   const problem = failure && (
-    <Alert color="error" variant="soft" role="alert">
+    <PageNote color="error" role="alert">
       <AlertContent>
         <AlertTitle>{failure}</AlertTitle>
       </AlertContent>
-    </Alert>
+    </PageNote>
   );
 
   if (stage !== "password") {
@@ -190,11 +180,11 @@ export function SignInForm({
         <p className="text-sm text-secondary">{lede ?? t.signInLede(agency)}</p>
       </div>
       {note && !failure && (
-        <Alert color={out === "1" ? "success" : "info"} variant="soft" role="status">
+        <PageNote color={out === "1" ? "success" : "info"} role="status">
           <AlertContent>
             <AlertTitle>{note}</AlertTitle>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
       {problem}
       <Field {...status("email")}>

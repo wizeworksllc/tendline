@@ -1,7 +1,8 @@
+import { PageAlerts } from "@tendline/ui/alerts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, Avatar, Badge, Card, CardBody, Heading, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
+import { Avatar, Badge, Card, CardBody, Heading, MetadataItem, MetadataList } from "@wizeworks/silicaui-react";
 import { TENANT_FLAGS, TENANT_FLAGS_NOT_BUILT, type TenantDetail } from "@tendline/contracts";
 import { consoleWords, terms } from "@tendline/i18n";
 import { contrastRatio, initials, TENDLINE_COLORS, TEXT_CONTRAST_MIN } from "@tendline/ui";
@@ -266,11 +267,10 @@ export default async function TenantPage({ params, searchParams }: Props) {
             <RecordSection id="data" title="Where the data lives">
               <CardBody className="gap-3">
                 {tenant.movingSince && (
-                  <Alert color="warning" variant="soft">
-                    <AlertContent>
-                      <AlertDescription>{t.moving.now(c.time(tenant.movingSince))}</AlertDescription>
-                    </AlertContent>
-                  </Alert>
+                  <PageAlerts
+                    name="tenant-moving"
+                    groups={[{ key: tenant.slug, tone: "warning", ids: [tenant.movingSince], items: [{ id: "moving", title: t.moving.title, text: t.moving.now(c.time(tenant.movingSince)) }] }]}
+                  />
                 )}
                 {/* Label above value: the values are sentences. */}
                 <MetadataList layout="stack">

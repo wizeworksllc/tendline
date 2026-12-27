@@ -1,11 +1,12 @@
+import { PageNote } from "@tendline/ui/page-note";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import type { CrisisClient, PlanSectionTemplate, PlanStep } from "@tendline/contracts";
 import type { StaffFormat, StaffWords } from "@tendline/i18n";
 import { initials } from "@tendline/ui";
 import { PageHeader } from "@tendline/ui/page-header";
-import { AlertTriangle, Siren } from "@tendline/ui/icons";
+import { Siren } from "@tendline/ui/icons";
 import { listStaff } from "@/app/individuals/data";
 import { SectionBody } from "@/app/plans/plan-record";
 import { redirect } from "next/navigation";
@@ -115,13 +116,12 @@ export default async function LogCallPage({ searchParams }: { searchParams: Prom
 function Danger({ t }: { t: StaffWords }) {
   const w = t.office.crisis.call;
   return (
-    <Alert color="error" variant="soft">
-      <Siren aria-hidden />
+    <PageNote color="error" icon={<Siren aria-hidden />}>
       <AlertContent>
         <AlertTitle>{w.dangerTitle}</AlertTitle>
         <AlertDescription>{w.dangerText}</AlertDescription>
       </AlertContent>
-    </Alert>
+    </PageNote>
   );
 }
 
@@ -129,15 +129,14 @@ function Danger({ t }: { t: StaffWords }) {
 function NoPlan({ t }: { t: StaffWords }) {
   const w = t.office.crisis.call;
   return (
-    <Alert color="warning" variant="soft">
-      <AlertTriangle aria-hidden />
+    <PageNote color="warning">
       <AlertContent>
         <AlertTitle>{w.noPlan}</AlertTitle>
         <AlertDescription>
           {w.noPlanText} <Link href="/plans" className="link">{w.startPlan}</Link>.
         </AlertDescription>
       </AlertContent>
-    </Alert>
+    </PageNote>
   );
 }
 

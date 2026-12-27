@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useRef, useState, useTransition, type FormEvent } from "react";
-import { Alert, AlertDescription, Button, Field, FieldControl, FieldDescription, FieldLabel, Fieldset, FieldsetLegend, Input, Label, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
+import { AlertDescription, Button, Field, FieldControl, FieldDescription, FieldLabel, Fieldset, FieldsetLegend, Input, Label, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
 import { TIME_NOTE_MAX, type TimeEntry, type TimeEntryInput, type TimeKind } from "@tendline/contracts";
 import { hoursWords, timeKindName } from "@tendline/i18n";
 import { refreshAfterClose } from "@tendline/ui/page-behind";
@@ -11,7 +12,7 @@ import { DateField } from "@tendline/ui/date-field";
 import { CircleAlert, Trash2, Undo2 } from "@tendline/ui/icons";
 import { removeTime, saveTime } from "@/app/time/actions";
 import { OnePick } from "@/components/crisis/picks";
-import { useDoneBar } from "@/components/done-bar";
+import { useSentToast } from "@/components/done-toast";
 import { useWords } from "@/components/lang";
 import { OptionalMark } from "@/components/optional-mark";
 import { mondayOf } from "@/lib/days";
@@ -29,7 +30,7 @@ export function TimeForm({ kinds, clients, today, thisWeek, entry, supervisor }:
   const { lang, t, f } = useWords();
   const w = t.travel;
   const h = hoursWords(lang).time;
-  const bar = useDoneBar();
+  const sent = useSentToast();
   const form = useRef<HTMLFormElement>(null);
   const fields = useTypedForm(form);
   const [pending, start] = useTransition();
@@ -78,7 +79,7 @@ export function TimeForm({ kinds, clients, today, thisWeek, entry, supervisor }:
         return;
       }
       const open = entryHref(r.id, weekOf(r.day));
-      bar?.show({ title: fixing ? w.sentAgain : entry ? w.savedTitle : w.logged, text: w.approvesNext(supervisor), href: open });
+      sent.show({ title: fixing ? w.sentAgain : entry ? w.savedTitle : w.logged, text: w.approvesNext(supervisor), href: open });
       refreshAfterClose();
       close();
     });
@@ -88,13 +89,12 @@ export function TimeForm({ kinds, clients, today, thisWeek, entry, supervisor }:
     <form ref={form} onSubmit={send} noValidate className="flex min-h-0 flex-auto flex-col">
       <FormModalBody>
           {fixing && (
-            <Alert color="warning" variant="soft">
-              <Undo2 aria-hidden />
+            <PageNote color="warning" icon={<Undo2 aria-hidden />}>
               <AlertDescription className="flex flex-col gap-0.5">
                 <span className="font-semibold">{w.sentBackHead(entry.decided?.by?.name ?? supervisor)}</span>
                 {entry.decided?.note && <span>{`“${entry.decided.note}”`}</span>}
               </AlertDescription>
-            </Alert>
+            </PageNote>
           )}
           <Fieldset className="flex flex-col gap-2">
             <FieldsetLegend className="font-semibold">{h.kind}</FieldsetLegend>
@@ -166,14 +166,14 @@ export function TimeForm({ kinds, clients, today, thisWeek, entry, supervisor }:
                     }
                     // The list comes back without it: nothing is left to open.
                     setAsking(false);
-                    bar?.show(null);
+                    sent.clear();
                     refreshAfterClose();
                     close();
                   })
                 }
               />
           )}
-          {error && <Alert color="error" variant="soft" role="alert">{error}</Alert>}
+          {error && <PageNote color="error" role="alert">{error}</PageNote>}
           {stop && <p role="status" className="text-sm font-semibold text-error">{missing.length > 1 ? w.missingN(missing.length) : w.answerFirst(missing[0]!)}</p>}
       </FormModalBody>
       <FormModalFoot

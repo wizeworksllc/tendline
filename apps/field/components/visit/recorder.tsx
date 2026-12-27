@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Alert, Button, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
+import { Button, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import type { BehaviorTally, MyVisitContext, VisitGoal } from "@tendline/contracts";
 import { Check, CircleCheck, Minus, Plus, Timer, TimerOff, Undo2, X } from "@tendline/ui/icons";
 import { saveBehavior, saveGoals } from "@/app/visits/[id]/actions";
@@ -154,9 +155,9 @@ export function Recorder({ visitId, client, goals: firstGoals, behaviors: firstB
           })}
         </List>
         {typeof saving === "object" && (
-          <Alert role="alert" color="error" variant="soft">
+          <PageNote role="alert" color="error">
             {saving.error}
-          </Alert>
+          </PageNote>
         )}
         {onDone && (
           <Button

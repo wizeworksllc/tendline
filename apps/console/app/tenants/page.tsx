@@ -1,3 +1,4 @@
+import { PageAlerts } from "@tendline/ui/alerts";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody, EmptyState, Stat, StatDesc, StatTitle, StatValue, Table } from "@wizeworks/silicaui-react";
@@ -44,6 +45,7 @@ export default async function TenantsPage() {
   if (!list) throw new Error("GET /platform/tenants returned nothing");
   if (!breakGlass) throw new Error("GET /platform/break-glass returned nothing");
   const open = openRequests(breakGlass);
+  const waiting = breakGlass.open.filter((r) => r.state === "waiting");
   const isAdmin = me?.roles.includes("platform_admin") ?? false;
 
   return (
@@ -52,6 +54,17 @@ export default async function TenantsPage() {
         title="Tenants"
         description="Every agency on Tendline. Counts only: client records stay inside each agency."
         actions={isAdmin && <NewTenantDialog />}
+      />
+      <PageAlerts
+        name="tenants"
+        groups={[
+          {
+            key: "requests",
+            tone: "warning",
+            ids: waiting.map((r) => r.id),
+            items: waiting.map((r) => ({ id: r.id, title: `${consoleWords.requestKind[r.kind]}: ${r.tenant.name}`, text: consoleWords.breakGlass.by(r.requestedBy.name), act: { label: consoleWords.breakGlass.open, href: "/break-glass" } })),
+          },
+        ]}
       />
 
       <StatStrip>

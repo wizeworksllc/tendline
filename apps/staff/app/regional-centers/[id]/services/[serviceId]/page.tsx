@@ -1,8 +1,8 @@
+import { PageNote } from "@tendline/ui/page-note";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert } from "@wizeworks/silicaui-react";
-import { AlertTriangle, Pencil } from "@tendline/ui/icons";
+import { Pencil } from "@tendline/ui/icons";
 import { SidePanelBody, SidePanelFoot, SidePanelRows, SidePanelSection } from "@tendline/ui/side-panel";
 import { StateLabel } from "@/components/state-label";
 import { ViewPanel } from "@/components/view-panel";
@@ -34,10 +34,9 @@ export default async function ServicePage({ params }: { params: Promise<{ id: st
     >
       <SidePanelBody>
         {gap && (
-          <Alert color="warning" variant="soft">
-            <AlertTriangle aria-hidden />
+          <PageNote color="warning">
             <span>{gap.rated ? w.form.noRateThen(gap.visits, f.dateShort(gap.since!)) : w.form.noRateYet(gap.visits, gap.since && f.dateShort(gap.since))}</span>
-          </Alert>
+          </PageNote>
         )}
         <SidePanelSection first title={t.office.records.center.codes}>
           <SidePanelRows

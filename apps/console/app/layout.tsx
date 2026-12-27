@@ -7,7 +7,8 @@ import { BARE_HEADER } from "@/lib/bare";
 import { consoleWords } from "@tendline/i18n";
 import { hudOn } from "@tendline/adapter-hud";
 import { Hud } from "@tendline/adapter-hud/hud";
-import { ToastProvider } from "@wizeworks/silicaui-react";
+import { AlertPill } from "@tendline/ui/alerts";
+import { AppAlerts } from "@/components/app-alerts";
 import { AppUpdatedDialog, UpdateReady } from "@tendline/ui/app-updated";
 import "@tendline/ui/fonts";
 import "./globals.css";
@@ -30,13 +31,17 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body className="font-sans text-base-content antialiased">
         <Hud on={hudOn()} />
         <TimeZone />
+        <AppAlerts person={operator?.id ?? ""} lang="en">
         {operator ? (
           <div className="app-frame min-h-dvh lg:flex" data-nav="side">
             <ConsoleSidebar operator={operator} />
             {/* PLAT-01 automatic logoff. */}
             <IdleSignOut minutes={idleMinutesFrom(process.env)} lang="en" stillHere="/api/still-here" />
             {/* pb-24 keeps the last row clear of the phone dock. */}
-            <main className="app-canvas min-w-0 flex-1 px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-7 lg:pb-12">{children}</main>
+            <main className="app-canvas min-w-0 flex-1 px-4 pt-6 pb-24 sm:px-6 lg:px-8 lg:pt-7 lg:pb-12">
+              {children}
+              <AlertPill />
+            </main>
           </div>
         ) : (
           children
@@ -44,10 +49,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {/* REL-02 P07: "The app was updated" when a button on an old page fails after a release. */}
         <AppUpdatedDialog />
         {/* REL-16: "A new version is ready" once a newer release is live. LMS-06: a video uploading in this tab, and a stopped one after sign-in. */}
-        <ToastProvider>
-          <UpdateReady />
-          {operator && <AppUploadToasts lang="en" />}
-        </ToastProvider>
+        <UpdateReady />
+        {operator && <AppUploadToasts lang="en" />}
+        </AppAlerts>
       </body>
     </html>
   );

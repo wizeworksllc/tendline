@@ -1,11 +1,13 @@
+import { PageNote } from "@tendline/ui/page-note";
+import { ArrivalToast } from "@tendline/ui/alerts";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Heading } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Heading } from "@wizeworks/silicaui-react";
 import type { PortalTraining } from "@tendline/contracts";
 import { localize } from "@tendline/i18n";
 import { AgencyMark } from "@tendline/ui/agency-mark";
 import { LessonList, lessonMeta, nextLesson } from "@tendline/ui/course-parts";
-import { CircleCheck, Download } from "@tendline/ui/icons";
+import { Download } from "@tendline/ui/icons";
 import { RecordColumns, RecordHeader, RecordPage } from "@/components/record-parts";
 import { LanguageLink } from "@/components/top-bar";
 import { apiJson, getBranding } from "@/lib/api";
@@ -66,8 +68,7 @@ export default async function CoursePage({ params, searchParams }: Props) {
     >
           <RecordHeader titleId="course-title" title={title} facts={me.clients.length > 1 && course.client ? t.forClient(course.client.name) : undefined} />
           {course.completedOn ? (
-            <Alert color="success" variant="soft" role="status">
-              <CircleCheck aria-hidden />
+            <PageNote color="success" role="status">
               <AlertContent>
                 <AlertTitle>{t.courseDone(title, day(course.completedOn))}</AlertTitle>
                 <AlertDescription className="flex flex-col items-start gap-2">
@@ -78,16 +79,9 @@ export default async function CoursePage({ params, searchParams }: Props) {
                   </a>
                 </AlertDescription>
               </AlertContent>
-            </Alert>
+            </PageNote>
           ) : (
-            justDone && (
-              <Alert color="success" variant="soft" role="status">
-                <CircleCheck aria-hidden />
-                <AlertContent>
-                  <AlertTitle>{t.lessonDoneNext(localize(lesson.title, lang))}</AlertTitle>
-                </AlertContent>
-              </Alert>
-            )
+            justDone && <ArrivalToast params={["done"]} title={t.lessonDoneNext(localize(lesson.title, lang))} />
           )}
 
           <RecordColumns

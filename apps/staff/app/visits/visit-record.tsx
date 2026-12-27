@@ -1,6 +1,7 @@
+import { PageNote } from "@tendline/ui/page-note";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Alert, AlertContent, AlertDescription, AlertTitle } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle } from "@wizeworks/silicaui-react";
 import type { IndividualNotePage, VisitDetail, VisitGoalValues } from "@tendline/contracts";
 import { goalValue } from "@/lib/goals";
 import { SidePanelAnswers, SidePanelBody, SidePanelFoot, SidePanelRows, SidePanelSection } from "@tendline/ui/side-panel";
@@ -291,7 +292,7 @@ export async function VisitRecord({
     >
       <SidePanelBody>
         {v.late && (
-          <Alert color="warning" variant="soft">
+          <PageNote color="warning">
             <AlertContent>
               <AlertTitle>{t.lateTitle(v.staff.name)}</AlertTitle>
               <AlertDescription>
@@ -303,26 +304,26 @@ export async function VisitRecord({
                 {words.visits.table.callName(v.staff.name)}
               </a>
             )}
-          </Alert>
+          </PageNote>
         )}
         {v.status === "cancelled" && (
-          <Alert variant="soft">
+          <PageNote>
             <AlertContent>
               <AlertTitle>{t.cancelled}</AlertTitle>
               <AlertDescription>{v.cancelReason}</AlertDescription>
             </AlertContent>
-          </Alert>
+          </PageNote>
         )}
         {v.missed && (
-          <Alert variant="soft">
+          <PageNote>
             <AlertContent>
               <AlertTitle>{t.missed(terms.missedReason[v.missed.reason])}</AlertTitle>
               {v.missed.note && <AlertDescription>{v.missed.note}</AlertDescription>}
             </AlertContent>
-          </Alert>
+          </PageNote>
         )}
         {waiting && (
-          <Alert color="warning" variant="soft">
+          <PageNote color="warning">
             <AlertContent>
               <AlertTitle>{t.needsReview}</AlertTitle>
               <AlertDescription>
@@ -330,7 +331,7 @@ export async function VisitRecord({
                 {!canApprove && t.whoReviews}
               </AlertDescription>
             </AlertContent>
-          </Alert>
+          </PageNote>
         )}
         {side}
         {main}

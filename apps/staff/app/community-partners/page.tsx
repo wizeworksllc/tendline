@@ -5,7 +5,7 @@ import { PARTNER_KINDS, type PartnerKind } from "@tendline/contracts";
 import { Building2, Plus } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { getCustomers } from "@/app/billing/private-pay/data";
-import { ActList } from "@/components/act-list";
+import { ActAlerts } from "@/components/act-list";
 import { IndexList, IndexViews } from "@/components/index-parts";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
@@ -51,7 +51,7 @@ export default async function CommunityPartnersPage({ searchParams }: { searchPa
   return (
     <div className="flex flex-col gap-page">
       <PageHeader title={w.list} description={t.office.partners.lede} actions={partners.length > 0 && add} />
-      <ActList title={t.office.billing.home.todo.title} lines={listTodo(items, can, lang)} />
+      <ActAlerts name="partners" lines={listTodo(items, can, lang)} />
       {partners.length ? (
         <PartnerSearch>
           {/* D-143: the toolbar is the top of the list's card; in Cards view, a card of its own. */}

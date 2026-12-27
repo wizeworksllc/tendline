@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useActionState, useMemo } from "react";
-import { Alert, Button } from "@wizeworks/silicaui-react";
+import { Button } from "@wizeworks/silicaui-react";
 import { SIR_AGENCIES, SIR_HOW, SIR_MAX, type LocalTime, type SirHow, type SpecialReportCenter } from "@tendline/contracts";
 import { guardAction } from "@tendline/ui/app-updated";
 import { CheckboxesField, ChoiceField, DateTextField, FormDialog, picked, TextAreaField, TextField } from "@/components/form-dialog";
@@ -19,7 +20,7 @@ export function SpecialButton({ action, label, primary = false }: { action: (pre
   return (
     <form action={send} className="contents">
       <Button type="submit" color={primary ? "primary" : undefined} loading={pending}>{label}</Button>
-      {state.error && <Alert role="alert" color="error" variant="soft" className="basis-full">{state.error}</Alert>}
+      {state.error && <PageNote role="alert" color="error" className="basis-full">{state.error}</PageNote>}
     </form>
   );
 }

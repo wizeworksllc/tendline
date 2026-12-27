@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useActionState } from "react";
-import { Alert, Button } from "@wizeworks/silicaui-react";
+import { Button } from "@wizeworks/silicaui-react";
 import { ChoiceField, FormDialog } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
 import { initialFormState } from "@/lib/form-state";
@@ -17,7 +18,7 @@ export function IssueCardButton({ clientId }: { clientId: string }) {
   return (
     <form action={action} className="flex flex-col items-start gap-2">
       <Button type="submit" loading={pending}>{t.clients.visitCode.issue}</Button>
-      {state.error && <Alert role="alert" color="error" variant="soft">{state.error}</Alert>}
+      {state.error && <PageNote role="alert" color="error">{state.error}</PageNote>}
     </form>
   );
 }

@@ -8,19 +8,9 @@
 // closed tab). This tab signs out 10 seconds before the server would, so the
 // server never ends a session the person believes is open. While a video uploads in
 // this tab (LMS-06), the dialog says that signing out stops it.
+import { PageNote } from "../page-note/page-note";
 import { useEffect, useRef, useState } from "react";
-import {
-  Alert,
-  AlertContent,
-  AlertDescription,
-  AlertTitle,
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogTitle,
-  Button,
-} from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle, Button } from "@wizeworks/silicaui-react";
 import { IDLE_OUT, SIGNED_OUT_IDLE } from "@tendline/contracts";
 import { authWords, type Lang } from "@tendline/i18n";
 import { lastUse, markUse, watchUse } from "./last-use";
@@ -151,13 +141,12 @@ export function IdleSignOut({
           {t.idleBody(left ?? 60)}
         </AlertDialogDescription>
         {uploading !== null && (
-          <Alert color="warning" variant="soft" className="mt-4">
-            <Upload aria-hidden />
+          <PageNote color="warning" className="mt-4" icon={<Upload aria-hidden />}>
             <AlertContent>
               <AlertTitle>{t.idleUploading(uploading)}</AlertTitle>
               <AlertDescription>{t.idleUploadingText}</AlertDescription>
             </AlertContent>
-          </Alert>
+          </PageNote>
         )}
         <AlertDialogFooter className="mt-5 flex-wrap">
           <Button onClick={() => void signOutIdle("1", leaveAt, leaveTo)}>{t.signOut}</Button>

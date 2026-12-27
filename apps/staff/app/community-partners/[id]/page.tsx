@@ -23,7 +23,7 @@ import { StatStrip } from "@tendline/ui/stat-strip";
 import { getCustomers } from "@/app/billing/private-pay/data";
 import { customerPage } from "@/app/billing/private-pay/customers";
 import { getVerification } from "@/app/settings/visit-verification/data";
-import { ActList } from "@/components/act-list";
+import { ActAlerts } from "@/components/act-list";
 import { PageCrumbs, RecordColumns, RecordHeader, RecordSection } from "@/components/record-parts";
 import { PersonAvatar } from "@/components/person-avatar";
 import { AddLogLink } from "@/components/add-log-link";
@@ -105,7 +105,7 @@ export default async function PartnerPage({ params, searchParams }: Props) {
         }
       />
 
-      <ActList title={t.office.billing.home.todo.title} lines={partnerTodo(one, can, lang)} />
+      <ActAlerts name={`partner-${one.facility.id}`} lines={partnerTodo(one, can, lang)} />
       {can.settings && noPayer(f) && <PayerDialog facility={f} customers={payers} />}
 
       <RecordColumns

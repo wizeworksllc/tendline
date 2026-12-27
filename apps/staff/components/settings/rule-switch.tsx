@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
-import { Alert, Switch, useToast } from "@wizeworks/silicaui-react";
+import { Switch, useToast } from "@wizeworks/silicaui-react";
 import { initialFormState, type FormState } from "@/lib/form-state";
 import { guardAction } from "@tendline/ui/app-updated";
 import { useWords } from "../lang";
@@ -61,7 +62,7 @@ export function RuleSwitch({
           }}
         />
       </label>
-      {state.error && <Alert role="alert" color="error" variant="soft">{state.error}</Alert>}
+      {state.error && <PageNote role="alert" color="error">{state.error}</PageNote>}
     </form>
   );
 }

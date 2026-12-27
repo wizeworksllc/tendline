@@ -103,7 +103,7 @@ describe("Regional Centers: what to do next (PLAT-07, D-114)", () => {
     const e = (id: string, endDate: string, asked: boolean) => ({ id, client: { id, firstName: "Sam", lastName: "Fixture" }, service: { name: "Parent support", unit: "hour" as const }, endDate, unitsLeft: 4, asked, coordinator: null });
     const ending = [e("1", "2026-12-24", true), e("2", "2026-12-28", false), e("3", "2027-01-04", false)];
     expect(centerTodo(page({ ending }), all, "en")).toEqual([
-      { key: "ending", label: "Ending soon", text: "2 authorizations end by Jan 4, 2027. Ask for new ones now.", act: "Review", href: "/individuals?rc=frc&attention=ending" },
+      { key: "ending-2", label: "Ending soon", text: "2 authorizations end by Jan 4, 2027. Ask for new ones now.", act: "Review", href: "/individuals?rc=frc&attention=ending" },
     ]);
     expect(centerTodo(page({ ending: ending.slice(0, 1) }), all, "en")).toEqual([]);
   });

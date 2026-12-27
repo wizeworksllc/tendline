@@ -1,6 +1,7 @@
+import { PageNote } from "@tendline/ui/page-note";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Alert, AlertContent, AlertDescription, AlertTitle, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Card, CardBody, Heading, List, ListRow } from "@wizeworks/silicaui-react";
 import type { Branding } from "@tendline/contracts";
 import { QrImage } from "@tendline/ui/qr-image";
 import { getBranding } from "@/lib/api";
@@ -75,12 +76,12 @@ export default async function VisitCodePage({ params }: { params: Promise<{ id: 
       </div>
 
       {code && !code.url && (
-        <Alert color="warning" variant="soft">
+        <PageNote color="warning">
           <AlertContent>
             <AlertTitle>{w.noQrTitle}</AlertTitle>
             <AlertDescription>{w.noQrText}</AlertDescription>
           </AlertContent>
-        </Alert>
+        </PageNote>
       )}
       {code?.url && !line && <NoLineAlert title={w.noLineTitle} text={w.noLineText} link={w.noLineLink} canSet={can.settings} />}
       {code?.url && line && <BinderPage code={code.shortCode} url={code.url} branding={branding} line={line} />}

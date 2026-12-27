@@ -1,20 +1,7 @@
 "use client";
+import { PageNote } from "@tendline/ui/page-note";
 import { useRef, useState } from "react";
-import {
-  Alert,
-  AlertContent,
-  AlertTitle,
-  Button,
-  Card,
-  CardBody,
-  Field,
-  FieldControl,
-  FieldDescription,
-  FieldLabel,
-  Heading,
-  NativeSelect,
-  Textarea,
-} from "@wizeworks/silicaui-react";
+import { AlertContent, AlertTitle, Button, Card, CardBody, Field, FieldControl, FieldDescription, FieldLabel, Heading, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
 import { MESSAGE_MAX, MESSAGE_TOPICS, type MessageTopic } from "@tendline/contracts";
 import { siteWords, type Lang } from "@tendline/i18n";
 import { CircleCheck } from "@tendline/ui/icons";
@@ -140,11 +127,11 @@ export function ContactForm({ lang, topics }: { lang: Lang; topics: Record<Messa
     >
       {failure && (
         <div ref={alertRef} tabIndex={-1} className="outline-none">
-          <Alert color="error" variant="soft">
+          <PageNote color="error">
             <AlertContent>
               <AlertTitle>{failure}</AlertTitle>
             </AlertContent>
-          </Alert>
+          </PageNote>
         </div>
       )}
 

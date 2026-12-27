@@ -1,7 +1,8 @@
 "use client";
 
+import { PageNote } from "@tendline/ui/page-note";
 import { useActionState, useState } from "react";
-import { Alert, AlertDescription, Button, Checkbox } from "@wizeworks/silicaui-react";
+import { AlertDescription, Button, Checkbox } from "@wizeworks/silicaui-react";
 import { useWords } from "@/components/lang";
 import { ActionFooter } from "@/components/action-footer";
 import { confirmItem } from "./actions";
@@ -15,9 +16,9 @@ export function ConfirmFooter({ id, again }: { id: string; again: boolean }) {
   return (
     <ActionFooter dock prose>
       {state?.error ? (
-        <Alert color="error" variant="soft" role="alert" className="py-2">
+        <PageNote color="error" role="alert" className="py-2">
           <AlertDescription>{state.error}</AlertDescription>
-        </Alert>
+        </PageNote>
       ) : (
         <p className="text-sm font-semibold">{t.library.confirmTitle}</p>
       )}

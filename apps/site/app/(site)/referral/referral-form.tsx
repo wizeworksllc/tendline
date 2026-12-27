@@ -1,28 +1,8 @@
 "use client";
+import { PageNote } from "@tendline/ui/page-note";
 import { useRouter } from "next/navigation";
 import { useRef, useState, type KeyboardEvent } from "react";
-import {
-  Alert,
-  AlertContent,
-  AlertTitle,
-  Button,
-  Card,
-  CardBody,
-  CheckboxGroup,
-  CheckboxOption,
-  Field,
-  FieldControl,
-  FieldDescription,
-  FieldLabel,
-  FieldStatus,
-  Fieldset,
-  FieldsetLegend,
-  FileUpload,
-  NativeSelect,
-  RadioGroup,
-  RadioOption,
-  Textarea,
-} from "@wizeworks/silicaui-react";
+import { AlertContent, AlertTitle, Button, Card, CardBody, CheckboxGroup, CheckboxOption, Field, FieldControl, FieldDescription, FieldLabel, FieldStatus, Fieldset, FieldsetLegend, FileUpload, NativeSelect, RadioGroup, RadioOption, Textarea } from "@wizeworks/silicaui-react";
 import {
   DOCUMENT_MAX_BYTES,
   DOCUMENT_TYPES,
@@ -179,11 +159,11 @@ export function ReferralForm({
     >
       {failure && (
         <div ref={alertRef} tabIndex={-1} className="outline-none">
-          <Alert color="error" variant="soft">
+          <PageNote color="error">
             <AlertContent>
               <AlertTitle>{failure}</AlertTitle>
             </AlertContent>
-          </Alert>
+          </PageNote>
         </div>
       )}
 

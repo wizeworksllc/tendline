@@ -22,7 +22,7 @@ export function TaskDoneProvider({ children }: { children: ReactNode }) {
     [w, f],
   );
   return (
-    <Shared finish={finish} undo={undo} told={told}>
+    <Shared finish={finish} undo={undo} told={told} undoLabel={w.undo}>
       {children}
     </Shared>
   );
