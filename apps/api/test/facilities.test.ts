@@ -532,6 +532,8 @@ describe("community partners for the office (VISIT-17, D-111)", () => {
     const theirs = await logs(`client=${clientId}`);
     expect(theirs.total).toBeGreaterThan(0);
     expect((await logs(`customer=${customer}`)).items.map((x) => x.id)).toEqual(theirs.items.map((x) => x.id));
+    // The payer's own page counts them too.
+    expect((await json<CustomerDetail>(await call(`/private-pay/customers/${customer}`))).places).toMatchObject([{ id: place, clients: 1 }]);
     expect((await logs("customer=00000000-0000-4000-8000-000000000000")).total).toBe(0);
   });
 

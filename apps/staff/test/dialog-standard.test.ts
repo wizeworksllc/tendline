@@ -204,17 +204,17 @@ describe("the longest forms open in a modal too (BILL-07, VISIT-10, REF-03, PLAT
   it("VISIT-10 Add partner and a partner's Schedule, Change and Fix session are modals; the address holds ids only", () => {
     expect(read("app/community-partners/new/page.tsx")).toContain("if (!can.settings) notFound();");
     expect(read("app/community-partners/page.tsx")).toContain('<Link href="/community-partners/new" className="btn btn-primary">');
-    const record = read("app/community-partners/[id]/page.tsx");
-    expect(record).toContain("href: `${partnerPage(f.id)}/sessions/new`");
-    expect(record).toContain('href={sessionForm(s.facility.id, s.id, "fix")}');
-    expect(record).toContain('href={sessionForm(s.facility.id, s.id, "edit")}');
+    const record = read("app/community-partners/record-tables.tsx");
+    expect(read("app/community-partners/[id]/(record)/layout.tsx")).toContain("href: `${partnerPage(f.id)}/sessions/new`");
+    expect(record).toContain("const opens = sessionOpens(s, canEdit);");
+    expect(record).toContain("<Link href={opens} scroll={false}");
     expect(record).not.toContain("FixSessionDialog");
     // To do's Fix session goes to the page, not to a dialog opened by the address.
     expect(read("app/community-partners/partners.ts")).toContain('href: sessionForm(p.id, s.id, "fix")');
-    expect(read("app/community-partners/[id]/sessions/data.ts")).toContain("if (!can.settings || !can.see.visits) notFound();");
-    expect(read("app/community-partners/[id]/sessions/new/page.tsx")).toContain("if (!f.active) notFound();");
-    expect(read("app/community-partners/[id]/sessions/[sessionId]/edit/page.tsx")).toContain('if (s.status !== "scheduled" || s.overdue) notFound();');
-    expect(read("app/community-partners/[id]/sessions/[sessionId]/fix/page.tsx")).toContain("if (!s.overdue) redirect(");
+    expect(read("app/community-partners/[id]/(record)/sessions/data.ts")).toContain("if (!can.settings || !can.see.visits) notFound();");
+    expect(read("app/community-partners/[id]/(record)/sessions/new/page.tsx")).toContain("if (!f.active) notFound();");
+    expect(read("app/community-partners/[id]/(record)/sessions/[sessionId]/edit/page.tsx")).toContain('if (s.status !== "scheduled" || s.overdue) notFound();');
+    expect(read("app/community-partners/[id]/(record)/sessions/[sessionId]/fix/page.tsx")).toContain("if (!s.overdue) redirect(");
     const sessions = read("app/community-partners/session-dialogs.tsx");
     for (const name of ["ScheduleSessionForm", "MoveSessionForm", "FixSessionForm"]) expect(sessions).toContain(`export function ${name}(`);
     expect(sessions).toContain("export function CancelSessionDialog(");

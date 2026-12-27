@@ -27,9 +27,12 @@ describe("office library and training records follow the record page standard (D
     expect(page).toMatch(/<RecordSection id="details-title" title=\{w\.details\} all=\{item\.liveVersion !== null \? \{ href: `\/library\/\$\{id\}\/confirmations`, label: w\.whoRead \}/);
   });
 
-  it("LMS-01 D-131 a course's See all is the link at the Who has it heading", () => {
+  it("LMS-01 D-131 D-161 Who has it is a list: ten a page, sorted by its column names, with the search bar once there is a second page", () => {
     const page = read("app/training/[id]/page.tsx");
-    expect(page).toMatch(/<RecordSection\s+id="people-title"\s+title=\{t\.whoHasIt\}\s+card=\{false\}\s+action=\{\s+count > SHORT/);
+    expect(page).toMatch(/<RecordSection\s+id="people-title"\s+title=\{t\.whoHasIt\}\s+card=\{false\}/);
+    expect(page).toContain("people.length > ONE_PAGE ? <IndexFilters");
+    expect(page).toContain("<ListRows");
+    expect(page).toContain("<SortHead");
     expect(page).toContain("side={<Lessons course={course} say={say} />}");
   });
 

@@ -147,7 +147,6 @@ export async function InvoicesTable({ centerId, thisMonth, items, short = false 
 /** AUTH-01, AUTH-04: the authorizations of the center's individuals. A row opens that individual's Authorizations tab. */
 export async function AuthorizationsTable({ items, today }: { items: CenterAuthorization[]; today: string }) {
   const { lang, t, f } = await getWords();
-  const w = t.office.centers;
   const r = t.office.records.center;
   const col = authorizationColumns(t);
   const head = { start: CENTER_AUTHORIZATION_SORT_START, short: false };

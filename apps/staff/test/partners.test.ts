@@ -1,7 +1,7 @@
 import { rowMatches } from "@tendline/ui/list-rows";
 import { describe, expect, it } from "vitest";
 import type { CustomerSummary, FacilitySession, PartnerPlace, SessionToFix } from "@tendline/contracts";
-import { inKind, listTodo, partnerText, partnerBadge, partnersOf, partnerTodo, splitSessions } from "../app/community-partners/partners";
+import { inKind, listTodo, partnerText, partnerBadge, partnersOf, partnerTodo, sessionOpens, sessionsFirst } from "../app/community-partners/partners";
 
 const place = (name: string, extra: Partial<PartnerPlace> = {}): PartnerPlace => ({
   id: name,
@@ -97,10 +97,13 @@ describe("VISIT-10 what to fix at a partner (D-111)", () => {
     expect(partnerBadge(place("A"), "en")).toBeNull();
   });
 
-  it("VISIT-10 puts booked sessions ahead, soonest first, and the rest behind, newest first", () => {
-    const s = (id: string, status: FacilitySession["status"], overdue = false) => ({ id, status, overdue }) as FacilitySession;
-    const { ahead, earlier } = splitSessions([s("done", "done"), s("missed", "scheduled", true), s("next", "scheduled"), s("later", "scheduled")]);
-    expect(ahead.map((x) => x.id)).toEqual(["next", "later"]);
-    expect(earlier.map((x) => x.id)).toEqual(["missed", "done"]);
+  it("VISIT-10 D-161 starts with the next session booked, then the newest behind it; a row opens what is left to do with it", () => {
+    const s = (id: string, status: FacilitySession["status"], overdue = false, invoice: FacilitySession["invoice"] = null) => ({ id, status, overdue, invoice, facility: { id: "p1" } }) as FacilitySession;
+    const booked = [s("done", "done"), s("missed", "scheduled", true), s("next", "scheduled"), s("later", "scheduled")];
+    expect(sessionsFirst(booked).map((x) => x.id)).toEqual(["next", "missed", "done", "later"]);
+    expect(sessionOpens(booked[1]!, true)).toBe("/community-partners/p1/sessions/missed/fix");
+    expect(sessionOpens(booked[2]!, true)).toBe("/community-partners/p1/sessions/next/edit");
+    expect(sessionOpens(booked[2]!, false)).toBeNull();
+    expect(sessionOpens(s("billed", "done", false, { id: "i1" } as FacilitySession["invoice"]), false)).toBe("/billing/private-pay/i1");
   });
 });
