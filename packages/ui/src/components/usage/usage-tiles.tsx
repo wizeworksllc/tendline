@@ -89,12 +89,12 @@ export function UsageTiles({ usage, app, name, logs }: UsageTilesProps) {
       <div className="grid grid-cols-6 gap-2 @2xl:grid-cols-[1.8fr_.85fr_1fr_1fr] @2xl:grid-rows-[repeat(2,minmax(4.125rem,auto))] @2xl:gap-2.5 @4xl:grid-cols-[1.55fr_.9fr_1fr_1fr]">
         <div data-usage-card={who} className="col-span-6 flex min-w-0 gap-3 rounded-box bg-tile-main @2xl:@max-4xl:gap-2 py-2.5 ps-4 pe-2.5 text-tile-main-content @max-2xl:min-h-34 @2xl:col-span-1 @2xl:row-span-2">
           <div className="flex min-w-0 flex-1 flex-col justify-between">
-            <h2 className="text-sm font-semibold">
+            <div className="text-sm font-semibold">
               {w.scheduledOf[unit]}
               {allMonths && params.get("show") !== "usage" && <span className="block font-normal">{f.monthYear(usage.month)}</span>}
-            </h2>
+            </div>
             <p>
-              <span className="block text-5xl leading-none font-semibold tracking-tight tabular-nums @2xl:@max-4xl:text-4xl">{amount(n.scheduled)}</span>
+              <span className="block text-5xl leading-none font-semibold tracking-tight tabular-nums @2xl:@max-4xl:text-4xl">{amount(n.scheduled)}</span> {/* slop-ok: the one number read first is this large in the approved drawing (D-156) */}
               <span className="mt-1 block text-sm">{n.authorized > 0 ? w.ofAuthorized(amount(n.authorized)) : w.noneOfAuthorized}</span>
             </p>
           </div>
