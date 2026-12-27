@@ -7,7 +7,7 @@ import { RowShown } from "@tendline/ui/list-rows";
 import type { SortColumn } from "@tendline/ui/list-sort";
 import { SortHead } from "@/components/list-parts";
 import { StateLabel } from "@/components/state-label";
-import { goalTone, goalValue } from "@/lib/goals";
+import { goalState, goalTone, goalValue } from "@/lib/goals";
 import { getWords } from "@/lib/lang";
 import { FamilySwitch } from "./(record)/goals/goal-dialogs";
 
@@ -74,7 +74,7 @@ export async function GoalsTable({ clientId, items, canWrite, short = false }: {
                   </td>
                   {!short && <td data-label={w.visits} className="text-end tabular-nums @xl:@max-4xl:hidden">{g.points}</td>}
                   <td>
-                    <StateLabel tone={goalTone(g)} text={g.status === "active" && g.reached ? w.reached : terms.goalStatus[g.status]} />
+                    <StateLabel tone={goalTone(g)} text={goalState(g, terms)} />
                   </td>
                   {/* GOAL-06: the BCBA, Owner and Operations switch it; anyone else reads where it stands. */}
                   {!short && (

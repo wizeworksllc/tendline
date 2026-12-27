@@ -52,8 +52,6 @@ const en = {
     lastVisits: "Last visits",
     open: "Open",
     noMatch: "No goal with that name",
-    /** Its last values met the target; the BCBA has not closed it. The office says the same. */
-    reached: "Reached",
     /** How a goal is measured, before its target. */
     how: { trials: "Correct tries", duration: "Minutes", count: "Count each time", rate: "Times an hour" } satisfies Record<GoalMethod, string> as Record<GoalMethod, string>,
     /** "Target 80% or more", "Target 2 times or fewer". */
@@ -205,7 +203,6 @@ const es: typeof en = {
     lastVisits: "Últimas visitas",
     open: "Abrir",
     noMatch: "Ninguna meta con ese nombre",
-    reached: "Alcanzada",
     how: { trials: "Intentos correctos", duration: "Minutos", count: "Contar cada vez", rate: "Veces por hora" },
     target: (amount, direction) => `Meta: ${amount} o ${direction === "at_least" ? "más" : "menos"}`,
     on: (day) => `el ${day}`,

@@ -8,7 +8,7 @@ import { Definitions } from "@/components/definitions";
 import { RecordColumns } from "@/components/record-parts";
 import { StateLabel } from "@/components/state-label";
 import { getWords } from "@/lib/lang";
-import { goalTone, goalValue } from "@/lib/goals";
+import { goalState, goalTone, goalValue } from "@/lib/goals";
 import { rights } from "@/lib/rights";
 import { getGoal } from "../../../../data";
 import { RangePills } from "../../../range-pills";
@@ -56,7 +56,7 @@ export default async function GoalPage({ params, searchParams }: { params: Promi
           </Link>
           <div className="flex flex-wrap items-center gap-2">
             <Heading level={2} size={4}>{g.name}</Heading>
-            <StateLabel tone={goalTone({ status: g.status, reached: d.reached })} text={g.status === "active" && d.reached ? w.reached : terms.goalStatus[g.status]} />
+            <StateLabel tone={goalTone({ status: g.status, reached: d.reached })} text={goalState({ status: g.status, reached: d.reached }, terms)} />
           </div>
         </div>
         {can.goals && (

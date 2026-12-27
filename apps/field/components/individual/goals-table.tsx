@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Card, Table } from "@wizeworks/silicaui-react";
 import type { MyClientGoal } from "@tendline/contracts";
+import { goalState } from "@tendline/ui/goal-value";
 import { RowShown } from "@tendline/ui/list-rows";
 import { SortHead } from "@/components/list-parts";
 import { ROW_ROOM, RowOpen, RowOpenHead } from "@/components/row-open";
@@ -62,7 +63,7 @@ export function GoalsTable({ id, goals, words, short = false }: { id: string; go
                       <span className="text-sm text-secondary">{w.noValues}</span>
                     )}
                   </td>
-                  <td className="@max-xl:order-1"><StateLabel text={g.status === "active" && g.reached ? w.reached : terms.goalStatus[g.status]} tone={g.status === "met" || g.reached ? "ok" : "muted"} /></td>
+                  <td className="@max-xl:order-1"><StateLabel text={goalState(g, terms)} tone={g.status === "met" || g.reached ? "ok" : "muted"} /></td>
                   <RowOpen />
                 </tr>
               </RowShown>
