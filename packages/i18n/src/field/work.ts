@@ -183,7 +183,7 @@ const en = {
   },
   /** VISIT-20: every submitted note about a person or at a facility, whoever wrote it. */
   teamNotes: {
-    title: "Individual notes",
+    title: "Clinical notes",
     /** The card's link to the whole list. */
     all: (n: number) => `See all ${n}`,
     aboutText: "Every submitted note about this individual, whoever wrote it.",
@@ -540,7 +540,7 @@ const es: typeof en = {
     notFoundText: "Puede ser una visita que hizo otra persona. Vuelva a sus registros de servicio.",
   },
   teamNotes: {
-    title: "Notas individuales",
+    title: "Notas clínicas",
     all: (n) => `Ver las ${n}`,
     aboutText: "Todas las notas enviadas sobre esta persona, sin importar quién las escribió.",
     mineText: "Las notas enviadas que usted escribió sobre esta persona.",

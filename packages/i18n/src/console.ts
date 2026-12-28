@@ -137,7 +137,7 @@ export const consoleWords = {
   missing: { title: "We couldn't find that page", text: "The link may be old, or the agency's short name changed.", home: "Go to Tenants" },
   tenantStatus: { onboarding: "Setting up", active: "Live", suspended: "Suspended", closed: "Closed" } satisfies Record<TenantStatus, string>,
   tenantFlag: {
-    ai_pack: { label: "AI pack", about: "Consultants dictate individual notes, reviewers check a note for gaps, and a referral PDF fills the referral form. A paid add-on." },
+    ai_pack: { label: "AI pack", about: "Consultants dictate clinical notes, reviewers check a note for gaps, and a referral PDF fills the referral form. A paid add-on." },
     phone_integration: { label: "Phone integration", about: "Crisis line calls logged from the phone system." },
     payroll_direct: { label: "Direct payroll export", about: "Approved hours go straight to the payroll service." },
     nfc_cards: { label: "NFC check-in", about: "Consultants tap a card instead of scanning a code." },
@@ -288,7 +288,7 @@ export const consoleWords = {
     explain: {
       activeStaff: "People who signed in to the agency's apps at least once in the month.",
       visits: "Visits dated in the month, done or still booked. Cancelled visits are left out.",
-      notesSigned: "Individual notes submitted in the month.",
+      notesSigned: "Clinical notes submitted in the month.",
       fileBytes: "Photos, documents and signed PDFs the agency keeps: today's size for this month, the size at the month's end for a past month. A dash means no size was recorded that month. Storage cost grows with it.",
       routeLookups: "Road-distance lookups for mileage, one per trip. Routing runs on our own server, so there is no fee for each lookup; many lookups only add load to that server.",
       textsSent: "Text messages sent for the agency, such as portal sign-in codes. Each text costs money, so this cost grows with use.",

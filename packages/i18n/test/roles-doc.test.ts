@@ -12,7 +12,7 @@ const ROWS: Record<string, RoleCapability> = {
   Authorizations: "authorizations",
   "Schedule visits": "schedule",
   "Check in/out": "check_in",
-  "Individual notes": "individual_notes",
+  "Clinical notes": "individual_notes",
   "Behavior data": "behavior_data",
   "Approve visits/expenses": "approve_visits",
   "Client plans and documents": "plans",

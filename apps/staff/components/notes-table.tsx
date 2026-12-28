@@ -6,7 +6,7 @@ import { getWords } from "@/lib/lang";
 import { STATUS_TONE } from "@/lib/visits";
 
 /**
- * VISIT-20 (D-128): submitted individual notes as rows, the same on an
+ * VISIT-20 (D-128): submitted clinical notes as rows, the same on an
  * individual's Notes tab and a facility's page. `individual` adds who each
  * note is about; someone the reader does not work with shows by initials.
  */

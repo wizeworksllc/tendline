@@ -1,5 +1,5 @@
 // VISIT-20 (D-93): everyone on an individual's team, and everyone the office
-// assigned to a facility, reads every submitted individual note there, whoever wrote it.
+// assigned to a facility, reads every submitted clinical note there, whoever wrote it.
 // A note may have no visit (D-128), so each is found by its own ID.
 import type { LocalTime, NoteAddendum, NoteAnswers, NoteField, VisitStatus } from "./index.ts";
 

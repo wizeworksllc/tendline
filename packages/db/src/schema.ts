@@ -1242,7 +1242,7 @@ export const agencySettings = app.table("agency_settings", {
   updatedBy: uuid("updated_by"),
 });
 
-/** VISIT-07: one row per version of a service's individual note template. Rows are never changed. */
+/** VISIT-07: one row per version of a service's clinical note template. Rows are never changed. */
 export const noteTemplates = app.table("note_templates", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: tenantId(),

@@ -9,7 +9,7 @@ const fields: NoteField[] = [
   { key: "seen", label: "Behaviors", kind: "behaviors", required: true },
 ];
 
-describe("individual note form (VISIT-07)", () => {
+describe("clinical note form (VISIT-07)", () => {
   it("VISIT-07 counts only real answers to required fields", () => {
     const plan = { behaviors: ["Elopement"], steps: [] };
     expect(progress(fields, {}, plan)).toEqual({ done: 0, of: 3 });

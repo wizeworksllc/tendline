@@ -55,7 +55,7 @@ describe("consultant work lists on the index page standard (D-131)", () => {
     expect([...MY_NOTICE_FILTERS]).toEqual(["all", "unread"]);
   });
 
-  it("VISIT-24 D-131 shows Individual notes by a Which notes filter, kept as ?status=", () => {
+  it("VISIT-24 D-131 shows Clinical notes by a Which notes filter, kept as ?status=", () => {
     const page = read("app/notes/page.tsx");
     // The words typed go to the API in a body, never into the address.
     expect(read("app/notes/notes-table.tsx")).toContain("find={findMyNotes}");

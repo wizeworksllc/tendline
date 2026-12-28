@@ -22,7 +22,7 @@ export async function generateMetadata() {
 }
 
 /**
- * VISIT-07, VISIT-09, VISIT-25, D-128: the visit's individual note, on its own
+ * VISIT-07, VISIT-09, VISIT-25, D-128: the visit's clinical note, on its own
  * page. It saves as a draft and is submitted on its own; nobody reviews it and
  * it never goes on the bill. Its writer adds addenda once it is submitted. The
  * visit's service log is at `/visits/[id]/service-log`.

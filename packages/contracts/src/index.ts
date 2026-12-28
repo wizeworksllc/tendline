@@ -141,7 +141,7 @@ export interface RegionalCenter {
 /** GET /api/v1/settings/regional-centers */
 export interface RegionalCenterSummary extends RegionalCenter {
   serviceCount: number;
-  /** The kinds of its active services: each needs a individual note template (VISIT-07). */
+  /** The kinds of its active services: each needs a clinical note template (VISIT-07). */
   serviceKinds: ClientService[];
   /** Clients with status active whose Regional Center this is. */
   activeClients: number;
@@ -2672,7 +2672,7 @@ export interface PlanSectionTemplate {
   required?: boolean;
   /** For steps: how many print on the H.E.L.P. card. */
   onCard?: number;
-  /** For rows: the client's target behaviors, offered by a individual note's behaviors field (VISIT-07). */
+  /** For rows: the client's target behaviors, offered by a clinical note's behaviors field (VISIT-07). */
   targets?: boolean;
   /** D-40: the heading and hint in Spanish, shown to families who read Spanish. */
   es?: { title: string; hint?: string };
@@ -4137,10 +4137,10 @@ export interface RetentionPage {
 }
 
 // ---------------------------------------------------------------------------
-// Individual note templates (VISIT-07, PLAT-07)
+// Clinical note templates (VISIT-07, PLAT-07)
 
 /**
- * The kinds of field a individual note can have. behaviors picks from the target
+ * The kinds of field a clinical note can have. behaviors picks from the target
  * behaviors in the client's plan; plan_steps picks from the steps of the
  * client's final plan for the visit's service (a crisis visit: the crisis
  * plan's de-escalation steps).
@@ -4153,7 +4153,7 @@ export const NOTE_CHOICE_KINDS = ["choice", "multi_choice"] as const satisfies r
 /** Limits on a template, checked by the API and shown in the editor. */
 export const NOTE_TEMPLATE_LIMITS = { fields: 40, label: 80, hint: 160, options: 20, option: 60, name: 80, minSentences: 10 } as const;
 
-/** One field of a individual note. The key stays the same across versions, so answers line up. */
+/** One field of a clinical note. The key stays the same across versions, so answers line up. */
 export interface NoteField {
   key: string;
   label: string;
@@ -4191,7 +4191,7 @@ export interface NoteTemplateInput {
   fields: NoteField[];
 }
 
-/** The kinds a service log field can have. Behaviors and plan steps go on the individual note (D-140). */
+/** The kinds a service log field can have. Behaviors and plan steps go on the clinical note (D-140). */
 export const LOG_FIELD_KINDS = ["short_text", "long_text", "choice", "multi_choice", "number", "yes_no"] as const satisfies readonly NoteFieldKind[];
 /** The fields every service log knows. `performed` is on every template and always required. */
 export const LOG_KEYS = { performed: "services_performed", details: "additional_details" } as const;
@@ -5123,7 +5123,7 @@ export interface AuditLog {
 }
 
 /**
- * VISIT-07: one answer on a individual note. Text for short and long text and a
+ * VISIT-07: one answer on a clinical note. Text for short and long text and a
  * choice; a list for several choices and behaviors; a number; true or false for yes/no.
  */
 export type NoteAnswer = string | string[] | number | boolean;
@@ -5233,7 +5233,7 @@ export interface NewIndividualNoteInput {
   answers: NoteAnswers;
 }
 
-/** One of the reader's own individual notes (VISIT-24). */
+/** One of the reader's own clinical notes (VISIT-24). */
 export interface MyNoteRow {
   id: string;
   /** Null for a note with no visit. */

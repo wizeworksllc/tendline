@@ -1,4 +1,4 @@
-// VISIT-20 (D-93): individual notes for everyone who works with a person or a
+// VISIT-20 (D-93): clinical notes for everyone who works with a person or a
 // place, whoever wrote them. Only submitted notes: a draft is its writer's. A
 // note may have no visit (D-128), so each is found by its own ID.
 //
@@ -18,8 +18,8 @@ import { addendaOf, readsWholeNote, startableTemplates } from "./individual-note
 import { parseListSearch, parseSearchWords } from "./parse.ts";
 import { local, minutesApart, split, viewerToday } from "./time.ts";
 
-const NOT_FOUND = "No individual notes of yours with that ID";
-const NOT_YOUR_ROLE = "Your role does not read whole individual notes";
+const NOT_FOUND = "No clinical notes of yours with that ID";
+const NOT_YOUR_ROLE = "Your role does not read whole clinical notes";
 
 /**
  * A submitted note, at its newest submitted version. A visit's note written before D-128 can have older versions,

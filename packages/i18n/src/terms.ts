@@ -313,9 +313,9 @@ export interface Terms {
   mileageStartNote: Record<MileageStart, string>;
   /** TEN-03: what each of the agency's web addresses serves. */
   domainKind: Record<DomainKind, string>;
-  /** VISIT-07: the kinds of field an individual note can have. */
+  /** VISIT-07: the kinds of field a clinical note can have. */
   noteFieldKind: Record<NoteFieldKind, string>;
-  /** VISIT-07: why an individual note can't be changed now, as one sentence. */
+  /** VISIT-07: why a clinical note can't be changed now, as one sentence. */
   noteLock: Record<NoteLock, string>;
   /** PLAT-01: the rows of the roles table. */
   roleCapability: Record<RoleCapability, string>;
@@ -929,7 +929,7 @@ const en: Terms = {
     authorizations: "Authorizations",
     schedule: "Schedule visits",
     check_in: "Check in and out",
-    individual_notes: "Individual notes",
+    individual_notes: "Clinical notes",
     behavior_data: "Behavior data",
     approve_visits: "Approve visits and expenses",
     plans: "Individuals' plans and documents",
@@ -1028,7 +1028,7 @@ const en: Terms = {
     calendar_connection: "Calendar connection",
     place_assignment: "Center or partner assignment",
     special_report: "Special incident report",
-    individual_note: "Individual note",
+    individual_note: "Clinical note",
     visit: "Visit",
     plan: "Plan",
     on_call: "On-call roster",
@@ -1685,7 +1685,7 @@ const es: Terms = {
     authorizations: "Autorizaciones",
     schedule: "Programar visitas",
     check_in: "Registrar entrada y salida",
-    individual_notes: "Notas individuales",
+    individual_notes: "Notas clínicas",
     behavior_data: "Datos de conducta",
     approve_visits: "Aprobar visitas y gastos",
     plans: "Planes y documentos de la persona",
@@ -1784,7 +1784,7 @@ const es: Terms = {
     calendar_connection: "Conexión de calendario",
     place_assignment: "Asignación a un centro o socio",
     special_report: "Informe de incidente especial",
-    individual_note: "Nota individual",
+    individual_note: "Nota clínica",
     visit: "Visita",
     plan: "Plan",
     on_call: "Turnos de guardia",

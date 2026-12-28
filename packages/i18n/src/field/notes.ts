@@ -1,8 +1,8 @@
-// The consultant app's words for a person's own individual notes, a note with
+// The consultant app's words for a person's own clinical notes, a note with
 // no visit, and addenda (VISIT-24, VISIT-25, D-128), English and Spanish.
 
 const en = {
-  title: "Individual notes",
+  title: "Clinical notes",
   lede: "The notes you write. Drafts first, then the ones you submitted.",
   searching: "Searching…",
   noMatch: "No notes match",
@@ -58,7 +58,7 @@ const en = {
   keepWriting: "Keep writing",
   back: "Back",
   /** D-128: the note's card on the visit's service log. */
-  cardTitle: "Individual note",
+  cardTitle: "Clinical note",
   noNoteYet: "No note yet",
   optional: "Optional",
   cardText: "You can submit the visit without a note.",
@@ -73,7 +73,7 @@ const en = {
 };
 
 const es: typeof en = {
-  title: "Notas individuales",
+  title: "Notas clínicas",
   lede: "Las notas que usted escribe. Primero los borradores, después las que envió.",
   searching: "Buscando…",
   noMatch: "Ninguna nota coincide",
@@ -121,7 +121,7 @@ const es: typeof en = {
   adding: "Agregando…",
   keepWriting: "Seguir escribiendo",
   back: "Volver",
-  cardTitle: "Nota individual",
+  cardTitle: "Nota clínica",
   noNoteYet: "Aún no hay nota",
   optional: "Opcional",
   cardText: "Puede enviar la visita sin una nota.",

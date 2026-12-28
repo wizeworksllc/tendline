@@ -11,7 +11,7 @@ import { saveNote, submitNote } from "./actions";
 import { Dictate } from "./dictate";
 
 /**
- * VISIT-07, VISIT-09, D-128: the visit's individual note. With no signal a save
+ * VISIT-07, VISIT-09, D-128: the visit's clinical note. With no signal a save
  * waits on the phone (VISIT-06). Once submitted, its writer adds addenda under
  * it (VISIT-25). The visit's service log is submitted on its own (SubmitVisit).
  */

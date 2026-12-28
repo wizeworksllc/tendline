@@ -18,7 +18,7 @@ export function answerText(a: NoteAnswer | undefined, common: StaffWords["common
   return s === "" ? null : s;
 }
 
-/** VISIT-07, D-128: the consultant's individual note, read-only, field by field on its template version, with its addenda (VISIT-25). */
+/** VISIT-07, D-128: the consultant's clinical note, read-only, field by field on its template version, with its addenda (VISIT-25). */
 export async function IndividualNoteCard({ page, me, canSettings = false }: { page: IndividualNotePage; me: string | null; canSettings?: boolean }) {
   const { t: words, terms, f } = await getWords();
   const t = words.visits.note;

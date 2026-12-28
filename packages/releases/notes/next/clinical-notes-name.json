@@ -1,0 +1,24 @@
+{
+  "kind": "changed",
+  "apps": {
+    "field": {
+      "roles": [
+        "consultant",
+        "bcba"
+      ],
+      "place": "individualNotes"
+    }
+  },
+  "requirements": [
+    "VISIT-07",
+    "VISIT-24"
+  ],
+  "en": {
+    "title": "Individual notes are now Clinical notes",
+    "text": "Only the name changed. Your notes and drafts are where they were."
+  },
+  "es": {
+    "title": "Notas individuales ahora es Notas clínicas",
+    "text": "Solo cambió el nombre. Sus notas y borradores siguen donde estaban."
+  }
+}
