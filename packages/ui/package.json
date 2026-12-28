@@ -95,9 +95,9 @@
     "tailwindcss": ">=4.3.0"
   },
   "dependencies": {
-    "@fontsource/dm-mono": "^5.3.1",
-    "@fontsource/dm-sans": "^5.3.1",
-    "@fontsource/nunito": "^5.3.1",
+    "@fontsource/dm-mono": "^6.0.0",
+    "@fontsource/dm-sans": "^6.0.0",
+    "@fontsource/nunito": "^6.0.0",
     "@tendline/contracts": "workspace:*",
     "@tendline/domain": "workspace:*",
     "@tendline/i18n": "workspace:*",

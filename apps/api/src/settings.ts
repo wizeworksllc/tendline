@@ -207,9 +207,9 @@ export function settingsRoutes(db: Db) {
 
   // D-114: with the first service it pays for, when that is known.
   r.post("/regional-centers", async (c) => {
-    const body = await c.req.json().catch(() => null);
+    const body = (await c.req.json().catch(() => null)) as { service?: unknown } | null;
     const changes = parseCenter(body, true);
-    const first = body.service === undefined ? null : parseService(body.service);
+    const first = body?.service === undefined ? null : parseService(body.service);
     const created = await inTenant(c, async (tx) => {
       const [row] = await tx
         .insert(regionalCenters)

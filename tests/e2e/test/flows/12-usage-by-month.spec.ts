@@ -92,7 +92,7 @@ test("VISIT-32 the notice opens in place, and a dismissed one stays away", async
   await pill.getByRole("button", { name: "Dismiss" }).click();
   await expect(pill).toHaveCount(0);
   await page.reload();
-  await expect(page.getByRole("combobox")).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Find a person or add a filter" })).toBeVisible();
   await expect(pill).toHaveCount(0);
   await context.close();
 });
