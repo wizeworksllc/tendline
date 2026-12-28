@@ -3,6 +3,10 @@ import { cookies, headers } from "next/headers";
 import { EmptyState } from "@wizeworks/silicaui-react";
 import { AlertPill } from "@tendline/ui/alerts";
 import { AppAlerts } from "@/components/app-alerts";
+import { FieldCrisisCall } from "@/components/crisis/crisis-call";
+import { BarTenantProvider } from "@/components/bar-tenant";
+import { TenantTile } from "@/components/tenant-tile";
+import { dial } from "@tendline/ui/call-for-help";
 import { RunningCall } from "@/components/crisis/running-call";
 import { FieldSidebar, type FieldSidebarData } from "@/components/field-sidebar";
 import { SearchProvider } from "@/components/search";
@@ -29,7 +33,7 @@ import { PausedAgency } from "@tendline/ui/paused-agency";
 import { AppUpdatedDialog, UpdateReady } from "@tendline/ui/app-updated";
 import "@tendline/ui/fonts";
 import "./globals.css";
-import { lockMinutesFrom } from "@tendline/contracts";
+import { lockMinutesFrom, roleCan } from "@tendline/contracts";
 import { AppLock } from "@tendline/ui/auth";
 import { lockScript } from "@tendline/ui/lock-script";
 
@@ -105,6 +109,13 @@ export default async function RootLayout({ children, panel, modal }: { children:
             <SearchProvider label={navText("search", lang, branding.terminology)}>
               {/* Under 1024 px the dock and More at the bottom; from 1024 px the sidebar, like every app people work in (navigation.md §1). */}
               <PageBehind>
+              <BarTenantProvider tile={<TenantTile branding={branding} />} name={branding.shortName ?? branding.displayName}>
+              <FieldCrisisCall
+                me={me?.id ?? ""}
+                lang={lang}
+                number={branding.crisisLineNumber ? { text: branding.crisisLineNumber, href: dial(branding.crisisLineNumber) } : null}
+                right={roleCan(me?.roles ?? [], "crisis_log", "write") ? "log" : roleCan(me?.roles ?? [], "crisis_log", "read") ? "read" : "none"}
+              >
               <div className="app-frame min-h-dvh lg:flex" data-nav="side">
                 <FieldSidebar data={await sidebarData(branding, lang)} />
                 <div className="app-canvas app-compact flex min-h-dvh min-w-0 flex-1 flex-col lg:min-h-0">
@@ -117,6 +128,8 @@ export default async function RootLayout({ children, panel, modal }: { children:
                   <AlertPill />
                 </div>
               </div>
+              </FieldCrisisCall>
+              </BarTenantProvider>
               </PageBehind>
               <OutboxSync />
               {me && <AppLock branding={branding} minutes={lockMinutesFrom(process.env)} lang={lang} userId={me.id} name={me.name} />}

@@ -3,6 +3,9 @@ import { headers } from "next/headers";
 import { AlertPill } from "@tendline/ui/alerts";
 import { AppAlerts } from "@/components/app-alerts";
 import { LangProvider } from "@/components/lang";
+import { StaffCrisisCall } from "@/components/crisis-call";
+import { dial } from "@tendline/ui/call-for-help";
+import { rights } from "@/lib/rights";
 import { StaffSidebar } from "@/components/sidebar/staff-sidebar";
 import { SupportBanner } from "@/components/support-banner";
 import { OverPage, PageBehind } from "@/components/page-behind";
@@ -77,7 +80,7 @@ export default async function RootLayout({ children, panel, modal }: { children:
   if (!bare && !user) redirect(await returning(SIGN_IN_PATH));
 
   // NAV-12: the person's language, or the agency's default before sign-in.
-  const lang = await staffLang();
+  const [lang, can] = await Promise.all([staffLang(), rights()]);
   return (
     <html lang={lang} data-theme="tenant">
       <head>
@@ -94,6 +97,7 @@ export default async function RootLayout({ children, panel, modal }: { children:
         {user ? (
           // Around the sidebar too: it marks the page behind an open panel or modal.
           <PageBehind>
+          <StaffCrisisCall lang={lang} number={branding.crisisLineNumber ? { text: branding.crisisLineNumber, href: dial(branding.crisisLineNumber) } : null} right={can.crisisLog ? "log" : can.see.crisisCalls ? "read" : "none"}>
           <div className="app-frame min-h-dvh lg:flex" data-nav="side">
             <StaffSidebar branding={branding} user={user} />
             {/* PLAT-01 automatic logoff. Support access leaves the agency and says so on the support page. */}
@@ -115,6 +119,7 @@ export default async function RootLayout({ children, panel, modal }: { children:
                 <AlertPill />
             </main>
           </div>
+          </StaffCrisisCall>
           </PageBehind>
         ) : (
           // Signed out: the sign-in pages draw their own frame (PLAT-01).

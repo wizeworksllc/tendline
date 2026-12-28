@@ -16,6 +16,7 @@ import {
 } from "@wizeworks/silicaui-react";
 import { crisisFrameWords, LOCALES, type CrisisFrameWords, type CrisisKeep, type Lang } from "@tendline/i18n";
 import { PhoneOff, UserPlus, WifiOff } from "../../icons.ts";
+import { useOpenCrisisCall } from "../crisis-call/crisis-call.tsx";
 import { callClock, callDuration, currentStep, leaveTarget } from "./crisis-call.ts";
 
 // Crisis mode (components.md, CrisisFrame): the screen a crisis call is logged
@@ -106,11 +107,11 @@ export function CrisisBand(p: CrisisBandProps) {
         <span className="sr-only" aria-live="polite">
           {p.summary}
         </span>
-        <span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-neutral-content/80">
+        <span className="flex min-w-0 flex-1 items-baseline gap-1.5 text-neutral-content/80 @4xl:min-w-44">
           <span className="sr-only">{w.client}</span>
           <span className="font-semibold text-neutral-content">{p.initials}</span>
           {/* Beside the initials only when the band is one line; it wraps there, never cut off. */}
-          <span className="hidden min-w-0 [overflow-wrap:anywhere] @4xl:inline">· {caller}</span>
+          <span className="hidden min-w-0 wrap-break-word @4xl:inline">· {caller}</span>
         </span>
         <span className="hidden min-w-0 shrink items-center gap-1.5 text-sm @4xl:flex @4xl:max-w-72" data-crisis-status="">
           {p.offline && <WifiOff aria-hidden className="size-4 shrink-0" />}
@@ -333,6 +334,8 @@ export function CrisisFrame(p: CrisisFrameProps) {
     return () => clearInterval(id);
   }, []);
   const ended = p.endedSeconds != null;
+  // CRISIS-07: the red button in the navigation shows this call's time.
+  useOpenCrisisCall(p.startedAt, p.endedSeconds ?? null);
   const seconds = ended ? p.endedSeconds! : Math.floor((now - p.startedAt) / 1000);
 
   useEffect(() => {

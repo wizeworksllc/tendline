@@ -8,6 +8,9 @@ import { monthDay, shiftDay, weekdayShort } from "./visits";
 /** "8 AM", "11:30 PM": whole hours without the minutes. */
 export const hour = (time: string, lang: Lang) => staffFormat(lang).clock(time).replace(":00", "");
 
+/** When a shift ends: "8 PM" today, "Mon 8 AM" on another day. */
+export const until = (end: LocalTime, today: string, lang: Lang) => (end.day === today ? hour(end.time, lang) : at(end, lang));
+
 /** "Mon 8 AM". */
 export const at = (t: LocalTime, lang: Lang) => `${weekdayShort(t.day, lang)} ${hour(t.time, lang)}`;
 

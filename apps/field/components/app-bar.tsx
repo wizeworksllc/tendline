@@ -1,4 +1,6 @@
 import { Heading, Navbar } from "@wizeworks/silicaui-react";
+import { CrisisCallButton } from "@tendline/ui/crisis-call";
+import { BarTenant } from "./bar-tenant";
 import { SyncState } from "./outbox-sync";
 import { SearchButton } from "./search";
 import { PAGE_TITLE } from "@/lib/title";
@@ -7,16 +9,15 @@ import { PAGE_TITLE } from "@/lib/title";
 export const PAGE = "px-4 pt-4 md:px-8 md:pt-6 lg:px-10";
 
 /**
- * What this screen is. Under 1024 px, a sticky top bar with the agency's
- * mark or a way back. A main screen (no way back) ends with search and the
- * sync icon (D-66, D-91), after the page's own badge if it has one, with what
- * the page adds between them (`tools`: Today's bell, D-92); any
- * other screen shows the sync icon when it asks for it (`sync`). From
- * 1024 px the sidebar holds all of that, so this is the page's own heading,
- * with `crumb` (a Breadcrumb) on its own line above the title.
+ * What this screen is. Under 1024 px, a sticky top bar with the agency's tile
+ * or a way back, then the red Crisis call button (CRISIS-07), search on a main
+ * screen (D-91), what the page adds (`tools`: Today's bell, D-92) and the
+ * sync icon (D-66). The title is the page's own heading under the bar, as in
+ * the office app, so the button never cuts it short. From 1024 px the sidebar
+ * holds what the bar does, and only the heading is left, with `crumb` (a
+ * Breadcrumb) on its own line above it and the page's buttons (`end`) beside it.
  */
 export function AppBar({
-  mark,
   start,
   crumb,
   title,
@@ -24,7 +25,6 @@ export function AppBar({
   tools,
   sync,
 }: {
-  mark?: React.ReactNode;
   start?: React.ReactNode;
   crumb?: React.ReactNode;
   title: React.ReactNode;
@@ -33,29 +33,35 @@ export function AppBar({
   sync?: boolean;
 }) {
   return (
-    <Navbar data-app-bar className={`sticky top-0 z-20 shrink-0 gap-2 lg:static lg:min-h-0 lg:border-0 lg:bg-transparent lg:px-10 lg:pt-8 lg:pb-0 lg:shadow-none ${crumb ? "lg:flex-wrap lg:gap-y-1" : ""}`}>
-      {crumb && <div className="hidden basis-full lg:block">{crumb}</div>}
-      {start ?? (mark && <span className="lg:hidden">{mark}</span>)}
-      <Heading level={1} size={5} className={`min-w-0 flex-1 truncate lg:whitespace-normal ${PAGE_TITLE}`}>
-        {title}
-      </Heading>
-      {end}
-      {!start && <SearchButton />}
-      {tools}
-      {(sync ?? (!start && !end)) && <SyncState />}
-    </Navbar>
+    <>
+      <Navbar data-app-bar className="sticky top-0 z-20 shrink-0 gap-2 lg:hidden">
+        {start ?? <BarTenant />}
+        <span className="flex-1" />
+        <CrisisCallButton place="bar" />
+        {!start && <SearchButton />}
+        {tools}
+        {(sync ?? (!start && !end)) && <SyncState />}
+      </Navbar>
+      <div data-page-title="" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 px-4 pt-4 md:px-8 md:pt-6 lg:gap-x-2 lg:px-10 lg:pt-8">
+        {crumb && <div className="hidden basis-full lg:block">{crumb}</div>}
+        <Heading level={1} size={4} className={`min-w-0 flex-1 ${PAGE_TITLE}`}>
+          {title}
+        </Heading>
+        {end}
+      </div>
+    </>
   );
 }
 
 /**
- * The line under the title and the page's main buttons, first in `main`. From
- * 1024 px it closes the page gap under the bar, so title, line and buttons sit
+ * The line under the title and the page's main buttons, first in `main`. It
+ * closes the page gap under the title, so title, line and buttons sit
  * as in the office's PageHeader (D-150): 4 px under the title, the buttons at
  * the right, level with the foot of the line.
  */
 export function PageLede({ name, children, actions, className = "" }: { /** Who or what the page is about, above the line. */ name?: React.ReactNode; children: React.ReactNode; actions?: React.ReactNode; className?: string }) {
   return (
-    <div data-page-lede="" className={`-mt-1 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 lg:-mt-5 lg:items-end ${className}`}>
+    <div data-page-lede="" className={`-mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4 md:-mt-5 lg:items-end ${className}`}>
       <div className="flex min-w-0 flex-col gap-0.5">
         {name && <span className="text-xl font-semibold">{name}</span>}
         <p className="max-w-prose text-sm text-secondary md:text-base">{children}</p>

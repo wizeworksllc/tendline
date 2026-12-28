@@ -4,12 +4,11 @@ import { PlanSteps } from "@/components/plan-steps";
 import { StateLabel } from "@/components/state-label";
 import { RunningFacts, ThisVisitCard } from "@/components/visit/facts";
 import { Recorder } from "@/components/visit/recorder";
-import { FOOTER_CALL } from "@/components/visit/footer";
 import { RunningVisit } from "@/components/visit/running-visit";
 import { CallCard, CrisisPlanButton, LastVisitCard } from "@/components/visit/side-cards";
 import { TimeCard, TimeStrip } from "@/components/visit/time-card";
-import { CrisisLine, VisitBar } from "@/components/visit/visit-bar";
-import { api, getAiAvailable, getBranding } from "@/lib/api";
+import { VisitBar } from "@/components/visit/visit-bar";
+import { api, getAiAvailable } from "@/lib/api";
 import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { progress } from "@/lib/note";
@@ -30,9 +29,8 @@ export default async function RunningVisitPage({ params, searchParams }: { param
   const mine = await myVisit(id);
   const v = mine.visit;
   if (v.status !== "in_progress" || v.checkOut) redirect(`/visits/${id}`);
-  const [branding, words, today, note, ai] = await Promise.all([getBranding(), getWords(), readerToday(), notePage(id), getAiAvailable()]);
+  const [words, today, note, ai] = await Promise.all([getWords(), readerToday(), notePage(id), getAiAvailable()]);
   const { t } = words;
-  const crisisLine = branding!.crisisLineNumber;
   const client = clientName(v.client);
   const here = `/visits/${id}/run`;
   const plan = mine.plan && <PlanSteps plan={mine.plan} fullHref={`/plans/${mine.plan.id}?from=${here}`} />;
@@ -40,7 +38,7 @@ export default async function RunningVisitPage({ params, searchParams }: { param
   const minutes = mine.minutesSoFar ?? 0;
   return (
     <>
-      <VisitBar mine={mine} state={<StateLabel text={t.home.checkedIn} tone="ok" />} crisisLine={crisisLine} words={words} />
+      <VisitBar mine={mine} state={<StateLabel text={t.home.checkedIn} tone="ok" />} words={words} />
       <RunningVisit
         visitId={id}
         client={client}
@@ -70,7 +68,6 @@ export default async function RunningVisitPage({ params, searchParams }: { param
             <CallCard mine={mine} words={words} />
           </>
         }
-        crisisLine={<CrisisLine number={crisisLine} label={t.home.crisisLine} className={FOOTER_CALL} />}
       />
     </>
   );

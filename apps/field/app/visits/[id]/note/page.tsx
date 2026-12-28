@@ -9,7 +9,7 @@ import { StateLabel } from "@/components/state-label";
 import { RecordedCard } from "@/components/visit/recorded-card";
 import { LastVisitCard } from "@/components/visit/side-cards";
 import { VisitBar } from "@/components/visit/visit-bar";
-import { api, getAiAvailable, getBranding } from "@/lib/api";
+import { api, getAiAvailable } from "@/lib/api";
 import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { myVisit } from "@/lib/visit";
@@ -40,14 +40,14 @@ export default async function VisitNotePage({ params }: { params: Promise<{ id: 
   const page = (await res.json()) as IndividualNotePage;
   // A service with no note template has no note to write.
   if (!page.template) redirect(openLogHref(id));
-  const [today, ai, branding, words] = await Promise.all([readerToday(), page.lock ? false : getAiAvailable(), getBranding(), getWords()]);
+  const [today, ai, words] = await Promise.all([readerToday(), page.lock ? false : getAiAvailable(), getWords()]);
   const { t, f } = words;
   const w = t.notes;
   const n = page.note;
   const state = n?.submittedAt ? <StateLabel text={w.done} tone="ok" /> : <StateLabel text={w.draft} tone="warning" />;
   return (
     <>
-      <VisitBar mine={mine} state={state} crisisLine={branding!.crisisLineNumber} words={words} />
+      <VisitBar mine={mine} state={state} words={words} />
       {/* D-131: the record's columns. The note comes first, so Submit note ends it before anything else on a phone. */}
       <main className={`${PAGE} pb-12`}>
         <RecordColumns

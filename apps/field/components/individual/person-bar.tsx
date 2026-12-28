@@ -4,17 +4,16 @@ import type { MyClient } from "@tendline/contracts";
 import { AlertTriangle, ShieldAlert } from "@tendline/ui/icons";
 import type { Words } from "@/components/today/top-card";
 import { AddLogLink } from "@/components/service-logs/add-log-link";
-import { CrisisLine } from "@/components/visit/visit-bar";
 import { reportHref } from "@/lib/incidents";
 
 const crisisPlanOf = (k: MyClient) => `/plans/${k.crisisPlanId}?from=/individuals/${k.client.id}`;
 
 /**
  * VISIT-23, D-131: the buttons in an individual's header, on every tab: Add
- * service log (D-148), the crisis plan and Report incident, sharing the width on a phone. From 1024 px
- * the crisis line joins them; below that it is in the bar, always in reach.
+ * service log (D-148), the crisis plan and Report incident, sharing the width on a phone. The
+ * Crisis call button is in the navigation (CRISIS-07).
  */
-export function PersonActions({ k, crisisLine, words: { t } }: { k: MyClient; crisisLine: string | null; words: Words }) {
+export function PersonActions({ k, words: { t } }: { k: MyClient; words: Words }) {
   return (
     <>
       <AddLogLink start={{ client: k.client.id }} label={t.serviceLogs.add} className="max-sm:w-full" />
@@ -28,7 +27,6 @@ export function PersonActions({ k, crisisLine, words: { t } }: { k: MyClient; cr
         <AlertTriangle aria-hidden />
         {t.home.reportIncident}
       </Button>
-      <CrisisLine number={crisisLine} label={t.home.crisisLine} className="max-lg:hidden" />
     </>
   );
 }

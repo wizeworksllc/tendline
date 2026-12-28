@@ -25,6 +25,7 @@ import {
 import { LogOut, Search, Settings2 } from "../../icons";
 import { extraText, shownCount, Tenant } from "./parts";
 import { SyncButton, SyncCard } from "../sync-card/sync-card";
+import { CrisisCallButton } from "../crisis-call/crisis-call";
 import { CrisisButton, CrisisCard } from "./crisis-card";
 import { PhoneNav } from "./phone-nav";
 import { YouBlock } from "./you-menu";
@@ -93,6 +94,9 @@ function Panel(props: PanelProps) {
         </SidebarHeaderBrand>
         <SidebarTrigger aria-label={isRail ? labels.expand : labels.collapse} aria-controls={navId} />
       </SidebarHeader>
+
+      {/* CRISIS-07: outside what scrolls, so it is always in reach. Only the apps with a crisis log have it. */}
+      <CrisisCallButton place={isRail ? "rail" : "sidebar"} />
 
       <SidebarContent>
         {onSearch && (
