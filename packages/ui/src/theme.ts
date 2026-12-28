@@ -2,6 +2,7 @@ import { customColorCss, themeTokenCss } from "@wizeworks/silicaui-html/theme";
 import type { Theme } from "@wizeworks/silicaui-html";
 import { contrastRatio, ON_PRIMARY_TEXT, TEXT_CONTRAST_MIN, type Branding } from "@tendline/contracts";
 import { TENDLINE_COLORS } from "./index.ts";
+import { tileColors } from "./tile-colors.ts";
 
 /**
  * TEN-03, PLAT-01 (D-60): the text colour on the agency's primary colour. The
@@ -33,13 +34,17 @@ export function agencyThemeColor(branding: Pick<Branding, "theme"> | null): stri
  * The agency's theme as CSS for [data-theme="tenant"]. Tokens the agency did
  * not set fall through to the Tendline default (@tendline/ui/tendline.css),
  * except the text on the primary colour, which is always one that reads.
+ * With its own main colour, the tiles and calendars are worked out from it too (D-168).
  * `<` is escaped so a stored value can never close the <style> element.
  */
 export function tenantCss(branding: Pick<Branding, "theme">): string {
   const { tokens: own = {}, dark, fonts } = branding.theme;
   const tokens = { ...own, "--color-primary-content": primaryContentFor(own) };
+  const primary = own["--color-primary"];
+  const tiles = primary ? tileColors(primary, tokens["--color-primary-content"], own["--color-accent"]) : null;
+  const tileCss = tiles ? `[data-theme="tenant"]{${Object.entries(tiles).map(([k, v]) => `${k}:${v}`).join(";")}}` : "";
   const theme: Theme = { name: "tenant", tokens, ...(dark && { dark }), ...(fonts && { fonts }) };
-  const css = themeTokenCss(theme, '[data-theme="tenant"]', "light") + customColorCss(theme);
+  const css = themeTokenCss(theme, '[data-theme="tenant"]', "light") + customColorCss(theme) + tileCss;
   return css.replace(/</g, "\\3c ");
 }
 

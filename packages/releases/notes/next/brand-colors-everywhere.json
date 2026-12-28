@@ -1,0 +1,20 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {},
+    "field": {}
+  },
+  "requirements": [
+    "TEN-03",
+    "VISIT-01",
+    "VISIT-31"
+  ],
+  "en": {
+    "title": "Your colors on tiles and calendars",
+    "text": "The number tiles and the visits on each calendar now use your agency's own colors. Orange and red still mean something needs a look."
+  },
+  "es": {
+    "title": "Sus colores en los cuadros y calendarios",
+    "text": "Los cuadros de números y las visitas de cada calendario ahora usan los colores de su agencia. El naranja y el rojo todavía indican que algo necesita atención."
+  }
+}

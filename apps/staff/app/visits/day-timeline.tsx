@@ -1,22 +1,13 @@
 import Link from "next/link";
 import { Card } from "@wizeworks/silicaui-react";
-import { clickableCardClasses } from "@wizeworks/silicaui-react/server";
 import type { VisitSummary } from "@tendline/contracts";
+import { visitStage } from "@tendline/domain";
 import { LOCALES } from "@tendline/i18n";
+import { visitColor } from "@tendline/ui/visit-look";
 import { clientLabel, listName } from "@/lib/clients";
 import { getWords } from "@/lib/lang";
-import { blockLanes, timelineHours, visitState } from "@/lib/visits";
+import { blockLanes, timelineHours } from "@/lib/visits";
 import { readerZone } from "@/lib/zone";
-import type { Tone } from "@/components/state-label";
-
-/** The block's left edge carries its state's colour; the words are in its label, its title and the table below. */
-export const EDGE: Record<Tone, string> = { // slop-ok: colour classes, not words
-  ok: "border-s-success",
-  waiting: "border-s-info",
-  warning: "border-s-warning",
-  error: "border-s-error",
-  muted: "border-s-base-300",
-};
 
 /** One lane of blocks, in rem: a 2.75rem block and its gap. */
 const LANE_REM = 3.25;
@@ -35,7 +26,7 @@ const minutesOf = (time: string) => {
  * whole view, as on the week board. fullNames: CLIENT-01, as on the table.
  */
 export async function DayTimeline({ visits, day, today, fullNames = false }: { visits: VisitSummary[]; day: string; today: string; fullNames?: boolean }) {
-  const { lang, t: words, f } = await getWords();
+  const { lang, t: words, terms, f } = await getWords();
   const t = words.visits.visits.timeline;
   const onDay = visits.filter((v) => v.scheduledStart.day === day);
   if (!onDay.length) return null;
@@ -86,7 +77,8 @@ export async function DayTimeline({ visits, day, today, fullNames = false }: { v
                 </Link>
                 <div className="relative" style={{ height: `${count * LANE_REM}rem` }}>
                   {mine.map((v) => {
-                    const state = visitState(v, lang);
+                    const stage = visitStage(v);
+                    const says = terms.visitStage[stage];
                     const name = clientLabel(v.client, fullNames, true);
                     const full = fullNames ? listName(v.client) : name;
                     const time = f.clock(v.scheduledStart.time);
@@ -95,13 +87,13 @@ export async function DayTimeline({ visits, day, today, fullNames = false }: { v
                       <Link
                         key={v.id}
                         href={`/visits/${v.id}`}
-                        title={`${f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)} · ${full} · ${v.staff.name} · ${state.text}`}
-                        className={clickableCardClasses({ className: `absolute h-11 min-w-[6.5rem] justify-center gap-0 overflow-hidden border-s-4 px-2 py-0.5 leading-tight no-underline ${EDGE[state.tone]}` })}
+                        title={`${f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)} · ${full} · ${v.staff.name} · ${says}`}
+                        className={`absolute flex h-11 min-w-[6.5rem] flex-col justify-center overflow-hidden rounded-field px-2 py-0.5 leading-tight no-underline hover:brightness-97 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-content ${visitColor(stage)}`}
                         style={{ top: `${lane * LANE_REM + 0.25}rem`, left: at(start(v)), width: `calc(${at(end(v))} - ${at(start(v))} - 4px)` }}
                       >
                         <span className="truncate text-sm font-semibold">{name}</span>
-                        <span className="truncate text-sm tabular-nums text-secondary">{time}</span>
-                        <span className="sr-only">{t.blockRest(state.text, f.clock(v.scheduledEnd.time))}</span>
+                        <span className="truncate text-sm tabular-nums">{time}</span>
+                        <span className="sr-only">{t.blockRest(says, f.clock(v.scheduledEnd.time))}</span>
                       </Link>
                     );
                   })}

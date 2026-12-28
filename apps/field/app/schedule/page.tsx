@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Badge, Button, Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wizeworks/silicaui-react";
 import { SCHEDULE_VIEWS, type CompanyEvent, type ScheduleView, type TimeOff } from "@tendline/contracts";
 import { hoursWords, timeOffKindName } from "@tendline/i18n";
-import { CalendarRange, ChevronLeft, ChevronRight, Plus } from "@tendline/ui/icons";
+import { AlertTriangle, CalendarRange, ChevronLeft, ChevronRight, Plus } from "@tendline/ui/icons";
+import { LOOK_OF, visitColor } from "@tendline/ui/visit-look";
 import { ViewSwitch } from "@tendline/ui/view-switch";
 import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { StateLabel } from "@/components/state-label";
@@ -142,7 +143,7 @@ function Week({ from, to, today, days, words }: ViewProps) {
                   <Marks day={d} days={days} words={words} />
                 </div>
                 {items.length ? (
-                  <ul className="-mx-1 flex flex-col divide-y divide-base-300">
+                  <ul className="flex flex-col gap-1.5">
                     {items.map((b) => <li key={b.kind === "visit" ? b.visit.id : b.session.id} className="min-w-0"><Entry booked={b} words={words} /></li>)}
                   </ul>
                 ) : (
@@ -191,14 +192,15 @@ function Month({ from, to, today, days, words, period }: ViewProps & { period: s
                       <Link href={week} aria-label={name} className="link link-hover w-fit font-semibold text-base-content no-underline">{number}</Link>
                       <Marks day={d} days={days} words={words} />
                       {items.length > 0 && (
-                        <ul className="flex min-w-0 flex-col gap-0.5 text-sm">
+                        <ul className="flex min-w-0 flex-col gap-1 text-sm">
                           {items.slice(0, SHOWN).map((b) => {
                             const e = entryOf(b, words);
-                            const whole = `${e.start} ${e.who}, ${e.what}`;
+                            const whole = [`${e.start} ${e.who}`, e.what, e.says].filter(Boolean).join(", ");
                             return (
                               <li key={e.id} className="min-w-0">
-                                <Link href={e.href} aria-label={whole} title={whole} className="link link-hover block truncate text-base-content no-underline">
-                                  <span className="text-secondary tabular-nums">{e.start}</span> {e.who}
+                                <Link href={e.href} aria-label={whole} title={whole} className={`flex min-w-0 items-center gap-1 rounded-field px-1.5 py-0.5 no-underline hover:brightness-97 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-base-content ${visitColor(e.stage)}`}>
+                                  {LOOK_OF[e.stage] === "attention" && <AlertTriangle aria-hidden className="size-3.5 flex-none" />}
+                                  <span className="truncate"><span className="tabular-nums">{e.start}</span> {e.who}</span>
                                 </Link>
                               </li>
                             );

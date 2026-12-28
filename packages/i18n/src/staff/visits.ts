@@ -21,7 +21,7 @@ const en = {
       /** PLAT-08: read after a visit tile's visible name and start time, so its name starts with what shows. No state when the tile shows it. */
       blockRest: (state: string | null, end: string) => (state ? `· ${state}, to ${end}` : `to ${end}`),
       now: (time: string) => `The red line is now (${time}).`,
-      key: "The color on each block's edge is where the visit stands. Select a block to open it.",
+      key: "The color of each block is where the visit stands. Select a block to open it.",
     },
     exportFailed: "The export could not be made. Go back and choose a period of 92 days or fewer.",
     previousDay: "Previous day",
@@ -85,9 +85,9 @@ const en = {
     empty: (thisWeek: boolean, label: string) => `No visits booked ${thisWeek ? "this week" : `for ${label}`}`,
     emptyText: "Visits booked for the week show here, one row for each consultant.",
     table: (label: string) => `Visits, ${label}`,
-    /** VISIT-01: under the board. A visit only booked shows no word; its edge colour says the rest. */
-    key: "The color on each visit's edge is where it stands. A visit only booked shows no word.",
-    initials: "Individuals show as initials. The color on each visit's edge is where it stands.",
+    /** VISIT-01: under the board. A visit only booked shows no word; its colour says the rest. */
+    key: "The color of each visit is where it stands. A visit only booked shows no word.",
+    initials: "Individuals show as initials. The color of each visit is where it stands.",
   },
   /** VISIT-01, D-47: where the day's visits checked in. */
   map: {
@@ -853,7 +853,7 @@ const es: Words = {
       label: "Las visitas del día por consultor y hora",
       blockRest: (state, end) => (state ? `· ${state}, hasta las ${end}` : `hasta las ${end}`),
       now: (time) => `La línea roja es ahora (${time}).`,
-      key: "El color del borde de cada bloque dice cómo va la visita. Seleccione un bloque para abrirla.",
+      key: "El color de cada bloque dice cómo va la visita. Seleccione un bloque para abrirla.",
     },
     exportFailed: "No se pudo hacer la exportación. Vuelva atrás y elija un período de 92 días o menos.",
     previousDay: "Día anterior",
