@@ -18,8 +18,9 @@ describe("the consultant app's places", () => {
 
   it("NAV-15 a page belongs to one place at most", () => {
     expect(currentAt("/")).toEqual(["today"]);
-    expect(currentAt("/visits/v1/note")).toEqual(["schedule"]);
-    expect(currentAt("/visits/v1/service-log")).toEqual(["service-logs"]);
+    expect(currentAt("/visits/v1/note")).toEqual(["visits"]);
+    expect(currentAt("/visits/week")).toEqual(["visits"]);
+    expect(currentAt("/sessions/s1")).toEqual(["visits"]);
     expect(currentAt("/time")).toEqual(["time"]);
     expect(currentAt("/time/mileage")).toEqual(["time"]);
     expect(currentAt("/time-off")).toEqual(["timeOff"]);
@@ -28,9 +29,9 @@ describe("the consultant app's places", () => {
     expect(currentAt("/settings/hours")).toEqual([]);
   });
 
-  it("NAV-11 Individuals is in the phone dock, with the Regional Centers and partners in More", () => {
-    expect(DOCK).toContain("clients");
-    expect(DOCK).toHaveLength(4);
+  it("NAV-11 D-169 the phone dock is Today, Visits and Notes; Individuals, the Regional Centers and partners are in More", () => {
+    expect(DOCK).toEqual(["today", "visits", "notes"]);
+    expect(PLACES.some((p) => ["/schedule", "/service-logs"].includes(p.href))).toBe(false);
     expect(DOCK.every((id) => PLACES.some((p) => p.id === id))).toBe(true);
     const ids = PLACES.map((p) => p.id);
     expect(ids.slice(ids.indexOf("clients"), ids.indexOf("clients") + 3)).toEqual(["clients", "regionalCenters", "communityPartners"]);

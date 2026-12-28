@@ -95,7 +95,7 @@ export function WorkCard({ mine, words, className }: { mine: MyVisit; words: Wor
 }
 
 /** VISIT-20: the newest submitted note about the person, whoever wrote it, with a visit or none. `from`: the page to come back to. */
-export function LastVisitCard({ note: n, clientId, from, words: { t, f, terms }, className = "" }: { note: LastNote | null; clientId: string; from: string; words: Words; className?: string }) {
+export function LastVisitCard({ note: n, clientId, from, words: { t, f }, className = "" }: { note: LastNote | null; clientId: string; from: string; words: Words; className?: string }) {
   if (!n) return null;
   const w = t.visit.last;
   return (
@@ -104,7 +104,7 @@ export function LastVisitCard({ note: n, clientId, from, words: { t, f, terms },
         <CardHead title={w.title} href={`/notes/${n.noteId}?from=${from}`} link={w.open} />
         <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="font-semibold">{f.label(f.longDay(n.start.day))}</span>
-          <StateLabel {...noteState(n.status, { t, terms })} size="sm" />
+          <StateLabel {...noteState({ t })} size="sm" />
         </span>
         {n.words && <p className="line-clamp-4 text-sm">“{n.words}”</p>}
         <span className="text-sm text-secondary">{w.by(n.staff, n.minutes ? f.duration(n.minutes) : null)}</span>

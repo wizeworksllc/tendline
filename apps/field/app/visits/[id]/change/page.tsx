@@ -9,6 +9,7 @@ import { getWords } from "@/lib/lang";
 import { myVisit } from "@/lib/visit";
 import { readerToday } from "@/lib/zone";
 import { ChangeForm } from "./change-form";
+import { MissedForm } from "./missed-form";
 
 export async function generateMetadata() {
   return { title: (await getWords()).t.change.title };
@@ -26,10 +27,11 @@ async function bookingOptions(): Promise<VisitOptions> {
  * has not started, or it and its later repeats (SCHED-01). The client and the
  * authorization stay; the office gives a visit to someone else. D-152: a
  * modal: when and where, with Cancel and Save changes at its foot, and the way
- * to cancel the visit, which asks first.
+ * to cancel the visit, which asks first. ?missed=1: it was due and did not happen (D-169).
  */
-export default async function ChangeVisitPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+export default async function ChangeVisitPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ missed?: string }> }) {
+  const [{ id }, { missed }] = await Promise.all([params, searchParams]);
+  const notHappened = missed === "1";
   const [mine, options, today, { t, f }] = await Promise.all([myVisit(id), bookingOptions(), readerToday(), getWords()]);
   const w = t.change;
   const v = mine.visit;
@@ -37,13 +39,15 @@ export default async function ChangeVisitPage({ params }: { params: Promise<{ id
   const name = clientName(v.client);
   const visit = `/visits/${id}`;
   return (
-    <PageModal back={visit} title={w.title} sub={`${name} · ${when} · ${v.service.name}`}>
+    <PageModal back={visit} title={notHappened ? t.serviceLogs.notHappened : w.title} sub={`${name} · ${when} · ${v.service.name}`}>
       {v.status !== "scheduled" ? (
         <FormModalBody>
           <PageNote color="info">
             <AlertDescription>{w.notChangeable}</AlertDescription>
           </PageNote>
         </FormModalBody>
+      ) : notHappened ? (
+        <MissedForm visitId={id} />
       ) : (
         <ChangeForm
           visit={v}

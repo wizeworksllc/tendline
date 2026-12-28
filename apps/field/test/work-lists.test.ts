@@ -21,15 +21,15 @@ describe("consultant work lists on the index page standard (D-131)", () => {
     expect(read("components/tasks/task-list.tsx")).toContain("foot={ListFoot}");
   });
 
-  it("VISIT-19 D-131 shows Service logs by a Status and a service filter, D-148 on All, and no name in the address", () => {
-    const table = read("components/service-logs/logs-table.tsx");
+  it("VISIT-19 D-131 shows Visits by a Status and a service filter, D-148 on All, and no name in the address", () => {
+    const table = read("components/visits/visits-table.tsx");
     expect(table).not.toContain("IndexFilters");
     expect(table).toContain("const name = clientName(v.client)");
     const top = read("components/service-logs/usage.tsx");
     expect(top).toContain("<ServiceLogBar");
     expect(top).toContain("status={{ label: w.views, options:");
     // The words typed go to the API in a body, never into the address.
-    expect(top).toContain("findMyLogPeople");
+    expect(top).toContain("findMyPeople");
   });
 
   it("QA-01 QA-02 D-131 shows Incidents by a Status filter and an individual, and a change closes the open incident", () => {

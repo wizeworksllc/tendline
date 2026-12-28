@@ -33,10 +33,11 @@ test.describe("flow 11: add a service log", () => {
       await expect(page).toHaveURL(/\/settings\/service-log-templates(\?|$)/);
     }
 
-    // VISIT-30: Add service log on the individual's page knows who it is for.
+    // VISIT-30: Add visit on the individual's page knows who it is for.
     await page.goto(`${ORIGINS.staff}/individuals/${client.id}`);
-    await page.getByRole("link", { name: "Add service log" }).click();
-    await expect(page).toHaveURL(/\/approvals\/new\?/);
+    await page.getByRole("link", { name: "Add visit" }).first().click();
+    await expect(page).toHaveURL(/\/visits\/new\?/);
+    await page.getByRole("radio", { name: /^It already happened/ }).click();
     await expect(page.getByRole("combobox", { name: "Individual" })).toHaveValue(new RegExp(client.name.split(" ").at(-1)!));
     await page.getByRole("combobox", { name: "Consultant" }).selectOption({ label: await page.getByRole("option", { name: /^Nhia Vue/ }).first().innerText() });
     // Early in the morning today, at a minute of its own for each run: a person cannot be in two places at once.
@@ -49,7 +50,7 @@ test.describe("flow 11: add a service log", () => {
     await page.getByRole("textbox", { name: "Where in the community" }).fill("Roeding Park");
     await expect(page.getByText(QUESTION)).toBeVisible();
     // D-148: it is a panel over the individual's page, and closing asks before typed words are lost.
-    await expect(page.getByRole("dialog", { name: "Add service log" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Add visit" })).toBeVisible();
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Keep editing" }).click();
     await expect(page.getByRole("textbox", { name: "Where in the community" })).toHaveValue("Roeding Park");
@@ -57,7 +58,7 @@ test.describe("flow 11: add a service log", () => {
     await page.getByRole("button", { name: "Submit log" }).click();
     await expect(page.getByRole("textbox", { name: /^Services performed/ })).toHaveAttribute("aria-invalid", "true");
     // EXP-02 EXP-03 D-164: miles and an expense go on the log while it is added. The line left open is saved too.
-    const form = page.getByRole("dialog", { name: "Add service log" });
+    const form = page.getByRole("dialog", { name: "Add visit" });
     await form.getByRole("button", { name: "Add miles" }).click();
     await form.getByRole("textbox", { name: "Miles" }).fill("12.7");
     await form.getByRole("button", { name: "Add", exact: true }).click();
@@ -66,8 +67,8 @@ test.describe("flow 11: add a service log", () => {
     await form.getByRole("combobox", { name: "What for" }).selectOption({ label: "Parking" });
     await form.getByRole("textbox", { name: "Amount" }).fill("8");
     await page.getByRole("button", { name: "Save, not submitted" }).click();
-    await expect(page).toHaveURL(/\/approvals\/[0-9a-f]{8}-/);
-    const visitId = /approvals\/([0-9a-f-]{36})/.exec(page.url())![1]!;
+    await expect(page).toHaveURL(/\/visits\/[0-9a-f]{8}-/);
+    const visitId = /visits\/([0-9a-f-]{36})/.exec(page.url())![1]!;
     await expect(page.getByText("Community Outing: Roeding Park")).toBeVisible();
     await expect(page.getByText(/^12\.7 miles/)).toBeVisible();
     await expect(page.getByText("Parking · $8.00")).toBeVisible();
@@ -75,37 +76,35 @@ test.describe("flow 11: add a service log", () => {
     // The consultant finds it under To do and cannot submit it with nothing written.
     const phone = await onDevice(browser, "consultant");
     const log = await phone.newPage();
-    await log.goto(`${ORIGINS.field}/service-logs`);
+    await log.goto(`${ORIGINS.field}/visits?month=all`);
     await expect(log.locator(`a[href*="${visitId}"]`).first()).toBeVisible();
-    await log.goto(`${ORIGINS.field}/visits/${visitId}/service-log`);
-    // D-152: Submit visit comes only once the log is written, in its modal.
-    await expect(log.getByRole("button", { name: "Submit visit" })).toHaveCount(0);
-    await log.locator("[data-side-panel]").getByRole("link", { name: "Edit", exact: true }).click();
+    await log.goto(`${ORIGINS.field}/visits/${visitId}`);
+    // D-169: the log is written in the visit itself.
     const done = log.getByRole("textbox", { name: /^Services performed/ });
     await done.fill("Practised crossing at the light and asking for help.");
     await log.getByRole("textbox", { name: new RegExp(`^${QUESTION}`) }).fill("A cousin.");
     // D-164: the consultant changes the expense in place.
-    const edit = log.locator("[data-form-modal]");
+    const edit = log.locator("[data-side-panel]");
     await edit.getByRole("button", { name: "Change: Parking · $8.00" }).click();
     await edit.getByRole("textbox", { name: "Amount" }).fill("9.50");
     await edit.getByRole("button", { name: "Done" }).click();
     await edit.getByRole("button", { name: "Save", exact: true }).click();
     await expect(log.getByText("Parking · $9.50")).toBeVisible();
-    await log.getByRole("button", { name: "Submit visit" }).click();
-    await log.getByRole("alertdialog").getByRole("button", { name: "Submit visit" }).click();
+    await log.getByRole("button", { name: "Submit log" }).click();
+    await log.getByRole("alertdialog").getByRole("button", { name: "Submit log" }).click();
     await expect(log.getByRole("status").filter({ hasText: "Submitted for review" })).toBeVisible();
     // D-164: they stay open to change after it is submitted. Deleting asks first.
-    await log.goto(`${ORIGINS.field}/visits/${visitId}/service-log`);
+    await log.goto(`${ORIGINS.field}/visits/${visitId}`);
     await log.getByRole("button", { name: "Delete: Parking · $9.50" }).click();
     await log.getByRole("dialog", { name: "Delete this expense?" }).getByRole("button", { name: "Delete" }).click();
     await expect(log.getByText("Parking · $9.50")).toHaveCount(0);
     await phone.close();
 
     // Typed times wait for a person, and the list says what was done.
-    await page.goto(`${ORIGINS.staff}/approvals?view=review&month=all&size=100`);
-    const row = page.getByRole("row").filter({ has: page.locator(`a[href^="/approvals/${visitId}"]`) });
+    await page.goto(`${ORIGINS.staff}/visits/list?view=review&month=all&size=100`);
+    const row = page.getByRole("row").filter({ has: page.locator(`a[href^="/visits/${visitId}"]`) });
     await expect(row).toContainText("Practised crossing at the light");
-    await page.goto(`${ORIGINS.staff}/approvals/${visitId}`);
+    await page.goto(`${ORIGINS.staff}/visits/${visitId}`);
     await expect(page.getByText("A cousin.")).toBeVisible();
     // D-164: the office changes the miles from the open log.
     await page.getByRole("button", { name: "Change: 12.7 miles" }).click();

@@ -4,6 +4,7 @@ import type { VisitSummary } from "@tendline/contracts";
 import { visitStage } from "@tendline/domain";
 import { LOCALES } from "@tendline/i18n";
 import { visitColor } from "@tendline/ui/visit-look";
+import { PersonAvatar } from "@/components/person-avatar";
 import { clientLabel, listName } from "@/lib/clients";
 import { getWords } from "@/lib/lang";
 import { blockLanes, timelineHours } from "@/lib/visits";
@@ -55,7 +56,7 @@ export async function DayTimeline({ visits, day, today, fullNames = false }: { v
     <div className="hidden flex-col gap-2 xl:flex">
       <Card className="overflow-x-auto">
         <div className="min-w-[56rem]" role="group" aria-label={t.label}>
-          <div className="grid grid-cols-[11rem_minmax(0,1fr)] border-b border-base-300">
+          <div className="grid grid-cols-[14rem_minmax(0,1fr)] border-b border-base-300">
             <span />
             <div className="grid text-sm text-secondary" style={{ gridTemplateColumns: `repeat(${hours.length}, minmax(0, 1fr))` }}>
               {hours.map((h) => (
@@ -71,9 +72,10 @@ export async function DayTimeline({ visits, day, today, fullNames = false }: { v
             const lanes = blockLanes(mine.map((v) => ({ id: v.id, start: start(v), end: end(v) })), { first, last });
             const count = Math.max(1, ...[...lanes.values()].map((l) => l + 1));
             return (
-              <div key={id} className="grid grid-cols-[11rem_minmax(0,1fr)] border-b border-base-300 last:border-b-0">
-                <Link href={`/visits?staff=${id}${day === today ? "" : `&day=${day}`}`} className="link link-hover truncate px-3 py-3.5 text-sm font-semibold">
-                  {person}
+              <div key={id} className="grid grid-cols-[14rem_minmax(0,1fr)] border-b border-base-300 last:border-b-0">
+                <Link href={`/visits?staff=${id}${day === today ? "" : `&day=${day}`}`} className="link link-hover flex min-w-0 items-center gap-2.5 px-4 font-semibold sm:px-6">
+                  <PersonAvatar name={person} photoId={null} size="sm" label={false} className="flex-none" />
+                  <span className="min-w-0 truncate">{person}</span>
                 </Link>
                 <div className="relative" style={{ height: `${count * LANE_REM}rem` }}>
                   {mine.map((v) => {
@@ -87,12 +89,13 @@ export async function DayTimeline({ visits, day, today, fullNames = false }: { v
                       <Link
                         key={v.id}
                         href={`/visits/${v.id}`}
+                        scroll={false}
                         title={`${f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)} · ${full} · ${v.staff.name} · ${says}`}
                         className={`absolute flex h-11 min-w-[6.5rem] flex-col justify-center overflow-hidden rounded-field px-2 py-0.5 leading-tight no-underline hover:brightness-97 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-content ${visitColor(stage)}`}
                         style={{ top: `${lane * LANE_REM + 0.25}rem`, left: at(start(v)), width: `calc(${at(end(v))} - ${at(start(v))} - 4px)` }}
                       >
                         <span className="truncate text-sm font-semibold">{name}</span>
-                        <span className="truncate text-sm tabular-nums">{time}</span>
+                        <span className="truncate text-sm tabular-nums">{time}{stage === "late" ? ` · ${says}` : ""}</span>
                         <span className="sr-only">{t.blockRest(says, f.clock(v.scheduledEnd.time))}</span>
                       </Link>
                     );

@@ -9,16 +9,18 @@
 // current, and nothing else is: no visit record, address, plan or
 // authorization. Someone they do not work with keeps their initials (D-91).
 import { Hono, type Context } from "hono";
-import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, ilike, inArray, isNotNull, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { auditEvents, authorizations, clients, facilities, individualNotes, noteTemplates, placeAssignments, regionalCenters, staff, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { LAST_NOTE_WORDS, listPage, listSize, listSort, MY_NOTE_FILTERS, MY_NOTE_SORT_START, MY_NOTE_SORTS, NOTE_SCOPES, TEAM_NOTE_SORT_START, TEAM_NOTE_SORTS, TEAM_NOTES_PAGE, type NoteScope, type TeamNoteSort, type MyNoteSearch, type MyNoteSort, type LastNote, type MyNoteRow, type MyNotes, type NoteAnswers, type NoteField, type TeamNote, type TeamNoteRow, type TeamNotes } from "@tendline/contracts";
+import { type OfficeNoteRow, type OfficeNotes, LAST_NOTE_WORDS, listPage, listSize, listSort, MY_NOTE_FILTERS, MY_NOTE_SORT_START, MY_NOTE_SORTS, NOTE_SCOPES, TEAM_NOTE_SORT_START, TEAM_NOTE_SORTS, TEAM_NOTES_PAGE, type NoteScope, type TeamNoteSort, type MyNoteSearch, type MyNoteSort, type LastNote, type MyNoteRow, type MyNotes, type NoteAnswers, type NoteField, type NoteOptions, type TeamNote, type TeamNoteRow, type TeamNotes } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
-import { addendaOf, readsWholeNote, startableTemplates } from "./individual-notes.ts";
+import { addendaOf, currentTemplates, readsWholeNote, startableTemplates, writesNote } from "./individual-notes.ts";
 import { parseListSearch, parseSearchWords } from "./parse.ts";
 import { local, minutesApart, split, viewerToday } from "./time.ts";
 
 const NOT_FOUND = "No clinical notes of yours with that ID";
+/** The most visits Add note offers. */
+const OPEN_VISITS = 100;
 const NOT_YOUR_ROLE = "Your role does not read whole clinical notes";
 
 /**
@@ -30,7 +32,7 @@ const NEWEST = sql`(${individualNotes.submittedAt} is not null and not exists (
    where newer.visit_id = ${individualNotes.visitId} and newer.version > ${individualNotes.version} and newer.submitted_at is not null))`;
 
 /** When a note is listed: its visit's start, or when it was submitted for one with no visit. */
-const WHEN = sql`coalesce(${visits.scheduledStart}, ${individualNotes.submittedAt})`;
+const WHEN = sql`coalesce(${visits.scheduledStart}, ${individualNotes.submittedAt}, ${individualNotes.createdAt})`;
 
 /** The facilities the office has this person assigned to now. */
 async function assignedFacilities(tx: Tx, me: string): Promise<string[]> {
@@ -80,7 +82,7 @@ const NOTE_ORDER: Record<TeamNoteSort, SQL> = {
   writer: sql`lower(${staff.name})`,
 };
 
-function rowsQuery(tx: Tx, where: SQL | undefined, sort?: { key: TeamNoteSort; down: boolean }) {
+function rowsQuery(tx: Tx, where: SQL | undefined, sort?: { key: TeamNoteSort; down: boolean }, shown: SQL = NEWEST) {
   return tx
     .select({
       noteId: individualNotes.id,
@@ -91,23 +93,34 @@ function rowsQuery(tx: Tx, where: SQL | undefined, sort?: { key: TeamNoteSort; d
       service: sql<string>`coalesce(${vendorServices.name}, ${noteTemplates.name})`,
       start: local(WHEN),
       status: visits.status,
+      submitted: sql<boolean>`(${individualNotes.submittedAt} is not null)`,
       answers: individualNotes.answers,
       fields: noteTemplates.fields,
     })
     .from(individualNotes)
     .innerJoin(clients, eq(clients.id, individualNotes.clientId))
-    .innerJoin(staff, eq(staff.id, individualNotes.submittedBy))
+    .innerJoin(staff, eq(staff.id, sql`coalesce(${individualNotes.submittedBy}, ${individualNotes.createdBy})`))
     .innerJoin(noteTemplates, eq(noteTemplates.id, individualNotes.templateId))
     .leftJoin(visits, eq(visits.id, individualNotes.visitId))
     .leftJoin(authorizations, eq(authorizations.id, visits.authorizationId))
     .leftJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
-    .where(and(NEWEST, where))
+    .where(and(shown, where))
     .orderBy(...(sort ? [sort.down ? desc(NOTE_ORDER[sort.key]) : asc(NOTE_ORDER[sort.key])] : []), desc(WHEN), desc(individualNotes.id));
 }
 type Row = Awaited<ReturnType<typeof rowsQuery>>[number];
 
 /** Someone the reader does not work with has initials only, and no words: a note's words can hold the name. */
-const out = ({ start, client, answers, fields, ...r }: Row, mine: ReadonlySet<string>): TeamNoteRow => ({ ...r, client: mine.has(client.id) ? client : null, start: split(start)!, words: mine.has(client.id) ? wordsOf(fields, answers) : null });
+const out = (r: Row, mine: ReadonlySet<string>): TeamNoteRow => ({
+  noteId: r.noteId,
+  visitId: r.visitId,
+  client: mine.has(r.client.id) ? r.client : null,
+  initials: r.initials,
+  staff: r.staff,
+  service: r.service,
+  start: split(r.start)!,
+  status: r.status,
+  words: mine.has(r.client.id) ? wordsOf(r.fields, r.answers) : null,
+});
 
 /** How a request wants the list: its sort, its page and the words typed. A list that names no size has TEAM_NOTES_PAGE rows. */
 interface Asks {
@@ -125,6 +138,9 @@ const asksOf = (get: (key: string) => string | undefined, q?: string): Asks => (
   mine: get("who") === "mine",
   ...(q ? { q } : {}),
 });
+
+/** Notes that say these words in an answer. Only for a reader of whole notes, over notes they may open. */
+const saying = (q: string) => sql`exists (select 1 from jsonb_each_text(${individualNotes.answers}) said where said.value ilike ${`%${q.replace(/[\\%_]/g, "\\$&")}%`})`;
 
 /** The notes that hold these words: who it is about, who wrote it, or the service. named: the reader sees these people's names; anyone else's is not searched. */
 function holding(tx: Tx, q: string, named: SQL | undefined): SQL {
@@ -148,7 +164,7 @@ async function pageOf(tx: Tx, scope: SQL, asks: Asks, named?: SQL): Promise<{ ro
 /** A submitted note's answers, on its own template version. */
 async function noteBody(tx: Tx, noteId: string) {
   const [note] = await tx
-    .select({ answers: individualNotes.answers, fields: noteTemplates.fields, submitted: local(sql`${individualNotes.submittedAt}`) })
+    .select({ answers: individualNotes.answers, fields: noteTemplates.fields, template: { name: noteTemplates.name, version: noteTemplates.version }, submitted: local(sql`${individualNotes.submittedAt}`) })
     .from(individualNotes)
     .innerJoin(noteTemplates, eq(noteTemplates.id, individualNotes.templateId))
     .where(eq(individualNotes.id, noteId));
@@ -210,6 +226,83 @@ export function teamNoteRoutes(db: Db) {
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   }
+
+  // D-169: Clinical notes in the office: the submitted notes inside the reader's own access, and the drafts they wrote.
+  r.get("/notes", (c) => officeNotes(c, (k) => c.req.query(k)));
+  // The same by words typed. They go in the body, never a URL.
+  r.post("/notes/search", async (c) => {
+    const { q, get } = parseListSearch(await c.req.json().catch(() => null));
+    return officeNotes(c, get, q);
+  });
+
+  async function officeNotes(c: Context<Env>, get: (key: string) => string | undefined, q?: string) {
+    const me = c.var.userId;
+    if (!me) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    if (!readsWholeNote(c.var.roles)) return fail(c, 403, "FORBIDDEN", NOT_YOUR_ROLE);
+    const asks = asksOf(get, q);
+    const size = listSize(get("size"));
+    const view = MY_NOTE_FILTERS.find((x) => x === get("status")) ?? "all";
+    return c.json(
+      await inTenant(c, async (tx): Promise<OfficeNotes> => {
+        // A draft of a cancelled visit can never be submitted, so it is not one to finish.
+        const DRAFT = sql`(${individualNotes.submittedAt} is null and ${individualNotes.createdBy} = ${me} and not exists (select 1 from app.visits v where v.id = ${individualNotes.visitId} and v.status = 'cancelled'))`;
+        const shown = view === "drafts" ? DRAFT : view === "submitted" ? NEWEST : or(NEWEST, DRAFT)!;
+        const where = and(asks.mine ? eq(individualNotes.createdBy, me) : undefined, asks.q ? or(holding(tx, asks.q, sql`true`), saying(asks.q)) : undefined);
+        const [n] = await tx
+          .select({ drafts: sql<number>`(count(*) filter (where ${DRAFT}))::int`, submitted: sql<number>`(count(*) filter (where ${NEWEST}))::int` })
+          .from(individualNotes)
+          .innerJoin(clients, eq(clients.id, individualNotes.clientId))
+          .where(where);
+        const counts = { all: n!.drafts + n!.submitted, ...n! };
+        const total = counts[view];
+        const page = Math.min(asks.page, Math.max(1, Math.ceil(total / size)));
+        const rows = await rowsQuery(tx, where, asks.sort, shown).limit(size).offset((page - 1) * size);
+        const named = new Set(rows.map((r) => r.client.id));
+        await tx.insert(auditEvents).values(audit(c, "view", "individual_note", null, null, { list: "notes", count: rows.length }));
+        return { items: rows.map((r): OfficeNoteRow => ({ ...out(r, named), state: r.submitted ? "submitted" : "draft" })), counts, total, page, today: await todayOf(tx) };
+      }),
+    );
+  }
+
+  // D-169, VISIT-24: what Add note starts from in the office: whom the reader may write about, on which templates.
+  r.get("/me/notes/options", async (c) => {
+    const me = c.var.userId;
+    if (!me) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    if (!writesNote(c.var.roles)) return fail(c, 403, "FORBIDDEN", "Your role does not write clinical notes");
+    return c.json(
+      await inTenant(c, async (tx): Promise<NoteOptions> => {
+        const team = await tx
+          .select({ id: clients.id, firstName: clients.firstName, lastName: clients.lastName })
+          .from(clients)
+          .where(and(ne(clients.status, "discharged"), sql`(${clients.bcbaId} = ${me} or exists (select 1 from app.client_team t where t.client_id = ${clients.id} and t.staff_id = ${me} and (t.ended_on is null or t.ended_on > current_date)))`))
+          .orderBy(asc(clients.lastName), asc(clients.firstName));
+        const open = team.length
+          ? await tx
+              .select({ id: visits.id, clientId: visits.clientId, service: vendorServices.name, start: local(visits.scheduledStart) })
+              .from(visits)
+              .innerJoin(authorizations, eq(authorizations.id, visits.authorizationId))
+              .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
+              .where(
+                and(
+                  eq(visits.staffId, me),
+                  inArray(visits.clientId, team.map((x) => x.id)),
+                  inArray(visits.status, ["in_progress", "submitted", "sent_back", "approved", "billed", "locked"]),
+                  isNotNull(vendorServices.kind),
+                  sql`not exists (select 1 from app.individual_notes n where n.visit_id = ${visits.id})`,
+                ),
+              )
+              .orderBy(desc(visits.scheduledStart))
+              .limit(OPEN_VISITS)
+          : [];
+        await tx.insert(auditEvents).values(audit(c, "view", "client", null, null, { list: "note_options", count: team.length }));
+        return {
+          clients: team,
+          templates: (await currentTemplates(tx)).map((x) => ({ id: x.id, name: x.name })),
+          visits: open.map((v) => ({ ...v, start: split(v.start)! })),
+        };
+      }),
+    );
+  });
 
   // VISIT-24: the reader's own notes. Every draft they can still finish, then their submitted notes a page at a time.
   r.get("/me/notes", async (c) => {
@@ -334,6 +427,8 @@ export function teamNoteRoutes(db: Db) {
       return {
         ...out(row, mine),
         today: await todayOf(tx),
+        template: note.template,
+        about: mine.size ? await submittedCount(tx, row.client.id) : 0,
         fields: note.fields,
         answers: note.answers,
         submittedAt: split(note.submitted)!,

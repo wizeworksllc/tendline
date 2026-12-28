@@ -4,7 +4,7 @@ import { CalendarDays, Car, ChevronRight, Circle, CircleCheck, CircleX, MapPin, 
 import { HomePanel } from "@/components/home-parts";
 import { StateLabel } from "@/components/state-label";
 import type { Stop, StopState } from "@/lib/today";
-import { visitPath } from "@/lib/visit";
+import { visitPath } from "@/lib/visits";
 import { stopLine, stopName, type Words } from "./top-card";
 
 /** Time, rail, words: the same three columns on every row, so the rail is one line. */
@@ -28,7 +28,7 @@ const MARKER: Record<StopState, React.ReactNode> = {
 export function DayLine({ stops, next, words }: { stops: Stop[]; next: string | undefined; words: Words }) {
   const { t, f } = words;
   return (
-    <HomePanel title={t.home.yourDay} icon={<CalendarDays />} count={stops.length} all={{ href: "/schedule", label: t.home.seeSchedule }}>
+    <HomePanel title={t.home.yourDay} icon={<CalendarDays />} count={stops.length} all={{ href: "/visits/week", label: t.home.seeSchedule }}>
       <div className="@container border-t border-base-200 px-2 py-2">
         <Timeline className="w-auto!">
           {stops.flatMap((s) => [

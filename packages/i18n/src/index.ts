@@ -68,6 +68,7 @@ const nav = {
     services: "Services",
     communityPartners: "Community partners",
     visits: "Visits",
+    clinicalNotes: "Clinical notes",
     plans: "Plans",
     operations: "Operations",
     crisis: "Crisis line",
@@ -105,6 +106,7 @@ const nav = {
     schedule: "Schedule",
     serviceLogs: "Service logs",
     individualNotes: "Clinical notes",
+    notesDock: "Notes",
     serviceLogsCount: "to submit",
     crisisDock: "Crisis",
     team: "Team",
@@ -145,6 +147,7 @@ const nav = {
     services: "Servicios",
     communityPartners: "Socios comunitarios",
     visits: "Visitas",
+    clinicalNotes: "Notas clínicas",
     plans: "Planes",
     operations: "Operaciones",
     crisis: "Línea de crisis",
@@ -179,6 +182,7 @@ const nav = {
     schedule: "Horario",
     serviceLogs: "Registros de servicio",
     individualNotes: "Notas clínicas",
+    notesDock: "Notas",
     serviceLogsCount: "por enviar",
     crisisDock: "Crisis",
     team: "Equipo",
@@ -201,7 +205,7 @@ export function navText(key: NavKey, lang: Lang, terminology: Terminology = {}):
 
 export const NAV_KEYS = Object.keys(nav.en) as NavKey[];
 /** TEN-04: the sidebar pages an agency can give its own name, in the sidebar's order. */
-export const TERM_KEYS = ["today", "approvals", "notices", "library", "myTraining", "referrals", "clients", "visits", "plans", "crisis", "staff", "training", "billing", "reports", "settings"] as const satisfies readonly NavKey[];
+export const TERM_KEYS = ["today", "notices", "library", "visits", "clinicalNotes", "myTraining", "referrals", "clients", "plans", "crisis", "staff", "training", "billing", "reports", "settings"] as const satisfies readonly NavKey[];
 export type TermKey = (typeof TERM_KEYS)[number];
 /** The longest name an agency can give a page, so the sidebar still fits. */
 export const TERM_MAX = 32;

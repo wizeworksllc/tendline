@@ -3,7 +3,7 @@
 import { STAFF_ROLES, type StaffRole } from "@tendline/contracts";
 import type { NavKey } from "@tendline/i18n";
 import {
-  Bell, Building2, CalendarDays, CalendarOff, Clock, Contact, Newspaper, ChartColumn, ClipboardCheck, FileText, GraduationCap, IdCard, Inbox, Landmark, ListTodo, Mail, MapPin, MessagesSquare, PhoneCall, Receipt, ShieldAlert, Tag, Users,
+  Bell, Building2, CalendarDays, CalendarOff, Clock, Contact, Newspaper, ChartColumn, FileText, GraduationCap, IdCard, Inbox, Landmark, ListTodo, Mail, MapPin, MessagesSquare, NotebookPen, PhoneCall, Receipt, ShieldAlert, Tag, Users,
   type LucideIcon,
 } from "@tendline/ui/icons";
 
@@ -39,7 +39,9 @@ export const NAV: readonly NavEntry[] = [
   { id: "conversations", section: "primary", labelKey: "conversations", dockLabelKey: "conversationsDock", countLabelKey: "conversationsCount", href: "/conversations", icon: MessagesSquare, roles: ALL_STAFF, countKey: "staffMessages", req: "MSG-03" },
   { id: "library", section: "primary", labelKey: "library", dockLabelKey: "libraryDock", countLabelKey: "libraryCount", href: "/library", icon: Newspaper, roles: ALL_STAFF, countKey: "news", req: "CONTENT-01" },
   { id: "tasks", section: "primary", labelKey: "tasks", countLabelKey: "tasksCount", href: "/tasks", icon: ListTodo, roles: ALL_STAFF, countKey: "tasks", req: "TASK-04" },
-  { id: "approvals", section: "primary", labelKey: "approvals", countLabelKey: "approvalsCount", href: "/approvals", icon: ClipboardCheck, roles: ["bcba", "owner", "operations"], countKey: "approvals", req: "APPR-01" },
+  // D-169: a visit and its service log are one record; the count is the logs waiting for review.
+  { id: "visits", section: "primary", labelKey: "visits", countLabelKey: "approvalsCount", href: "/visits/list", area: "/visits", icon: MapPin, roles: ["bcba", "owner", "operations"], countKey: "approvals", req: "VISIT-35" },
+  { id: "clinicalNotes", section: "primary", labelKey: "clinicalNotes", href: "/notes", icon: NotebookPen, roles: ["bcba", "owner", "operations"], req: "VISIT-36" },
   { id: "myTraining", section: "primary", labelKey: "myTraining", countLabelKey: "myTrainingCount", href: "/my-training", icon: GraduationCap, roles: ALL_STAFF, countKey: "myTraining", onlyWithCount: true, req: "LMS-02" },
   { id: "referrals", section: "caseload", labelKey: "referrals", countLabelKey: "referralsCount", href: "/referrals", icon: Inbox, roles: ["owner", "operations"], countKey: "referrals", req: "REF-04" },
   { id: "messages", section: "caseload", labelKey: "messages", countLabelKey: "messagesCount", href: "/messages", icon: Mail, roles: ["owner", "operations"], countKey: "messages", req: "WEB-16" },
@@ -49,7 +51,6 @@ export const NAV: readonly NavEntry[] = [
   // D-147: every service at every center. The same readers as Regional Centers, which it is a part of.
   { id: "services", section: "caseload", labelKey: "services", href: "/services", icon: Tag, roles: ["owner", "operations", "billing"], req: "PLAT-07" },
   { id: "communityPartners", section: "caseload", labelKey: "communityPartners", href: "/community-partners", icon: Building2, roles: ["owner", "operations", "billing"], req: "VISIT-17" },
-  { id: "visits", section: "caseload", labelKey: "visits", href: "/visits/week", area: "/visits", icon: MapPin, roles: ["owner", "operations", "bcba"], req: "VISIT-01" },
   { id: "plans", section: "caseload", labelKey: "plans", href: "/plans", icon: FileText, roles: ["owner", "operations", "bcba"], req: "CLIENT-04" },
   { id: "training", section: "caseload", labelKey: "training", href: "/training", icon: GraduationCap, roles: ["owner", "operations", "bcba", "consultant"], req: "LMS-02" },
   // QA-01, QA-02: everyone reports; the count is incidents waiting for the person's review.

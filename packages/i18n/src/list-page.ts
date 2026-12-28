@@ -20,6 +20,7 @@ const en = {
     findEntry: "Find a person, a record or add a filter",
     findLog: "Find words or add a filter",
     findNote: "Find words or add a filter",
+    findNoteOrPerson: "Find a person or words",
     findFilter: "Add a filter",
     add: "Add a filter",
     dates: "Dates",
@@ -118,7 +119,7 @@ const en = {
   logs: {
     group: { todo: "No submitted log", sent_back: "Sent back" } satisfies Record<ServiceLogNoticeKey, string>,
     title: {
-      todo: (n: number): string => (n === 1 ? "1 visit has no submitted log" : `${n} visits have no submitted log`),
+      todo: (n: number): string => (n === 1 ? "1 visit has no log yet" : `${n} visits have no log yet`),
       sent_back: (n: number): string => (n === 1 ? "1 service log was sent back" : `${n} service logs were sent back`),
     } satisfies Record<ServiceLogNoticeKey, (n: number) => string>,
     short: {
@@ -137,11 +138,11 @@ const en = {
     servicesPerformed: "Services performed",
     submit: "It is not submitted",
     fix: "To fix",
-    open: "Open log",
-    /** The list is empty for a month: the logs may be in another one. */
-    noneIn: (month: string): string => `No service logs match in ${month}`,
+    open: "Open visit",
+    /** The list is empty for a month: the visits may be in another one. */
+    noneIn: (month: string): string => `No visits match in ${month}`,
     noneInText: "Choose another month or All months, or take off a filter.",
-    showLogs: (n: number): string => (n === 1 ? "Show 1 log" : `Show ${n} logs`),
+    showLogs: (n: number): string => (n === 1 ? "Show 1 visit" : `Show ${n} visits`),
     showUsage: (n: number): string => (n === 1 ? "Show 1 authorization" : `Show ${n} authorizations`),
   },
 };
@@ -165,6 +166,7 @@ const es: ListPageWords = {
     findEntry: "Buscar una persona, un registro o agregar un filtro",
     findLog: "Buscar palabras o agregar un filtro",
     findNote: "Buscar palabras o agregar un filtro",
+    findNoteOrPerson: "Buscar persona o palabras",
     findFilter: "Agregar un filtro",
     add: "Agregar un filtro",
     dates: "Fechas",
@@ -259,7 +261,7 @@ const es: ListPageWords = {
   logs: {
     group: { todo: "Sin registro enviado", sent_back: "Devueltos" },
     title: {
-      todo: (n) => (n === 1 ? "1 visita no tiene registro enviado" : `${n} visitas no tienen registro enviado`),
+      todo: (n) => (n === 1 ? "1 visita aún no tiene registro" : `${n} visitas aún no tienen registro`),
       sent_back: (n) => (n === 1 ? "1 registro de servicio fue devuelto" : `${n} registros de servicio fueron devueltos`),
     },
     short: {
@@ -278,10 +280,10 @@ const es: ListPageWords = {
     servicesPerformed: "Servicios realizados",
     submit: "No está enviado",
     fix: "Por corregir",
-    open: "Abrir registro",
-    noneIn: (month) => `Ningún registro coincide en ${month}`,
+    open: "Abrir visita",
+    noneIn: (month) => `Ninguna visita coincide en ${month}`,
     noneInText: "Elija otro mes o Todos los meses, o quite un filtro.",
-    showLogs: (n) => (n === 1 ? "Mostrar 1 registro" : `Mostrar ${n} registros`),
+    showLogs: (n) => (n === 1 ? "Mostrar 1 visita" : `Mostrar ${n} visitas`),
     showUsage: (n) => (n === 1 ? "Mostrar 1 autorización" : `Mostrar ${n} autorizaciones`),
   },
 };

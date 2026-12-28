@@ -9,7 +9,3 @@ export async function myVisit(id: string): Promise<MyVisit> {
   if (!res.ok) throw new Error(`GET /me/visits/:id failed with ${res.status}`);
   return (await res.json()) as MyVisit;
 }
-
-/** Where a visit opens (D-152): the side panel before it starts, its own screen while it runs, its service log once it is checked out. */
-export const visitPath = (v: { id: string; status: string; checkOut: unknown }) =>
-  v.status === "scheduled" ? `/visits/${v.id}` : v.status === "in_progress" && !v.checkOut ? `/visits/${v.id}/run` : `/visits/${v.id}/service-log`;

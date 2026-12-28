@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
-import type { ClientDetail, ClientTeam, FacilityList, IndividualNoteDraft, IndividualNotePage, MyNotes, NoteAddendum, PlaceStaffList, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, TeamNote, TeamNotes } from "@tendline/contracts";
+import type { ClientDetail, ClientTeam, FacilityList, IndividualNoteDraft, IndividualNotePage, MyNotes, NoteAddendum, NoteOptions, OfficeNotes, PlaceStaffList, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, TeamNote, TeamNotes } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
 let t: TestDatabase;
@@ -169,6 +169,30 @@ describe("VISIT-20 clinical notes for the whole team (D-93)", () => {
     await send(`/place-assignments/${made.items.find((x) => x.staff.id === placed)!.id}/end`, "POST", undefined, ops);
   });
 
+  it("VISIT-36 D-169 lists the agency's submitted notes in the office, with the reader's own drafts only", async () => {
+    const all = await json<OfficeNotes>(as(owner, "/notes"));
+    expect(all.items.map((x) => x.noteId)).toEqual(expect.arrayContaining([note.ana, note.bea]));
+    expect(all.items.every((x) => x.state === "submitted")).toBe(true);
+    expect(all).toMatchObject({ total: all.counts.all, counts: { drafts: 0, submitted: all.counts.all } });
+    // The writer sees the draft too, and All hides neither.
+    const own = await json<OfficeNotes>(as(writer, "/notes"));
+    expect(own.counts.drafts).toBeGreaterThan(0);
+    expect(own.counts.all).toBe(own.counts.drafts + own.counts.submitted);
+    expect((await json<OfficeNotes>(as(writer, "/notes?status=drafts"))).items.every((x) => x.state === "draft" && x.staff.id === writer)).toBe(true);
+    // By words typed, in the body. An address never holds a name.
+    const found = await json<OfficeNotes>(send("/notes/search", "POST", { q: "Ana Fix" }, owner));
+    expect(found.items.map((x) => x.noteId)).toContain(note.ana);
+    expect(found.items.map((x) => x.noteId)).not.toContain(note.bea);
+    // What a note says finds it too; a sign that means "anything" in a search is only itself.
+    expect((await json<OfficeNotes>(send("/notes/search", "POST", { q: "waited for a turn" }, owner))).items.map((x) => x.noteId)).toEqual([note.bea]);
+    expect((await json<OfficeNotes>(send("/notes/search", "POST", { q: "%" }, owner))).total).toBe(0);
+    // One note says its template and how many there are about the person.
+    expect(await json<TeamNote>(as(owner, `/me/team-notes/${note.ana}`))).toMatchObject({ template: { name: "Test note" }, about: 1 });
+    // Someone outside the team, and Billing, get none of it.
+    expect((await json<OfficeNotes>(as(outsider, "/notes"))).total).toBe(0);
+    expect((await as(billing, "/notes")).status).toBe(403);
+  });
+
   it("VISIT-20 closes an individual's notes when they leave the facility", async () => {
     await send("/place-assignments", "POST", { kind: "facility", placeId: maple, staffId: placed }, ops);
     await run(sql`update app.clients set facility_id = ${pine} where id = ${bea}`);
@@ -196,6 +220,21 @@ describe("VISIT-20 clinical notes for the whole team (D-93)", () => {
 
 describe("VISIT-24 VISIT-25 a note with no visit, and addenda (D-128)", () => {
   let draft: string;
+
+  it("VISIT-36 VISIT-24 offers Add note only the individuals whose team the reader is on, and their own visits with no note", async () => {
+    const mine = await json<NoteOptions>(as(teammate, "/me/notes/options"));
+    expect(mine.clients.map((x) => x.id)).toEqual([ana]);
+    expect(mine.templates).toContainEqual({ id: template, name: "Test note" });
+    expect(mine.visits).toEqual([]);
+    expect(await json<NoteOptions>(as(outsider, "/me/notes/options"))).toMatchObject({ clients: [], visits: [] });
+    // The Owner reads notes and writes none.
+    for (const who of [owner, billing]) expect((await as(who, "/me/notes/options")).status).toBe(403);
+    // Two visits the reader did: only the one with no note shows.
+    await addVisit("open", ana, -12, "approved");
+    await run(sql`update app.visits set staff_id = ${teammate} where id in (${visit.open}, ${visit.ana})`);
+    expect((await json<NoteOptions>(as(teammate, "/me/notes/options"))).visits).toMatchObject([{ id: visit.open, clientId: ana }]);
+    await run(sql`update app.visits set staff_id = ${writer} where id = ${visit.ana}`);
+  });
 
   it("VISIT-24 lets someone on the team start a note with no visit, and nobody else", async () => {
     expect((await json<TeamNotes>(as(teammate, `/me/clients/${ana}/notes`))).templates).toContainEqual({ id: template, name: "Test note" });

@@ -1,0 +1,17 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {}
+  },
+  "requirements": [
+    "VISIT-36"
+  ],
+  "en": {
+    "title": "Clinical notes have their own page",
+    "text": "Clinical notes are now in the menu. Find a note by person or by words, read it beside the list, and write a new one."
+  },
+  "es": {
+    "title": "Las notas clínicas tienen su página",
+    "text": "Las notas clínicas ahora están en el menú. Busque una nota por persona o por palabras, léala junto a la lista y escriba una nueva."
+  }
+}

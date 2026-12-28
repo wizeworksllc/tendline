@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { facilityMapHref } from "@tendline/adapter-map";
 import { Navigation } from "@tendline/ui/icons";
 import { hasLists, partnerAt, PlaceFrame } from "@/components/place-record";
-import { AddLogLink } from "@/components/service-logs/add-log-link";
+import { AddVisitLink } from "@/components/visits/add-visit-link";
 import { addressText } from "@/lib/individual";
 import { getWords } from "@/lib/lang";
 import { myPartner } from "@/lib/my-places";
@@ -34,7 +34,7 @@ export default async function PartnerLayout({ children, params }: { children: Re
                 {t.session.directions}
               </a>
             )}
-            <AddLogLink start={{ facility: place.id }} label={t.serviceLogs.add} />
+            <AddVisitLink start={{ facility: place.id }} />
           </>
         )
       }

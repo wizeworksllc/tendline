@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Badge } from "@wizeworks/silicaui-react";
 import { CENTER_TABS, type CenterTab } from "@tendline/contracts";
 import { ActAlerts } from "@/components/act-list";
-import { AddLogLink } from "@/components/add-log-link";
+import { AddVisitLink } from "@/app/visits/add-visit-link";
 import { PersonAvatar } from "@/components/person-avatar";
 import { recentLogs, recentNotes } from "@/components/record-lists/data";
 import { PageCrumbs, RecordHeader } from "@/components/record-parts";
@@ -51,7 +51,7 @@ export default async function CenterLayout({ params, children }: { params: Promi
             {logging ? <SetUp page="regionalCenters" /> : can.settings && <CenterEdit center={c} />}
             {!(logging && can.settings) && <Link href={`/billing/${c.id}`} className={logging ? "btn" : "btn btn-primary"}>{w.openWorksheet}</Link>}
             {/* D-146: the main job; Edit and the worksheet wait behind More. */}
-            {logging && <AddLogLink start={{ center: c.id }} />}
+            {logging && <AddVisitLink start={{ center: c.id }} />}
             {can.settings && <CenterMenu center={c} worksheet={logging ? `/billing/${c.id}` : null} />}
           </>
         }

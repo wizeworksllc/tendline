@@ -5,7 +5,7 @@ import { IndexList } from "@tendline/ui/index-parts";
 import { ListSearch } from "@tendline/ui/list-rows";
 import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { IndexFilters, IndexViews, ListTiles } from "@/components/list-parts";
-import { AddLogLink } from "@/components/service-logs/add-log-link";
+import { AddVisitLink } from "@/components/visits/add-visit-link";
 import { CLIENT_START, clientColumns, clientRows, showCounts, showOf } from "@/lib/client-list";
 import { dayAndTime } from "@/lib/format";
 import { listHref } from "@/lib/index-list";
@@ -38,7 +38,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     <ListSearch>
       <AppBar title={w.title} />
       <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
-        <PageLede actions={items.length > 0 && <AddLogLink label={t.serviceLogs.add} />}>{w.lede}</PageLede>
+        <PageLede actions={items.length > 0 && <AddVisitLink />}>{w.lede}</PageLede>
         {items.length === 0 ? (
           <Card>
             <CardBody>

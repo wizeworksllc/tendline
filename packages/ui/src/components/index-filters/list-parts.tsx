@@ -8,7 +8,7 @@ import { ListRows as Rows, pageIn, useListSearch } from "../list-page/list-rows"
 import { ListTiles as Tiles, type ListTile } from "../list-tiles/list-tiles";
 import { IndexFilters as Filters, type IndexFiltersProps } from "./index-filters";
 import { IndexViews as Views } from "./index-parts";
-import { ViewMenu as Menu, type ViewOption } from "./view-menu";
+import { ViewButtons as Buttons, ViewMenu as Menu, type ViewButton, type ViewOption } from "./view-menu";
 
 /** What an app gives its list pages: the page's own address, its router, its link and the reader's language. */
 export interface ListApp {
@@ -41,6 +41,10 @@ export function makeListParts(useListApp: () => ListApp) {
   function ViewMenu(props: { label: string; value: string; options: ViewOption[] }) {
     return <Menu {...props} link={useListApp().link} />;
   }
+  /** The looks of one page (List, Week, Day, Map), joined onto `IndexFilters`. */
+  function ViewButtons(props: { label: string; current: string; views: ViewButton[] }) {
+    return <Buttons {...props} link={useListApp().link} />;
+  }
   /** A column's name that sorts the list. start: the sort the list has when the address names none. */
   function SortHead({ column, start, className }: { column: SortColumn; start: string; className?: string }) {
     const app = useListApp();
@@ -65,6 +69,6 @@ export function makeListParts(useListApp: () => ListApp) {
   function ListTiles(props: { label: string; tiles: ListTile[]; record?: boolean }) {
     return <Tiles {...props} link={useListApp().link} />;
   }
-  return { IndexFilters, IndexViews, ViewMenu, SortHead, ListFoot, ListRows, ListTiles };
+  return { IndexFilters, IndexViews, ViewMenu, ViewButtons, SortHead, ListFoot, ListRows, ListTiles };
 }
 export { useListSearch };

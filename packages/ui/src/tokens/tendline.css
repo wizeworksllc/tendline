@@ -1015,7 +1015,6 @@
 /* The row whose record is in the panel. */
 .row-link-host[data-open] {
   background: color-mix(in oklab, var(--color-primary) 9%, var(--color-base-100));
-  box-shadow: inset 3px 0 0 var(--color-primary);
 }
 
 /* A card that is also on a page is one more section in the panel: a line above it, no box. */

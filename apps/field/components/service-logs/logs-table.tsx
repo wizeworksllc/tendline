@@ -8,12 +8,12 @@ import { ChevronRight } from "@tendline/ui/icons";
 import { useWords } from "@/components/lang";
 import { SortHead } from "@/components/list-parts";
 import { PersonAvatar } from "@/components/person-avatar";
-import { StateLabel, statusTone } from "@/components/state-label";
+import { StateLabel } from "@/components/state-label";
 import { clientName } from "@/lib/format";
-import { logColumns, openLogHref } from "@/lib/service-logs";
+import { logColumns, myStage, stageTone, visitHref } from "@/lib/visits";
 
 /**
- * VISIT-19, D-148: the person's own service logs, the same table as the
+ * VISIT-19, D-148, D-161: the service logs on a record's page, the same table as the
  * office's: who, when, the service and its units with what was done under
  * them, and where it stands with what comes next. A row opens the log over the
  * list (D-64); a column's name sorts the list (D-155). In a narrow space each row is a card.
@@ -42,12 +42,13 @@ export function LogsTable({ list, record, short = false }: { list: Pick<MyServic
         <tbody>
           {list.items.map((n) => {
             const v = n.visit;
+            const stage = myStage(v);
             const name = clientName(v.client);
             const from = v.checkIn ?? v.scheduledStart;
             const to = v.checkOut ?? v.scheduledEnd;
             const day = f.label(f.shortDay(v.scheduledStart.day));
             const open = (children: React.ReactNode) => (
-              <Link href={openLogHref(v.id)} scroll={false} className="row-link whitespace-nowrap font-semibold" aria-label={w.row(name, f.shortDay(v.scheduledStart.day))}>
+              <Link href={visitHref(v.id)} scroll={false} className="row-link whitespace-nowrap font-semibold" aria-label={w.row(name, f.shortDay(v.scheduledStart.day))}>
                 {children}
               </Link>
             );
@@ -87,8 +88,8 @@ export function LogsTable({ list, record, short = false }: { list: Pick<MyServic
                 {/* In a card the state is beside the name (D-148). */}
                 <td className="@max-xl:order-1">
                   <div className="flex flex-col items-start gap-0.5 whitespace-nowrap @max-xl:items-end">
-                    {v.status === "in_progress" ? <StateLabel text={t.visit.notSubmitted} tone="warning" /> : <StateLabel text={terms.visitStatus[v.status]} tone={statusTone(v.status)} />}
-                    <Next row={n} today={list.today} />
+                    <StateLabel text={terms.visitStage[stage]} tone={stageTone(stage)} />
+                    <LogNext row={n} today={list.today} />
                   </div>
                 </td>
                 <td className="w-8 @max-xl:absolute @max-xl:end-4 @max-xl:top-1/2 @max-xl:-translate-y-1/2">
@@ -104,7 +105,7 @@ export function LogsTable({ list, record, short = false }: { list: Pick<MyServic
 }
 
 /** Under the badge: when it is due, who asked for a fix, or when it was submitted or approved. */
-function Next({ row: n, today }: { row: MyServiceLogRow; today: string }) {
+export function LogNext({ row: n, today }: { row: MyServiceLogRow; today: string }) {
   const { t, f } = useWords();
   const w = t.serviceLogs;
   if (n.group === "late" && n.dueAt) return <span className="text-sm font-semibold text-error">{w.wasDue(f.dayTime(n.dueAt, today))}</span>;

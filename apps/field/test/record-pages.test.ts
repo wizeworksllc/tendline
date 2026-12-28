@@ -107,11 +107,11 @@ describe("D-131 the visit's steps keep their main job in reach", () => {
     }
   });
 
-  it("VISIT-21 Check in, End visit and Submit visit stay in the footer", () => {
-    expect(read("app/visits/[id]/(view)/page.tsx")).toMatch(/<SidePanelFoot[\s\S]*\/check-in/);
+  it("VISIT-21 Check in, Check out and Submit log stay in the footer", () => {
+    expect(read("components/visit/open-visit.tsx")).toMatch(/<SidePanelFoot[\s\S]*\/check-in/);
     expect(read("components/visit/running-visit.tsx")).toMatch(/<ActionFooter>[\s\S]*<EndVisit/);
-    expect(read("components/service-logs/open-log.tsx")).toContain("<SubmitVisit visit={v} ready={ready} />");
-    expect(read("components/visit/submit-visit.tsx")).toContain("<SidePanelFoot");
+    expect(read("components/visit/open-visit.tsx")).toContain("<LogForm");
+    expect(read("components/visit/log-form.tsx")).toContain("<SidePanelFoot");
   });
 
   it("VISIT-21 the note is the record's first column", () => {
@@ -119,7 +119,7 @@ describe("D-131 the visit's steps keep their main job in reach", () => {
   });
 
   it("D-131 the visit's pages stack at gap-page", () => {
-    for (const file of ["app/visits/[id]/(view)/page.tsx", "app/visits/[id]/check-out/page.tsx", "components/visit/running-visit.tsx", "app/visits/[id]/check-in/scanner.tsx", "app/visits/[id]/check-in/site-check-in.tsx", "app/visits/[id]/check-in/manual/hand-screen.tsx"]) {
+    for (const file of ["components/visit/open-visit.tsx", "app/visits/[id]/check-out/page.tsx", "components/visit/running-visit.tsx", "app/visits/[id]/check-in/scanner.tsx", "app/visits/[id]/check-in/site-check-in.tsx", "app/visits/[id]/check-in/manual/hand-screen.tsx"]) {
       expect(read(file)).not.toMatch(/gap-5/);
     }
   });

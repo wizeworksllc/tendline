@@ -451,7 +451,7 @@ export async function onDevice(browser: Browser, name: LoginName): Promise<Brows
 
 /** VISIT-21: what check-in passed or flagged is on the visit screen; on a phone it is the Details tab. */
 export async function showChecks(page: Page): Promise<void> {
-  await expect(page.getByRole("link", { name: "End visit" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Check out" })).toBeVisible();
   const details = page.getByRole("tab", { name: /^Details/ });
   if (await details.isVisible()) await details.click();
 }

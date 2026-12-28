@@ -112,7 +112,9 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [["POST"], p("/visits/:id/note/voice"), need("individual_notes", "write")],
   [WRITE, p("/visits/:id/note(/submit)?"), need("individual_notes", "write")],
   // VISIT-24, VISIT-25: a note by its own ID, with no visit or under one: its writer's.
-  [READ, p("/notes/:id"), need("individual_notes", "read")],
+  [READ, p("/notes(/:id)?"), need("individual_notes", "read")],
+  // D-169: a search by words typed only reads.
+  [["POST"], p("/notes/search"), need("individual_notes", "read")],
   [WRITE, p("/notes/:id(/submit|/addenda)?"), need("individual_notes", "write")],
   [["POST"], p("/visits/:id/(approve|send-back|reopen|save-place)"), need("approve_visits", "approve")],
   // D-146: the agency's service logs, read by those who book for others (the handler checks); deciding stays with the approvers above.
@@ -123,7 +125,7 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   // VISIT-30: a service log with typed times. A consultant types only their own (the handler checks).
   [READ, p("/service-logs/unlogged"), need("schedule", "read")],
   [["POST"], p("/service-logs"), need("schedule", "write")],
-  [READ, p("/visits/export"), need("dashboards", "read")],
+  [READ, p("/visits(/list)?/export"), need("dashboards", "read")],
   [READ, p("/visits(/.*)?"), need("schedule", "read")],
   [WRITE, p("/visits(/.*)?"), need("schedule", "write")],
 

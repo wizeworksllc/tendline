@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { addVisitHref } from "@/lib/visits";
 import { Card, Table } from "@wizeworks/silicaui-react";
 import type { MyClientComingSort, MyClientVisits } from "@tendline/contracts";
 import { CalendarDays, Plus } from "@tendline/ui/icons";
@@ -12,7 +13,7 @@ import { COMING_START, comingColumns, visitPlace, type ComingVisit } from "@/lib
 
 /** SCHED-06: the way to book visits with this individual chosen, for a reader who books. */
 export const BookVisits = ({ id, words: { t } }: { id: string; words: Words }) => (
-  <Link href={`/schedule/new?client=${id}`} scroll={false} className="btn btn-sm max-sm:min-h-11">
+  <Link href={addVisitHref({ client: id })} scroll={false} className="btn btn-sm max-sm:min-h-11">
     <Plus aria-hidden />
     {t.schedule.book}
   </Link>

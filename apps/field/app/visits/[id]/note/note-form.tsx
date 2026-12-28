@@ -13,7 +13,7 @@ import { Dictate } from "./dictate";
 /**
  * VISIT-07, VISIT-09, D-128: the visit's clinical note. With no signal a save
  * waits on the phone (VISIT-06). Once submitted, its writer adds addenda under
- * it (VISIT-25). The visit's service log is submitted on its own (SubmitVisit).
+ * it (VISIT-25). The visit's service log is submitted on its own (LogForm).
  */
 export function NoteForm({ initial, today, ai = false }: { initial: IndividualNotePage; today: string; ai?: boolean }) {
   const { t } = useWords();

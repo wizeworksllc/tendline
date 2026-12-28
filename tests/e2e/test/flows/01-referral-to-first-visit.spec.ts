@@ -127,18 +127,18 @@ test("REF-01 REF-04 REF-05 REF-06 AUTH-01 CLIENT-05 CLIENT-04 VISIT-01 a referra
   const hour = String(8 + Math.floor(Math.random() * 9)).padStart(2, "0");
   // D-152: booking is a modal; the address holds only the individual's ID.
   await main.getByRole("button", { name: "More", exact: true }).click();
-  await page.getByRole("menuitem", { name: "Schedule visit" }).click();
+  await page.getByRole("menuitem", { name: "Add visit" }).click();
   await page.waitForURL(/\/visits\/new\?client=/);
   await choose(modal.getByLabel("Consultant"), new RegExp(`^${CONSULTANT},`));
   await fillDate(modal.getByLabel("Date"), day);
   await modal.getByLabel("Start").fill(`${hour}:00`);
   await modal.getByLabel("End").fill(`${hour}:50`);
-  await modal.getByRole("button", { name: "Schedule visit", exact: true }).click();
+  await modal.getByRole("button", { name: "Book visit", exact: true }).click();
   // STAFF-04: a seeded person's credential may have lapsed since the seed ran; staff then acknowledge it.
   const understand = modal.getByRole("checkbox", { name: "I understand. Save it anyway." });
   if (await understand.waitFor({ timeout: 3_000 }).then(() => true, () => false)) {
     await understand.check();
-    await modal.getByRole("button", { name: "Schedule visit", exact: true }).click();
+    await modal.getByRole("button", { name: "Book visit", exact: true }).click();
   }
   await page.waitForURL(/\/visits\/[^/?]+$/);
   // D-161: the record lists it under Coming visits; the visit itself names the consultant.
@@ -167,19 +167,19 @@ test("VISIT-01 PLAT-08 a booking that meets a warning keeps every choice", async
   await english(office);
   const page = await office.newPage();
   await open(page, `${ORIGINS.staffTk}/visits`);
-  // D-152: Schedule visit is a modal over Visits.
-  await page.getByRole("link", { name: "Schedule visit" }).click();
+  // D-152: Add visit is a modal over Visits.
+  await page.getByRole("link", { name: "Add visit" }).first().click();
   await page.waitForURL(/\/visits\/new/);
   const form = page.locator("[data-form-modal]");
   await form.getByRole("combobox", { name: "Individual" }).fill(`${client.lastName}, ${client.firstName}`);
   await page.getByRole("option", { name: `${client.lastName}, ${client.firstName}` }).first().click();
-  const authorization = form.getByLabel("Authorization");
+  const authorization = form.getByLabel("Service");
   await authorization.selectOption(client.authorizations.at(-1)!.id);
   await form.getByLabel("Consultant").selectOption(kayla.id);
   await form.getByLabel("Start").fill("23:00");
   await form.getByLabel("End").fill("23:30");
   await form.getByLabel("Location").selectOption("community");
-  await form.getByRole("button", { name: "Schedule visit", exact: true }).click();
+  await form.getByRole("button", { name: "Book visit", exact: true }).click();
 
   await expect(form.getByRole("checkbox", { name: "I understand. Save it anyway." })).not.toBeChecked();
   await expect(authorization).toHaveValue(client.authorizations.at(-1)!.id);

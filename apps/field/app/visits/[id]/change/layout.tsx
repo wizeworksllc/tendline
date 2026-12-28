@@ -1,4 +1,4 @@
-import Schedule from "@/app/schedule/page";
+import Schedule from "@/app/visits/page";
 import Visit from "../(view)/page";
 
 /** D-152: opened by its own address, the form is a modal over the page it belongs to. */

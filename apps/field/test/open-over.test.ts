@@ -34,9 +34,9 @@ describe("PLAT-08 D-152 what opens over a page", () => {
     expect(plainPage("/tasks/a/edit", "/tasks")).toBeNull();
   });
 
-  it("VISIT-21 D-152 a service log opened from its visit's check-out or note is beside Service logs, never on top of a finished screen", () => {
-    for (const from of ["/visits/a/check-out", "/visits/a/note", "/visits/a/run", "/visits/~/a/service-log", null]) expect(plainPage("/visits/a/service-log", from), String(from)).toBe("/visits/~/a/service-log");
-    for (const from of ["/", "/schedule", "/visits/a", "/service-logs?view=all"]) expect(plainPage("/visits/a/service-log", from), from).toBeNull();
-    expect(plainPage("/visits/a/service-log/edit", null)).toBeNull();
+  it("VISIT-21 D-169 a visit opened from its check-out or note is beside Visits, never on top of a finished screen", () => {
+    for (const from of ["/visits/a/check-out", "/visits/a/note", "/visits/a/run", "/visits/~/a", null]) expect(plainPage("/visits/a", from), String(from)).toBe("/visits/~/a");
+    for (const from of ["/", "/visits", "/visits/week", "/visits/~/month", "/visits/b", "/visits?view=todo"]) expect(plainPage("/visits/a", from), from).toBeNull();
+    for (const own of ["/visits/new", "/visits/a/change"]) expect(plainPage(own, null), own).toBeNull();
   });
 });

@@ -36,7 +36,7 @@ Status: **Draft**
 | Regional Center | One of California's nonprofit agencies that coordinate and fund services for people with developmental disabilities |
 | Service code | The DDS code identifying a type of vendored service |
 | Service Coordinator | The Regional Center staff member responsible for a client; the usual source of referrals |
-| Service log | The billable record of one visit (D-128): its times, checks, units, goal and behavior data, miles and expenses. The consultant submits it with Submit visit; a supervisor approves it or sends it back; billing reads it. It holds no note |
+| Service log | The billable part of one visit (D-128, D-169): its times, checks, units, goal and behavior data, miles and expenses. The consultant submits it with Submit log; a supervisor approves it or sends it back; billing reads it. It holds no note |
 | Service record | The documentation that supports a billed service (Title 17) |
 | Tendline | The platform's name. Agencies' users see their agency's brand; Tendline appears on the operator console and as a "Powered by Tendline" credit |
 | Tenant | One agency on the platform, with its own users, clients, settings and brand. T&K is the first |

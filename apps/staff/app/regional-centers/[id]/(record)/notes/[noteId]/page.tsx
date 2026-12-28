@@ -19,5 +19,5 @@ export default async function CenterNotePage({ params }: { params: Promise<{ id:
   if (!res.ok) throw new Error(`GET /me/team-notes/:id failed with ${res.status}`);
   const n = (await res.json()) as TeamNote;
   const back = centerTab(id, "notes");
-  return <NoteRead n={n} about path={`${back}/${noteId}`} back={back} />;
+  return <NoteRead n={n} path={`${back}/${noteId}`} back={back} />;
 }

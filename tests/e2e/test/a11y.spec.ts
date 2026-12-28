@@ -30,8 +30,12 @@ const GROUPS: Group[] = [
     login: "owner",
     screens: [
       { path: "/today" },
-      { path: "/approvals", open: 'main a[href^="/approvals/"]:not([href^="/approvals/new"])' },
-      { path: "/approvals/new" },
+      { path: "/visits/list", open: 'main tbody a[href^="/visits/"]' },
+      { path: "/visits/week" },
+      { path: "/visits/list?show=usage", open: 'main a[href^="/visits/usage/"]' },
+      { path: "/notes", open: 'main tbody a[href^="/notes/"]' },
+      { path: "/notes/new" },
+      { path: "/visits/new?kind=past" },
       { path: "/settings/service-log-templates" },
       { path: "/settings/service-log-templates/fbs/edit" },
       { path: "/individuals", open: 'main a[href^="/individuals/"]:not([href^="/individuals/export"]):not([href="/individuals/new"])' },
@@ -107,7 +111,7 @@ const GROUPS: Group[] = [
   {
     app: "field",
     login: "consultant",
-    screens: [{ path: "/" }, { path: "/individuals", open: 'main a[href^="/individuals/"]', tabs: true }, { path: "/schedule", open: 'main a[href^="/visits/"]' }, { path: "/schedule?view=month" }, { path: "/schedule?view=list" }, { path: "/schedule/new" }, { path: "/tasks", open: 'main a[href^="/tasks/"]' }, { path: "/notifications?tab=all" }, { path: "/whats-new" }, { path: "/regional-centers", open: 'main a[href^="/regional-centers/"]', tabs: true }, { path: "/community-partners", open: 'main a[href^="/community-partners/"]', tabs: true }, { path: "/service-logs", open: 'main a[href^="/service-logs?open="]' }, { path: "/directory" }, { path: "/time" }, { path: "/time?log=new" }, { path: "/time/mileage" }, { path: "/time-off" }, { path: "/supervision" }, { path: "/settings" }, { path: "/settings/profile" }, { path: "/settings/language" }, { path: "/settings/security" }, { path: "/outbox" }, { path: "/training" }, { path: "/crisis", open: 'main a[href^="/crisis/new"]' }, { path: "/crisis/calls" }, { path: "/library", open: 'main a[href^="/library/"]' }],
+    screens: [{ path: "/" }, { path: "/individuals", open: 'main a[href^="/individuals/"]', tabs: true }, { path: "/visits", open: 'main tbody a[href^="/visits/"]' }, { path: "/visits?show=usage", open: 'main a[href^="/visits/usage/"]' }, { path: "/visits/week" }, { path: "/visits/month" }, { path: "/visits/new" }, { path: "/visits/new?past=1" }, { path: "/tasks", open: 'main a[href^="/tasks/"]' }, { path: "/notifications?tab=all" }, { path: "/whats-new" }, { path: "/regional-centers", open: 'main a[href^="/regional-centers/"]', tabs: true }, { path: "/community-partners", open: 'main a[href^="/community-partners/"]', tabs: true }, { path: "/notes" }, { path: "/directory" }, { path: "/time" }, { path: "/time?log=new" }, { path: "/time/mileage" }, { path: "/time-off" }, { path: "/supervision" }, { path: "/settings" }, { path: "/settings/profile" }, { path: "/settings/language" }, { path: "/settings/security" }, { path: "/outbox" }, { path: "/training" }, { path: "/crisis", open: 'main a[href^="/crisis/new"]' }, { path: "/crisis/calls" }, { path: "/library", open: 'main a[href^="/library/"]' }],
   },
   {
     app: "portal",

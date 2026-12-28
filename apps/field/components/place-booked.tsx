@@ -1,8 +1,8 @@
 import Link from "next/link";
 import { Card, Table } from "@wizeworks/silicaui-react";
 import type { MyPartner } from "@tendline/contracts";
-import type { Booked } from "@/app/schedule/data";
-import { entryOf } from "@/app/schedule/entry";
+import type { Booked } from "@/components/visits/calendar-data";
+import { entryOf } from "@/components/visits/entry";
 import { RecordSection } from "@/components/record-parts";
 import { ROW_ROOM, RowOpen, RowOpenHead } from "@/components/row-open";
 import { StateLabel } from "@/components/state-label";

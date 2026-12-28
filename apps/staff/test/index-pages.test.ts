@@ -2,9 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { CONTENT_AUDIENCES, CONTENT_FILTER_AUDIENCES, MESSAGE_LATE_DAYS, QUESTION_VIEWS, questionSortStart } from "@tendline/contracts";
-import { staffWords } from "@tendline/i18n";
 import { lateGroups, messageState } from "../app/messages/messages";
-import { visitPeriod, weekOf } from "../app/visits/~/list/filters";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const read = (file: string) => readFileSync(`${here}../${file}`, "utf8");
@@ -55,24 +53,6 @@ describe("list pages follow the index page standard (D-131)", () => {
     expect(page).toContain('redirect(raw.view === "waiting" ? "/time-off?view=requests" : `/time-off?view=requests&status=${raw.view}`)');
   });
 
-  it("VISIT-01 PAY-01 D-159 Visits list: the dates step by their own length, a whole month by months, and this week stays out of the address", () => {
-    const w = staffWords("en").visits.list;
-    const period = (from: string, to: string) => visitPeriod({ from, to }, "2026-12-26", w, "en", (d) => d);
-    // 2026-12-26 is a Saturday: its week is Monday 21 to Sunday 27.
-    expect(weekOf("2026-12-26")).toEqual({ from: "2026-12-21", to: "2026-12-27" });
-    expect(weekOf("2026-12-27")).toEqual({ from: "2026-12-21", to: "2026-12-27" });
-    const week = period("2026-12-21", "2026-12-27");
-    expect(week.reset).toBeUndefined();
-    expect(week.after).toEqual({ from: "2026-12-28", to: "2027-01-03" });
-    expect(week.choices.find((c) => c.on)?.label).toBe(w.thisWeek);
-    const month = period("2027-01-01", "2027-01-31");
-    expect(month.after).toEqual({ from: "2027-02-01", to: "2027-02-28" });
-    expect(month.before).toEqual({ from: "2026-12-01", to: "2026-12-31" });
-    expect(month.reset).toEqual({ from: "", to: "" });
-    // A pay period of 14 days steps by 14 days.
-    expect(period("2026-12-01", "2026-12-14").after).toEqual({ from: "2026-12-15", to: "2026-12-28" });
-  });
-
   it("BILL-07 D-131 Customers: Active and Inactive are the Status filter, kept in the address as before", () => {
     const page = read("app/billing/private-pay/customers/page.tsx");
     expect(page).not.toContain("StatusTabs");
@@ -81,16 +61,16 @@ describe("list pages follow the index page standard (D-131)", () => {
     expect(page).toContain("<ListRows");
   });
 
-  it("APPR-02 D-131 D-146 Service logs: everyone starts on All; status, service and consultant are filters, and a log opens on its own page", () => {
-    const page = read("app/approvals/page.tsx");
+  it("VISIT-35 APPR-02 D-169 Visits: one list starts on All, one bar filters it, and Week, Day and Map have the same bar", () => {
+    const page = read("app/visits/~/list/page.tsx");
     expect(page).not.toContain("StatusTabs");
-    expect(page).not.toContain("<ListAndPanel");
     const top = read("components/service-logs/usage.tsx");
     expect(top).toContain("<ServiceLogBar");
-    expect(top).toContain("status={{ label: t.serviceLogs.statusHead, options: APPROVAL_VIEWS");
+    expect(top).toContain("status={{ label: t.serviceLogs.statusHead, options: VISIT_PAGE_VIEWS");
     expect(top).toContain("consultants={{");
+    expect(top).toContain('<VisitViews current="list"');
     // VISIT-32: one place sets the filters, so the table has none of its own.
-    expect(read("app/approvals/approvals-table.tsx")).not.toContain("IndexFilters");
+    expect(read("app/visits/~/list/visits-list.tsx")).not.toContain("IndexFilters");
+    for (const [view, file] of [["day", "page.tsx"], ["week", "~/week/page.tsx"], ["map", "~/map/page.tsx"]] as const) expect(read(`app/visits/${file}`)).toContain(`<VisitsFilters\n        current="${view}"`);
   });
-
 });

@@ -1,35 +1,28 @@
 import Link from "next/link";
-import { Badge, Button } from "@wizeworks/silicaui-react";
 import type { IndividualNotePage } from "@tendline/contracts";
 import { NotebookPen } from "@tendline/ui/icons";
-import { SidePanelSection } from "@tendline/ui/side-panel";
-import { StateLabel } from "@/components/state-label";
 import type { Words } from "@/components/today/top-card";
-import { progress } from "@/lib/note";
 
 /**
- * D-128, D-148: the visit's note on its service log. The note is its own
- * record, written on its own page; the log only says where it stands, and that
- * it can wait. Nothing shows when the visit's service has no note template.
+ * D-128, D-169: the visit's clinical note is a record of its own, so on the visit it is only a link: whether it is
+ * written, and the way to it. Nothing shows when the visit's service has no note template.
  */
-export function NoteCard({ page, today, words, open }: { page: IndividualNotePage; today: string; words: Words; /** The log is not submitted yet. */ open: boolean }) {
-  const { t, f } = words;
+export function NoteCard({ page, today, words: { t, f } }: { page: IndividualNotePage; today: string; words: Words }) {
   const w = t.notes;
   if (!page.template) return null;
   const n = page.note;
-  const p = progress(page.template.fields, n?.answers ?? {}, page);
+  const says = n?.submittedAt ? w.submittedWhen(f.when(n.submittedAt, today)) : n ? w.draft : `${w.notWritten} · ${w.optional.toLowerCase()}`;
   return (
-    <SidePanelSection title={w.cardTitle} action={<Badge variant="soft">{w.optional}</Badge>}>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="flex min-w-0 flex-1 basis-48 flex-wrap items-center gap-x-3 gap-y-1">
-          {n && <StateLabel text={n.submittedAt ? w.done : w.draft} tone={n.submittedAt ? "ok" : "warning"} />}
-          <span className="text-secondary">{n?.submittedAt ? w.submittedWhen(f.when(n.submittedAt, today)) : n ? t.note.progress(p.done, p.of) : open ? t.submit.noteOptional : w.noNoteYet}</span>
-        </span>
-        <Button render={<Link href={`/visits/${page.visit.id}/note`} />} className="max-sm:min-h-11">
-          <NotebookPen aria-hidden />
-          {n ? w.openShort : w.writeVisitNote}
-        </Button>
-      </div>
-    </SidePanelSection>
+    // slop-ok: a box inside the panel, where a Card is a section with a line above it
+    <div className="row-link-host flex items-center gap-3 rounded-box border border-base-300 px-4 py-3">
+      <NotebookPen aria-hidden className="size-4 shrink-0 text-secondary" />
+      <span className="flex min-w-0 flex-auto flex-col">
+        <span className="font-semibold">{w.cardTitle}</span>
+        <span className="text-secondary">{says}</span>
+      </span>
+      <Link href={`/visits/${page.visit.id}/note`} className="link link-primary font-semibold" aria-label={n ? w.openShort : w.writeVisitNote}>
+        {n ? w.open : w.addShort}
+      </Link>
+    </div>
   );
 }

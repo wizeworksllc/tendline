@@ -1,0 +1,18 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {},
+    "field": {}
+  },
+  "requirements": [
+    "VISIT-35"
+  ],
+  "en": {
+    "title": "One page for visits and service logs",
+    "text": "Visits now holds each visit from booked to billed, with its service log inside. Add visit books a new one, or writes down one that already happened."
+  },
+  "es": {
+    "title": "Una página para visitas y registros",
+    "text": "Visitas ahora reúne cada visita desde que se programa hasta que se factura, con su registro de servicio. Agregar visita programa una nueva o anota una que ya pasó."
+  }
+}

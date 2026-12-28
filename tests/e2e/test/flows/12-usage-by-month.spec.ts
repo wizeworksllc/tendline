@@ -8,7 +8,7 @@ test("VISIT-31 the office goes from a card's shortage to the person, the month b
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, storageState: stateFile("owner") });
   await english(context);
   const page = await context.newPage();
-  await open(page, `${originOf(LOGINS.owner)}/approvals`);
+  await open(page, `${originOf(LOGINS.owner)}/visits/list`);
   // D-156: whose hours the tiles show is a filter of the bar, so the list follows it.
   const whose = page.getByRole("group", { name: "Whose hours" });
   await expect(whose.getByRole("button", { name: /^Total/ })).toHaveAttribute("aria-pressed", "true");
@@ -43,7 +43,7 @@ test("VISIT-31 the office goes from a card's shortage to the person, the month b
   await panel.getByRole("link", { name: "Book visit" }).click();
   await expect(openDialog(page)).toBeVisible();
 
-  await open(page, `${originOf(LOGINS.owner)}/approvals?show=usage`);
+  await open(page, `${originOf(LOGINS.owner)}/visits/list?show=usage`);
   await page.getByRole("button", { name: "Month before" }).locator("visible=true").click();
   await expect(page).toHaveURL(/month=20\d\d-\d\d/);
   await context.close();
@@ -53,7 +53,7 @@ test("VISIT-32 one bar filters the numbers and the list: a choice, a person, and
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, storageState: stateFile("owner") });
   await english(context);
   const page = await context.newPage();
-  await open(page, `${originOf(LOGINS.owner)}/approvals`);
+  await open(page, `${originOf(LOGINS.owner)}/visits/list`);
   const box = page.getByRole("combobox", { name: "Find a person or add a filter" });
   await box.click();
   await page.getByRole("option", { name: /^Service/ }).click();
@@ -74,7 +74,7 @@ test("VISIT-32 one bar filters the numbers and the list: a choice, a person, and
   expect(decodeURIComponent(page.url())).not.toContain(name.slice(0, 4));
   for (const row of await page.locator("main tbody tr").all()) await expect(row).toContainText(name);
   await page.getByRole("button", { name: "Clear", exact: true }).click();
-  await expect(page).toHaveURL(/\/approvals$/);
+  await expect(page).toHaveURL(/\/visits\/list$/);
   await context.close();
 });
 
@@ -82,12 +82,12 @@ test("VISIT-32 the notice opens in place, and a dismissed one stays away", async
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, storageState: stateFile("owner") });
   await english(context);
   const page = await context.newPage();
-  await open(page, `${originOf(LOGINS.owner)}/approvals`);
+  await open(page, `${originOf(LOGINS.owner)}/visits/list`);
   const pill = page.locator("[data-notice-pill]");
   await pill.getByRole("button", { name: "Show them" }).click();
   await pill.locator("li button").first().click();
   await expect(pill.getByRole("link", { name: "Open log" }).first()).toBeVisible();
-  await expect(page).toHaveURL(/\/approvals$/);
+  await expect(page).toHaveURL(/\/visits\/list$/);
   await expectAccessible(page);
   await pill.getByRole("button", { name: "Dismiss" }).click();
   await expect(pill).toHaveCount(0);
@@ -101,7 +101,7 @@ test("VISIT-31 a consultant sees their own individuals by first name and initial
   const context = await onDevice(browser, "consultant");
   const page = await context.newPage();
   await page.setViewportSize({ width: 390, height: 844 });
-  await open(page, `${originOf(LOGINS.consultant)}/service-logs?show=usage`);
+  await open(page, `${originOf(LOGINS.consultant)}/visits?show=usage`);
   await expect(page.getByRole("group", { name: "Whose hours" }).getByRole("button", { name: /^Consultants/ })).toBeVisible();
   const name = page.locator("tr[data-result] a").first();
   await expect(name).toHaveText(/^\S+.* \p{L}\.$/u);
@@ -116,7 +116,7 @@ test("AUTH-01 VISIT-31 the authorization form works out what each month gets", a
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, storageState: stateFile("owner") });
   await english(context);
   const page = await context.newPage();
-  await open(page, `${originOf(LOGINS.owner)}/approvals?show=usage`);
+  await open(page, `${originOf(LOGINS.owner)}/visits/list?show=usage`);
   await page.locator("tr[data-result] a").first().click();
   await page.locator("[data-side-panel] h2 a, [data-side-panel] a[href^='/individuals/']").first().click();
   await expect(page).toHaveURL(/\/individuals\/[0-9a-f-]+/);
@@ -136,7 +136,7 @@ test("VISIT-33 Service logs sort by a column's name and turn their pages, and th
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, storageState: stateFile("owner") });
   await english(context);
   const page = await context.newPage();
-  await open(page, `${originOf(LOGINS.owner)}/approvals?month=all`);
+  await open(page, `${originOf(LOGINS.owner)}/visits/list?month=all`);
   const tiles = page.getByRole("region", { name: /^Usage, / });
   const numbers = await tiles.allInnerTexts();
   const rows = page.locator("main tbody tr");
@@ -168,7 +168,7 @@ test("VISIT-31 D-156 the hours to review open the logs that wait, in the same mo
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, storageState: stateFile("owner") });
   await english(context);
   const page = await context.newPage();
-  await open(page, `${originOf(LOGINS.owner)}/approvals`);
+  await open(page, `${originOf(LOGINS.owner)}/visits/list`);
   await page.locator("main").getByRole("link", { name: /^Approved.*to review/ }).click();
   await expect(page).toHaveURL(/view=review/);
   await expect(page).not.toHaveURL(/month=all/);
@@ -180,7 +180,7 @@ test("VISIT-33 a phone sorts from Filters", async ({ browser }) => {
   const context = await onDevice(browser, "consultant");
   const page = await context.newPage();
   await page.setViewportSize({ width: 390, height: 844 });
-  await open(page, `${originOf(LOGINS.consultant)}/service-logs?month=all`);
+  await open(page, `${originOf(LOGINS.consultant)}/visits?month=all`);
   await page.getByRole("button", { name: "Filters" }).locator("visible=true").click();
   await page.getByRole("option", { name: /^Sort/ }).click();
   await page.getByRole("option", { name: "Individual, Z to A" }).click();

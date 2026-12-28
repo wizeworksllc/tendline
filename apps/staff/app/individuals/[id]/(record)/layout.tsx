@@ -4,8 +4,7 @@ import { Badge } from "@wizeworks/silicaui-react";
 import { CLIENT_TABS, MAX_PINS, type ClientTab } from "@tendline/contracts";
 import { PhoneCall, Siren } from "@tendline/ui/icons";
 import { visitOptions } from "@/app/visits/data";
-import { scheduleHref } from "@/app/visits/schedule-link";
-import { AddLogLink } from "@/components/add-log-link";
+import { AddVisitLink } from "@/app/visits/add-visit-link";
 import { SetUp } from "@/components/settings/set-up";
 import { fullName, STATUS_COLOR } from "@/lib/clients";
 import { ageOn } from "@/lib/format";
@@ -99,7 +98,7 @@ export default async function ClientLayout({ params, children }: { params: Promi
                 {w.openCrisisPlan}
               </Link>
             )}
-            {logging && <AddLogLink start={{ client: client.id }} />}
+            {logging && <AddVisitLink start={{ client: client.id }} />}
             {callInHeader && (
               <Link href={logHref} className="btn btn-primary">
                 <PhoneCall aria-hidden />
@@ -108,7 +107,7 @@ export default async function ClientLayout({ params, children }: { params: Promi
             )}
             <ClientRecordMenu
               client={{ id: client.id, name, status: client.status }}
-              links={[...(editInMenu ? [{ label: t.common.edit, href: editHref }] : []), ...(logging ? [{ label: t.visits.dialogs.schedule, href: scheduleHref({ client: client.id }) }] : [])]}
+              links={[...(editInMenu ? [{ label: t.common.edit, href: editHref }] : [])]}
               crisisPlan={planInHeader ? null : crisisPlan}
               logCall={canLog && !callInHeader ? logHref : null}
               canStatus={can.clientEdit}

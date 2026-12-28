@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { Badge } from "@wizeworks/silicaui-react";
 import { PARTNER_TABS, type PartnerTab } from "@tendline/contracts";
 import { ActAlerts } from "@/components/act-list";
-import { AddLogLink } from "@/components/add-log-link";
+import { AddVisitLink } from "@/app/visits/add-visit-link";
 import { PersonAvatar } from "@/components/person-avatar";
 import { recentLogs, recentNotes } from "@/components/record-lists/data";
 import { PageCrumbs, RecordHeader } from "@/components/record-parts";
@@ -54,7 +54,7 @@ export default async function PartnerLayout({ params, children }: { params: Prom
           <>
             <SetUp page="communityPartners" />
             {/* D-146: the main job; the photo (PLAT-12), Edit and Schedule session wait behind More. */}
-            {f.active && <AddLogLink start={{ facility: f.id }} />}
+            {f.active && <AddVisitLink start={{ facility: f.id }} />}
             {can.settings && (
               <PartnerMenu
                 whose={{ owner: "facilities", id: f.id, name: f.name, photoId: f.photoId }}

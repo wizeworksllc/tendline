@@ -20,7 +20,7 @@ import { dayEnd, dayStops, visitsToSubmit, topStop, type Stop } from "@/lib/toda
 import { myVisit } from "@/lib/visit";
 import { getMyContent } from "./library/data";
 import { getNotifications } from "./notifications/data";
-import { getDays } from "./schedule/data";
+import { getDays } from "@/components/visits/calendar-data";
 import { getMyTasks } from "./tasks/data";
 import { getMyTraining } from "./training/data";
 import { BAR_ACTIONS } from "@/lib/title";
@@ -118,8 +118,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         )}
 
         <StatStrip label={w.numbers}>
-          <HomeNumber href="/schedule" title={w.visitsToday} value={day.visits.length} desc={day.sessions.length ? w.andSessions(day.sessions.length) : undefined} />
-          <HomeNumber href="/service-logs?view=todo&month=all" title={w.toSubmit} value={owed.length} />
+          <HomeNumber href="/visits/week" title={w.visitsToday} value={day.visits.length} desc={day.sessions.length ? w.andSessions(day.sessions.length) : undefined} />
+          <HomeNumber href="/visits?view=todo&month=all" title={w.toSubmit} value={owed.length} />
           <HomeNumber href="/time" title={w.thisWeek} value={w.hours(hours(day.week.minutes))} desc={day.week.booked > 0 ? w.ofHours(hours(day.week.booked)) : undefined} />
           {day.week.miles > 0 && <HomeNumber href="/time/mileage" title={w.milesWeek} value={f.number(day.week.miles, 0)} />}
         </StatStrip>

@@ -69,7 +69,7 @@ type PinnedClient = { id: string; initials: string; detail: string; href: string
    - Name: 15 px, weight 700, one line, ellipsis.
    - When `tenant.switchable` is true (the user belongs to more than one agency), the tile and name are one button with a `ChevronsUpDown` icon that opens the agency list. Choosing one navigates to that agency's domain, where the user signs in (sessions never cross tenants, TEN-02). When false, the tile and name are a link to Today with no chevron.
 2. **Search**: a full-width button, "Search…" with a `Ctrl K` key hint (`⌘K` on macOS). It never shrinks: the sidebar list scrolls under it (page review S06). It calls `onSearch`, which opens the search palette (§13). Hidden when `onSearch` is not given.
-3. **Primary group** (no heading): Today, Notices, News and library, Service logs.
+3. **Primary group** (no heading): Today, Notices, Team messages, News and library, Tasks, Visits, Clinical notes.
 4. **Caseload**: Referrals, Messages, Individuals, Regional Centers, Services, Community partners, Visits, Plans, Training.
 5. **Operations**: Crisis line, Staff, Directory, Calendar, Billing, Time, Time off, Reports.
 6. **Pinned clients** (staff app only, §9).
@@ -90,7 +90,8 @@ Items a user may not open are **not rendered**: never shown disabled, never show
 | Team messages | `MessagesSquare` | `/conversations` (stays current on `/conversations/[id]`); the dock says Chat | All staff roles | Messages from colleagues they have not read | MSG-03 |
 | News and library | `Newspaper` | `/library` | All staff roles | Items waiting for them: required and not confirmed for the live version, announcements not opened, items changed since they read them | CONTENT-01 |
 | Tasks | `ListTodo` | `/tasks` (stays current on `/tasks/[id]`) | All staff roles | Their own open tasks that are overdue or due today | TASK-04 |
-| Service logs | `ClipboardCheck` | `/approvals` | BCBA supervisor, Owner, Operations | Logs needing review in the user's scope | APPR-01, VISIT-30 |
+| Visits | `MapPin` | `/visits/list` (stays current on every `/visits` page) | BCBA supervisor, Owner, Operations | Logs needing review in the user's scope | VISIT-35, APPR-01 |
+| Clinical notes | `NotebookPen` | `/notes` (stays current on one note) | BCBA supervisor, Owner, Operations | – | VISIT-36 |
 | My training | `GraduationCap` | `/my-training` | All staff roles, only while they have a course | Their courses not finished | LMS-02 |
 | Referrals | `Inbox` | `/referrals` | Owner, Ops | Open referrals with less than 24 h left or overdue | REF-01 |
 | Messages | `Mail` | `/messages` | Owner, Ops | Messages from the website's contact page not marked done | WEB-16 |
@@ -98,7 +99,6 @@ Items a user may not open are **not rendered**: never shown disabled, never show
 | Regional Centers | `Landmark` | `/regional-centers` | Owner, Ops, Billing | – | PLAT-07 |
 | Services | `Tag` | `/services` | Owner, Ops, Billing | – | PLAT-07 |
 | Community partners | `Building2` | `/community-partners` | Owner, Ops, Billing | – | VISIT-17 |
-| Visits | `MapPin` | `/visits/week` (stays current on every `/visits` page) | Owner, Ops, BCBA | – | VISIT-01 |
 | Plans | `FileText` | `/plans` | Owner, Ops, BCBA | – | CLIENT-04 |
 | Training | `GraduationCap` | `/training` | Owner, Ops, BCBA, Consultant | – | LMS-02 |
 | Incidents | `ShieldAlert` | `/incidents` (stays current on `/incidents/[id]`) | All staff roles | Incidents waiting for their review, for those who review any (Owner, Ops, a BCBA with people they supervise) | QA-02 |
@@ -120,14 +120,13 @@ The consultant app's places, in order (NAV-15, D-91). Every staff role may sign 
 | Item | Section | Icon | Route | Shown to | Count or status | Requirement |
 | --- | --- | --- | --- | --- | --- | --- |
 | Today | – | `CalendarDays` | `/` (stays current on a visit and a session) | Everyone | Green "Visit under way, 25 min" while checked in | DASH-01 |
-| Schedule | – | `CalendarRange` | `/schedule` | Everyone | – | SCHED-05 |
+| Visits | – | `CalendarRange` | `/visits` (stays current on every `/visits` page and on a session) | Everyone | Visits to submit or sent back | VISIT-35, SCHED-05 |
 | Tasks | – | `ListTodo` | `/tasks` | Everyone | Their open tasks overdue or due today | TASK-04 |
 | Notices | – | `Bell` | `/notifications` | Everyone | Their unread notices | PLAT-04 |
 | Individuals | Caseload | `Users` | `/individuals` (stays current on a plan) | Everyone | – | VISIT-15 |
 | Regional Centers | Caseload | `Landmark` | `/regional-centers` | Everyone | – | VISIT-18 |
 | Community partners | Caseload | `Building2` | `/community-partners` | Everyone | – | VISIT-18 |
-| Service logs | Caseload | `ClipboardList` | `/service-logs` | Everyone | Visits to submit or sent back | VISIT-19, D-128 |
-| Clinical notes | Caseload | `NotebookPen` | `/notes` (stays current on one note and on New note) | Everyone | – | VISIT-24, D-128 |
+| Clinical notes | Caseload | `NotebookPen` | `/notes` (stays current on one note and on New note); the dock says Notes | Everyone | – | VISIT-24, D-128 |
 | Incidents | Caseload | `ShieldAlert` | `/incidents` | Everyone | – | QA-02 |
 | Crisis line | Caseload | `PhoneCall` | `/crisis`; the dock says Crisis | Everyone | Green "On call until 8 PM" during their shift | CRISIS-01 |
 | Team messages | Team | `MessagesSquare` | `/conversations`; the dock says Chat | Everyone | Messages they have not read | MSG-03 |

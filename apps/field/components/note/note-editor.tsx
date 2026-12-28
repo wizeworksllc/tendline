@@ -55,7 +55,7 @@ export interface NoteEditorProps<P extends EditorPage> {
  * none. One control per field kind. It is a draft, saved a moment after each
  * change and with Save draft, until its writer submits it; then it locks for
  * good. A note is clinical: submitting it never submits a visit, and nobody
- * reviews it. A visit's service log is submitted on its own (SubmitVisit).
+ * reviews it. A visit's service log is submitted on its own (LogForm).
  */
 export function NoteEditor<P extends EditorPage>({ initial, today, about, flagShort = false, save: persist, submit: send, outboxVisit, dictate, afterLock }: NoteEditorProps<P>) {
   const router = useRouter();

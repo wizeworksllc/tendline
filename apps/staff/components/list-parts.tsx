@@ -16,6 +16,7 @@ export const listParts = makeListParts(() => {
 export const IndexFilters = listParts.IndexFilters;
 export const IndexViews = listParts.IndexViews;
 export const ViewMenu = listParts.ViewMenu;
+export const ViewButtons = listParts.ViewButtons;
 export const SortHead = listParts.SortHead;
 export const ListFoot = listParts.ListFoot;
 export const ListRows = listParts.ListRows;
