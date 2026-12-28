@@ -143,6 +143,7 @@ describe("VISIT-31 D-153 the month's usage", () => {
     expect((await send("/usage", "GET", undefined, cam)).status).toBe(403);
     expect((await send(`/usage/${anaRegular}`, "GET", undefined, cam)).status).toBe(403);
     expect((await send(`/me/usage/${benSupervisor}`, "GET", undefined, cam)).status).toBe(404);
+    expect((await send(`/me/usage/${anaRegular}`, "GET", undefined, cam)).status).toBe(200);
     expect((await send("/usage", "GET", undefined, owner)).status).toBe(200);
   });
 

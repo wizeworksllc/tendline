@@ -341,6 +341,10 @@ describe("LMS-06 a video lesson", () => {
     const gone = await clearUnusedCourseFiles(t.app.db, tenantId);
     expect(gone.map((g) => g.blobKey)).toEqual([expect.stringContaining(old)]);
     expect((await as("ops", `/courses/${id}/draft/files/${kept}/content`)).status).toBe(200);
+    expect((await as("ops", `/courses/${id}/draft/files/${kept}`)).status).toBe(200);
+    // The office reads the lesson as people will.
+    expect((await as("ops", `/courses/${id}/preview/lessons/${l}/file`)).status).toBe(200);
+    expect((await as("ops", `/courses/${id}/preview/lessons/${l}/captions/en`)).status).toBe(404);
   });
 });
 
@@ -358,6 +362,7 @@ describe("LMS-08 publishing", () => {
     const preview = await json<CoursePreview>(await as("ops", `/courses/${id}/preview`));
     expect(preview).toMatchObject({ draft: true, lessons: [{ state: "open" }, { state: "open" }] });
     expect(JSON.stringify(preview)).not.toContain('"answer"');
+    expect((await as("ops", `/courses/${id}/preview/lessons/${page}/media/${pic.id}`)).status).toBe(200);
 
     expect((await as("ops", `/courses/${id}/publish`, "POST")).status).toBe(204);
     expect((await as("ops", `/courses/${id}/publish`, "POST")).status).toBe(409);

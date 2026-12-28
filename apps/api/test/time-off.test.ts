@@ -110,6 +110,10 @@ describe("Time off (PTO-01 to PTO-05)", () => {
     const made = await send("/settings/time-off-kinds", "POST", { name: "Jury duty", nameEs: "Servicio de jurado", paid: true, earningCode: "JURY" });
     expect(made.status).toBe(201);
     expect((await send("/settings/time-off-kinds", "POST", { name: "Mine", paid: false }, ana)).status).toBe(403);
+    const jury = (await made.json()) as { id: string };
+    expect((await send(`/settings/time-off-kinds/${jury.id}`, "PATCH", { active: false })).status).toBe(200);
+    const all = (await get<{ items: { id: string; active: boolean }[] }>("/settings/time-off-kinds")).items;
+    expect(all.find((k) => k.id === jury.id)!.active).toBe(false);
   });
 
   it("PTO-01 asks for whole days or part of one day, and refuses what does not fit", async () => {

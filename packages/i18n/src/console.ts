@@ -227,6 +227,8 @@ export const consoleWords = {
     signed_in: "Signed in",
     sign_in_failed: "Sign-in failed",
     signed_out: "Signed out",
+    two_step_changed: "Changed two-step sign-in",
+    password_set: "Set a new password",
     support_opened: "Opened an agency under support access",
     release_notes_sent: "Sent release notes",
   } satisfies Record<OperatorEventAction, string>,

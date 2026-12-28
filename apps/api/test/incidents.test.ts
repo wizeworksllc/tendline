@@ -190,6 +190,7 @@ describe("incidents (QA-01 to QA-04)", () => {
     expect(made.status).toBe(201);
     const offered = (await get<IncidentOptions>("/incidents/options", ana)).kinds;
     expect(offered.some((k) => k.id === restraint)).toBe(false);
+    expect((await get<{ items: { id: string }[] }>("/incident-kinds", owner)).items.some((k) => k.id === restraint)).toBe(true);
     expect(offered.at(-1)).toMatchObject({ code: null, name: { en: "Elopement", es: "Fuga" } });
     expect(await message(await send("/incidents", "POST", { occurredOn: yesterday(), occurredTime: "08:00", place: "Home", kindId: restraint, whatHappened: "x" }, ana))).toBe("Choose the kind of incident");
     expect((await send(`/settings/incident-kinds/${restraint}`, "PATCH", { active: true }, owner)).status).toBe(200);

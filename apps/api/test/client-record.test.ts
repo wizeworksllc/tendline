@@ -108,6 +108,9 @@ describe("client team (CLIENT-05)", () => {
     expect(again.status).toBe(400);
     expect(await message(again)).toMatch(/already on the team/);
 
+    const noted = (await (await send(`/clients/${clientId}/team/${member.id}`, "PATCH", { note: "Mornings" })).json()) as ClientTeam;
+    expect(noted.members.find((m) => m.id === member.id)!.note).toBe("Mornings");
+    expect((await get<ClientTeam>(`/clients/${clientId}/team`)).members.map((m) => m.id)).toContain(member.id);
     const impact = await get<Impact>(`/clients/${clientId}/team/${member.id}/impact`);
     expect(impact.lines[0]!.result).toMatch(/leaves the team today/);
 
@@ -223,6 +226,7 @@ describe("client documents (CLIENT-07)", () => {
   it("CLIENT-07 archives a document: it leaves the list and cannot be opened, but the file stays", async () => {
     const before = await get<ClientDocuments>(`/clients/${clientId}/documents`);
     const doc = before.items[0]!;
+    expect((await get<Impact>(`/documents/${doc.id}/impact`)).lines[0]!.result).toBe(`${doc.title} leaves the record`);
     const after = (await (await send(`/documents/${doc.id}/archive`, "POST")).json()) as ClientDocuments;
     expect(after.items.map((d) => d.id)).not.toContain(doc.id);
     expect((await call(`/documents/${doc.id}/file`, host)).status).toBe(404);

@@ -159,7 +159,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
     const found = opts.auth ? await opts.auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null) : null;
     if (!found || found.session.activeOrganizationId !== tenant.tenantId) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
     // PLAT-01 automatic logoff: a portal session unused for the idle limit is ended.
-    if (!(await sessionInUse(db, found.session.id, opts.idleMinutes))) return fail(c, 401, "SIGNED_OUT_IDLE", `Signed out after ${opts.idleMinutes} minutes without use. Sign in again`);
+    if (!(await sessionInUse(db, found.session.id, opts.idleMinutes, "portal"))) return fail(c, 401, "SIGNED_OUT_IDLE", `Signed out after ${opts.idleMinutes} minutes without use. Sign in again`);
     const rows = await withTenant(db, { tenantId: tenant.tenantId }, (tx) =>
       tx
         .select({ id: clientContacts.id, clientId: clientContacts.clientId, relationship: clientContacts.relationship, name: clientContacts.name, language: clientContacts.language, houseManager: clientContacts.houseManager })

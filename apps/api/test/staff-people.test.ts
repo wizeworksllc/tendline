@@ -86,6 +86,10 @@ describe("staff documents (STAFF-05)", () => {
     const id = made.items[0]!.id;
     const changed = (await (await json(`/staff-documents/${id}`, "PATCH", { expiresOn: "2027-01-31", kind: "license" }, asStaff(owner))).json()) as StaffDocuments;
     expect(changed.items[0]).toMatchObject({ kind: "license", expiresOn: "2027-01-31" });
+    const list = (await (await call(`/staff/${bcba}/documents`, { headers: asStaff(ops) })).json()) as StaffDocuments;
+    expect(list.items.map((d) => d.id)).toEqual([id]);
+    const impact = (await (await call(`/staff-documents/${id}/impact`, { headers: asStaff(owner) })).json()) as { lines: { result: string }[] };
+    expect(impact.lines[0]!.result).toBe("BACB certificate leaves the record");
     const gone = (await (await call(`/staff-documents/${id}/archive`, { method: "POST", headers: asStaff(owner) })).json()) as StaffDocuments;
     expect(gone.items).toEqual([]);
     expect((await call(`/staff-documents/${id}/file`, { headers: asStaff(owner) })).status).toBe(404);
@@ -151,6 +155,13 @@ describe("onboarding and offboarding (STAFF-06)", () => {
     expect(before.canGive).toEqual(["onboarding"]);
     const given = (await (await call(`/staff/${leaver}/checklists/onboarding`, { method: "POST", headers: asStaff(ops) })).json()) as StaffChecklists;
     expect(given.lists[0]!.items).toHaveLength(steps.onboarding.length + 1);
+    // The office moves a step up, and takes one off.
+    const now = (await (await call("/settings/checklists", { headers: asStaff(ops) })).json()) as ChecklistSteps;
+    const handbook = now.onboarding.at(-1)!;
+    const moved = (await (await json(`/settings/checklists/${handbook.id}/move`, "POST", { by: -1 }, asStaff(ops))).json()) as ChecklistSteps;
+    expect(moved.onboarding.at(-2)!.id).toBe(handbook.id);
+    const fewer = (await (await call(`/settings/checklists/${handbook.id}/archive`, { method: "POST", headers: asStaff(ops) })).json()) as ChecklistSteps;
+    expect(fewer.onboarding.map((s) => s.id)).not.toContain(handbook.id);
     // The office's lists are not for anyone else.
     expect((await call(`/staff/${leaver}/checklists`, { headers: asStaff(bcba) })).status).toBe(403);
   });

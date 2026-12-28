@@ -22,6 +22,10 @@ describe("audit log words", () => {
   it("PLAT-01 PLAT-03 says a sign-in failed, and tells portal people from the system", () => {
     const failed = entry({ action: "sign_in_failed", entity: "session", source: "system", client: null });
     expect([who(failed, "en"), actionText(failed, "en"), what(failed, "en").text]).toEqual(["Not one of our accounts", "Sign-in failed", "Wrong password or code"]);
+    const session = (action: AuditEntry["action"], detail: AuditEntry["detail"]) => what(entry({ entity: "session", client: null, action, detail }), "en").text;
+    expect([session("sign_out", {}), session("sign_out", { idle: true }), session("update", { twoStep: "off" }), session("update", { fields: ["password"] })]).toEqual([
+      "Signed out", "Signed out, not in use", "Two-step sign-in turned off", "New password set",
+    ]);
     expect(who(entry({ source: "portal", contact: "M.S." }), "en")).toBe("Portal contact M.S.");
     expect(who(entry({ source: "system" }), "en")).toBe("System");
   });

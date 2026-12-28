@@ -47,6 +47,10 @@ export const session = auth.table("session", {
   updatedAt: at("updated_at").notNull().defaultNow(),
   /** 0100 (PLAT-01): when it was last used. Tendline's own column: the API ends a web session idle past the idle limit (idleMinutesFrom). */
   lastSeenAt: at("last_seen_at").notNull().defaultNow(),
+  /** 0191: the app it was made on; null for one made before. */
+  app: text("app", { enum: ["staff", "field", "portal", "console"] }), // slop-ok: a column's own values
+  /** 0191 (PLAT-03): when it was ended, and logged, for being idle. */
+  idleAt: at("idle_at"),
 });
 
 export const account = auth.table("account", {

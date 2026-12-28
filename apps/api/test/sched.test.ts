@@ -219,6 +219,7 @@ describe("Availability (SCHED-03, SCHED-04)", () => {
     const set = await send(`/staff/${ana}/availability`, "PUT", week);
     expect(set.status).toBe(200);
     expect(((await set.json()) as StaffAvailability).windows).toEqual(week.windows);
+    expect((await get<StaffAvailability>(`/staff/${ana}/availability`)).windows).toEqual(week.windows);
     const day = inDays(1, inDays(112, monday));
     const book = (start: string, end: string, extra: object = {}) =>
       send("/visits", "POST", { clientId, authorizationId: authId, staffId: ana, day, start, end, location: "home", ...extra });

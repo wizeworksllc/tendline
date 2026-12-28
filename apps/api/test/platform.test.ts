@@ -320,9 +320,10 @@ describe("operator console (TEN-06, D-32)", () => {
     expect((await agency("/support/leave", token, "POST")).status).toBe(200);
     expect(await code(await agency("/me", token))).toBe("AUTH_REQUIRED");
     const events = await withTenant(t.app.db, { tenantId: demoId }, (tx) =>
-      tx.execute<{ event: string }>(sql`select detail->>'event' as event from app.audit_events where action = 'break_glass' and detail->>'request' = ${grant.id} order by at`),
+      tx.execute<{ event: string; idle: boolean | null }>(sql`select detail->>'event' as event, (detail->>'idle')::boolean as idle from app.audit_events where action = 'break_glass' and detail->>'request' = ${grant.id} order by at`),
     );
-    expect(events.map((e) => e.event)).toEqual(["opened", "left"]);
+    // D-166: once, as idle; leaving after that is not a second one.
+    expect(events.map((e) => [e.event, e.idle])).toEqual([["opened", null], ["left", true]]);
     expect((await call(`/platform/requests/${grant.id}/end`, ops.support, { method: "POST" })).status).toBe(200);
   });
 

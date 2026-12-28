@@ -2917,6 +2917,9 @@ describe("referrals (REF-03, REF-04, REF-05, REF-06, REF-07)", () => {
     for (const again of [decline(), wait(), contact(r.id), send(`/referrals/${r.id}/accept`, "POST", { services: ["crisis"] }), send(`/referrals/${r.id}`, "PATCH", { city: "Fresno" })]) expect((await again).status).toBe(400);
 
     const list = await get<ReferralList>("/referrals?view=declined");
+    // The same list by the words typed, which never go in an address.
+    const found = await json<ReferralList>(await send("/referrals/search", "POST", { view: "declined", q: "zzz nobody" }));
+    expect(found.items).toEqual([]);
     expect(list.items.some((x) => x.id === r.id)).toBe(true);
     expect(list.counts.declined).toBeGreaterThan(0);
     expect(list.month.answered).toBeGreaterThan(0);
@@ -3776,6 +3779,8 @@ describe("private-pay invoices (BILL-07)", () => {
     const d = await get<CustomerDetail>(`/private-pay/customers/${customerId}`);
     expect(d.state).toBe("CA");
     expect(d.rates.map((r) => [r.service, r.rateCents])).toEqual([["consulting", 15000], ["training", 45000]]);
+    expect((await send(`/private-pay/customers/${customerId}`, "PATCH", { phone: "(559) 555-0170" })).status).toBe(200);
+    expect((await get<CustomerDetail>(`/private-pay/customers/${customerId}`)).phone).toBe("(559) 555-0170");
     const upcoming = d.allRates.find((r) => r.upcoming)!;
     const started = d.allRates.find((r) => r.current)!;
     expect((await send(`/private-pay/customers/${customerId}/rates/${started.id}`, "DELETE")).status).toBe(400);
@@ -3785,6 +3790,8 @@ describe("private-pay invoices (BILL-07)", () => {
   it("BILL-07 prices lines at the customer's rate on their day, numbers the invoice on issue, locks it, and emails the PDF", async () => {
     const draft = await json<PrivateInvoiceDetail>(await send("/private-pay/invoices", "POST", { customerId, memo: "January training" }));
     expect(draft).toMatchObject({ status: "draft", number: null, amountCents: 0 });
+    expect((await send(`/private-pay/invoices/${draft.id}`, "PATCH", { memo: "January staff training" })).status).toBe(200);
+    expect((await get<PrivateInvoiceDetail>(`/private-pay/invoices/${draft.id}`)).memo).toBe("January staff training");
     // No rate before the first one starts.
     expect((await send(`/private-pay/invoices/${draft.id}/lines`, "POST", { day: "2025-12-15", service: "training", description: "Staff training", quantity: 1 })).status).toBe(400);
     expect((await send(`/private-pay/invoices/${draft.id}/issue`, "POST", { issuedOn: today, email: false })).status).toBe(400);
@@ -3806,6 +3813,9 @@ describe("private-pay invoices (BILL-07)", () => {
     expect(sent.subject).toBe(`Factura ${issued.number} de ${sent.fromName}`);
     expect(sent.text).toContain("$1,087.50");
     expect(sent.attachments?.[0]).toMatchObject({ filename: `invoice-${issued.number}.pdf`, contentType: "application/pdf" });
+    const mails = mail.sent.length;
+    expect((await send(`/private-pay/invoices/${draft.id}/email`, "POST")).status).toBe(200);
+    expect(mail.sent).toHaveLength(mails + 1);
 
     // Issued: the lines, the memo and the draft-only actions are refused.
     expect((await send(`/private-pay/invoices/${draft.id}/lines`, "POST", { day: "2026-01-21", service: "consulting", description: "More", quantity: 1 })).status).toBe(400);
