@@ -1,10 +1,10 @@
-// VISIT-31 (D-153): the words of the month's usage on Service logs, the same in the office and the consultant app.
+// VISIT-31 (D-153): the words of the month's usage on Visits, the same in the office and the consultant app.
 import type { UsageResult, UsageStep, UsageWho } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
 
 const en = {
   show: "Show",
-  logs: "Logs",
+  logs: "Visits",
   usage: "Usage",
   month: "Month",
   daysLeft: (n: number): string => (n === 1 ? "Last day" : `${n} days left`),
@@ -69,7 +69,7 @@ export type UsageWords = typeof en;
 
 const es: UsageWords = {
   show: "Mostrar",
-  logs: "Registros",
+  logs: "Visitas",
   usage: "Uso",
   month: "Mes",
   daysLeft: (n) => (n === 1 ? "Último día" : `Quedan ${n} días`),

@@ -92,6 +92,7 @@ import type {
   FacilityType,
   VisitStage, VisitStep,
   VisitStatus,
+  VisitPageView,
   VisitView,
   WorksheetGrouping,
   BillingHoldReason,
@@ -164,6 +165,9 @@ export interface Terms {
   visitStepState: Record<"done" | "next" | "later", string>;
   /** The step line itself. */
   visitStepLine: string;
+  /** D-169: the status filter of Visits, the same words in the office and the consultant app, and why a choice of it is empty. */
+  visitPageView: Record<VisitPageView, string>;
+  visitPageViewEmpty: Record<VisitPageView, string>;
   visitView: Record<VisitView, string>;
   /** The colour key on the Visits map. */
   visitPinState: Record<VisitPinState, string>;
@@ -468,6 +472,20 @@ const en: Terms = {
   visitStepState: { done: "done", next: "next", later: "not yet" },
   visitStepLine: "Steps of the visit",
   visitStage: { booked: "Booked", late: "Late", now: "In progress", log: "Log to write", review: "In review", sent_back: "Sent back", approved: "Approved", billed: "Billed", missed: "Missed", cancelled: "Cancelled" },
+  visitPageView: { all: "All", booked: "Booked", now: "In progress", todo: "Log to write", review: "In review", sent_back: "Sent back", approved: "Approved", auto: "Auto-approved", billed: "Billed", missed: "Missed", cancelled: "Cancelled" },
+  visitPageViewEmpty: {
+    all: "A visit shows here once it is booked.",
+    booked: "No visit is still to come.",
+    now: "Nobody is checked in to a visit now.",
+    todo: "Every visit that happened has a submitted log.",
+    review: "Every submitted log has been reviewed.",
+    sent_back: "No log is waiting for a consultant to fix it.",
+    approved: "A visit shows here once its log is approved.",
+    auto: "No log was approved automatically in the last 7 days.",
+    billed: "A visit shows here once it is on an invoice.",
+    missed: "No visit was marked missed.",
+    cancelled: "No visit was cancelled.",
+  },
   visitView: { all: "All", attention: "Needs attention", upcoming: "Upcoming", done: "Done", cancelled: "Cancelled" },
   visitPinState: { verified: "Verified", in_progress: "In progress", review: "Needs review", other: "Not verified" },
   contentKind: { announcement: "Announcement", article: "Library" },
@@ -1228,6 +1246,20 @@ const es: Terms = {
   visitStepState: { done: "hecho", next: "sigue", later: "todavía no" },
   visitStepLine: "Pasos de la visita",
   visitStage: { booked: "Programada", late: "Tarde", now: "En curso", log: "Falta el registro", review: "En revisión", sent_back: "Devuelta", approved: "Aprobada", billed: "Facturada", missed: "Perdida", cancelled: "Cancelada" },
+  visitPageView: { all: "Todas", booked: "Programadas", now: "En curso", todo: "Falta el registro", review: "En revisión", sent_back: "Devueltas", approved: "Aprobadas", auto: "Aprobadas automáticamente", billed: "Facturadas", missed: "Perdidas", cancelled: "Canceladas" },
+  visitPageViewEmpty: {
+    all: "Una visita aparece aquí cuando se programa.",
+    booked: "No hay visitas por venir.",
+    now: "Nadie está ahora en una visita.",
+    todo: "Todas las visitas realizadas tienen un registro enviado.",
+    review: "Todos los registros enviados ya se revisaron.",
+    sent_back: "Ningún registro espera una corrección del consultor.",
+    approved: "Una visita aparece aquí cuando se aprueba su registro.",
+    auto: "Ningún registro se aprobó automáticamente en los últimos 7 días.",
+    billed: "Una visita aparece aquí cuando está en una factura.",
+    missed: "Ninguna visita se marcó como perdida.",
+    cancelled: "Ninguna visita se canceló.",
+  },
   visitView: { all: "Todas", attention: "Requieren atención", upcoming: "Próximas", done: "Terminadas", cancelled: "Canceladas" },
   visitPinState: { verified: "Verificada", in_progress: "En curso", review: "Por revisar", other: "Sin verificar" },
   contentKind: { announcement: "Anuncio", article: "Biblioteca" },

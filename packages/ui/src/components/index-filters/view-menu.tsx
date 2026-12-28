@@ -41,3 +41,31 @@ export function ViewMenu({ label, value, options, link: LinkAs = "a" }: { label:
     </DropdownMenu>
   );
 }
+
+/** One look of the same records (List, Week, Day, Map). */
+export interface ViewButton {
+  key: string;
+  label: string;
+  href: string;
+}
+
+/**
+ * D-169: the looks of one page, joined onto the search bar before Filters: a button each where the bar has the room, one
+ * menu where it does not. Each is a link, so it can be shared and opened in a new tab.
+ */
+export function ViewButtons({ label, current, views, link: LinkAs = "a" }: { label: string; current: string; views: ViewButton[]; link?: ElementType }) {
+  return (
+    <>
+      <nav aria-label={label} className="hidden @3xl:contents">
+        {views.map((v) => (
+          <LinkAs key={v.key} href={v.href} aria-current={v.key === current ? "page" : undefined} className={`${SEGMENT} px-4 ${v.key === current ? "bg-primary/10 text-primary" : ""}`}>
+            {v.label}
+          </LinkAs>
+        ))}
+      </nav>
+      <span className="contents @3xl:hidden">
+        <ViewMenu label={label} value={views.find((v) => v.key === current)?.label ?? ""} options={views.map((v) => ({ href: v.href, label: v.label, on: v.key === current }))} link={LinkAs} />
+      </span>
+    </>
+  );
+}

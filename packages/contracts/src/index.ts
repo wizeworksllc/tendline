@@ -1706,6 +1706,8 @@ export interface VisitWeek {
   counts: VisitCounts;
   /** PTO-03: who has approved time off in the week, names and days only. */
   off: WhoIsOff["items"];
+  /** Who ?client= narrows it to, when a visit is theirs. */
+  client: ServiceLogPerson | null;
 }
 
 /** How a pin on the Visits map is coloured (D-47). The words live in i18n. */
@@ -1737,10 +1739,12 @@ export interface VisitMap {
   pins: VisitMapPin[];
   /** Visits that day with no check-in point yet: not started, or checked in without a location. */
   waiting: number;
+  /** Who ?client= narrows it to, when a visit is theirs. */
+  client: ServiceLogPerson | null;
 }
 
 /** The query keys GET /api/v1/visits/map reads, also the Map view's URL. Never a client name. */
-export const VISIT_MAP_QUERY = ["day", "staff", "region"] as const;
+export const VISIT_MAP_QUERY = ["day", "staff", "region", "client"] as const;
 export type VisitMapQuery = Partial<Record<(typeof VISIT_MAP_QUERY)[number], string>>;
 
 export interface VisitList {
@@ -1752,10 +1756,12 @@ export interface VisitList {
   today: string;
   items: VisitSummary[];
   counts: VisitCounts;
+  /** Who ?client= narrows it to, when a visit is theirs. */
+  client: ServiceLogPerson | null;
 }
 
 /** The query keys GET /api/v1/visits reads, also the visits page's URL. Never a client name. */
-export const VISIT_LIST_QUERY = ["day", "view", "staff", "region"] as const;
+export const VISIT_LIST_QUERY = ["day", "view", "staff", "region", "client"] as const;
 export type VisitListQuery = Partial<Record<(typeof VISIT_LIST_QUERY)[number], string>>;
 
 /** The query keys GET /api/v1/visits/range reads, also the List view's URL. Never a client name. */
