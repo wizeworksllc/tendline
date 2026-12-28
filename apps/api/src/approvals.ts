@@ -2,7 +2,7 @@
 // or reopening a visit. Each decision is a new row in app.approvals, so the
 // history stays. Units move onto the authorization only when a visit is approved.
 import { Hono, type Context } from "hono";
-import { and, eq, gte, inArray, isNotNull, ne, or, sql, type SQL } from "drizzle-orm";
+import { and, eq, gte, inArray, isNotNull, isNull, ne, or, sql, type SQL } from "drizzle-orm";
 import { approvals, auditEvents, authorizations, clientPlaces, notifications, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import { metersBetween } from "@tendline/domain";
 import { agencyRules } from "./holidays.ts";
@@ -10,6 +10,11 @@ import {
   APPROVAL_SORT_START,
   APPROVAL_VIEWS,
   approvalSorts,
+  VISIT_PAGE_VIEWS,
+  visitPageSorts,
+  visitPageStart,
+  type VisitPage,
+  type VisitPageView,
   listSort,
   booksOnlyOwn,
   AUTO_APPROVED_DAYS,
@@ -27,11 +32,11 @@ import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { Invalid, parseApproval, parseClientPlace, parseListSearch, parseSearchWords } from "./parse.ts";
 import { latestOf, narrowed, narrowOf, noticesOf, peopleMatching, personAsked, type NarrowedTo } from "./service-log-parts.ts";
-import { HAS_SERVICE_LOG, inOrder, LOG_ORDER, pageOf, rowsQuery, serviceLogPage, summaryOut, visitDetail, type PageAsked, type Row } from "./visits.ts";
+import { HAS_SERVICE_LOG, inOrder, LOG_ORDER, pageOf, regionFilter, regionsOf, rowsQuery, serviceLogPage, summaryOut, visitDetail, visitsCsv, type PageAsked, type Row } from "./visits.ts";
 import { addDays, dayStart, viewerToday } from "./time.ts";
 
 /** D-155: what is still to do first: not submitted, sent back, to review, then approved and billed. */
-const STATUS_ORDER = sql`case when ${visits.status} in ('scheduled', 'in_progress') then 0 when ${visits.status} = 'sent_back' then 1 when ${visits.status} = 'submitted' then 2 when ${visits.status} = 'approved' then 3 else 4 end`;
+const STATUS_ORDER = sql`case when ${visits.status} in ('scheduled', 'in_progress') then 0 when ${visits.status} = 'sent_back' then 1 when ${visits.status} = 'submitted' then 2 when ${visits.status} = 'approved' and ${visits.invoiceLineId} is null then 3 else 4 end`;
 /** APPR-02: when a visit started waiting: the decision that sent it back or reopened it, or else its check-out or booked end. */
 const WAITING_SINCE = sql`coalesce((select case when a.decision in ('sent_back', 'reopened') then a.decided_at end from app.approvals a where a.visit_id = ${visits.id} order by a.decided_at desc limit 1), ${visits.checkOutAt}, ${visits.scheduledEnd})`;
 /** The longest wait is the earliest start, so it runs the other way. */
@@ -84,7 +89,7 @@ export function approvalRoutes(db: Db) {
     );
   });
 
-  // The individuals with a service log, by words typed: a name or a UCI. They go in the body, never a URL or an access log.
+  // The individuals with a visit, by words typed: a name or a UCI. They go in the body, never a URL or an access log.
   r.post("/approvals/search", async (c) => {
     if (booksOnlyOwn(c.var.roles) && c.var.userId) return fail(c, 403, "FORBIDDEN", "Your role can't open the agency's service logs");
     const { q } = parseSearchWords(await c.req.json().catch(() => null));
@@ -96,6 +101,74 @@ export function approvalRoutes(db: Db) {
       }),
     );
   });
+
+  // D-169: Visits: every visit, booked to billed, with where its service log stands. The same filters as the logs, and ?region=.
+  r.get("/visits/list", async (c) => {
+    if (booksOnlyOwn(c.var.roles) && c.var.userId) return fail(c, 403, "FORBIDDEN", "Your role can't open the agency's visits");
+    const view = VISIT_PAGE_VIEWS.find((x) => x === c.req.query("view")) ?? "all";
+    const sort = listSort(c.req.query("sort"), visitPageSorts(view), visitPageStart(view));
+    return c.json(
+      await inTenant(c, async (tx): Promise<VisitPage> => {
+        const { fits, of } = await visitViews(c, tx);
+        const [n] = await tx
+          .select(Object.fromEntries(VISIT_PAGE_VIEWS.map((v) => [v, sql<number>`(count(*) filter (where ${of[v] ?? sql`true`}))::int`])) as Record<VisitPageView, SQL<number>>)
+          .from(visits)
+          .where(fits);
+        const own = c.var.userId ? await tx.$count(visits, and(eq(visits.status, "submitted"), eq(visits.staffId, c.var.userId), fits)) : 0;
+        const shown = await serviceLogPage(tx, and(fits, of[view]), pageOf(c.req.query("page"), c.req.query("size")), orderOf(sort));
+        const latest = await latestOf(tx, shown.rows.map((x) => x.v.id));
+        await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: "visits", view, count: shown.rows.length }));
+        return {
+          items: shown.rows.map((x) => ({ ...summaryOut(x), last: latest.get(x.v.id) ?? null })),
+          counts: n!,
+          page: shown.page,
+          total: shown.total,
+          ownWaiting: own,
+          client: await personAsked(tx, c.req.query("client")),
+          regions: await regionsOf(tx),
+        };
+      }),
+    );
+  });
+
+  // The same visits as a spreadsheet, as the filters leave them. An export of client names: audited as one.
+  r.get("/visits/list/export", async (c) => {
+    if (booksOnlyOwn(c.var.roles) && c.var.userId) return fail(c, 403, "FORBIDDEN", "Your role can't open the agency's visits");
+    const view = VISIT_PAGE_VIEWS.find((x) => x === c.req.query("view")) ?? "all";
+    const csv = await inTenant(c, async (tx) => {
+      const { fits, of } = await visitViews(c, tx);
+      const rows = await rowsQuery(tx, and(fits, of[view]));
+      await tx.insert(auditEvents).values(audit(c, "export", "visit", null, null, { list: "visits", view, count: rows.length, format: "csv" }));
+      const [z] = await tx.execute<{ zone: string }>(sql`select app.viewer_zone() as zone`);
+      return visitsCsv(rows.map(summaryOut), z!.zone);
+    });
+    const month = /^20\d{2}-(0[1-9]|1[0-2])$/.test(c.req.query("month") ?? "") ? c.req.query("month") : "all";
+    // The month only in the name: never a client.
+    return new Response(csv, { headers: { "Content-Type": "text/csv; charset=utf-8", "Content-Disposition": `attachment; filename="visits-${month}.csv"`, "Cache-Control": "private, no-store" } });
+  });
+
+  /** The visits the filters leave, and what each status holds. Nobody approves their own visit, so it never waits for them (APPR-02). */
+  async function visitViews(c: Context<Env>, tx: Tx) {
+    const [today] = await tx.execute<{ d: string }>(sql`select ${viewerToday} as d`);
+    const lately = tx
+      .select({ id: approvals.visitId })
+      .from(approvals)
+      .where(and(eq(approvals.decision, "auto_approved"), gte(approvals.decidedAt, dayStart(addDays(today!.d, -AUTO_APPROVED_DAYS)))));
+    const of: Record<VisitPageView, SQL | undefined> = {
+      all: undefined,
+      booked: and(eq(visits.status, "scheduled"), sql`${visits.scheduledEnd} > now()`),
+      now: and(eq(visits.status, "in_progress"), isNull(visits.checkOutAt)),
+      todo: NO_SUBMITTED_LOG,
+      review: and(eq(visits.status, "submitted"), c.var.userId ? ne(visits.staffId, c.var.userId) : undefined),
+      sent_back: eq(visits.status, "sent_back"),
+      approved: inArray(visits.status, ["approved", "billed", "locked"]),
+      auto: and(eq(visits.status, "approved"), inArray(visits.id, lately)),
+      billed: or(inArray(visits.status, ["billed", "locked"]), and(eq(visits.status, "approved"), isNotNull(visits.invoiceLineId))),
+      missed: eq(visits.status, "missed"),
+      cancelled: eq(visits.status, "cancelled"),
+    };
+    return { fits: and(narrowed(tx, narrowOf((k) => c.req.query(k))), regionFilter(tx, c.req.query("region")?.slice(0, 80) || undefined)), of };
+  }
 
   async function list(c: Context<Env>, view: ApprovalView, by: NarrowedTo, sort: ListSort<ApprovalSort>, page: PageAsked): Promise<ApprovalList> {
     return inTenant(c, async (tx): Promise<ApprovalList> => {
@@ -145,7 +218,7 @@ export function approvalRoutes(db: Db) {
       const by = c.var.userId;
       const last = v.history.at(-1);
       if (decision === "reopened") {
-        if (v.status !== "approved" || last?.decision !== "auto_approved") throw new Invalid("Only a visit that was approved automatically can be reopened");
+        if (!(v.status === "approved" || v.status === "billed") || last?.decision !== "auto_approved") throw new Invalid("Only a visit that was approved automatically can be reopened");
         // APPR-06: a visit on an entered invoice is locked.
         const [billed] = await tx.select({ line: visits.invoiceLineId }).from(visits).where(eq(visits.id, id));
         if (billed?.line) throw new Invalid("This visit is on an invoice entered in eBilling, so it is locked");

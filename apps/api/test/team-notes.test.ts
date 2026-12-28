@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
-import type { ClientDetail, ClientTeam, FacilityList, IndividualNoteDraft, IndividualNotePage, MyNotes, NoteAddendum, PlaceStaffList, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, TeamNote, TeamNotes } from "@tendline/contracts";
+import type { ClientDetail, ClientTeam, FacilityList, IndividualNoteDraft, IndividualNotePage, MyNotes, NoteAddendum, OfficeNotes, PlaceStaffList, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, TeamNote, TeamNotes } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
 let t: TestDatabase;
@@ -167,6 +167,25 @@ describe("VISIT-20 clinical notes for the whole team (D-93)", () => {
     expect(await find(placed, { of: "facility", id: maple, q: "Bea" })).toEqual([]);
     expect((await find(placed, { of: "facility", id: maple, q: "wren" })).length).toBe(2);
     await send(`/place-assignments/${made.items.find((x) => x.staff.id === placed)!.id}/end`, "POST", undefined, ops);
+  });
+
+  it("VISIT-36 D-169 lists the agency's submitted notes in the office, with the reader's own drafts only", async () => {
+    const all = await json<OfficeNotes>(as(owner, "/notes"));
+    expect(all.items.map((x) => x.noteId)).toEqual(expect.arrayContaining([note.ana, note.bea]));
+    expect(all.items.every((x) => x.state === "submitted")).toBe(true);
+    expect(all).toMatchObject({ total: all.counts.all, counts: { drafts: 0, submitted: all.counts.all } });
+    // The writer sees the draft too, and All hides neither.
+    const own = await json<OfficeNotes>(as(writer, "/notes"));
+    expect(own.counts.drafts).toBeGreaterThan(0);
+    expect(own.counts.all).toBe(own.counts.drafts + own.counts.submitted);
+    expect((await json<OfficeNotes>(as(writer, "/notes?status=drafts"))).items.every((x) => x.state === "draft" && x.staff.id === writer)).toBe(true);
+    // By words typed, in the body. An address never holds a name.
+    const found = await json<OfficeNotes>(send("/notes/search", "POST", { q: "Ana Fix" }, owner));
+    expect(found.items.map((x) => x.noteId)).toContain(note.ana);
+    expect(found.items.map((x) => x.noteId)).not.toContain(note.bea);
+    // Someone outside the team, and Billing, get none of it.
+    expect((await json<OfficeNotes>(as(outsider, "/notes"))).total).toBe(0);
+    expect((await as(billing, "/notes")).status).toBe(403);
   });
 
   it("VISIT-20 closes an individual's notes when they leave the facility", async () => {

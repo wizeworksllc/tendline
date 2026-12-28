@@ -1489,6 +1489,9 @@ export interface SessionToBill {
 /** Where a visit's lifecycle stands. Cancelled visits stay on record with their reason. */
 export const VISIT_STATUSES = ["scheduled", "in_progress", "submitted", "approved", "sent_back", "billed", "locked", "cancelled", "missed"] as const;
 /** D-168: where a visit stands, from booked to billed, and the ways it can go another way. visitStage in @tendline/domain works it out. */
+/** D-169: the steps of a visit, from booked to billed. `typed` stands in for the first three when nobody checked in (VISIT-30). */
+export const VISIT_STEPS = ["booked", "checked_in", "checked_out", "typed", "submitted", "approved", "billed"] as const;
+export type VisitStep = (typeof VISIT_STEPS)[number];
 export const VISIT_STAGES = ["booked", "late", "now", "log", "review", "sent_back", "approved", "billed", "missed", "cancelled"] as const;
 export type VisitStage = (typeof VISIT_STAGES)[number];
 export type VisitStatus = (typeof VISIT_STATUSES)[number];
@@ -1788,11 +1791,26 @@ export interface VisitRange {
 }
 
 /** GET /api/v1/visits/:id. Every read is audited (PLAT-03). */
+/** D-169: a visit's clinical note as its visit shows it: a link and where it stands, never its words. */
+export interface VisitNoteLink {
+  id: string;
+  state: "draft" | "submitted";
+  /** When it was submitted, or last saved for a draft. */
+  at: LocalTime;
+  by: { id: string; name: string };
+}
+
 export interface VisitDetail extends VisitSummary {
+  /** D-169: its clinical note; null while nobody started one. */
+  note: VisitNoteLink | null;
   /** VISIT-27: what was done, and anything else to say. On the visit only, never in a list. */
   serviceLogDetails: ServiceLogDetails;
   /** VISIT-28: the form the log is written on: the version it was submitted on, or its service's current one while it is open. */
   serviceLogForm: VisitLogForm;
+  /** D-169: when its log was last submitted; null until then. */
+  submittedAt: LocalTime | null;
+  /** D-169: the month ("2026-12") of the invoice the visit is on. Null while it is on none, or for someone who may not read invoices. */
+  billedMonth: string | null;
   /** VISIT-10: where a visit at a facility is. `mapped` is false until its address has a map point. */
   facility: { id: string; name: string; mapped: boolean } | null;
   authorization: Pick<Authorization, "id" | "number" | "startDate" | "endDate" | "unitsAuthorized" | "unitsUsed" | "status">;
@@ -2014,6 +2032,24 @@ export const approvalSorts = (view: ApprovalView): ApprovalSort[] => APPROVAL_SO
 /** The query keys GET /api/v1/approvals reads, also the approvals page's URL. Never a client name. */
 export const APPROVAL_LIST_QUERY = ["view", "month", "service", "staff", "client", "who", "sort", "size", "page"] as const;
 export type ApprovalListQuery = Partial<Record<(typeof APPROVAL_LIST_QUERY)[number], string>>;
+/**
+ * D-169: the status filter of Visits, where a visit and its service log are one row. `all` hides nothing, cancelled ones
+ * too. `todo`: it happened and has no submitted log. `approved` holds the billed ones too, as the hours do.
+ */
+export const VISIT_PAGE_VIEWS = ["all", "booked", "now", "todo", "review", "sent_back", "approved", "auto", "billed", "missed", "cancelled"] as const;
+export type VisitPageView = (typeof VISIT_PAGE_VIEWS)[number];
+/** What waits runs oldest first; the rest newest first. */
+export const visitPageStart = (view: VisitPageView): string => (view === "review" ? "-waiting" : view === "todo" || view === "sent_back" || view === "booked" ? "visit" : "-visit");
+export const visitPageSorts = (view: VisitPageView): ApprovalSort[] => approvalSorts(view === "review" ? "review" : "all");
+/** The query keys GET /api/v1/visits/list reads, also the address of Visits. Never a client name. */
+export const VISIT_PAGE_QUERY = [...APPROVAL_LIST_QUERY, "region"] as const;
+export type VisitPageQuery = Partial<Record<(typeof VISIT_PAGE_QUERY)[number], string>>;
+/** GET /api/v1/visits/list: every visit with where its service log stands. */
+export interface VisitPage extends Omit<ApprovalList, "counts"> {
+  counts: Record<VisitPageView, number>;
+  /** VISIT-01: the regions staff work in, for the Region filter. */
+  regions: string[];
+}
 /** POST /api/v1/approvals/search and /me/service-logs/search: a name or a UCI. The words go in the body, never a URL. */
 export interface ServiceLogSearch {
   q: string;

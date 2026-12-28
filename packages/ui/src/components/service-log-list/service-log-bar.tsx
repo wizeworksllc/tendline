@@ -1,6 +1,7 @@
 "use client";
 
 import { USAGE_RESULTS, USAGE_SORTS, USAGE_WHO, type ServiceLogPerson, type UsageMonth } from "@tendline/contracts";
+import type { ReactNode } from "react";
 import type { ListPageWords } from "@tendline/i18n";
 import { ChevronsUpDown, Check, Eye, Tag, Target, UserRound, Users } from "../../icons";
 import { ALL_MONTHS, FilterBar, type BarFilter, type BarOption } from "../filter-bar/filter-bar";
@@ -29,10 +30,16 @@ export interface ServiceLogBarProps {
   uci: boolean;
   /** The individuals the words match. The words go in a request body. */
   find: (words: string) => Promise<ServiceLogPerson[]>;
+  /** D-169: any more filters of this list: the office's regions. */
+  more?: BarFilter[];
+  /** The view buttons (List, Week, Day, Map), joined on before Filters. */
+  children?: ReactNode;
+  /** In a phone's menu, under the filters: Export. */
+  foot?: ReactNode;
 }
 
 /** D-154: the search bar of Service logs, the same in the office and the consultant app: it changes the numbers and the list. */
-export function ServiceLogBar({ usage, app, words: w, status, services, consultants, sorts, quick, client, total, name, uci, find }: ServiceLogBarProps) {
+export function ServiceLogBar({ usage, app, words: w, status, services, consultants, sorts, quick, client, total, name, uci, find, more = [], children, foot }: ServiceLogBarProps) {
   const u = app.words;
   const { params, f } = app;
   const showUsage = params.get("show") === "usage";
@@ -60,6 +67,7 @@ export function ServiceLogBar({ usage, app, words: w, status, services, consulta
           ...(consultants ? [{ key: "staff", label: consultants.label, icon: UserRound, options: [{ value: "", label: consultants.all }, ...consultants.options] }] : []),
           who,
           { key: "view", label: status.label, icon: Check, start: "all", options: status.options },
+          ...more,
         ]),
   ];
   const by = showUsage ? { columns: USAGE_SORTS.map((k) => usageColumns(u)[k]), start: USAGE_SORT_START } : sorts;
@@ -79,6 +87,9 @@ export function ServiceLogBar({ usage, app, words: w, status, services, consulta
       quick={[...quick, { label: u.results.short, changes: only("short") }, { label: u.results.over, changes: only("over") }]}
       person={{ chosen: chosen && name(chosen), find: people }}
       show={showUsage ? w.logs.showUsage(shown) : w.logs.showLogs(total)}
-    />
+      foot={foot}
+    >
+      {children}
+    </FilterBar>
   );
 }

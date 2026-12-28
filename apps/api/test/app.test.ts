@@ -4,7 +4,7 @@ import { importTenants, resolveTenant, withTenant, type Tx } from "@tendline/db"
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { fileURLToPath } from "node:url";
-import type { CenterPage, ClientCardSheet, ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PrivateReminderPreview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, IndividualNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, ServiceLogLocationChoice, ServiceLogTemplatesPage, UnloggedVisits, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, ServiceLogAttention, ServiceLogPeople, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits, KnownCoordinator, SamePerson, VendorServiceList } from "@tendline/contracts";
+import type { VisitPage, CenterPage, ClientCardSheet, ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PrivateReminderPreview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, IndividualNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, ServiceLogLocationChoice, ServiceLogTemplatesPage, UnloggedVisits, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, ServiceLogAttention, ServiceLogPeople, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits, KnownCoordinator, SamePerson, VendorServiceList } from "@tendline/contracts";
 import { SUBMIT_OVERDUE_HOURS } from "@tendline/contracts";
 import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
@@ -1239,6 +1239,36 @@ describe("visits (VISIT-01)", () => {
     expect(byName.every((x) => x.lastName === one.client.lastName)).toBe(true);
     expect(await find("%")).toEqual([]);
     expect((await send("/approvals/search", "POST", { q: "" })).status).toBe(400);
+  });
+
+  it("VISIT-35 D-169 Visits holds every visit, booked to billed, and All hides none", async () => {
+    const done = await finished({ status: "approved", units: 1 });
+    const v = await get<VisitDetail>(`/visits/${done.id}`);
+    const at = (q: string) => get<VisitPage>(`/visits/list?client=${v.client.id}&${q}`);
+    const tenantId = (await resolveTenant(t.app.db, "app.demo.localhost"))!.tenantId;
+    const count = async () => (await withTenant(t.app.db, { tenantId }, (tx) => tx.execute<{ n: number }>(sql`select count(*)::int as n from app.visits where client_id = ${v.client.id}`)))[0]!.n;
+    const all = await at("");
+    expect(all.total).toBe(await count());
+    expect(all.counts.all).toBe(all.total);
+    expect(all.client).toMatchObject({ id: v.client.id });
+    expect((await at("view=approved")).items.map((x) => x.id)).toContain(done.id);
+    expect((await at("view=billed")).items.map((x) => x.id)).not.toContain(done.id);
+    expect(v).toMatchObject({ status: "approved", billedMonth: null, note: null });
+    // On an invoice, the visit reads as billed; Approved still holds it, as the hours do.
+    await withTenant(t.app.db, { tenantId }, async (tx) => {
+      const [i] = await tx.execute<{ id: string }>(sql`insert into app.invoices (regional_center_id, month, lines, units, amount_cents, entered_on)
+        select regional_center_id, '2026-11-01', 1, 1, 100, '2026-12-01' from app.clients where id = ${v.client.id} returning id`);
+      const [l] = await tx.execute<{ id: string }>(sql`insert into app.invoice_lines (invoice_id, client_id, authorization_id, days, units, amount_cents)
+        values (${i!.id}, ${v.client.id}, ${v.authorization.id}, '[{"day":"2026-11-03","units":1}]'::jsonb, 1, 100) returning id`);
+      await tx.execute(sql`update app.visits set invoice_line_id = ${l!.id} where id = ${done.id}`);
+    });
+    expect(await get<VisitDetail>(`/visits/${done.id}`)).toMatchObject({ status: "billed", billedMonth: "2026-11" });
+    for (const view of ["billed", "approved"]) expect((await at(`view=${view}`)).items.map((x) => x.id)).toContain(done.id);
+    expect((await at("region=Nowhere")).total).toBe(0);
+    // The spreadsheet is the same list, and never names a client in its own name.
+    const csv = await call(app(), `/visits/list/export?client=${v.client.id}&view=billed`, host);
+    expect(csv.headers.get("content-disposition")).toContain('"visits-all.csv"');
+    expect((await csv.text()).split("\r\n").filter(Boolean)).toHaveLength((await at("view=billed")).total + 1);
   });
 
   it("VISIT-32 D-154 the month and the individual narrow the list, All months hides nothing, and the pill lists what has no submitted log", async () => {

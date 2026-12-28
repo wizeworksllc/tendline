@@ -90,7 +90,7 @@ import type {
   PartnerPayer,
   SessionOutcome,
   FacilityType,
-  VisitStage,
+  VisitStage, VisitStep,
   VisitStatus,
   VisitView,
   WorksheetGrouping,
@@ -159,6 +159,11 @@ export interface Terms {
   visitStatus: Record<VisitStatus, string>;
   /** D-168: where a visit stands, from booked to billed. */
   visitStage: Record<VisitStage, string>;
+  visitStep: Record<VisitStep, string>;
+  /** What a screen reader hears after a step. */
+  visitStepState: Record<"done" | "next" | "later", string>;
+  /** The step line itself. */
+  visitStepLine: string;
   visitView: Record<VisitView, string>;
   /** The colour key on the Visits map. */
   visitPinState: Record<VisitPinState, string>;
@@ -459,6 +464,9 @@ const en: Terms = {
     cancelled: "Cancelled",
     missed: "Missed",
   },
+  visitStep: { booked: "Booked", checked_in: "Checked in", checked_out: "Checked out", typed: "Times typed", submitted: "Submitted", approved: "Approved", billed: "Billed" },
+  visitStepState: { done: "done", next: "next", later: "not yet" },
+  visitStepLine: "Steps of the visit",
   visitStage: { booked: "Booked", late: "Late", now: "In progress", log: "Log to write", review: "In review", sent_back: "Sent back", approved: "Approved", billed: "Billed", missed: "Missed", cancelled: "Cancelled" },
   visitView: { all: "All", attention: "Needs attention", upcoming: "Upcoming", done: "Done", cancelled: "Cancelled" },
   visitPinState: { verified: "Verified", in_progress: "In progress", review: "Needs review", other: "Not verified" },
@@ -1216,6 +1224,9 @@ const es: Terms = {
     cancelled: "Cancelada",
     missed: "Perdida",
   },
+  visitStep: { booked: "Programada", checked_in: "Llegada", checked_out: "Salida", typed: "Horas escritas", submitted: "Enviada", approved: "Aprobada", billed: "Facturada" },
+  visitStepState: { done: "hecho", next: "sigue", later: "todavía no" },
+  visitStepLine: "Pasos de la visita",
   visitStage: { booked: "Programada", late: "Tarde", now: "En curso", log: "Falta el registro", review: "En revisión", sent_back: "Devuelta", approved: "Aprobada", billed: "Facturada", missed: "Perdida", cancelled: "Cancelada" },
   visitView: { all: "Todas", attention: "Requieren atención", upcoming: "Próximas", done: "Terminadas", cancelled: "Canceladas" },
   visitPinState: { verified: "Verificada", in_progress: "En curso", review: "Por revisar", other: "Sin verificar" },

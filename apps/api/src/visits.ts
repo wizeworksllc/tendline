@@ -3,7 +3,7 @@
 // client, so every read and change writes an audit event (PLAT-03).
 import { Hono, type Context } from "hono";
 import { and, arrayOverlaps, asc, desc, eq, gte, inArray, isNotNull, ne, or, sql, type SQL } from "drizzle-orm";
-import { approvals, auditEvents, authorizations, cards, clientAvailability, clientPlaces, clients, facilities, staff, vendorServices, visits, visitSeries, withTenant, type Db, type Tx } from "@tendline/db";
+import { approvals, auditEvents, authorizations, cards, clientAvailability, clientPlaces, clients, facilities, individualNotes, invoiceLines, invoices, staff, vendorServices, visits, visitSeries, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   BOOKABLE_ROLES,
   booksOnlyOwn,
@@ -23,6 +23,7 @@ import {
   type VisitCounts,
   type ServiceUnit,
   type VisitDetail,
+  type VisitNoteLink,
   type VisitList,
   type VisitRange,
   type VisitWeek,
@@ -167,10 +168,13 @@ function serviceLogLocation(r: Row): ServiceLogLocation | null {
   return open && r.v.facilityId ? facility(r.v.facilityId) : null;
 }
 
+/** D-169: an approved visit on an invoice is billed. The stored status stays approved; the invoice line is what says so. */
+const statusOf = (v: Row["v"]) => (v.status === "approved" && v.invoiceLineId ? "billed" : v.status);
+
 export function summaryOut(r: Row): VisitSummary {
   return {
     id: r.v.id,
-    status: r.v.status,
+    status: statusOf(r.v),
     client: r.client,
     staff: { id: r.v.staffId, name: r.staffName, region: r.staffRegion, phone: r.staffPhone },
     approvedBy: r.approverId && r.approverName ? { id: r.approverId, name: r.approverName } : null,
@@ -281,6 +285,34 @@ export async function placeOf(tx: Tx, location: VisitLocation, facilityId: strin
   return facilityId;
 }
 
+async function momentOf(tx: Tx, id: string) {
+  const [x] = await tx.select({ at: local(sql`${visits.submittedAt}`) }).from(visits).where(eq(visits.id, id));
+  return split(x?.at ?? null);
+}
+
+/** The newest version of the visit's note, for the link on the visit. */
+async function noteLinkOf(tx: Tx, id: string): Promise<VisitNoteLink | null> {
+  const [n] = await tx
+    .select({
+      id: individualNotes.id,
+      submitted: sql<boolean>`(${individualNotes.submittedAt} is not null)`,
+      at: local(sql`coalesce(${individualNotes.submittedAt}, ${individualNotes.updatedAt})`),
+      staffId: staff.id,
+      name: staff.name,
+    })
+    .from(individualNotes)
+    .innerJoin(staff, eq(staff.id, sql`coalesce(${individualNotes.submittedBy}, ${individualNotes.createdBy})`))
+    .where(eq(individualNotes.visitId, id))
+    .orderBy(desc(individualNotes.version))
+    .limit(1);
+  return n ? { id: n.id, state: n.submitted ? "submitted" : "draft", at: split(n.at)!, by: { id: n.staffId, name: n.name } } : null;
+}
+
+async function billedMonthOf(tx: Tx, line: string): Promise<string | null> {
+  const [x] = await tx.select({ month: invoices.month }).from(invoiceLines).innerJoin(invoices, eq(invoices.id, invoiceLines.invoiceId)).where(eq(invoiceLines.id, line));
+  return x ? x.month.slice(0, 7) : null;
+}
+
 export async function visitDetail(tx: Tx, id: string): Promise<VisitDetail | null> {
   const [row] = await rowsQuery(tx, eq(visits.id, id));
   if (!row) return null;
@@ -307,6 +339,9 @@ export async function visitDetail(tx: Tx, id: string): Promise<VisitDetail | nul
     ...summaryOut(row),
     serviceLogDetails: { servicesPerformed: row.v.servicesPerformed, additionalDetails: row.v.additionalDetails, answers: row.v.serviceLogAnswers },
     serviceLogForm: await logFormOf(tx, row),
+    submittedAt: await momentOf(tx, id),
+    note: await noteLinkOf(tx, id),
+    billedMonth: row.v.invoiceLineId ? await billedMonthOf(tx, row.v.invoiceLineId) : null,
     facility: place ? { id: place.id, name: place.name, mapped: place.lat !== null } : null,
     authorization: {
       id: auth!.id,
@@ -369,12 +404,12 @@ async function seriesOf(tx: Tx, seriesId: string, visitId: string): Promise<Visi
 }
 
 /** VISIT-01: ?region= keeps visits by staff who work in that region. */
-function regionFilter(tx: Tx, region: string | undefined) {
+export function regionFilter(tx: Tx, region: string | undefined) {
   return region ? inArray(visits.staffId, tx.select({ id: staff.id }).from(staff).where(eq(staff.region, region))) : undefined;
 }
 
 /** VISIT-01: the regions staff work in, for the Region filter. */
-async function regionsOf(tx: Tx): Promise<string[]> {
+export async function regionsOf(tx: Tx): Promise<string[]> {
   const rows = await tx.selectDistinct({ region: staff.region }).from(staff).where(sql`${staff.region} is not null`).orderBy(asc(staff.region));
   return rows.map((x) => x.region!);
 }

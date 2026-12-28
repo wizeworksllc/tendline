@@ -106,6 +106,19 @@ export interface MyServiceLogs {
   today: string;
 }
 
+/** D-169: the status filter of Visits in the consultant app: their own visits, each with its service log. `todo` is what they owe, sent back too. */
+export const MY_VISIT_VIEWS = ["all", "booked", "now", "todo", "review", "approved", "missed", "cancelled"] as const;
+export type MyVisitView = (typeof MY_VISIT_VIEWS)[number];
+export const myVisitStart = (view: MyVisitView): string => (view === "todo" || view === "booked" || view === "review" ? "visit" : "-visit");
+/** One visit on Visits: `group` is where its log stands, null while it has none. */
+export type MyVisitRow = Omit<MyServiceLogRow, "group"> & { group: ServiceLogGroup | null };
+/** GET /api/v1/me/visits?view&month&service&client&who&sort&size&page. */
+export interface MyVisits extends Omit<MyServiceLogs, "view" | "counts" | "items"> {
+  view: MyVisitView;
+  counts: Record<MyVisitView, number>;
+  items: MyVisitRow[];
+}
+
 /** One visit or session's mileage and expenses. */
 export interface TravelRow {
   id: string;

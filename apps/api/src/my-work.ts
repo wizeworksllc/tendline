@@ -4,7 +4,7 @@
 import { Hono, type Context } from "hono";
 import { and, eq, inArray, isNotNull, isNull, ne, not, or, sql, type SQL } from "drizzle-orm";
 import { auditEvents, facilitySessions, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { listSort, MY_LOG_SORT_START, MY_LOG_SORTS, SERVICE_LOG_VIEWS, SCHEDULE_MAX_DAYS, type ExpenseCategory, type ListSort, type MyLogSort, type MyServiceLogRow, type MyServiceLogs, type ServiceLogAttention, type ServiceLogGroup, type ServiceLogPeople, type VisitSummary, type MySchedule, type MyStatus, type MyTravel, type ServiceLogView, type TravelRow } from "@tendline/contracts";
+import { listSort, MY_VISIT_VIEWS, myVisitStart, type MyVisitRow, type MyVisits, type MyVisitView, type VisitStatus, MY_LOG_SORT_START, MY_LOG_SORTS, SERVICE_LOG_VIEWS, SCHEDULE_MAX_DAYS, type ExpenseCategory, type ListSort, type MyLogSort, type MyServiceLogRow, type MyServiceLogs, type ServiceLogAttention, type ServiceLogGroup, type ServiceLogPeople, type VisitSummary, type MySchedule, type MyStatus, type MyTravel, type ServiceLogView, type TravelRow } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { sessionsWhere } from "./facility-sessions.ts";
 import { type Env, fail, zoneOf } from "./http.ts";
@@ -13,7 +13,7 @@ import { noteStateOf } from "./individual-notes.ts";
 import { parseListSearch, parseSearchWords } from "./parse.ts";
 import { narrowed, narrowOf, noticesOf, peopleMatching, personAsked, type NarrowedTo } from "./service-log-parts.ts";
 import { addDays, dayStart, local, mondayOf, split, viewerToday } from "./time.ts";
-import { HAS_SERVICE_LOG, historyOf, inOrder, LOG_ORDER, pageOf, rowsQuery, serviceLogPage, summaryOut, type PageAsked } from "./visits.ts";
+import { HAS_SERVICE_LOG, historyOf, inOrder, LOG_ORDER, pageOf, rowsQuery, serviceLogPage, summaryOut, type PageAsked, type Row } from "./visits.ts";
 
 const isDay = (v: string | undefined): v is string => !!v && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -29,6 +29,50 @@ const LOG = {
 const VIEW: Record<ServiceLogView, SQL> = { todo: or(LOG.unsubmitted, LOG.sent_back)!, review: LOG.review, approved: LOG.approved, all: HAS_SERVICE_LOG };
 /** A visit not submitted is late the agency's hours after check-out (D-42). */
 const lateAfter = (hours: number) => sql`${visits.checkOutAt} < now() - make_interval(hours => ${hours}::int)`;
+
+/** The visits that never had a service log to write, or do not have one yet. */
+const NO_LOG: readonly VisitStatus[] = ["scheduled", "cancelled", "missed"];
+
+/** Each visit with where its service log stands and what the row says about it. */
+async function workRows(tx: Tx, found: Row[], late: SQL, hours: number): Promise<MyVisitRow[]> {
+  const said = new Map(found.map((x) => [x.v.id, x.v.servicesPerformed]));
+  const rows = found.map(summaryOut);
+  const ids = rows.map((v) => v.id);
+  // What each row says: its group, when it falls due, when it was submitted and approved.
+  const facts = ids.length
+    ? await tx
+        .select({
+          id: visits.id,
+          late: sql<boolean>`coalesce(${late}, false)`,
+          due: local(sql`${visits.checkOutAt} + make_interval(hours => ${hours}::int)`),
+          submitted: local(sql`${visits.submittedAt}`),
+          approved: local(sql`(select a.decided_at from app.approvals a where a.visit_id = ${visits.id} and a.decision in ('approved', 'auto_approved') order by a.decided_at desc limit 1)`),
+        })
+        .from(visits)
+        .where(inArray(visits.id, ids))
+    : [];
+  const fact = new Map(facts.map((x) => [x.id, x]));
+  const notes = await noteStateOf(tx, ids);
+  const groupOf = (v: VisitSummary): ServiceLogGroup | null =>
+    NO_LOG.includes(v.status) || (v.status === "in_progress" && !v.checkOut) ? null : v.status === "sent_back" ? "sent_back" : v.status === "submitted" ? "review" : v.status !== "in_progress" ? "approved" : fact.get(v.id)!.late ? "late" : "to_submit";
+  const items: MyVisitRow[] = [];
+  for (const v of rows) {
+    const group = groupOf(v);
+    const owed = group === "sent_back" || group === "late" || group === "to_submit";
+    const f = fact.get(v.id)!;
+    items.push({
+      visit: v,
+      group,
+      note: notes.get(v.id) ?? null,
+      servicesPerformed: said.get(v.id) ?? null,
+      dueAt: owed && group !== "sent_back" ? split(f.due) : null,
+      sentBack: group === "sent_back" ? ((await historyOf(tx, v.id)).findLast((e) => e.decision === "sent_back") ?? null) : null,
+      submittedAt: owed ? null : split(f.submitted),
+      approvedAt: group === "approved" ? split(f.approved) : null,
+    });
+  }
+  return items;
+}
 
 /**
  * EXP-01 to EXP-03, EXP-05: one person's month of driving and expenses, as
@@ -193,6 +237,50 @@ export function myWorkRoutes(db: Db) {
     );
   });
 
+  // D-169: Visits in the consultant app: the person's own visits, booked to approved, each with where its service log stands.
+  r.get("/me/visits", async (c) => {
+    const me = c.var.userId;
+    if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in to see your visits");
+    const view = MY_VISIT_VIEWS.find((v) => v === c.req.query("view")) ?? "all";
+    const by = narrowOf((k) => c.req.query(k));
+    const sort = listSort(c.req.query("sort"), MY_LOG_SORTS, myVisitStart(view));
+    return c.json(
+      await inTenant(c, async (tx): Promise<MyVisits> => {
+        const { submitOverdueHours: hours } = await agencyRules(tx);
+        const late = and(LOG.unsubmitted, lateAfter(hours))!;
+        // A booked visit whose time passed with no check-in owes its log too (VISIT-30).
+        const noCheckIn = and(eq(visits.status, "scheduled"), sql`${visits.scheduledEnd} <= now()`)!;
+        const of: Record<MyVisitView, SQL> = {
+          all: sql`true`,
+          booked: and(eq(visits.status, "scheduled"), sql`${visits.scheduledEnd} > now()`)!,
+          now: and(eq(visits.status, "in_progress"), isNull(visits.checkOutAt))!,
+          todo: or(LOG.unsubmitted, LOG.sent_back, noCheckIn)!,
+          review: LOG.review,
+          approved: LOG.approved,
+          missed: eq(visits.status, "missed"),
+          cancelled: eq(visits.status, "cancelled"),
+        };
+        const own = eq(visits.staffId, me);
+        const fits = and(own, narrowed(tx, by));
+        const all = (g: SQL) => sql<number>`(count(*) filter (where ${g}))::int`;
+        const [counts] = await tx
+          .select(Object.fromEntries(MY_VISIT_VIEWS.map((v) => [v, all(of[v])])) as Record<MyVisitView, SQL<number>>)
+          .from(visits)
+          .where(fits);
+        const [owed] = await tx
+          .select({ sent_back: all(LOG.sent_back), late: all(late), to_submit: all(and(LOG.unsubmitted, not(lateAfter(hours)))!) })
+          .from(visits)
+          .where(own);
+        // What is still to do is on top: the logs to write or fix, then what is under way or booked, then the rest.
+        const byState = sql`case when ${of.todo} then 0 when ${of.now} then 1 when ${of.booked} then 2 when ${LOG.review} then 3 when ${LOG.approved} then 4 else 5 end`;
+        const shown = await serviceLogPage(tx, and(fits, of[view]), pageOf(c.req.query("page"), c.req.query("size")), inOrder(sort.key === "status" ? [byState] : LOG_ORDER[sort.key], sort.down));
+        const items = await workRows(tx, shown.rows, late, hours);
+        await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: `my_visits:${view}`, count: items.length }));
+        return { view, counts: counts!, owed: owed!, items, page: shown.page, total: shown.total, client: await personAsked(tx, by.client, own), today: await todayOf(tx) };
+      }),
+    );
+  });
+
   function myLogs(c: Context<Env>, me: string, view: ServiceLogView, by: NarrowedTo, sort: ListSort<MyLogSort>, page: PageAsked): Promise<MyServiceLogs> {
     return inTenant(c, async (tx): Promise<MyServiceLogs> => {
       const { submitOverdueHours: hours } = await agencyRules(tx);
@@ -212,43 +300,8 @@ export function myWorkRoutes(db: Db) {
       // The order of SERVICE_LOG_GROUPS.
       const byGroup = sql`case when ${GROUP.sent_back} then 0 when ${late} then 1 when ${LOG.unsubmitted} then 2 when ${LOG.review} then 3 else 4 end`;
       const shown = await serviceLogPage(tx, mine, page, inOrder(sort.key === "status" ? [byGroup] : LOG_ORDER[sort.key], sort.down), view === "todo");
-      const found = shown.rows;
-      const said = new Map(found.map((x) => [x.v.id, x.v.servicesPerformed]));
-      const rows = found.map(summaryOut);
-      const ids = rows.map((v) => v.id);
-      // What each row says: its group, when it falls due, when it was submitted and approved.
-      const facts = ids.length
-        ? await tx
-            .select({
-              id: visits.id,
-              late: sql<boolean>`coalesce(${late}, false)`,
-              due: local(sql`${visits.checkOutAt} + make_interval(hours => ${hours}::int)`),
-              submitted: local(sql`${visits.submittedAt}`),
-              approved: local(sql`(select a.decided_at from app.approvals a where a.visit_id = ${visits.id} and a.decision in ('approved', 'auto_approved') order by a.decided_at desc limit 1)`),
-            })
-            .from(visits)
-            .where(inArray(visits.id, ids))
-        : [];
-      const fact = new Map(facts.map((x) => [x.id, x]));
-      const notes = await noteStateOf(tx, ids);
-      const groupOf = (v: VisitSummary): ServiceLogGroup =>
-        v.status === "sent_back" ? "sent_back" : v.status === "submitted" ? "review" : v.status !== "in_progress" ? "approved" : fact.get(v.id)!.late ? "late" : "to_submit";
-      const items: MyServiceLogRow[] = [];
-      for (const v of rows) {
-        const group = groupOf(v);
-        const owed = group === "sent_back" || group === "late" || group === "to_submit";
-        const f = fact.get(v.id)!;
-        items.push({
-          visit: v,
-          group,
-          note: notes.get(v.id) ?? null,
-          servicesPerformed: said.get(v.id) ?? null,
-          dueAt: owed && group !== "sent_back" ? split(f.due) : null,
-          sentBack: group === "sent_back" ? ((await historyOf(tx, v.id)).findLast((e) => e.decision === "sent_back") ?? null) : null,
-          submittedAt: owed ? null : split(f.submitted),
-          approvedAt: group === "approved" ? split(f.approved) : null,
-        });
-      }
+      // Every one of these has a log, so each has its group.
+      const items = (await workRows(tx, shown.rows, late, hours)) as MyServiceLogRow[];
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: `my_service_logs:${view}`, count: items.length }));
       return { view, ...counted!, items, page: shown.page, total: shown.total, client: await personAsked(tx, by.client, eq(visits.staffId, me)), today: await todayOf(tx) };
     });

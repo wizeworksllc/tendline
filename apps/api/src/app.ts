@@ -429,6 +429,8 @@ export function createApp(opts: AppOptions) {
   app.route("/", timeEntryRoutes(db));
   app.route("/", teamTimeRoutes(db));
   app.route("/", timeOffRoutes(db));
+  // Before the visits: /visits/list is a list, not a visit's ID.
+  app.route("/", approvalRoutes(db));
   app.route("/", visitRoutes(db));
   app.route("/", individualNoteRoutes(db, opts.model ?? null));
   app.route("/", visitSubmitRoutes(db));
@@ -441,7 +443,6 @@ export function createApp(opts: AppOptions) {
   app.route("/", teamNoteRoutes(db));
   app.route("/", checkInRoutes(db, opts.routing ?? straightLineEstimate()));
   app.route("/", syncRoutes(() => app, secret));
-  app.route("/", approvalRoutes(db));
   app.route("/", usageRoutes(db));
   app.route("/", planRoutes(db, { email, portal, art }));
   app.route("/", crisisRoutes(db));

@@ -16,7 +16,7 @@ import {
 import { UUID } from "./http.ts";
 import { local } from "./time.ts";
 import { visitsBy } from "./usage.ts";
-import { entryOut, HAS_SERVICE_LOG, rowsQuery, summaryOut } from "./visits.ts";
+import { entryOut, rowsQuery, summaryOut } from "./visits.ts";
 
 const MONTH = /^20\d{2}-(0[1-9]|1[0-2])$/;
 
@@ -72,7 +72,7 @@ function holding(tx: Tx, q: string): SQL {
 export const narrowOf = (get: (key: string) => string | undefined): NarrowedTo => ({ month: get("month"), staff: get("staff"), service: get("service"), client: get("client"), who: get("who"), facility: get("facility"), center: get("center"), customer: get("customer") });
 
 const PERSON = { id: clients.id, firstName: clients.firstName, lastName: clients.lastName, uci: clients.uci };
-const withLog = (tx: Tx, where: SQL | undefined) => inArray(clients.id, tx.select({ id: visits.clientId }).from(visits).where(and(HAS_SERVICE_LOG, where)));
+const withVisit = (tx: Tx, where: SQL | undefined) => inArray(clients.id, tx.select({ id: visits.clientId }).from(visits).where(where));
 
 /** Who ?client= names, when a visit within `where` is theirs. */
 export async function personAsked(tx: Tx, id: string | undefined, where?: SQL): Promise<ServiceLogPerson | null> {
@@ -81,13 +81,13 @@ export async function personAsked(tx: Tx, id: string | undefined, where?: SQL): 
   return found ?? null;
 }
 
-/** The individuals with a service log whose name or UCI has these words. */
+/** The individuals with a visit whose name or UCI has these words. */
 export function peopleMatching(tx: Tx, q: string, where?: SQL): Promise<ServiceLogPerson[]> {
   const like = likeOf(q);
   return tx
     .select(PERSON)
     .from(clients)
-    .where(and(or(ilike(sql`${clients.firstName} || ' ' || ${clients.lastName}`, like), ilike(clients.uci, like)), withLog(tx, where)))
+    .where(and(or(ilike(sql`${clients.firstName} || ' ' || ${clients.lastName}`, like), ilike(clients.uci, like)), withVisit(tx, where)))
     .orderBy(asc(clients.firstName), asc(clients.lastName))
     .limit(SERVICE_LOG_PEOPLE_MAX);
 }

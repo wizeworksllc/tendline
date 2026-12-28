@@ -92,7 +92,8 @@
     "./site.css": "./src/tokens/site.css",
     "./theme": "./src/theme.ts",
     "./whats-new": "./src/components/whats-new/index.ts",
-    "./time-zone-sync": "./src/components/time-zone/time-zone-sync.tsx"
+    "./time-zone-sync": "./src/components/time-zone/time-zone-sync.tsx",
+    "./visit-steps": "./src/components/visit-steps/visit-steps.tsx"
   },
   "peerDependencies": {
     "react": ">=19",

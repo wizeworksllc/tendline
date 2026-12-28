@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
-import { CLIENT_SERVICES, type ClientDetail, type FacilityList, type MyDay, type MyServiceLogs, type MySchedule, type MyStatus, type MyTravel, type MyVisit, type RegionalCenterDetail, type RegionalCenterSummary, type ServiceLogAttention, type ServiceLogPeople, type StaffDetail } from "@tendline/contracts";
+import { CLIENT_SERVICES, type ClientDetail, type FacilityList, type MyDay, type MyServiceLogs, MyVisits, type MySchedule, type MyStatus, type MyTravel, type MyVisit, type RegionalCenterDetail, type RegionalCenterSummary, type ServiceLogAttention, type ServiceLogPeople, type StaffDetail } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
 let t: TestDatabase;
@@ -166,6 +166,20 @@ describe("NAV-15 the consultant app's own lists (D-91)", () => {
     expect((await mine<MyServiceLogs>(`/me/service-logs?service=${kind}`, cam)).total).toBe(5);
     expect(await mine<MyServiceLogs>(`/me/service-logs?service=${other}`, cam)).toMatchObject({ items: [], counts: { all: 0 }, owed: { sent_back: 1, to_submit: 1 } });
     await run(sql`update app.staff set supervisor_id = null where id = ${cam}`);
+  });
+
+  it("VISIT-35 D-169 lists the person's own visits, booked to approved, and where each log stands", async () => {
+    const all = await mine<MyVisits>("/me/visits", cam);
+    const [n] = await run<{ n: number }>(sql`select count(*)::int as n from app.visits where staff_id = ${cam}`);
+    expect(all.total).toBe(n!.n);
+    expect(all.counts.all).toBe(all.total);
+    expect(all.items.find((x) => x.visit.id === visit.back)).toMatchObject({ group: "sent_back" });
+    // A visit that is only booked has no log to stand anywhere.
+    const booked = await mine<MyVisits>("/me/visits?view=booked", cam);
+    expect(booked.items.every((x) => x.group === null && x.visit.status === "scheduled")).toBe(true);
+    const todo = await mine<MyVisits>("/me/visits?view=todo", cam);
+    expect(todo.items.map((x) => x.visit.id)).toEqual(expect.arrayContaining([visit.back, visit.unfinished]));
+    expect((await mine<MyVisits>("/me/visits", noa)).items.map((x) => x.visit.id)).not.toContain(visit.back);
   });
 
   it("NAV-15 counts the service logs to submit or fix, and the visit under way", async () => {
