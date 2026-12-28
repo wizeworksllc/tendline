@@ -66,7 +66,7 @@ export async function onTeam(tx: Tx, me: string, clientId: string): Promise<bool
 }
 
 /** The newest version of each service's template, in the services' order. */
-async function currentTemplates(tx: Tx): Promise<TemplateRow[]> {
+export async function currentTemplates(tx: Tx): Promise<TemplateRow[]> {
   const rows = await tx
     .selectDistinctOn([noteTemplates.service], { ...getTableColumns(noteTemplates), savedOn: sql<string>`${dayOf(noteTemplates.createdAt)}` })
     .from(noteTemplates)

@@ -5,6 +5,7 @@
 import type { Lang } from "../index.ts";
 import { clients } from "./clients.ts";
 import { clinical } from "./clinical.ts";
+import { clinicalNotes } from "./notes.ts";
 import { frame } from "./frame.ts";
 import { office } from "./office.ts";
 import { people } from "./people.ts";
@@ -35,6 +36,8 @@ const pick = (lang: Lang) => ({
   people: people[lang],
   /** Service logs and their templates (D-146). */
   serviceLogs: serviceLogs[lang],
+  /** Clinical notes (VISIT-36, D-169). */
+  clinicalNotes: clinicalNotes[lang],
   /** Tasks between staff. */
   work: work[lang],
   /** Clinical work from the scope brief (D-68): report deadlines, goals, supervision. */

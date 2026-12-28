@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
-import type { ClientDetail, ClientTeam, FacilityList, IndividualNoteDraft, IndividualNotePage, MyNotes, NoteAddendum, OfficeNotes, PlaceStaffList, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, TeamNote, TeamNotes } from "@tendline/contracts";
+import type { ClientDetail, ClientTeam, FacilityList, IndividualNoteDraft, IndividualNotePage, MyNotes, NoteAddendum, NoteOptions, OfficeNotes, PlaceStaffList, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, TeamNote, TeamNotes } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 
 let t: TestDatabase;
@@ -183,6 +183,11 @@ describe("VISIT-20 clinical notes for the whole team (D-93)", () => {
     const found = await json<OfficeNotes>(send("/notes/search", "POST", { q: "Ana Fix" }, owner));
     expect(found.items.map((x) => x.noteId)).toContain(note.ana);
     expect(found.items.map((x) => x.noteId)).not.toContain(note.bea);
+    // What a note says finds it too; a sign that means "anything" in a search is only itself.
+    expect((await json<OfficeNotes>(send("/notes/search", "POST", { q: "waited for a turn" }, owner))).items.map((x) => x.noteId)).toEqual([note.bea]);
+    expect((await json<OfficeNotes>(send("/notes/search", "POST", { q: "%" }, owner))).total).toBe(0);
+    // One note says its template and how many there are about the person.
+    expect(await json<TeamNote>(as(owner, `/me/team-notes/${note.ana}`))).toMatchObject({ template: { name: "Test note" }, about: 1 });
     // Someone outside the team, and Billing, get none of it.
     expect((await json<OfficeNotes>(as(outsider, "/notes"))).total).toBe(0);
     expect((await as(billing, "/notes")).status).toBe(403);
@@ -215,6 +220,21 @@ describe("VISIT-20 clinical notes for the whole team (D-93)", () => {
 
 describe("VISIT-24 VISIT-25 a note with no visit, and addenda (D-128)", () => {
   let draft: string;
+
+  it("VISIT-36 VISIT-24 offers Add note only the individuals whose team the reader is on, and their own visits with no note", async () => {
+    const mine = await json<NoteOptions>(as(teammate, "/me/notes/options"));
+    expect(mine.clients.map((x) => x.id)).toEqual([ana]);
+    expect(mine.templates).toContainEqual({ id: template, name: "Test note" });
+    expect(mine.visits).toEqual([]);
+    expect(await json<NoteOptions>(as(outsider, "/me/notes/options"))).toMatchObject({ clients: [], visits: [] });
+    // The Owner reads notes and writes none.
+    for (const who of [owner, billing]) expect((await as(who, "/me/notes/options")).status).toBe(403);
+    // Two visits the reader did: only the one with no note shows.
+    await addVisit("open", ana, -12, "approved");
+    await run(sql`update app.visits set staff_id = ${teammate} where id in (${visit.open}, ${visit.ana})`);
+    expect((await json<NoteOptions>(as(teammate, "/me/notes/options"))).visits).toMatchObject([{ id: visit.open, clientId: ana }]);
+    await run(sql`update app.visits set staff_id = ${writer} where id = ${visit.ana}`);
+  });
 
   it("VISIT-24 lets someone on the team start a note with no visit, and nobody else", async () => {
     expect((await json<TeamNotes>(as(teammate, `/me/clients/${ana}/notes`))).templates).toContainEqual({ id: template, name: "Test note" });

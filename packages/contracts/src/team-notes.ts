@@ -52,6 +52,10 @@ export const TEAM_NOTES_PAGE = 25;
 /** GET /api/v1/me/team-notes/:noteId: one submitted note, to read and not to change, with its addenda. */
 export interface TeamNote extends TeamNoteRow {
   today: string;
+  /** The template it is written on. */
+  template: { name: string; version: number };
+  /** How many submitted notes there are about the individual; 0 for someone shown by initials. */
+  about: number;
   /** The note's own template version. */
   fields: NoteField[];
   answers: NoteAnswers;
@@ -68,7 +72,7 @@ export interface OfficeNoteRow extends TeamNoteRow {
 }
 export const OFFICE_NOTE_QUERY = ["status", "who", "sort", "size", "page"] as const;
 export type OfficeNoteQuery = Partial<Record<(typeof OFFICE_NOTE_QUERY)[number], string>>;
-/** GET /api/v1/notes, and POST /api/v1/notes/search by the words typed: a name, a UCI, the writer or the service. */
+/** GET /api/v1/notes, and POST /api/v1/notes/search by the words typed: a name, a UCI, the writer, the service or what a note says. */
 export interface OfficeNotes {
   items: OfficeNoteRow[];
   counts: Record<MyNoteFilter, number>;
@@ -77,3 +81,11 @@ export interface OfficeNotes {
   today: string;
 }
 export type OfficeNoteSearch = OfficeNoteQuery & { q: string };
+
+/** GET /api/v1/me/notes/options: what Add note starts from in the office. The individuals are those whose team the reader is on (VISIT-24). */
+export interface NoteOptions {
+  clients: { id: string; firstName: string; lastName: string }[];
+  templates: { id: string; name: string }[];
+  /** The reader's own visits with these individuals that have no note yet, the newest first. */
+  visits: { id: string; clientId: string; service: string; start: LocalTime }[];
+}
