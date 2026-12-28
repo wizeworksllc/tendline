@@ -57,7 +57,7 @@ test.describe("flow 8: lost or damaged visit code", () => {
     await page.goto(`${ORIGINS.field}/visits/${second}/check-in`);
     await showCode(page, `${ORIGINS.site}/c/${newToken}`);
     await expect(page).toHaveURL(new RegExp(`/visits/${second}/run$`));
-    await expect(page.getByRole("link", { name: "End visit" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Check out" })).toBeVisible();
     await expect(page.getByText("Visit code is no longer active")).toHaveCount(0);
     await field.close();
 

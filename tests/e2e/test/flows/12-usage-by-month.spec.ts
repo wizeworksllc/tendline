@@ -101,7 +101,7 @@ test("VISIT-31 a consultant sees their own individuals by first name and initial
   const context = await onDevice(browser, "consultant");
   const page = await context.newPage();
   await page.setViewportSize({ width: 390, height: 844 });
-  await open(page, `${originOf(LOGINS.consultant)}/service-logs?show=usage`);
+  await open(page, `${originOf(LOGINS.consultant)}/visits?show=usage`);
   await expect(page.getByRole("group", { name: "Whose hours" }).getByRole("button", { name: /^Consultants/ })).toBeVisible();
   const name = page.locator("tr[data-result] a").first();
   await expect(name).toHaveText(/^\S+.* \p{L}\.$/u);
@@ -180,7 +180,7 @@ test("VISIT-33 a phone sorts from Filters", async ({ browser }) => {
   const context = await onDevice(browser, "consultant");
   const page = await context.newPage();
   await page.setViewportSize({ width: 390, height: 844 });
-  await open(page, `${originOf(LOGINS.consultant)}/service-logs?month=all`);
+  await open(page, `${originOf(LOGINS.consultant)}/visits?month=all`);
   await page.getByRole("button", { name: "Filters" }).locator("visible=true").click();
   await page.getByRole("option", { name: /^Sort/ }).click();
   await page.getByRole("option", { name: "Individual, Z to A" }).click();

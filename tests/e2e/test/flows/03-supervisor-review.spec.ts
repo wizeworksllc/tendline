@@ -53,14 +53,14 @@ test.describe("flow 3: supervisor review", () => {
     const field = await onDevice(browser, "consultant");
     const fix = await field.newPage();
     await fix.goto(`${ORIGINS.field}/`);
-    await fix.locator(`a[href="/visits/${visitId}/service-log"]`).first().click();
-    await expect(fix).toHaveURL(new RegExp(`/visits/${visitId}/service-log$`));
+    await fix.locator(`a[href="/visits/${visitId}"]`).first().click();
+    await expect(fix).toHaveURL(new RegExp(`/visits/${visitId}$`));
     await expect(fix.locator("[data-side-panel]").getByText(comment)).toBeVisible();
     // The note's card says it is submitted; the note itself is on its own page.
     await expect(fix.getByText(/^Submitted /)).toBeVisible();
-    await fix.getByRole("button", { name: "Submit visit" }).click();
+    await fix.getByRole("button", { name: "Submit again" }).click();
     const confirm = fix.getByRole("alertdialog", { name: /^Submit the visit with / });
-    await confirm.getByRole("button", { name: "Submit visit" }).click();
+    await confirm.getByRole("button", { name: /^Submit (log|again)$/ }).click();
     await expect(fix.getByRole("status").filter({ hasText: "Submitted for review" })).toBeVisible();
     await field.close();
 

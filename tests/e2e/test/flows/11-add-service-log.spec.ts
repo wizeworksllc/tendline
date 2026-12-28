@@ -76,27 +76,25 @@ test.describe("flow 11: add a service log", () => {
     // The consultant finds it under To do and cannot submit it with nothing written.
     const phone = await onDevice(browser, "consultant");
     const log = await phone.newPage();
-    await log.goto(`${ORIGINS.field}/service-logs`);
+    await log.goto(`${ORIGINS.field}/visits?month=all`);
     await expect(log.locator(`a[href*="${visitId}"]`).first()).toBeVisible();
-    await log.goto(`${ORIGINS.field}/visits/${visitId}/service-log`);
-    // D-152: Submit visit comes only once the log is written, in its modal.
-    await expect(log.getByRole("button", { name: "Submit visit" })).toHaveCount(0);
-    await log.locator("[data-side-panel]").getByRole("link", { name: "Edit", exact: true }).click();
+    await log.goto(`${ORIGINS.field}/visits/${visitId}`);
+    // D-169: the log is written in the visit itself.
     const done = log.getByRole("textbox", { name: /^Services performed/ });
     await done.fill("Practised crossing at the light and asking for help.");
     await log.getByRole("textbox", { name: new RegExp(`^${QUESTION}`) }).fill("A cousin.");
     // D-164: the consultant changes the expense in place.
-    const edit = log.locator("[data-form-modal]");
+    const edit = log.locator("[data-side-panel]");
     await edit.getByRole("button", { name: "Change: Parking · $8.00" }).click();
     await edit.getByRole("textbox", { name: "Amount" }).fill("9.50");
     await edit.getByRole("button", { name: "Done" }).click();
     await edit.getByRole("button", { name: "Save", exact: true }).click();
     await expect(log.getByText("Parking · $9.50")).toBeVisible();
-    await log.getByRole("button", { name: "Submit visit" }).click();
-    await log.getByRole("alertdialog").getByRole("button", { name: "Submit visit" }).click();
+    await log.getByRole("button", { name: "Submit log" }).click();
+    await log.getByRole("alertdialog").getByRole("button", { name: "Submit log" }).click();
     await expect(log.getByRole("status").filter({ hasText: "Submitted for review" })).toBeVisible();
     // D-164: they stay open to change after it is submitted. Deleting asks first.
-    await log.goto(`${ORIGINS.field}/visits/${visitId}/service-log`);
+    await log.goto(`${ORIGINS.field}/visits/${visitId}`);
     await log.getByRole("button", { name: "Delete: Parking · $9.50" }).click();
     await log.getByRole("dialog", { name: "Delete this expense?" }).getByRole("button", { name: "Delete" }).click();
     await expect(log.getByText("Parking · $9.50")).toHaveCount(0);

@@ -17,7 +17,7 @@ import { ViewPanel } from "@/components/view-panel";
 import { fullName } from "@/lib/clients";
 import { goalValue } from "@/lib/goals";
 import { getWords } from "@/lib/lang";
-import { addLogHref, canAddLog, LOGS, logTemplateHref, openLogHref } from "@/lib/service-logs";
+import { addLogHref, canAddLog, LOGS, logTemplateHref } from "@/lib/service-logs";
 import { distance, flagNote, flagReason, lasted, stageState } from "@/lib/visits";
 import { readerNow } from "@/lib/zone";
 import { ApproveButton, ReopenDialog, SavePlaceDialog, SendBackDialog } from "./decisions";
