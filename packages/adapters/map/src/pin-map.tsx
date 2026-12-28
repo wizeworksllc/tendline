@@ -54,6 +54,8 @@ export function PinMap<P extends MapPin>({ tiles, pins, renderPin, focus, label,
     let gone = false;
     const placed = markers.current;
     void import("maplibre-gl").then(async (maplibre) => {
+      // MapLibre 6 draws tiles in a worker file; the bundler copies it beside our own scripts, and this says where.
+      maplibre.setWorkerUrl(new URL("maplibre-gl/dist/maplibre-gl-worker.mjs", import.meta.url).toString());
       if (tiles.styleUrl.includes("pmtiles://")) await registerPmtiles(maplibre);
       if (gone || !box.current) return;
       const m = new maplibre.Map({

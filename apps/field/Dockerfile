@@ -15,7 +15,7 @@ ENV CI=1 \
     COREPACK_ENABLE_DOWNLOAD_PROMPT=0 \
     npm_config_store_dir=/pnpm/store \
     NEXT_TELEMETRY_DISABLED=1
-RUN corepack enable && corepack prepare pnpm@10.9.0 --activate
+RUN corepack enable && corepack prepare pnpm@12.31.0 --activate
 WORKDIR /repo
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN --mount=type=cache,id=tendline-pnpm,target=/pnpm/store pnpm fetch

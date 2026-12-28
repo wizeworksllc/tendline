@@ -55,15 +55,15 @@ Not open source. Used over the network.
 | Google Calendar, Microsoft 365 | Calendar add-on only (CAL, D-86) | Each person's own account | No: an event names no client |
 | OpenFreeMap | Map pictures on dev and staging only (made-up data) | Free | No: never used with real data |
 
-## Every package (128)
+## Every package (129)
 
 The npm packages the apps run, from each app's own dependencies, as `scripts/runtime-deps.mjs` walks them; optional peers (Vitest, Playwright) are left out. Native builds per operating system are in the programs table.
 
 | Licence | Packages |
 | --- | --- |
-| MIT | 75 |
+| MIT | 77 |
 | Apache-2.0 | 24 |
-| ISC | 12 |
+| ISC | 11 |
 | BSD-3-Clause | 6 |
 | OFL-1.1 | 3 |
 | BSD-2-Clause | 2 |
@@ -92,21 +92,20 @@ The npm packages the apps run, from each app's own dependencies, as `scripts/run
 | @floating-ui/dom | 1.8.0 | MIT | https://floating-ui.com |
 | @floating-ui/react-dom | 2.1.9 | MIT | https://floating-ui.com/docs/react-dom |
 | @floating-ui/utils | 0.2.12 | MIT | https://floating-ui.com |
-| @fontsource/dm-mono | 5.3.1 | OFL-1.1 | https://fontsource.org/fonts/dm-mono |
-| @fontsource/dm-sans | 5.3.1 | OFL-1.1 | https://fontsource.org/fonts/dm-sans |
-| @fontsource/nunito | 5.3.1 | OFL-1.1 | https://fontsource.org/fonts/nunito |
+| @fontsource/dm-mono | 6.0.0 | OFL-1.1 | https://fontsource.org/fonts/dm-mono |
+| @fontsource/dm-sans | 6.0.0 | OFL-1.1 | https://fontsource.org/fonts/dm-sans |
+| @fontsource/nunito | 6.0.0 | OFL-1.1 | https://fontsource.org/fonts/nunito |
 | @hono/node-server | 2.2.0 | MIT | https://github.com/honojs/node-server |
 | @img/colour | 1.1.0 | MIT | https://github.com/lovell/colour |
 | @mapbox/jsonlint-lines-primitives | 2.0.3 | MIT | git://github.com/mapbox/jsonlint |
 | @mapbox/point-geometry | 1.1.0 | ISC | https://github.com/mapbox/point-geometry |
 | @mapbox/tiny-sdf | 2.3.0 | BSD-2-Clause | https://github.com/mapbox/tiny-sdf#readme |
-| @mapbox/unitbezier | 0.0.1, 1.0.0 | BSD-2-Clause | https://github.com/mapbox/unitbezier |
-| @mapbox/vector-tile | 2.0.5 | BSD-3-Clause | https://github.com/mapbox/vector-tile-js |
-| @mapbox/whoots-js | 3.1.0 | ISC | https://github.com/mapbox/whoots-js |
-| @maplibre/geojson-vt | 6.3.3 | ISC | https://github.com/maplibre/geojson-vt |
-| @maplibre/maplibre-gl-style-spec | 24.10.0 | ISC | https://maplibre.org/maplibre-style-spec/ |
-| @maplibre/mlt | 1.4.0 | (MIT OR Apache-2.0) | https://github.com/maplibre/maplibre-tile-spec/#readme |
-| @maplibre/vt-pbf | 4.3.4 | MIT | https://github.com/maplibre/vt-pbf |
+| @mapbox/unitbezier | 1.0.0 | BSD-2-Clause | https://github.com/mapbox/unitbezier |
+| @mapbox/vector-tile | 3.0.0 | BSD-3-Clause | https://github.com/mapbox/vector-tile-js |
+| @maplibre/geojson-vt | 7.1.1 | ISC | https://github.com/maplibre/geojson-vt |
+| @maplibre/maplibre-gl-style-spec | 27.7.0 | ISC | https://maplibre.org/maplibre-style-spec/ |
+| @maplibre/mlt | 1.6.1 | (MIT OR Apache-2.0) | https://github.com/maplibre/maplibre-tile-spec/#readme |
+| @maplibre/vt-pbf | 4.3.5 | MIT | https://github.com/maplibre/vt-pbf |
 | @next/env | 16.5.3 | MIT | https://github.com/vercel/next.js |
 | @next/safe-image-optimization | 0.0.5 | MIT | https://github.com/vercel-labs/next-safe-image-optimization#readme |
 | @noble/ciphers | 2.5.0 | MIT | https://paulmillr.com/noble/ |
@@ -144,6 +143,7 @@ The npm packages the apps run, from each app's own dependencies, as `scripts/run
 | baseline-browser-mapping | 2.11.46 | Apache-2.0 | https://github.com/web-platform-dx/baseline-browser-mapping |
 | better-auth | 1.7.32 | MIT | https://better-auth.com |
 | better-call | 1.4.6 | MIT | https://github.com/better-auth/better-call |
+| bidi-js | 1.1.0 | MIT | https://github.com/lojjic/bidi-js |
 | caniuse-lite | 1.0.30001835 | CC-BY-4.0 | https://github.com/browserslist/caniuse-lite |
 | cjs-module-lexer | 2.3.0 | MIT | https://github.com/nodejs/cjs-module-lexer#readme |
 | client-only | 0.0.1 | MIT | https://reactjs.org/ |
@@ -151,13 +151,13 @@ The npm packages the apps run, from each app's own dependencies, as `scripts/run
 | defu | 6.1.7 | MIT | https://github.com/unjs/defu |
 | detect-libc | 2.1.2 | Apache-2.0 | git://github.com/lovell/detect-libc |
 | drizzle-orm | 0.45.4 | Apache-2.0 | https://orm.drizzle.team |
-| earcut | 3.2.4 | ISC | git://github.com/mapbox/earcut |
+| earcut | 3.3.0 | ISC | git://github.com/mapbox/earcut |
 | echarts | 6.1.0 | Apache-2.0 | https://echarts.apache.org |
 | es-module-lexer | 3.0.6 | MIT | https://github.com/guybedford/es-module-lexer#readme |
 | fflate | 0.8.4 | MIT | https://101arrowz.github.io/fflate |
 | forwarded-parse | 2.2.0 | MIT | https://github.com/lpinca/forwarded-parse |
 | gl-matrix | 3.4.4 | MIT | http://glmatrix.net |
-| hono | 4.13.28 | MIT | https://hono.dev |
+| hono | 5.0.5 | MIT | https://hono.dev |
 | import-in-the-middle | 3.7.2 | Apache-2.0 | https://github.com/nodejs/import-in-the-middle#readme |
 | jose | 6.3.1 | MIT | https://github.com/panva/jose |
 | json-stringify-pretty-compact | 4.0.0 | MIT | https://github.com/lydell/json-stringify-pretty-compact |
@@ -165,7 +165,7 @@ The npm packages the apps run, from each app's own dependencies, as `scripts/run
 | kdbush | 4.1.0 | ISC | git://github.com/mourner/kdbush |
 | kysely | 0.29.10 | MIT | https://kysely.dev |
 | lucide-react | 1.96.0 | ISC | https://lucide.dev |
-| maplibre-gl | 5.24.1 | BSD-3-Clause | https://maplibre.org/ |
+| maplibre-gl | 6.23.1 | BSD-3-Clause | https://maplibre.org/ |
 | minimist | 1.2.8 | MIT | https://github.com/minimistjs/minimist |
 | module-details-from-path | 1.0.4 | MIT | https://github.com/watson/module-details-from-path#readme |
 | ms | 2.1.3 | MIT | https://github.com/vercel/ms |
@@ -175,7 +175,7 @@ The npm packages the apps run, from each app's own dependencies, as `scripts/run
 | next | 16.5.3 | MIT | https://nextjs.org |
 | nodemailer | 11.4.0 | MIT-0 | https://nodemailer.com/ |
 | pako | 1.0.11 | (MIT AND Zlib) | https://github.com/nodeca/pako |
-| pbf | 4.0.2, 5.2.1 | BSD-3-Clause | https://github.com/mapbox/pbf |
+| pbf | 5.2.1 | BSD-3-Clause | https://github.com/mapbox/pbf |
 | pdf-lib | 1.17.1 | MIT | https://pdf-lib.js.org |
 | picocolors | 1.1.1 | ISC | https://github.com/alexeyraspopov/picocolors |
 | pmtiles | 4.5.0 | BSD-3-Clause | https://github.com/protomaps/pmtiles |
@@ -187,9 +187,9 @@ The npm packages the apps run, from each app's own dependencies, as `scripts/run
 | react | 19.3.1 | MIT | https://react.dev/ |
 | react-dom | 19.3.1 | MIT | https://react.dev/ |
 | react-resizable-panels | 2.1.9 | MIT | https://github.com/bvaughn/react-resizable-panels |
+| require-from-string | 2.0.2 | MIT | https://github.com/floatdrop/require-from-string |
 | require-in-the-middle | 8.0.1 | MIT | https://github.com/nodejs/require-in-the-middle#readme |
 | reselect | 5.3.0 | MIT | https://github.com/reduxjs/reselect |
-| resolve-protobuf-schema | 2.1.0 | MIT | https://github.com/mafintosh/resolve-protobuf-schema |
 | rou3 | 0.9.2 | MIT | https://github.com/h3js/rou3 |
 | scheduler | 0.28.0 | MIT | https://react.dev/ |
 | semver | 7.8.6 | ISC | https://github.com/npm/node-semver |
@@ -204,3 +204,4 @@ The npm packages the apps run, from each app's own dependencies, as `scripts/run
 | use-sync-external-store | 1.7.0 | MIT | https://github.com/react/react |
 | zod | 4.6.7 | MIT | https://zod.dev |
 | zrender | 6.1.0 | BSD-3-Clause | https://github.com/ecomfe/zrender |
+| zustand | 5.1.1 | MIT | https://github.com/pmndrs/zustand |
