@@ -1,4 +1,4 @@
-// Individual notes (VISIT-07, VISIT-09, VISIT-24, VISIT-25, D-128). The
+// Clinical notes (VISIT-07, VISIT-09, VISIT-24, VISIT-25, D-128). The
 // consultant writes a visit's note on its template, and someone on an
 // individual's team writes a note with no visit on one of the agency's templates. It is a draft, saved by itself and with Save draft,
 // until its writer submits it; then it never changes. A note is clinical: it is
@@ -46,11 +46,11 @@ const noteOut = (n: NoteRow): IndividualNote => ({
   aiDrafted: n.aiDrafted,
 });
 
-/** Who reads whole individual notes. Billing reads none (D-128). */
+/** Who reads whole clinical notes. Billing reads none (D-128). */
 export const readsWholeNote = (roles: readonly StaffRole[]): boolean =>
   roles.some((role) => ROLE_ACCESS.individual_notes[role]?.can.includes("read") ?? false);
 
-/** Who writes individual notes: their own, about the individuals they work with. */
+/** Who writes clinical notes: their own, about the individuals they work with. */
 export const writesNote = (roles: readonly StaffRole[]): boolean =>
   roles.some((role) => ROLE_ACCESS.individual_notes[role]?.can.includes("write") ?? false);
 
@@ -460,7 +460,7 @@ export function individualNoteRoutes(db: Db, model: ModelAdapter | null = null) 
   r.post("/me/clients/:id/notes", async (c) => {
     const id = visitId(c);
     if (!id || !c.var.userId) return fail(c, 404, "NOT_FOUND", "Not found");
-    if (!writesNote(c.var.roles)) return fail(c, 403, "FORBIDDEN", "Your role does not write individual notes");
+    if (!writesNote(c.var.roles)) return fail(c, 403, "FORBIDDEN", "Your role does not write clinical notes");
     const raw = ((await c.req.json().catch(() => null)) ?? {}) as { templateId?: unknown; answers?: unknown };
     const body = await inTenant(c, async (tx) => {
       const start = await startOn(c, tx, id, typeof raw.templateId === "string" ? raw.templateId : "");

@@ -1,4 +1,4 @@
-// Local development only: individual notes for the synthetic visits (VISIT-07).
+// Local development only: clinical notes for the synthetic visits (VISIT-07).
 // Every visit past review has a signed note on its service's template; about
 // half of the visits checked out but still open have a draft started. Answers
 // are made up from short stock sentences and the client's own plan targets.

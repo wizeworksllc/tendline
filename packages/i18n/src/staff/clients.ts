@@ -498,9 +498,9 @@ const en = {
     noneText: "Start the individual's first plan from one of the agency's templates.",
     noMatch: "No plans match",
   },
-  /** VISIT-20, D-128: the Notes tab, every submitted individual note about the person. */
+  /** VISIT-20, D-128: the Notes tab, every submitted clinical note about the person. */
   notes: {
-    pageTitle: "Individual's notes",
+    pageTitle: "Clinical notes",
     lede: "Every submitted note about this individual, with a visit or with none. Notes are clinical records: nobody reviews them, and they are not on the bill.",
     none: "No submitted notes yet",
     noneText: "A note shows here after its writer submits it in the consultant app.",
@@ -1601,7 +1601,7 @@ const es: Words = {
     noMatch: "Ningún plan coincide",
   },
   notes: {
-    pageTitle: "Notas de la persona",
+    pageTitle: "Notas clínicas",
     lede: "Todas las notas enviadas sobre esta persona, con visita o sin ella. Las notas son registros clínicos: nadie las revisa y no van en la factura.",
     none: "Aún no hay notas enviadas",
     noneText: "Una nota aparece aquí después de que quien la escribió la envía en la aplicación del consultor.",

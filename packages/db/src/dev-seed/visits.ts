@@ -259,7 +259,7 @@ export const DAY_CLOSES = "19:00";
  * - A booked visit on an earlier day nobody checked into is missed (D-55).
  * - A check-in or check-out point lands where the visit's checks say: near its
  *   place, or as far out as its OUTSIDE_RADIUS flag (VISIT-02).
- * - A visit's place is the place its individual note gives (VISIT-07).
+ * - A visit's place is the place its clinical note gives (VISIT-07).
  * Returns how many rows it changed.
  */
 export async function repairVisits(tx: Tx, slug: string): Promise<number> {

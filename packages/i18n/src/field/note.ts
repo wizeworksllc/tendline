@@ -1,7 +1,7 @@
 // The consultant app's note words, English and Spanish (VISIT-11).
 
 const en = {
-  title: "Individual note",
+  title: "Clinical note",
   /** What the note is called in the Waiting to send list. */
   what: "Note",
   backToToday: "Back to Today",
@@ -66,7 +66,7 @@ const en = {
 };
 
 const es: typeof en = {
-  title: "Nota individual",
+  title: "Nota clínica",
   what: "Nota",
   backToToday: "Volver a Hoy",
   notChangedYet: "Sin cambios aún",

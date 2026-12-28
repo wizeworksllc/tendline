@@ -30,7 +30,7 @@ const faq = [
   {
     title: "Does the consultant app work without signal?",
     text:
-      "Yes. Check-in, the individual note and check-out are saved on the phone, encrypted, and sent in order with their original times when the signal returns. The app installs from the browser on iPhone and Android, with no app store.",
+      "Yes. Check-in, the clinical note and check-out are saved on the phone, encrypted, and sent in order with their original times when the signal returns. The app installs from the browser on iPhone and Android, with no app store.",
   },
   {
     title: "Do families need a password?",

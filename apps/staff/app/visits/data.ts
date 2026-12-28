@@ -57,7 +57,7 @@ export const visitOptions = cache(async (): Promise<VisitOptions> => {
   return (await res.json()) as VisitOptions;
 });
 
-/** VISIT-07: the visit's individual note and its template. The API audits the read (PLAT-03). */
+/** VISIT-07: the visit's clinical note and its template. The API audits the read (PLAT-03). */
 /** GOAL-03: the goal data taken in the visit; null when the reader may not see goals. */
 export const getVisitGoals = cache(async (id: string): Promise<VisitGoalValues | null> => {
   const res = await api(`/visits/${encodeURIComponent(id)}/goals`);

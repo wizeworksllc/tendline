@@ -25,7 +25,7 @@ export function cleanLogFields(raw: unknown): NoteField[] {
   const fields = cleanNoteFields(raw);
   if (!fields.some((f) => f.key === LOG_KEYS.performed)) throw new Error("Services performed is on every service log, so it can't be removed");
   return fields.map((f) => {
-    if (!(LOG_FIELD_KINDS as readonly NoteFieldKind[]).includes(f.kind)) throw new Error(`${f.label}: behaviors and plan steps go on the individual note, not the service log`);
+    if (!(LOG_FIELD_KINDS as readonly NoteFieldKind[]).includes(f.kind)) throw new Error(`${f.label}: behaviors and plan steps go on the clinical note, not the service log`);
     if (f.key === LOG_KEYS.performed) return { ...f, label: STANDARD_LOG_FIELDS[0].label, kind: "long_text", required: true };
     if (f.key === LOG_KEYS.details && f.kind !== "long_text") throw new Error(`${f.label} is long text. Add a new field for another kind`);
     return f;

@@ -4,7 +4,7 @@
 
 const en = {
   common: {
-    /** An individual note's behaviors answer when none happened, and its plan-steps answer when none was used. */
+    /** A clinical note's behaviors answer when none happened, and its plan-steps answer when none was used. */
     noneSeen: "None of these happened",
     noneUsed: "No step was used",
     save: "Save",

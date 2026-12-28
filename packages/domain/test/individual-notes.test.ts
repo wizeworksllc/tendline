@@ -11,7 +11,7 @@ const FIELDS: NoteField[] = [
   { key: "safe", label: "Everyone safe at the end?", kind: "yes_no", required: false },
 ];
 
-describe("individual notes (VISIT-07, VISIT-09)", () => {
+describe("clinical notes (VISIT-07, VISIT-09)", () => {
   it("VISIT-07 keeps each answer in its field's shape and drops empty ones and unknown keys", () => {
     expect(
       cleanNoteAnswers(FIELDS, {

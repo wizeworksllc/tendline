@@ -51,7 +51,7 @@ export interface NoteEditorProps<P extends EditorPage> {
 }
 
 /**
- * VISIT-07, VISIT-09, VISIT-24, D-128: an individual note, with a visit or with
+ * VISIT-07, VISIT-09, VISIT-24, D-128: a clinical note, with a visit or with
  * none. One control per field kind. It is a draft, saved a moment after each
  * change and with Save draft, until its writer submits it; then it locks for
  * good. A note is clinical: submitting it never submits a visit, and nobody

@@ -101,7 +101,7 @@ afterAll(async () => {
   await t?.drop();
 });
 
-describe("VISIT-20 individual notes for the whole team (D-93)", () => {
+describe("VISIT-20 clinical notes for the whole team (D-93)", () => {
   it("VISIT-20 shows a teammate the submitted notes another consultant wrote, and never a draft", async () => {
     const list = await json<TeamNotes>(as(teammate, `/me/clients/${ana}/notes`));
     expect(list).toMatchObject({ total: 1, page: 1, items: [{ noteId: note.ana, visitId: visit.ana, client: { id: ana, firstName: "Ana" }, staff: { name: "Wren Writer" }, status: "approved" }] });

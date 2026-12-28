@@ -9,7 +9,7 @@ describe("service log form (VISIT-28, D-146)", () => {
     const [first] = cleanLogFields([{ ...STANDARD_LOG_FIELDS[0], label: "Work", required: false }, extra]);
     expect(first).toMatchObject({ key: "services_performed", label: STANDARD_LOG_FIELDS[0]!.label, kind: "long_text", required: true });
     expect(() => cleanLogFields([extra])).toThrow(/can't be removed/);
-    expect(() => cleanLogFields([STANDARD_LOG_FIELDS[0], { key: "b", label: "Seen", kind: "behaviors", required: false }])).toThrow(/individual note/);
+    expect(() => cleanLogFields([STANDARD_LOG_FIELDS[0], { key: "b", label: "Seen", kind: "behaviors", required: false }])).toThrow(/clinical note/);
   });
 
   it("VISIT-28 turns what is written into answers and back", () => {

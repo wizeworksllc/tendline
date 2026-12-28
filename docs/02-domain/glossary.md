@@ -25,7 +25,7 @@ Status: **Draft**
 | Visit code | The QR code consultants scan to check in and out. It is on a printed page in the binder at the client's home, never on the H.E.L.P. card. The code and the database call it a card (`cards`, `CARD_MISMATCH`) |
 | HIPAA | Health Insurance Portability and Accountability Act |
 | Individual | The person served. The staff and consultant apps say individual ("persona" in Spanish; D-89, D-90); the family portal, the website, emails, PDFs, code and these docs say client. In Spanish, "cliente" in the staff app is only a private-pay customer |
-| Individual note | A clinical note about one individual (D-128). It may name a visit, or none. A draft until it is submitted; then it never changes, and a fix is an addendum. Nobody approves it, and it is never on a bill. Was "session note" |
+| Clinical note | The clinical record a consultant or BCBA writes about one individual (D-128). Called "individual note" until D-167; the code still says `individualNote`. It may name a visit, or none. A draft until it is submitted; then it never changes, and a fix is an addendum. Nobody approves it, and it is never on a bill. Was "session note" |
 | IPP | Individual Program Plan, the Regional Center's plan for a client |
 | Month lock | The point after billing when a month's approved visits can no longer change without a logged override |
 | NFC | Near-field communication. Tap cards planned for Phase 4 |

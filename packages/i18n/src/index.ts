@@ -104,7 +104,7 @@ const nav = {
     // The consultant app's own places (D-91).
     schedule: "Schedule",
     serviceLogs: "Service logs",
-    individualNotes: "Individual notes",
+    individualNotes: "Clinical notes",
     serviceLogsCount: "to submit",
     crisisDock: "Crisis",
     team: "Team",
@@ -178,7 +178,7 @@ const nav = {
     onCallUntil: "De guardia hasta",
     schedule: "Horario",
     serviceLogs: "Registros de servicio",
-    individualNotes: "Notas individuales",
+    individualNotes: "Notas clínicas",
     serviceLogsCount: "por enviar",
     crisisDock: "Crisis",
     team: "Equipo",

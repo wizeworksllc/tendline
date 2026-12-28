@@ -73,7 +73,7 @@ export default async function RunningVisitPage({ params, searchParams }: { param
   );
 }
 
-/** The individual note for a running visit, or null when the visit has none to write. */
+/** The clinical note for a running visit, or null when the visit has none to write. */
 async function notePage(id: string): Promise<IndividualNotePage | null> {
   const res = await api(`/visits/${id}/note`);
   return res.ok ? ((await res.json()) as IndividualNotePage) : null;

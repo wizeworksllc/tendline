@@ -1854,7 +1854,7 @@ describe("visits (VISIT-01)", () => {
 
     const people = { key: "people", label: "People present", kind: "short_text", required: true };
     expect(await error(await save([people]))).toMatch(/can't be removed/);
-    expect(await error(await save([...standard.fields, { key: "seen", label: "Behaviors", kind: "behaviors", required: false }]))).toMatch(/individual note/);
+    expect(await error(await save([...standard.fields, { key: "seen", label: "Behaviors", kind: "behaviors", required: false }]))).toMatch(/clinical note/);
     // The field that always stays keeps its name, its kind and its rule.
     const loose = { ...standard.fields[0], required: false };
     expect((await save([loose, ...standard.fields.slice(1), people])).status).toBe(200);

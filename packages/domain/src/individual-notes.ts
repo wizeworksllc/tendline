@@ -1,4 +1,4 @@
-// VISIT-07, VISIT-09: an individual note's answers, checked against the template
+// VISIT-07, VISIT-09: a clinical note's answers, checked against the template
 // version the note is written on. A draft may be half done; a submitted note has
 // every required field answered.
 import { NOTE_ANSWER_LIMITS as L, type NoteAnswer, type NoteAnswers, type NoteField, type NotePlanChoices } from "@tendline/contracts";

@@ -17,7 +17,7 @@ export async function generateMetadata() {
 }
 
 /**
- * VISIT-24 (D-128, D-151): the person's own individual notes, one table like
+ * VISIT-24 (D-128, D-151): the person's own clinical notes, one table like
  * Service logs: the drafts they can still finish first, then the ones they
  * submitted. D-131, D-159, the index page standard: the search bar (Which notes is its filter, kept as `?status=`),
  * then the table. Write note asks who it is about. The pill has the service logs sent back (APPR-03): nobody

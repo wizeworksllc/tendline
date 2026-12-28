@@ -37,7 +37,7 @@ export const PLACES: readonly FieldPlace[] = [
   { id: "communityPartners", section: "caseload", labelKey: "communityPartners", href: "/community-partners", icon: Building2 },
   // D-128: each visit by where its service log stands (VISIT-19).
   { id: "service-logs", section: "caseload", labelKey: "serviceLogs", href: "/service-logs", icon: ClipboardList, count: { key: "serviceLogs", labelKey: "serviceLogsCount" } },
-  // VISIT-24 (D-128): the person's own individual notes, drafts first. A note opened from a list stays here too.
+  // VISIT-24 (D-128): the person's own clinical notes, drafts first. A note opened from a list stays here too.
   { id: "notes", section: "caseload", labelKey: "individualNotes", href: "/notes", icon: NotebookPen },
   { id: "incidents", section: "caseload", labelKey: "incidents", href: "/incidents", icon: ShieldAlert },
   { id: "crisis", section: "caseload", labelKey: "crisis", dockLabelKey: "crisisDock", href: "/crisis", icon: PhoneCall },

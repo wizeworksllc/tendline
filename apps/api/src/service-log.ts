@@ -1,5 +1,5 @@
 // VISIT-16: a submitted visit's service log as one PDF in the agency's look.
-// It holds no individual note (D-128) and nothing recorded for one: no behaviors, no goals (D-140). Read like the visit (same roles, same
+// It holds no clinical note (D-128) and nothing recorded for one: no behaviors, no goals (D-140). Read like the visit (same roles, same
 // client scope) and audited as an export (PLAT-03). The file name holds the visit's day, never the client, and
 // the PDF's title is "Service log". GET /visits/:id/goals gives the visit's goal
 // data for the staff visit page (GOAL-03).
