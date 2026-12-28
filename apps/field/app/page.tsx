@@ -7,7 +7,6 @@ import { StatStrip } from "@tendline/ui/stat-strip";
 import { AppBar, PAGE, PageLede } from "@/components/app-bar";
 import { HomeNumber, HomePanelLoading, HomePanels, PANEL_ROWS } from "@/components/home-parts";
 import { OutboxNotice } from "@/components/outbox-sync";
-import { TenantTile } from "@/components/tenant-tile";
 import { DayLine } from "@/components/today/day-line";
 import { NoticesButton } from "@/components/today/notices-button";
 import { DueSoonPanel, NewsPanel, NextDaysPanel, OnCallPanel, TodayTodo } from "@/components/today/panels";
@@ -83,7 +82,6 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   return (
     <>
       <AppBar
-        mark={<TenantTile branding={branding!} />}
         title={w.title}
         end={
           <span className={`hidden gap-2.5 lg:flex ${BAR_ACTIONS}`}>
@@ -110,7 +108,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
 
         {/* VISIT-01: the stop to act on, with Check in, right under To do. The whole check-in flow starts here. */}
         {top ? (
-          <TopCard stop={top} today={day.today} underWay={underWay} crisisLine={branding!.crisisLineNumber} words={words} />
+          <TopCard stop={top} today={day.today} underWay={underWay} words={words} />
         ) : (
           <Card>
             <CardBody>

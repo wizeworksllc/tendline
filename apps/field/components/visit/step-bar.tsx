@@ -1,21 +1,22 @@
 import { Heading, Navbar } from "@wizeworks/silicaui-react";
 import type { MyVisit } from "@tendline/contracts";
+import { CrisisCallButton } from "@tendline/ui/crisis-call";
 import { BackLink } from "@/components/back-link";
 import { SyncState } from "@/components/outbox-sync";
 import { PageCrumbs } from "@/components/record-parts";
 import type { Words } from "@/components/today/top-card";
 import { clientName } from "@/lib/format";
-import { CrisisLine, visitLine } from "./visit-bar";
+import { visitLine } from "./visit-bar";
 import { PAGE_TITLE } from "@/lib/title";
 
 /**
  * VISIT-22: the top of check-in and check-out. The step is the title, with
  * whose visit it is under it: the name and the time on a phone, the service,
- * the place and the hours from 768 px. The crisis line is always one press away.
+ * the place and the hours from 768 px. The Crisis call button is always in reach (CRISIS-07).
  * From 1024 px the breadcrumb is over it (D-131): Today, the visit, then the step
  * before this one when it is not the visit.
  */
-export function StepBar({ mine, title, short, back, crisisLine, words }: { mine: MyVisit; title: string; short: string; back: { href: string; label: string; text: string }; crisisLine: string | null; words: Words }) {
+export function StepBar({ mine, title, short, back, words }: { mine: MyVisit; title: string; short: string; back: { href: string; label: string; text: string }; words: Words }) {
   const { t, f } = words;
   const v = mine.visit;
   const name = clientName(v.client);
@@ -37,7 +38,7 @@ export function StepBar({ mine, title, short, back, crisisLine, words }: { mine:
         <span className="truncate text-xs text-secondary md:hidden">{name}, {f.clock(v.scheduledStart.time)}</span>
         <span className="truncate text-xs text-secondary max-md:hidden lg:text-base lg:whitespace-normal">{name}, {visitLine(mine, words)}, {f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)}</span>
       </div>
-      <CrisisLine number={crisisLine} label={t.home.crisisLine} short={t.home.crisisLineShort} className="max-md:px-3" />
+      <CrisisCallButton place="bar" />
       <span className="lg:hidden">
         <SyncState />
       </span>

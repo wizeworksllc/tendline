@@ -10,7 +10,7 @@ import { LeaveCard } from "@/components/visit/leave-card";
 import { UpNextCard } from "@/components/visit/side-cards";
 import { StepBar } from "@/components/visit/step-bar";
 import { TimeCard } from "@/components/visit/time-card";
-import { api, getBranding } from "@/lib/api";
+import { api } from "@/lib/api";
 import { checkOutRows } from "@/lib/check-rows";
 import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
@@ -35,7 +35,7 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
   // After check-out the miles and expenses are beside the note, until the visit is submitted (EXP-02, D-128).
   if (v.checkOut) redirect(openLogHref(id));
   if (v.status !== "in_progress" || !v.checkIn) redirect(`/visits/${id}`);
-  const [noteRes, dayRes, branding, words] = await Promise.all([api(`/visits/${id}/note`), api("/me/day"), getBranding(), getWords()]);
+  const [noteRes, dayRes, words] = await Promise.all([api(`/visits/${id}/note`), api("/me/day"), getWords()]);
   const note = noteRes.ok ? ((await noteRes.json()) as IndividualNotePage) : null;
   const next = dayRes.ok ? nextAfter(dayStops((await dayRes.json()) as MyDay), id) : undefined;
   const { t, f } = words;
@@ -45,7 +45,7 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
   const left = mine.unitsLeft - (mine.unitsSoFar ?? 0);
   return (
     <>
-      <StepBar mine={mine} title={w.title} short={w.barTitle} back={{ href: `/visits/${id}/run`, label: w.backToVisit, text: t.visit.title }} crisisLine={branding!.crisisLineNumber} words={words} />
+      <StepBar mine={mine} title={w.title} short={w.barTitle} back={{ href: `/visits/${id}/run`, label: w.backToVisit, text: t.visit.title }} words={words} />
       {/* One column on a phone; the time over two columns on a tablet; from 1024 px the checks are a side column. */}
       <main className={`${PAGE} grid grid-cols-1 content-start gap-page pb-40 md:grid-cols-2 md:items-start lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-12`}>
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-page">

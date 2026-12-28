@@ -9,8 +9,9 @@ import { PlanSteps } from "@/components/plan-steps";
 import { AddLogLink } from "@/components/service-logs/add-log-link";
 import { ViewPanel } from "@/components/view-panel";
 import { CallCard, LastVisitCard, ReadyCard, WorkCard } from "@/components/visit/side-cards";
-import { CrisisLine, crisisPlanHref, visitLine } from "@/components/visit/visit-bar";
-import { api, getBranding } from "@/lib/api";
+import { crisisPlanHref, visitLine } from "@/components/visit/visit-bar";
+import { CrisisCallButton } from "@tendline/ui/crisis-call";
+import { api } from "@/lib/api";
 import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { openLogHref } from "@/lib/service-logs";
@@ -33,7 +34,7 @@ export default async function VisitPage({ params, searchParams }: { params: Prom
   const v = mine.visit;
   if (v.status === "in_progress" && !v.checkOut) redirect(`/visits/${id}/run${tab ? `?${new URLSearchParams({ tab })}` : ""}`);
   if (v.status !== "scheduled") redirect(openLogHref(id));
-  const [branding, words, today] = await Promise.all([getBranding(), getWords(), readerToday()]);
+  const [words, today] = await Promise.all([getWords(), readerToday()]);
   const { t } = words;
   const from = `/visits/${id}`;
   // Today's day says when to leave. A visit on another day has no drive yet.
@@ -54,7 +55,8 @@ export default async function VisitPage({ params, searchParams }: { params: Prom
               {t.home.crisisPlan}
             </Link>
           )}
-          <CrisisLine number={branding!.crisisLineNumber} label={t.home.crisisLine} />
+          {/* On a phone the panel covers the top bar and its button. */}
+          <CrisisCallButton place="panel" />
         </div>
         <ReadyCard mine={mine} stop={stop} today={today} words={words} className="" />
         <LastVisitCard note={mine.lastNote} clientId={v.client.id} from={from} words={words} />

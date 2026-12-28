@@ -447,15 +447,15 @@
      brings it back. The parts dim, not the bars, so nothing shows through a
      sticky bar. The phone bar is navigation only under 1024 px. Grey, and
      faint only as far as the words keep 4.5 to 1 on the page (WCAG AA). The
-     agency's name is not navigation, so it stays. */
-  :root[data-crisis-call] .sidebar > :not(.sidebar-header),
+     agency's name is not navigation, so it stays; so does the crisis call button. */
+  :root[data-crisis-call] .sidebar > :not(.sidebar-header, [data-crisis-call-button]),
   :root[data-crisis-call] .dock[data-app-dock] > * {
     opacity: 0.85;
     filter: grayscale(1);
     transition: opacity 150ms;
   }
   @media (width < 64rem) {
-    :root[data-crisis-call] .navbar[data-app-bar] > * {
+    :root[data-crisis-call] .navbar[data-app-bar] > :not([data-crisis-call-button]) {
       opacity: 0.85;
       filter: grayscale(1);
       transition: opacity 150ms;
@@ -1033,4 +1033,16 @@
 /* It has its own foot, which keeps clear of the home indicator. */
 :root .dialog-popup[data-form-modal] {
   padding: 0;
+}
+/* CRISIS-07: the crisis call box takes the whole screen on a phone. */
+@media (width < 40rem) {
+  :root .dialog-popup[data-form-modal="fill"] {
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    border-radius: 0;
+    transform: none;
+  }
 }

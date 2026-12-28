@@ -73,7 +73,6 @@ export function RunningVisit({
   note,
   plan,
   details,
-  crisisLine,
 }: {
   visitId: string;
   client: string;
@@ -86,7 +85,6 @@ export function RunningVisit({
   note: ReactNode;
   plan: ReactNode;
   details: ReactNode;
-  crisisLine: ReactNode;
 }) {
   const { t } = useWords();
   const w = t.visit;
@@ -148,7 +146,6 @@ export function RunningVisit({
       <ActionFooter>
         {progress && progress.of > 0 && <p className="text-sm text-secondary max-md:hidden">{progress.done < progress.of ? w.noteLeft(progress.done, progress.of) : w.noteReady}</p>}
         <div className="flex flex-wrap gap-2">
-          {crisisLine}
           <EndVisit visitId={visitId} client={client} beforeEnd={beforeEnd} onNotSaved={setTab} />
         </div>
       </ActionFooter>

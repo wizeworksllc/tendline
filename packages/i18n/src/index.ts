@@ -9,6 +9,7 @@ export type Lang = "en" | "es";
 export { possessive } from "./possessive.ts";
 export { indexToolbar, type IndexToolbarWords } from "./index-toolbar.ts";
 export { overlayWords, type OverlayWords } from "./overlays.ts";
+export { crisisCallWords, type CrisisCallWords } from "./crisis-call.ts";
 export { usageWords, type UsageWords } from "./usage.ts";
 export { listPageWords, type ListPageWords } from "./list-page.ts";
 export { homeParts, type HomeWords } from "./home-parts.ts";

@@ -119,6 +119,7 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 | CRISIS-04 | M | Follow-ups | A call can create a follow-up visit or task, assigned and tracked |
 | CRISIS-05 | M | Supervisor visibility | BCBA sees calls for their clients the next morning |
 | CRISIS-06 | A | Phone integration | Calls route to the on-call consultant and log automatically (phone add-on) |
+| CRISIS-07 | M | Crisis call from anywhere | A red Crisis call button is on every page of the office and consultant apps. Its box has the crisis line's number, who is on call, and the individuals a call can be logged about. An open call is one press away, with its time (D-162) |
 
 ## DASH: Dashboards
 
@@ -432,3 +433,4 @@ Specified in full in [Navigation: the sidebar](../07-standards/navigation.md).
 | NAV-13 | M | White-label | Tenant colour, tint, logo and name at runtime; Tendline credit in Tendline colours |
 | NAV-14 | M | No PHI | Nav responses and logs carry no client data beyond pinned initials |
 | NAV-15 | B | Consultant app places | The consultant app has every place it opens in the sidebar, the dock or More, with no page that is only a list of links; search finds places, the person's individuals and colleagues; the visit under way shows on Today's row (D-91) |
+| NAV-16 | M | Crisis call button | First in the sidebar and in the top bar under 1024 px, in the office and consultant apps; it never scrolls away (CRISIS-07) |

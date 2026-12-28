@@ -10,7 +10,9 @@ import type { Crumb } from "@tendline/ui/record-parts";
 import { ChevronLeft } from "@tendline/ui/icons";
 import { AppBar, PAGE, PageLede } from "./app-bar";
 import { BackLink } from "./back-link";
+import { CrisisCallButton } from "@tendline/ui/crisis-call";
 import { SyncState } from "./outbox-sync";
+import { SearchButton } from "./search";
 
 export { FieldPair, FormActions, FormColumn, FormSection, RecordColumns, RecordHeader, type Crumb } from "@tendline/ui/record-parts";
 
@@ -32,11 +34,11 @@ function backOf(crumbs: Crumb[]): { href: string; label: string } {
 
 /**
  * Under 1024 px: the way back to the list, named, a 44 px target, then what
- * the record adds (`end`: the crisis line) and the sync icon. The record's
+ * the Crisis call button (CRISIS-07), search and the sync icon. The record's
  * name is its header's heading just under it, so the bar holds no heading.
  * From 1024 px the breadcrumb takes its place.
  */
-export function RecordBar({ back, end }: { back: { href: string; label: string }; end?: ReactNode }) {
+export function RecordBar({ back }: { back: { href: string; label: string } }) {
   return (
     <Navbar data-app-bar className="sticky top-0 z-20 shrink-0 gap-2 lg:hidden">
       <Link href={back.href} className="btn btn-ghost -ml-2 min-h-11 min-w-0 gap-1 px-2 font-semibold">
@@ -44,7 +46,8 @@ export function RecordBar({ back, end }: { back: { href: string; label: string }
         <span className="truncate">{back.label}</span>
       </Link>
       <span className="flex-1" />
-      {end}
+      <CrisisCallButton place="bar" />
+      <SearchButton />
       <SyncState />
     </Navbar>
   );
@@ -60,20 +63,18 @@ export function RecordPage({
   titleId,
   crumbs,
   back,
-  bar,
   room = "pb-28 lg:pb-12",
   children,
 }: {
   titleId: string;
   crumbs: Crumb[];
   back?: { href: string; label: string };
-  bar?: ReactNode;
   room?: string;
   children: ReactNode;
 }) {
   return (
     <>
-      <RecordBar back={back ?? backOf(crumbs)} end={bar} />
+      <RecordBar back={back ?? backOf(crumbs)} />
       <main className={`${PAGE} ${room}`}>
         <article aria-labelledby={titleId} className="flex flex-col gap-page">
           <div className="max-lg:hidden">

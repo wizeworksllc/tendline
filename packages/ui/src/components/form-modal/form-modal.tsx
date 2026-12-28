@@ -50,15 +50,15 @@ export function useTypedForm(form: RefObject<HTMLFormElement | null>): () => boo
   return useCallback(() => form.current !== null && start.current !== null && holds(form.current) !== start.current, [form]);
 }
 
-const WIDTH = { short: "max-w-[460px]", long: "max-w-[800px]" };
+const WIDTH = { short: "max-w-[460px]", mid: "max-w-[520px]", long: "max-w-[800px]" };
 
 /**
  * D-152 (components.md, Overlays): adding or editing one thing, over the page it was pressed on, with the backdrop.
- * `short` is 460 px, `long` 800 px. The title and the buttons (`FormModalFoot`) stay in view while
+ * `short` is 460 px, `mid` 520 px, `long` 800 px. `fill`: the whole screen on a phone, read from its heading (CRISIS-07). The title and the buttons (`FormModalFoot`) stay in view while
  * `FormModalBody` scrolls; under 520 px it is a sheet from the bottom. A click on the backdrop never closes it.
  * Escape, the X and Cancel ask first when something was typed, in the same modal, never in a second one.
  */
-export function FormModal({ title, sub, size = "long", words: w, onClose, children }: { title: ReactNode; sub?: ReactNode; size?: keyof typeof WIDTH; words: FormModalWords; onClose: () => void; children: ReactNode }) {
+export function FormModal({ title, sub, size = "long", fill = false, words: w, onClose, children }: { title: ReactNode; sub?: ReactNode; size?: keyof typeof WIDTH; fill?: boolean; words: FormModalWords; onClose: () => void; children: ReactNode }) {
   const typed = useRef<() => boolean>(() => false);
   const [asking, setAsking] = useState(false);
   const keep = useRef<HTMLButtonElement>(null);
@@ -66,7 +66,7 @@ export function FormModal({ title, sub, size = "long", words: w, onClose, childr
   const heading = useRef<HTMLSpanElement>(null);
   // The first field, not the X. On a phone the heading, so the keyboard does not cover the form before it is read.
   const first = () =>
-    (window.matchMedia("(min-width: 40rem)").matches && inside.current?.querySelector<HTMLElement>("input:not([type=hidden]):not([type=file]):not([disabled]), select, textarea, [role=combobox]")) || heading.current || true;
+    (!fill && window.matchMedia("(min-width: 40rem)").matches && inside.current?.querySelector<HTMLElement>("input:not([type=hidden]):not([type=file]):not([disabled]), select, textarea, [role=combobox]")) || heading.current || true;
 
   const modal = useMemo<Modal>(
     () => ({
@@ -94,7 +94,7 @@ export function FormModal({ title, sub, size = "long", words: w, onClose, childr
 
   return (
     <Dialog open disablePointerDismissal onOpenChange={(open: boolean) => !open && modal.leave()}>
-      <DialogContent initialFocus={first} data-form-modal className={`flex max-h-[calc(100dvh-3rem)] w-full flex-col gap-0 overflow-hidden p-0 ${WIDTH[size]}`}>
+      <DialogContent initialFocus={first} data-form-modal={fill ? "fill" : ""} className={`flex max-h-[calc(100dvh-3rem)] w-full flex-col gap-0 overflow-hidden p-0 ${WIDTH[size]}`}>
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-base-300 px-4 py-4 sm:px-6">
           <div className="flex min-w-0 flex-col gap-0.5">
             <span ref={heading} tabIndex={-1} className="outline-none">

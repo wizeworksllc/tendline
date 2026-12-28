@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Badge, Button, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import type { BehaviorTally, VisitGoal } from "@tendline/contracts";
-import { Circle, CircleCheck, Clock, Hourglass, MapPin, Navigation, NotebookPen, PhoneCall, QrCode, ShieldAlert, UserRound } from "@tendline/ui/icons";
+import { Circle, CircleCheck, Clock, Hourglass, MapPin, Navigation, NotebookPen, QrCode, ShieldAlert, UserRound } from "@tendline/ui/icons";
 import { StateLabel } from "@/components/state-label";
 import { addDays } from "@/lib/days";
 import { clientName } from "@/lib/format";
@@ -38,7 +38,7 @@ const RECORD_SHOWN = 5;
  * during it, the time so far, what is recorded and "Open visit"; with nothing
  * left today, the next visit on a later day. The card reacts to its own width.
  */
-export function TopCard({ stop: s, today, underWay, crisisLine, words }: { stop: Stop; today: string; underWay: UnderWay | null; crisisLine: string | null; words: Words }) {
+export function TopCard({ stop: s, today, underWay, words }: { stop: Stop; today: string; underWay: UnderWay | null; words: Words }) {
   const { t, f } = words;
   const w = t.home;
   const now = s.state === "now";
@@ -138,12 +138,6 @@ export function TopCard({ stop: s, today, underWay, crisisLine, words }: { stop:
               <ShieldAlert aria-hidden />
               {w.crisisPlan}
             </Button>
-          )}
-          {now && crisisLine && (
-            <a href={`tel:${crisisLine.replace(/[^\d+]/g, "")}`} className={`btn ${OTHER}`}>
-              <PhoneCall aria-hidden />
-              {w.crisisLine}
-            </a>
           )}
         </div>
       </CardBody>

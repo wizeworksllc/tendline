@@ -1,0 +1,22 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "place": "crisis"
+    },
+    "field": {
+      "place": "crisis"
+    }
+  },
+  "requirements": [
+    "CRISIS-07"
+  ],
+  "en": {
+    "title": "A red Crisis call button on every page",
+    "text": "It is at the top of the menu, or at the top of the screen on a phone. Ring the crisis line, or choose who a call is about and start the log."
+  },
+  "es": {
+    "title": "Un botón rojo de llamada de crisis en cada página",
+    "text": "Está arriba en el menú, o arriba en la pantalla en un teléfono. Llame a la línea de crisis, o elija de quién se trata y empiece el registro."
+  }
+}

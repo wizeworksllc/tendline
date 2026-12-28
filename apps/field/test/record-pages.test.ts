@@ -53,12 +53,10 @@ describe("D-131 the individual's record", () => {
     expect(layout).not.toContain("photoId");
   });
 
-  it("VISIT-23 keeps Crisis plan, Report incident and the crisis line on every tab, and the tabs under the header", () => {
+  it("VISIT-23 keeps Crisis plan and Report incident on every tab, and the tabs under the header", () => {
     const actions = read("components/individual/person-bar.tsx");
     expect(actions).toContain("t.home.crisisPlan");
     expect(actions).toContain("t.home.reportIncident");
-    expect(actions).toContain('<CrisisLine number={crisisLine} label={t.home.crisisLine} className="max-lg:hidden" />');
-    expect(layout).toContain("bar={<CrisisLine");
     expect(layout.indexOf("<RecordHeader")).toBeLessThan(layout.indexOf("<PageTabs"));
   });
 

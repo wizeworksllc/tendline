@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Status } from "@wizeworks/silicaui-react";
 import { callClock } from "@tendline/ui/crisis-frame";
 import { useWords } from "@/components/lang";
-import { callHref, callSeconds, isCrisisDraft, reopened, type CrisisDraft } from "@/lib/crisis-call";
-import { DRAFTS_EVENT, listDrafts } from "@/lib/outbox";
+import { callHref, callSeconds } from "@/lib/crisis-call";
+import { useOpenCalls } from "@/lib/open-calls";
 import { useNow } from "@/lib/use-now";
 
 /**
@@ -19,27 +18,8 @@ import { useNow } from "@/lib/use-now";
 export function RunningCall({ me, inPage = false }: { me: string; inPage?: boolean }) {
   const w = useWords().t.crisis;
   const path = usePathname();
-  const [calls, setCalls] = useState<CrisisDraft[]>([]);
   const shown = path !== "/crisis/new" && (inPage || path !== "/crisis");
-
-  useEffect(() => {
-    if (!shown) return;
-    let gone = false;
-    const read = () =>
-      listDrafts<CrisisDraft>(isCrisisDraft).then(
-        (found) => {
-          if (!gone) setCalls(found.filter((d) => d.value.by === me).map((d) => reopened(d.value, d.at, Date.now())));
-        },
-        // Storage turned off: no call is kept here, so there is none to go back to.
-        () => undefined,
-      );
-    void read();
-    window.addEventListener(DRAFTS_EVENT, read);
-    return () => {
-      gone = true;
-      window.removeEventListener(DRAFTS_EVENT, read);
-    };
-  }, [shown, me]);
+  const calls = useOpenCalls(me, shown);
 
   const now = useNow(0, shown && calls.length > 0);
   if (!shown || !calls.length) return null;

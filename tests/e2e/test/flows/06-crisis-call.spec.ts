@@ -1,5 +1,5 @@
 // Flow 6, a crisis call (docs/01-product/user-flows.md). Nhia Vue takes a call
-// about one of her clients, opens the client's crisis plan from the call
+// about one of her clients from the red Crisis call button, opens the client's crisis plan from the call
 // screen, marks the steps tried and what is happening, ends the call, finishes
 // the record and saves it. The office sees it on the client's record.
 //
@@ -25,10 +25,14 @@ test.describe("flow 6: crisis call", () => {
     const field = await onDevice(browser, "consultant");
     const page = await field.newPage();
 
-    // The call screen: pick who the call is about.
-    await page.goto(`${ORIGINS.field}/crisis`);
-    await page.getByRole("searchbox", { name: "Who is the call about?" }).fill(name);
-    await page.getByRole("link", { name }).click();
+    // CRISIS-07: the red button is on every page. The individual whose page is open comes first.
+    await page.goto(`${ORIGINS.field}/individuals/${client!.id}`);
+    await page.getByRole("button", { name: "Crisis call" }).click();
+    const box = page.getByRole("dialog", { name: "Crisis call" });
+    await expect(box.getByText("Danger to life? Call 911 first.")).toBeVisible();
+    await expect(box.getByRole("listitem").first()).toContainText("The page you are on");
+    await box.getByRole("searchbox", { name: "Find by name or UCI" }).fill(name);
+    await box.getByRole("link", { name }).click();
     await expect(page).toHaveURL(new RegExp(`/crisis/new\\?client=${client!.id}`));
 
     // CRISIS-03: the plan's steps are on the call screen, with the 911 line.
@@ -50,7 +54,8 @@ test.describe("flow 6: crisis call", () => {
     // Leaving does not end the call: every page shows it, with the way back.
     await expect(page.getByText("Draft saved")).toBeVisible();
     await page.goto(`${ORIGINS.field}/tasks`);
-    await page.getByRole("region", { name: "Crisis call still open" }).getByRole("link", { name: "Go back" }).click();
+    await expect(page.getByRole("region", { name: "Crisis call still open" }).getByRole("link", { name: "Go back" })).toBeVisible();
+    await page.getByRole("link", { name: /^(Back to call|Call ·)/ }).click();
     await expect(page.getByRole("textbox", { name: "What you hear" })).toHaveValue(happened);
 
     await page.getByRole("button", { name: "End call" }).click();
@@ -65,6 +70,15 @@ test.describe("flow 6: crisis call", () => {
     // CRISIS-05: the office and the client's BCBA see the call on the client's record.
     const staff = await atDesk(browser, "owner");
     const record = await staff.newPage();
+    // CRISIS-07: the Owner reads the log and does not write it, so the box has the number and the calls.
+    await record.goto(`${ORIGINS.staff}/today`);
+    await record.getByRole("button", { name: "Crisis call" }).click();
+    const readOnly = record.getByRole("dialog", { name: "Crisis call" });
+    await expect(readOnly.getByText("I need help now")).toBeVisible();
+    await expect(readOnly.getByText("I answered a call")).toHaveCount(0);
+    await readOnly.getByRole("link", { name: "See calls" }).click();
+    await expect(record).toHaveURL(/\/crisis\/calls/);
+    await expect(readOnly).toHaveCount(0);
     await record.goto(`${ORIGINS.staff}/individuals/${client!.id}/crisis-calls`);
     // The newest call is open in full beside the list.
     await expect(record.getByRole("definition").filter({ hasText: happened })).toBeVisible();

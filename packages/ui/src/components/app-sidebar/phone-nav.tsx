@@ -25,6 +25,7 @@ import {
   Status,
 } from "@wizeworks/silicaui-react";
 import { Ellipsis, LogOut, Search, Settings2, X } from "../../icons";
+import { CrisisCallButton } from "../crisis-call/crisis-call";
 import { extraText, shownCount, Tenant } from "./parts";
 import type { SidebarItem, SidebarProps, YouItem } from "./types";
 
@@ -49,6 +50,7 @@ export function PhoneNav(props: SidebarProps) {
         <NavbarStart className="min-w-0">
           <Tenant {...props} isRail={false} />
         </NavbarStart>
+        <CrisisCallButton place="bar" />
         {props.onSearch && (
           <NavbarEnd className="flex-none">
             <Button variant="ghost" shape="square" aria-label={labels.search} onClick={props.onSearch}>
