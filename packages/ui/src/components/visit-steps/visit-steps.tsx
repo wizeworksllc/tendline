@@ -9,14 +9,14 @@ import { Check } from "../../icons";
 export function VisitSteps({ steps, terms: t }: { steps: VisitStepState[]; terms: Pick<Terms, "visitStep" | "visitStepState" | "visitStepLine"> }) {
   if (!steps.length) return null;
   return (
-    <ol aria-label={t.visitStepLine} className="grid auto-cols-fr grid-flow-col text-center text-xs">
+    <ol aria-label={t.visitStepLine} className="isolate grid auto-cols-fr grid-flow-col text-center text-xs">
       {steps.map((s, i) => (
         <li key={s.step} aria-current={s.here ? "step" : undefined} className="relative flex min-w-0 flex-col items-center gap-1.5">
           {/* The line from the step before; it is filled as far as the visit has come. */}
           {i > 0 && <span aria-hidden className={`absolute top-2.5 right-1/2 left-[-50%] h-0.5 -translate-y-1/2 ${s.state === "done" ? "bg-primary" : "bg-base-300"}`} />}
           <span
             aria-hidden
-            className={`relative grid size-5 place-items-center rounded-full ${
+            className={`relative z-1 grid size-5 place-items-center rounded-full ${
               s.state === "done" ? "bg-primary text-primary-content" : s.state === "next" ? `border-2 bg-base-100 ${s.attention ? "border-warning text-warning" : "border-primary text-primary"}` : "border-2 border-base-300 bg-base-100"
             }`}
           >

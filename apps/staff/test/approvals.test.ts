@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { staffWords } from "@tendline/i18n";
-import { daysWaiting, waitingSince } from "../app/approvals/waiting";
+import { daysWaiting, waitingSince } from "../app/visits/waiting";
 
 const visit = { checkOut: { day: "2026-10-09", time: "13:56" }, scheduledEnd: { day: "2026-10-09", time: "14:00" } };
 

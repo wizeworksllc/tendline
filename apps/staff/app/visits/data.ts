@@ -35,7 +35,7 @@ export async function mapVisits(f: VisitMapQuery): Promise<VisitMap> {
 }
 
 /** One Monday-to-Sunday week of visits; this week when no date is given. region: only staff in that region (VISIT-01). The API audits the read (PLAT-03). */
-export async function weekVisits(f: { week?: string; region?: string }): Promise<VisitWeek> {
+export async function weekVisits(f: { week?: string | undefined; region?: string | undefined; staff?: string | undefined; client?: string | undefined }): Promise<VisitWeek> {
   const params = new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][]);
   const res = await api(`/visits/week${params.size ? `?${params}` : ""}`);
   if (!res.ok) throw new Error(`GET /visits/week failed with ${res.status}`);

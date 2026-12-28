@@ -23,10 +23,10 @@ describe("office work records follow the record page standard (D-131)", () => {
   });
 
   it("VISIT-01 D-152 a visit is read in the side panel: its actions at the foot, moving it a modal", () => {
-    const page = read("app/visits/visit-record.tsx");
+    const page = read("app/visits/visit-panel.tsx");
     expect(page).toContain("<ViewPanel");
     const foot = page.slice(page.indexOf("<SidePanelFoot"));
-    for (const action of ["<MarkMissedDialog", "/move`}", "<VisitMoreMenu"]) expect(foot, action).toContain(action);
+    for (const action of ["<MarkMissedDialog", "/move`}", "<CancelVisitButton"]) expect(foot, action).toContain(action);
     expect(page).not.toContain("<RecordHeader");
     expect(staffWords("en").visits.record).not.toHaveProperty("openClient");
   });

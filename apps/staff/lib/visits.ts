@@ -1,6 +1,7 @@
 // Words and numbers for visit screens (VISIT-01, VISIT-04), in the reader's
 // language (NAV-12).
-import type { LocalTime, VisitFlag, VisitStatus, VisitSummary } from "@tendline/contracts";
+import type { LocalTime, VisitFlag, VisitStage, VisitStatus, VisitSummary } from "@tendline/contracts";
+import { visitStage } from "@tendline/domain";
 import { LOCALES, staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
 import type { Tone } from "@/components/state-label";
 
@@ -77,6 +78,24 @@ export function visitState(v: Pick<VisitSummary, "status" | "verification" | "fl
   if (v.verification === "flagged" && v.flags[0]) return { text: k.visitFlagShort[v.flags[0].code], tone: "warning" };
   if (v.status === "in_progress") return { text: k.visitStatus.in_progress, tone: "ok" };
   return { text: k.visitPinState.verified, tone: "ok" };
+}
+
+const STAGE_TONE: Record<VisitStage, Tone> = {
+  booked: "muted",
+  late: "warning",
+  now: "waiting",
+  log: "warning",
+  review: "waiting",
+  sent_back: "warning",
+  approved: "ok",
+  billed: "ok",
+  missed: "warning",
+  cancelled: "muted",
+};
+/** D-169: where a visit stands, from booked to billed: the one badge of the Visits list, its panel and the Day view. */
+export function stageState(v: Parameters<typeof visitStage>[0], lang: Lang): { text: string; tone: Tone; booked: boolean } {
+  const stage = visitStage(v);
+  return { text: terms(lang).visitStage[stage], tone: STAGE_TONE[stage], booked: stage === "booked" };
 }
 
 /** The calendar day `n` days after `isoDay`. */

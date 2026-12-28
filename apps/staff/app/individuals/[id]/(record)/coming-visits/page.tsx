@@ -6,7 +6,7 @@ import { listSize } from "@tendline/contracts";
 import { CalendarDays } from "@tendline/ui/icons";
 import { IndexList } from "@tendline/ui/index-parts";
 import { visitOptions } from "@/app/visits/data";
-import { scheduleHref } from "@/app/visits/schedule-link";
+import { addVisitHref } from "@/app/visits/schedule-link";
 import { IndexFilters, ListFoot } from "@/components/list-parts";
 import { ONE_PAGE, type Asked } from "@/components/record-lists/record-lists";
 import { TabLede } from "@/components/tab-lede";
@@ -37,7 +37,7 @@ export default async function ClientComingVisitsPage({ params, searchParams }: {
       <div className="flex flex-col gap-1">
         <Heading level={2} size={4} id="coming-title">{w.comingVisits}</Heading>
         <TabLede text={w.comingLede}>
-          {bookable && <Link href={scheduleHref({ client: id })} className="btn">{w.bookVisit}</Link>}
+          {bookable && <Link href={addVisitHref({ client: id })} className="btn">{w.bookVisit}</Link>}
         </TabLede>
       </div>
       <IndexList

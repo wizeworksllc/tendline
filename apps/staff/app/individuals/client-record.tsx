@@ -9,7 +9,7 @@ import { WeekHoursDialog } from "@/components/week-hours";
 import { saveClientHours } from "./actions";
 import { CalendarDays, FileText, Phone, ShieldAlert, Target } from "@tendline/ui/icons";
 import { OpenCell, OpenHead } from "@tendline/ui/index-parts";
-import { scheduleHref } from "@/app/visits/schedule-link";
+import { addVisitHref } from "@/app/visits/schedule-link";
 import { Definitions, Muted } from "@/components/definitions";
 import { PersonAvatar } from "@/components/person-avatar";
 import { RecentLogs, RecentNotes, SHORT_ROWS } from "@/components/record-lists/record-lists";
@@ -210,7 +210,7 @@ export async function ClientRecord({
           id="coming"
           title={w.comingVisits}
           all={seeAll(coming.total, "coming-visits")}
-          action={bookable ? <Link href={scheduleHref({ client: client.id })} className={EDIT_LINK}>{w.bookVisit}</Link> : undefined}
+          action={bookable ? <Link href={addVisitHref({ client: client.id })} className={EDIT_LINK}>{w.bookVisit}</Link> : undefined}
           card={false}
         >
           {coming.items.length ? <ComingVisitsTable short visits={coming.items.slice(0, SHORT_ROWS)} /> : <Nothing icon={<CalendarDays aria-hidden />} title={w.noComing} text={w.noComingText} />}

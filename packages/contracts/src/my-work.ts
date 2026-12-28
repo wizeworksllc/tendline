@@ -11,7 +11,7 @@ export interface MyStatus {
 }
 
 /** The ways to look at the schedule. */
-export const SCHEDULE_VIEWS = ["week", "month", "list"] as const;
+export const SCHEDULE_VIEWS = ["list", "week", "month"] as const;
 export type ScheduleView = (typeof SCHEDULE_VIEWS)[number];
 
 /** The tabs of My tasks in the consultant app: still to do, done, the ones the person gave someone else, and (D-139) all of those, open and done. */

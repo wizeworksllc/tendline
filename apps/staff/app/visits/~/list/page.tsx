@@ -1,190 +1,126 @@
-import { PageNote } from "@tendline/ui/page-note";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
 import { Card, CardBody, EmptyState } from "@wizeworks/silicaui-react";
-import { VISIT_RANGE_QUERY, VISIT_SORT_START, VISIT_VIEWS, type VisitRangeQuery } from "@tendline/contracts";
+import { listSize, VISIT_PAGE_QUERY, VISIT_PAGE_VIEWS, type VisitPageQuery } from "@tendline/contracts";
+import { listPageWords } from "@tendline/i18n";
 import { Download, MapPin } from "@tendline/ui/icons";
-import { PageHeader } from "@tendline/ui/page-header";
-import { PageAlerts } from "@tendline/ui/alerts";
 import { IndexList } from "@tendline/ui/index-parts";
-import { IndexFilters, ListFoot, ViewMenu } from "@/components/list-parts";
-import { readerToday } from "@/lib/zone";
-import { shiftDay } from "@/lib/visits";
+import { PageHeader } from "@tendline/ui/page-header";
+import { LogNotices, LogsFoot, LogsTop, UsageView } from "@/components/service-logs/usage";
 import { SetUp } from "@/components/settings/set-up";
 import { getWords } from "@/lib/lang";
-import { clientInitials, fullName, seesAllNames } from "@/lib/clients";
-import { currentUser } from "@/lib/session";
-import { rangeVisits, visitOptions } from "../../data";
-import { ScheduleVisitLink } from "../../schedule-button";
-import { visitColumns, visitPeriod, weekOf } from "./filters";
-import { VisitListTable } from "./visit-list-table";
+import { rights } from "@/lib/rights";
+import { LOGS, openLogHref } from "@/lib/service-logs";
+import { readerToday } from "@/lib/zone";
+import { AddVisitLink } from "../../add-visit-link";
+import { visitOptions } from "../../data";
+import { LateVisits } from "../../late-visits";
+import { getAttention, getUsage, listVisitPage } from "../../log-data";
+import { VisitRows } from "./visits-list";
+
+const MONTH = /^20\d{2}-(0[1-9]|1[0-2])$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function generateMetadata(): Promise<Metadata> {
-  const { t } = await getWords();
-  return { title: t.visits.list.title };
+  return { title: (await getWords()).t.visits.visits.title };
 }
 
 /**
- * VISIT-01, PAY: every visit in a period, for checking a pay period or a month, with an export.
- * D-131, D-159, the index page standard: the dates, the status, the consultant and the other views of the visits are all
- * in the search bar. It starts on this week.
+ * D-169, VISIT-35: the visits, from booked to billed. A visit and its service log are one record, so this is the one
+ * list of both. The search bar is the only place to filter (D-154), and it changes the month's hours (VISIT-31) and the
+ * list. It starts on this month, the newest first; In review is what waits for the reader, the longest wait first
+ * (APPR-02). A visit opens in a panel beside the list. What needs a look is in the pill over the page.
  */
 export default async function VisitsListPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
-  const raw = await searchParams;
-  const now = await readerToday();
-  const f: VisitRangeQuery = Object.fromEntries(VISIT_RANGE_QUERY.map((k) => [k, raw[k] || undefined]));
-  const days = f.from || f.to ? {} : weekOf(now);
-  const [result, missed, options, { lang, t: words, terms, f: format }, me] = await Promise.all([
-    rangeVisits({ ...f, ...days }),
-    // The pill: booked visits whose time passed with no check-in, whatever the list shows.
-    rangeVisits({ from: shiftDay(now, -30), to: now, view: "attention", size: "100" }),
+  const [raw, can] = await Promise.all([searchParams, rights()]);
+  if (!can.see.visits) notFound();
+  const f: VisitPageQuery = Object.fromEntries(VISIT_PAGE_QUERY.map((k) => [k, raw[k] || undefined]));
+  // Links from before each visit had its own address.
+  const asked = raw.open ?? raw.visit;
+  if (asked && UUID.test(asked)) redirect(openLogHref(asked, { view: f.view }));
+  const view = VISIT_PAGE_VIEWS.find((v) => v === f.view) ?? "all";
+  const showUsage = raw.show === "usage";
+  const today = await readerToday();
+  const month = raw.month && MONTH.test(raw.month) ? raw.month : undefined;
+  const query: VisitPageQuery = { ...f, view, month: raw.month === "all" ? undefined : (month ?? today.slice(0, 7)) };
+  const [list, options, { t: words, terms, f: format, lang }, usage, attention] = await Promise.all([
+    listVisitPage({ ...query, size: String(listSize(f.size)) }),
     visitOptions(),
     getWords(),
-    currentUser(),
+    getUsage(month),
+    getAttention(),
   ]);
-  const t = words.visits.list;
-  const day = words.visits.visits;
-
-  if ("error" in result) {
-    return (
-      <div className="flex flex-col gap-page">
-        <PageHeader title={day.title} description={t.lede} />
-        <PageNote color="error" role="alert">
-          {result.error}. <Link href="/visits/list" className="link">{t.showThisMonth}</Link>
-        </PageNote>
-      </div>
-    );
-  }
-
-  const { from, to, today, regions, items, counts, totals, total, page } = result;
-  const fullNames = seesAllNames(me?.roles ?? []);
-  const late = "error" in missed ? [] : missed.items.filter((v) => v.late);
-  const view = VISIT_VIEWS.find((v) => v === f.view) ?? "all";
-  const person = options.staff.find((s) => s.id === f.staff)?.name ?? null;
-  const query = (changes: Partial<VisitRangeQuery>) => {
-    const next = { ...f, ...changes };
-    return new URLSearchParams(Object.entries(next).filter(([, v]) => v) as [string, string][]).toString();
+  const { items, counts, ownWaiting, page, total } = list;
+  const t = words.visits.approvals;
+  const p = words.visits.page;
+  const href = (changes: VisitPageQuery) => {
+    const q = new URLSearchParams(Object.entries({ ...f, ...changes }).filter(([, v]) => v) as [string, string][]);
+    return `${LOGS}${q.size ? `?${q}` : ""}`;
   };
-  const href = (changes: Partial<VisitRangeQuery>) => {
-    const q = query({ ...changes, page: undefined });
-    return `/visits/list${q ? `?${q}` : ""}`;
-  };
-  const [first, last] = [format.dateShort(from), format.dateShort(to)];
-  // The line counts the visits that stand; All also lists the cancelled ones (D-139).
-  const booked = counts.all - counts.cancelled;
-  const summary = booked
-    ? [
-        t.count(first, last, booked, person),
-        counts.done ? day.done(counts.done) : "",
-        view === "all" && totals.minutes ? t.delivered(format.duration(totals.minutes)) : "",
-      ]
-        .filter(Boolean)
-        .join(" ")
-    : t.none(first, last, person);
-  const exportHref = `/visits/export?${query({ from, to, page: undefined })}`;
+  const narrowed = !!(f.staff || f.service || f.client || f.who || f.region);
+  const exportHref = !showUsage && total > 0 ? `/visits/list/export?${new URLSearchParams(Object.entries({ ...query, page: undefined, size: undefined }).filter(([, v]) => v) as [string, string][])}` : null;
 
   return (
     <div className="flex flex-col gap-page">
-      <PageHeader title={day.title} description={summary} actions={
-        <>
-          <SetUp page="visits" />
-          {total > 0 && (
-            <a href={exportHref} className="btn max-sm:hidden" download>
-              <Download aria-hidden />
-              {words.common.export}
-            </a>
-          )}
-          <ScheduleVisitLink start={{ staff: f.staff, from: "list" }} />
-        </>
-      } />
-
-      <PageAlerts
-        name="visits"
-        groups={[
-          {
-            key: "late",
-            title: t.lateTitle(late.length),
-            short: t.lateShort(late.length),
-            text: t.lateText,
-            tone: "warning",
-            ids: late.map((v) => v.id),
-            items: late.slice(0, 10).map((v) => ({
-              id: v.id,
-              title: fullNames ? fullName(v.client) : clientInitials(v.client),
-              text: `${format.label(format.shortDay(v.scheduledStart.day))}, ${format.clockRange(v.scheduledStart.time, v.scheduledEnd.time)}`,
-              aside: v.staff.name,
-              facts: [
-                { label: words.visits.table.service, value: v.service.name },
-                { label: words.visits.table.checkedIn, value: words.visits.table.notYet, warn: true },
-                ...(v.staff.phone ? [{ label: v.staff.name, value: v.staff.phone }] : []),
-              ],
-              act: { label: words.shared.index.open, href: `/visits/${v.id}` },
-            })),
-            list: { href: `/visits/list?${new URLSearchParams({ from: shiftDay(now, -30), to: now, view: "attention" })}`, label: t.lateList },
-            over: true,
-          },
-        ]}
+      <PageHeader
+        title={words.visits.visits.title}
+        description={p.lede}
+        actions={
+          <>
+            <SetUp page="visits" />
+            {exportHref && (
+              <a href={exportHref} className="btn max-sm:hidden" download>
+                <Download aria-hidden />
+                {words.common.export}
+              </a>
+            )}
+            <AddVisitLink start={{ staff: f.staff, from: "list" }} />
+          </>
+        }
       />
 
-      <IndexList
-        toolbar={
-          <IndexFilters
-            period={visitPeriod({ from, to }, today, t, lang, format.dateShort)}
-            filters={[
-              { key: "view", label: day.shown, icon: "status", start: "all", options: VISIT_VIEWS.map((s) => ({ value: s, label: terms.visitView[s], count: counts[s] })) },
-              { key: "staff", label: day.consultant, icon: "staff", options: [{ value: "", label: words.common.everyone }, ...options.staff.map((s) => ({ value: s.id, label: s.name }))] },
-              ...(regions.length > 1 ? [{ key: "region", label: words.people.directory.region, icon: "place" as const, options: [{ value: "", label: words.people.directory.allRegions }, ...regions.map((r) => ({ value: r, label: r }))] }] : []),
-            ]}
-            sorts={{ columns: Object.values(visitColumns(words)), start: VISIT_SORT_START }}
-            find="findFilter"
-            exportHref={total > 0 ? exportHref : null}
-          >
-            <ViewMenu
-              label={day.layout.label}
-              value={day.layout.list}
-              options={[
-                { label: day.layout.list, href: href({}), on: true },
-                { label: day.layout.week, href: "/visits/week", on: false },
-                { label: day.layout.day, href: "/visits", on: false },
-                { label: day.layout.map, href: "/visits/map", on: false },
-              ]}
-            />
-          </IndexFilters>
-        }
-      >
-      {items.length ? (
-        <>
-          <VisitListTable visits={items} fullNames={fullNames} />
-          <p className="flex flex-wrap justify-end gap-x-4 px-4 py-3 text-sm sm:px-5" aria-label={t.totals}>
-            <span><span className="text-secondary">{t.visits}</span> <span className="font-semibold tabular-nums">{format.number(total)}</span></span>
-            {totals.units > 0 && <span><span className="text-secondary">{t.units}</span> <span className="font-semibold tabular-nums">{format.number(totals.units, 2)}</span></span>}
-            {totals.minutes > 0 && <span><span className="text-secondary">{t.timeDelivered}</span> <span className="font-semibold tabular-nums">{format.duration(totals.minutes)}</span></span>}
-          </p>
-          <ListFoot page={page} total={total} />
-        </>
-      ) : (
-        <Card>
-          <CardBody>
-            <EmptyState
-              icon={<MapPin aria-hidden />}
-              title={view === "all" ? t.empty(first, last) : day.emptyView(terms.visitView[view])}
-              description={view === "all" ? t.emptyText : terms.visitViewEmpty[view]}
-              actions={
-                view !== "all" ? (
-                  <Link href={href({ view: undefined })} className="btn">{day.showAll}</Link>
-                ) : f.staff ? (
-                  <Link href={href({ staff: undefined })} className="btn">{day.showEveryone}</Link>
-                ) : undefined
-              }
-            />
-          </CardBody>
-        </Card>
-      )}
-      </IndexList>
+      <LogsTop usage={usage} list={list} attention={attention} staff={options.staff} view={view} exportHref={exportHref} />
 
-      <p className="max-w-prose text-sm text-secondary">
-        {t.exportNote}
-      </p>
+      {showUsage ? (
+        <UsageView usage={usage} />
+      ) : (
+        <IndexList>
+          {items.length ? (
+            <>
+              <VisitRows items={items} view={view} today={today} />
+              <LogsFoot page={page} total={total} />
+            </>
+          ) : (
+            <Card>
+              <CardBody>
+                <EmptyState
+                  icon={<MapPin aria-hidden />}
+                  title={f.staff ? t.nothingForConsultant : view === "review" && !narrowed ? t.caughtUp : view !== "all" ? words.visits.visits.emptyView(terms.visitPageView[view]) : raw.month !== "all" ? p.noneIn(format.month(usage.month)) : words.visits.visits.emptyView(terms.visitPageView.all)}
+                  description={view === "review" && !narrowed && ownWaiting ? t.ownWaiting(ownWaiting) : view === "all" && raw.month !== "all" ? listPageWords(lang).logs.noneInText : terms.visitPageViewEmpty[view]}
+                  actions={
+                    f.staff ? (
+                      <Link href={href({ staff: undefined, page: undefined })} className="btn">{t.showAllConsultants}</Link>
+                    ) : view === "review" && counts.auto ? (
+                      <Link href={href({ view: "auto", page: undefined })} className="btn">{t.spotCheck}</Link>
+                    ) : view !== "all" ? (
+                      <Link href={href({ view: undefined, page: undefined })} className="btn">{words.visits.visits.showAll}</Link>
+                    ) : undefined
+                  }
+                />
+              </CardBody>
+            </Card>
+          )}
+        </IndexList>
+      )}
+      {!showUsage && view === "review" && items.length > 0 && counts.auto > 0 && (
+        <p className="text-sm text-secondary">
+          {t.autoMore(counts.auto)}{" "}
+          <Link href={href({ view: "auto", page: undefined })} className="link link-primary font-semibold">{t.viewThem}</Link>
+        </p>
+      )}
+      <LogNotices attention={attention} />
+      <LateVisits today={today} fullNames />
     </div>
   );
 }

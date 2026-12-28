@@ -50,11 +50,11 @@ export function useTypedForm(form: RefObject<HTMLFormElement | null>): () => boo
   return useCallback(() => form.current !== null && start.current !== null && holds(form.current) !== start.current, [form]);
 }
 
-const WIDTH = { short: "max-w-[460px]", mid: "max-w-[520px]", long: "max-w-[800px]" };
+const WIDTH = { short: "max-w-[460px]", mid: "max-w-[520px]", wide: "max-w-[640px]", long: "max-w-[800px]" };
 
 /**
  * D-152 (components.md, Overlays): adding or editing one thing, over the page it was pressed on, with the backdrop.
- * `short` is 460 px, `mid` 520 px, `long` 800 px. `fill`: the whole screen on a phone, read from its heading (CRISIS-07). The title and the buttons (`FormModalFoot`) stay in view while
+ * `short` is 460 px, `mid` 520 px, `wide` 640 px, `long` 800 px. `fill`: the whole screen on a phone, read from its heading (CRISIS-07). The title and the buttons (`FormModalFoot`) stay in view while
  * `FormModalBody` scrolls; under 520 px it is a sheet from the bottom. A click on the backdrop never closes it.
  * Escape, the X and Cancel ask first when something was typed, in the same modal, never in a second one.
  */
@@ -66,6 +66,8 @@ export function FormModal({ title, sub, size = "long", fill = false, words: w, o
   const heading = useRef<HTMLSpanElement>(null);
   // The first field, not the X. On a phone the heading, so the keyboard does not cover the form before it is read.
   const first = () =>
+    // A choice already made is where the keyboard starts, not the first one offered.
+    (!fill && window.matchMedia("(min-width: 40rem)").matches && inside.current?.querySelector<HTMLElement>("fieldset:first-child input[type=radio]:checked")) ||
     (!fill && window.matchMedia("(min-width: 40rem)").matches && inside.current?.querySelector<HTMLElement>("input:not([type=hidden]):not([type=file]):not([disabled]), select, textarea, [role=combobox]")) || heading.current || true;
 
   const modal = useMemo<Modal>(

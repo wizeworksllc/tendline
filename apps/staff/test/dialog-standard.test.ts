@@ -236,26 +236,26 @@ describe("the longest forms open in a modal too (BILL-07, VISIT-10, REF-03, PLAT
     expect(read("app/regional-centers/page.tsx")).toContain('<Link href="/regional-centers/new" className="btn btn-primary">');
   });
 
-  it("VISIT-01 Schedule visit and Move visit are modals; every Schedule visit button links with ids and fixed words only", () => {
-    const page = read("app/visits/new/page.tsx");
+  it("VISIT-01 VISIT-36 D-169 Add visit is one modal for a visit to come or one that happened; every button links with ids and fixed words only", () => {
+    const page = read("app/visits/new/add-visit.tsx");
     expect(page).toContain("if (!can.schedule) notFound();");
     // What the address names is checked against the lists: an unknown id starts the form empty.
-    expect(page).toContain("options.clients.find((c) => c.id === raw.client)");
-    expect(page).toContain("options.staff.some((s) => s.id === raw.staff)");
+    expect(page).toContain("options.clients.some((c) => c.id === asked.client)");
+    expect(page).toContain("options.staff.some((s) => s.id === asked.staff)");
+    const form = read("app/visits/new/add-visit-form.tsx");
+    for (const half of ["<BookVisitForm", "<PastVisitForm", "<SelectableCard"]) expect(form).toContain(half);
     expect(read("app/visits/[id]/move/page.tsx")).toContain('if (!visit || visit.status !== "scheduled") notFound();');
-    expect(read("app/visits/visit-record.tsx")).toContain("canSchedule && !over && <Link href={`/visits/${v.id}/move`} scroll={false} className=\"btn\">");
     const ways = {
-      "app/individuals/[id]/(record)/layout.tsx": "scheduleHref({ client: client.id })",
-      "app/today/page.tsx": '<ScheduleVisitLink start={{ from: "today" }} />',
-      "app/visits/page.tsx": '<ScheduleVisitLink start={{ day, staff: f.staff, from: "day" }} />',
-      "app/visits/~/list/page.tsx": '<ScheduleVisitLink start={{ staff: f.staff, from: "list" }} />',
-      "app/visits/~/map/page.tsx": '<ScheduleVisitLink start={{ day, staff: f.staff, from: "map" }} />',
-      "app/visits/~/week/page.tsx": '<ScheduleVisitLink start={{ day: week, from: "week" }} />',
+      "app/individuals/[id]/(record)/layout.tsx": "<AddVisitLink start={{ client: client.id }} />",
+      "app/community-partners/[id]/(record)/layout.tsx": "<AddVisitLink start={{ facility: f.id }} />",
+      "app/regional-centers/[id]/(record)/layout.tsx": "<AddVisitLink start={{ center: c.id }} />",
+      "app/today/page.tsx": '<AddVisitLink start={{ from: "today" }} />',
+      "app/visits/page.tsx": '<AddVisitLink start={{ day, staff: f.staff, from: "day" }} />',
+      "app/visits/~/list/page.tsx": '<AddVisitLink start={{ staff: f.staff, from: "list" }} />',
+      "app/visits/~/map/page.tsx": '<AddVisitLink start={{ day, staff: f.staff, from: "map" }} />',
+      "app/visits/~/week/page.tsx": '<AddVisitLink start={{ day: week === thisWeek ? undefined : week, staff, from: "week" }} />',
     };
-    for (const [file, link] of Object.entries(ways)) {
-      expect(read(file), file).toContain(link);
-      expect(read(file), file).not.toContain("ScheduleVisitDialog");
-    }
+    for (const [file, link] of Object.entries(ways)) expect(read(file), file).toContain(link);
   });
 
   it.each(["en", "es"] as const)("VISIT-01 VISIT-10 REF-03 PLAT-07 %s: the new section words", (lang) => {

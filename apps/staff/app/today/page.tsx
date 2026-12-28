@@ -11,7 +11,7 @@ import { shiftDay } from "@/lib/visits";
 import { sortTasks, stripTiles, todaySummary, type TaskTone } from "@/lib/today";
 import { soon } from "@/lib/crisis";
 import { getWords } from "@/lib/lang";
-import { listApprovals } from "@/app/approvals/data";
+import { listApprovals } from "@/app/visits/log-data";
 import { getTodayContent } from "@/app/library/data";
 import { listCalls, onCallWeek } from "@/app/crisis/data";
 import { getBilling } from "@/app/billing/data";
@@ -29,7 +29,7 @@ import { listVisits, withoutCancelled } from "@/app/visits/data";
 import { myTaskCounts } from "@/app/tasks/data";
 import { listQuestions } from "@/app/library/questions/data";
 import { incidentCounts } from "@/app/incidents/data";
-import { ScheduleVisitLink } from "@/app/visits/schedule-button";
+import { AddVisitLink } from "@/app/visits/add-visit-link";
 import { getBranding } from "@/lib/api";
 import { PrintScheduleButton } from "./print-button";
 import { VisitsTable } from "@/app/visits/visits-table";
@@ -246,7 +246,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       tone: "warning",
       title: t.sentBack.title(review.counts.sent_back),
       detail: t.sentBack.text(review.counts.sent_back),
-      href: "/approvals?view=sent_back&month=all",
+      href: "/visits/list?view=sent_back&month=all",
       action: t.seeVisits,
     });
   }
@@ -464,7 +464,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           (day?.items.length || may.book) ? (
             <>
               {day && day.items.length > 0 && <PrintScheduleButton label={t.printSchedule} />}
-              {may.book && <ScheduleVisitLink start={{ from: "today" }} />}
+              {may.book && <AddVisitLink start={{ from: "today" }} />}
             </>
           ) : undefined
         }

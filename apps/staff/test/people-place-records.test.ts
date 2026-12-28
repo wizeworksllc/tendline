@@ -71,13 +71,13 @@ describe("people and place records on the record page standard (D-131)", () => {
     }
   });
 
-  it("VISIT-17 VISIT-10 D-131 gives a partner Set up, Add service log and More with Edit and Schedule session, and its edit form a modal", () => {
+  it("VISIT-17 VISIT-10 D-131 gives a partner Set up, Add visit and More with Edit and Schedule session, and its edit form a modal", () => {
     const frame = read("app/community-partners/[id]/(record)/layout.tsx");
     const page = read("app/community-partners/[id]/(record)/page.tsx");
     const dialogs = read("app/community-partners/dialogs.tsx");
     onTheStandard(frame, page);
     expect(page).toContain("SHORT_ROWS");
-    inOrder(frame, ["<SetUp", "<AddLogLink", "<PartnerMenu", "/edit`", "/sessions/new`"]);
+    inOrder(frame, ["<SetUp", "<AddVisitLink", "<PartnerMenu", "/edit`", "/sessions/new`"]);
     expect(dialogs).not.toContain("export function EditFacilityDialog");
     aFormModal(read("app/community-partners/[id]/(forms)/edit/page.tsx"), dialogs);
   });
@@ -98,13 +98,13 @@ describe("people and place records on the record page standard (D-131)", () => {
     expect(read("components/note-read.tsx")).toContain("<ViewPanel");
   });
 
-  it("PLAT-07 BILL-01 D-131 gives a center Set up, Add service log and More with Edit and the worksheet, with its forms in modals", () => {
+  it("PLAT-07 BILL-01 D-131 gives a center Set up, Add visit and More with Edit and the worksheet, with its forms in modals", () => {
     const frame = read("app/regional-centers/[id]/(record)/layout.tsx");
     const page = read("app/regional-centers/[id]/(record)/page.tsx");
     const dialogs = read("app/regional-centers/dialogs.tsx");
     const services = read("app/regional-centers/service-dialogs.tsx");
     onTheStandard(frame, page);
-    inOrder(frame, ["<SetUp", "<AddLogLink", "<CenterMenu", "worksheet={"]);
+    inOrder(frame, ["<SetUp", "<AddVisitLink", "<CenterMenu", "worksheet={"]);
     expect(dialogs).not.toContain("export function ContactsDialog");
     expect(services).not.toContain("export function AddServiceDialog");
     expect(services).not.toContain("EditServiceLink");

@@ -56,7 +56,7 @@ export default async function ClinicalNotesPage({ searchParams }: { searchParams
         <IndexList
           toolbar={
             <IndexFilters
-              find="findNote"
+              find="findNoteOrPerson"
               filters={[
                 { key: "status", label: w.state, icon: "status", start: "all", options: MY_NOTE_FILTERS.map((x) => ({ value: x, label: w.filter[x], count: list.counts[x] })) },
                 { key: "who", label: w.writer, icon: "staff", options: [{ value: "", label: w.everyone }, { value: "mine", label: w.me }] },

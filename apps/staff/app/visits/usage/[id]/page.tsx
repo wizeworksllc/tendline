@@ -12,7 +12,7 @@ import { fullName } from "@/lib/clients";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
 import { openUsageHref, usageListHref } from "@/lib/usage";
-import { scheduleHref } from "@/app/visits/schedule-link";
+import { addVisitHref } from "@/app/visits/schedule-link";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getWords()).t.visits.approvals.title };
@@ -50,7 +50,7 @@ export default async function UsagePage({ params, searchParams }: { params: Prom
       </SidePanelBody>
       {can.schedule && (
         <SidePanelFoot>
-          <Link href={scheduleHref({ client: row.client.id })} scroll={false} className="btn btn-primary">{w.book}</Link>
+          <Link href={addVisitHref({ client: row.client.id })} scroll={false} className="btn btn-primary">{w.book}</Link>
         </SidePanelFoot>
       )}
     </ViewPanel>

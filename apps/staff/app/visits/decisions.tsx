@@ -8,7 +8,7 @@ import { FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
 import { useMoveOn } from "@/components/view-panel";
 import { initialFormState, type FormState } from "@/lib/form-state";
-import { approveVisit, reopenVisit, savePlace, sendBackVisit } from "./actions";
+import { approveVisit, reopenVisit, savePlace, sendBackVisit } from "./log-actions";
 import { guardAction } from "@tendline/ui/app-updated";
 import { Check } from "@tendline/ui/icons";
 

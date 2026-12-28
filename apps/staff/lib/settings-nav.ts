@@ -102,7 +102,7 @@ export function youPagesFor(switchedOn: readonly TenantFlag[] = []): SettingsEnt
 
 /** D-147: the settings behind each main page, which its Set up menu opens, in this order. */
 export const SET_UP = {
-  serviceLogs: ["service-log-templates", "note-templates"],
+  notes: ["note-templates"],
   regionalCenters: ["service-log-templates", "note-templates"],
   services: ["service-log-templates", "note-templates"],
   communityPartners: ["service-log-templates", "note-templates"],

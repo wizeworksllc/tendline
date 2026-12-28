@@ -11,7 +11,8 @@ import { ServiceDone } from "@/components/service-done";
 import { useLogColumns } from "@/components/service-logs/usage";
 import { StateLabel } from "@/components/state-label";
 import { fullName } from "@/lib/clients";
-import { logState, openLogHref } from "@/lib/service-logs";
+import { openLogHref } from "@/lib/service-logs";
+import { stageState } from "@/lib/visits";
 
 /** Whose page it is: that person has no column. */
 const MISSING = { client: "client", staff: "staff", facility: null, center: null, customer: null } satisfies Record<ServiceLogScope["of"], ApprovalSort | null>;
@@ -46,7 +47,7 @@ export function RecordLogsTable({ of, items, view = "all", short = false }: { of
           {items.map((v) => {
             const name = fullName(v.client);
             const day = f.shortDay(v.scheduledStart.day);
-            const state = logState(v.status, lang);
+            const state = stageState(v, lang);
             const open = (children: React.ReactNode, className: string) => (
               <Link href={openLogHref(v.id)} scroll={false} className={`row-link ${className}`} aria-label={words.visits.approvals.row(name, day, v.staff.name)}>{children}</Link>
             );

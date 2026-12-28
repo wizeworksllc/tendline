@@ -87,7 +87,7 @@ export function UsageList({ usage, app, links }: { usage: UsageMonth; app: Usage
             {shown.map((r) => {
               const name = links.name(r.client);
               return (
-                <tr key={r.id} data-result={r.result} className={`row-link-host ${r.result === "short" ? "bg-warning/10 shadow-[inset_3px_0_0_var(--color-warning)]" : ""}`}>
+                <tr key={r.id} data-result={r.result} className={`row-link-host ${r.result === "short" ? "bg-warning/10" : ""}`}>
                   <th scope="row" className="font-normal">
                     <div className="flex min-w-0 items-center gap-3">
                       {links.avatar(name)}

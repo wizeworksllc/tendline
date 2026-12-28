@@ -194,7 +194,7 @@ export default async function PayPeriodPage({ params, searchParams }: { params: 
                 </thead>
                 <tbody>
                   {shownPeople.map((s) => (
-                    <tr key={s.staff.id} className={`row-link-host ${s === chosen ? "bg-primary/8 shadow-[inset_3px_0_0_var(--color-primary)]" : ""}`}>
+                    <tr key={s.staff.id} className={`row-link-host ${s === chosen ? "bg-primary/8" : ""}`}>
                       <th scope="row" className="font-normal">
                         <span className="flex items-center gap-3">
                           <PersonAvatar name={s.staff.name} photoId={null} size="sm" label={false} className="flex-none" />

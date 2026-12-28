@@ -215,12 +215,12 @@ export async function WaitingReview({ items, count }: { items: ApprovalItem[]; c
   const { lang, t: words, f } = await getWords();
   const t = words.visits.today;
   return (
-    <HomePanel title={t.waitingLongest} icon={<ClipboardCheck />} count={count} all={allOf(count, "/approvals?view=review&month=all", words.shared.home.seeAll)}>
+    <HomePanel title={t.waitingLongest} icon={<ClipboardCheck />} count={count} all={allOf(count, "/visits/list?view=review&month=all", words.shared.home.seeAll)}>
       <HomeRows>
         {items.slice(0, PANEL_ROWS).map((v) => (
           <HomeRow
             key={v.id}
-            href={`/approvals/${v.id}`}
+            href={`/visits/${v.id}?view=review`}
             title={listName(v.client)}
             line={`${f.label(f.shortDay(v.scheduledStart.day))} · ${v.staff.name}`}
             end={<StateLabel {...visitState(v, lang)} />}

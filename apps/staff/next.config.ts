@@ -31,6 +31,11 @@ const config: NextConfig = {
     { source: "/clients/:path*", destination: "/individuals/:path*", permanent: true },
     { source: "/settings/regional-centers/:path*", destination: "/regional-centers/:path*", permanent: true },
     { source: "/settings/facilities/:path*", destination: "/community-partners/:path*", permanent: true },
+    // D-169: service logs moved into Visits.
+    { source: "/approvals", destination: "/visits/list", permanent: true },
+    { source: "/approvals/new", destination: "/visits/new?kind=past", permanent: true },
+    { source: "/approvals/usage/:id", destination: "/visits/usage/:id", permanent: true },
+    { source: "/approvals/:id", destination: "/visits/:id", permanent: true },
   ],
 };
 

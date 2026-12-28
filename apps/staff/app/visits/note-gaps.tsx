@@ -6,7 +6,7 @@ import { AlertContent, AlertDescription, AlertTitle, Button } from "@wizeworks/s
 import type { NoteCheck } from "@tendline/contracts";
 import { ClipboardCheck } from "@tendline/ui/icons";
 import { useWords } from "@/components/lang";
-import { checkNote } from "./actions";
+import { checkNote } from "./log-actions";
 
 /**
  * CLIENT-08 (AI pack): the reviewer asks for the note's documentation gaps.

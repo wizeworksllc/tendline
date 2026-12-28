@@ -1706,6 +1706,8 @@ export interface VisitWeek {
   counts: VisitCounts;
   /** PTO-03: who has approved time off in the week, names and days only. */
   off: WhoIsOff["items"];
+  /** PLAT-07: the agency's holidays in the week. */
+  holidays: { day: string; name: string }[];
   /** Who ?client= narrows it to, when a visit is theirs. */
   client: ServiceLogPerson | null;
 }
@@ -7095,14 +7097,14 @@ export const RELEASE_PLACES = {
   crisis: { staff: "/crisis", field: "/crisis" },
   customers: { staff: "/billing/private-pay/customers" },
   incidents: { staff: "/incidents", field: "/incidents" },
-  individualNotes: { field: "/notes" },
+  individualNotes: { staff: "/notes", field: "/notes" },
   payroll: { staff: "/billing/payroll" },
   privatePay: { staff: "/billing/private-pay" },
   referrals: { staff: "/referrals" },
   regionalCenters: { staff: "/regional-centers", field: "/regional-centers" },
   reports: { staff: "/reports" },
   // The key is the old name, kept for the release notes that use it (D-128).
-  sessionNotes: { field: "/service-logs" },
+  sessionNotes: { field: "/visits" },
   services: { staff: "/services" },
   settings: { staff: "/settings" },
   tasks: { staff: "/tasks", field: "/tasks" },
@@ -7110,7 +7112,7 @@ export const RELEASE_PLACES = {
   timeOff: { staff: "/time-off", field: "/time-off" },
   today: { staff: "/today", field: "/" },
   training: { staff: "/training", field: "/training" },
-  visits: { staff: "/visits/week", field: "/schedule" },
+  visits: { staff: "/visits/list", field: "/visits" },
 } as const satisfies Record<string, Partial<Record<WhatsNewApp, string>>>;
 export type ReleasePlace = keyof typeof RELEASE_PLACES;
 

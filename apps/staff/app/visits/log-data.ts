@@ -1,4 +1,4 @@
-import type { ApprovalList, ApprovalListQuery, ServiceLogAttention, UsageMonth } from "@tendline/contracts";
+import type { ApprovalList, ApprovalListQuery, ServiceLogAttention, UsageMonth, VisitPage, VisitPageQuery } from "@tendline/contracts";
 import { api } from "@/lib/api";
 
 export type ApprovalFilters = ApprovalListQuery;
@@ -9,6 +9,13 @@ export async function listApprovals(f: ApprovalFilters): Promise<ApprovalList> {
   const res = await api(`/approvals?${params}`);
   if (!res.ok) throw new Error(`GET /approvals failed with ${res.status}`);
   return (await res.json()) as ApprovalList;
+}
+
+/** D-169, VISIT-35: the visits with where each one's service log stands, a page at a time. */
+export async function listVisitPage(f: VisitPageQuery): Promise<VisitPage> {
+  const res = await api(`/visits/list?${new URLSearchParams(Object.entries(f).filter(([, v]) => v) as [string, string][])}`);
+  if (!res.ok) throw new Error(`GET /visits/list failed with ${res.status}`);
+  return (await res.json()) as VisitPage;
 }
 
 /** VISIT-31: a month of what is authorized, booked, done and approved. This month when none is asked for. */

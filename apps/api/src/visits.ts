@@ -2,8 +2,8 @@
 // booking, moving or cancelling a visit that has not started. Visits name a
 // client, so every read and change writes an audit event (PLAT-03).
 import { Hono, type Context } from "hono";
-import { and, arrayOverlaps, asc, desc, eq, gte, inArray, isNotNull, ne, or, sql, type SQL } from "drizzle-orm";
-import { approvals, auditEvents, authorizations, cards, clientAvailability, clientPlaces, clients, facilities, individualNotes, invoiceLines, invoices, staff, vendorServices, visits, visitSeries, withTenant, type Db, type Tx } from "@tendline/db";
+import { and, arrayOverlaps, asc, desc, eq, gte, inArray, isNotNull, lte, ne, or, sql, type SQL } from "drizzle-orm";
+import { approvals, auditEvents, authorizations, cards, clientAvailability, clientPlaces, clients, facilities, holidays, individualNotes, invoiceLines, invoices, staff, vendorServices, visits, visitSeries, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   BOOKABLE_ROLES,
   booksOnlyOwn,
@@ -627,7 +627,8 @@ export function visitRoutes(db: Db) {
       const counts: VisitCounts = { all: count("all"), attention: count("attention"), upcoming: count("upcoming"), done: count("done"), cancelled: count("cancelled") };
       const items = rows.map(summaryOut);
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, askedClient(clientId), { list: `week:${week}`, count: items.length }));
-      return { week, regions: await regionsOf(tx), today: d!.today, items, counts, off: await whoIsOff(tx, week, addDays(week, 6)), client: await personAsked(tx, clientId) };
+      const closed = await tx.select({ day: holidays.day, name: holidays.name }).from(holidays).where(and(gte(holidays.day, week), lte(holidays.day, addDays(week, 6)))).orderBy(asc(holidays.day));
+      return { week, regions: await regionsOf(tx), today: d!.today, items, counts, holidays: closed, off: await whoIsOff(tx, week, addDays(week, 6)), client: await personAsked(tx, clientId) };
     });
     return c.json(body);
   });

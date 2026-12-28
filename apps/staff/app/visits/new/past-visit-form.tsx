@@ -1,7 +1,7 @@
 "use client";
 
 import { PageNote } from "@tendline/ui/page-note";
-import { startTransition, useActionState, useId, useMemo, useState } from "react";
+import { startTransition, useActionState, useId, useMemo, useState, type ReactNode } from "react";
 import { Button, Combobox, EmptyState, Field, FieldControl, FieldLabel, FieldStatus, Label, NativeSelect } from "@wizeworks/silicaui-react";
 import {
   SERVICE_LOG_PLACE_DETAIL_MAX,
@@ -20,7 +20,7 @@ import { visitCostWords } from "@tendline/i18n";
 import { guardAction } from "@tendline/ui/app-updated";
 import { CostsDraft, useCostDraft } from "@tendline/ui/visit-costs";
 import { FormModalBody, FormModalFoot, useFormModal } from "@tendline/ui/form-modal";
-import { LogTemplateSection } from "@tendline/ui/log-template";
+import { LogTemplate } from "@tendline/ui/log-template";
 import { DateField } from "@tendline/ui/date-field";
 import { useMoveOn } from "@/components/view-panel";
 import { FieldPair, FormSection } from "@/components/record-parts";
@@ -28,7 +28,7 @@ import { TemplateLink } from "@/components/template-link";
 import { useWords } from "@/components/lang";
 import { initialFormState } from "@/lib/form-state";
 import { logTemplateHref, openLogHref, type AddLogStart } from "@/lib/service-logs";
-import { addServiceLog, type AddedLog } from "../actions";
+import { addServiceLog, type AddedLog } from "../log-actions";
 import { LogField } from "./log-field";
 
 type FixedPlace = Exclude<ServiceLogPlace, "facility">;
@@ -44,18 +44,20 @@ interface Service {
 }
 
 /**
- * VISIT-30 (D-146, D-152): a service log for a visit that has none, in a modal. A booked visit nobody checked into
+ * VISIT-30, D-169: the half of Add visit for one that already happened: its times are typed and its service log is written here. A booked visit nobody checked into
  * brings its service, day and times; else the person gives them. Under the line, the service's own form.
  * Everything typed stays until the save works, and closing asks first. Saved, the log opens in the side panel; saved without
  * submitting, its consultant finishes it.
  */
-export function AddLogForm({
+export function PastVisitForm({
   options,
   unlogged,
   templates,
   start,
   today,
   canEditTemplate,
+  onWho,
+  choice,
 }: {
   options: VisitOptions;
   unlogged: UnloggedVisit[];
@@ -63,9 +65,12 @@ export function AddLogForm({
   start: AddLogStart;
   today: string;
   canEditTemplate: boolean;
+  onWho: (who: { client: string; staff: string }) => void;
+  choice: ReactNode;
 }) {
   const { lang, t, terms, f } = useWords();
   const w = t.serviceLogs.form;
+  const page = t.visits.page.form;
   const id = useId();
   const moveOn = useMoveOn();
   const draft = useCostDraft(null, lang);
@@ -161,6 +166,7 @@ export function AddLogForm({
   if (!people.length) {
     return (
       <FormModalBody>
+        {choice}
         <EmptyState title={w.noOne} description={w.noOneText} />
       </FormModalBody>
     );
@@ -170,6 +176,7 @@ export function AddLogForm({
   return (
     <form onSubmit={send} className="flex min-h-0 flex-auto flex-col">
       <FormModalBody>
+        {choice}
         <FieldPair>
           <div className="flex min-w-0 flex-col gap-1.5">
             <Label id={`${id}-client`}>{t.visits.dialogs.client}</Label>
@@ -177,7 +184,9 @@ export function AddLogForm({
               items={people}
               value={people.find((p) => p.value === client) ?? null}
               onValueChange={(next) => {
-                setClient((next as { value: string } | null)?.value ?? "");
+                const now = (next as { value: string } | null)?.value ?? "";
+                setClient(now);
+                onWho({ client: now, staff });
                 setVisit(NOT_BOOKED);
                 setAuth("");
               }}
@@ -189,7 +198,7 @@ export function AddLogForm({
           </div>
           <div className="flex min-w-0 flex-col gap-1.5">
             <Label htmlFor={`${id}-staff`}>{t.visits.dialogs.consultant}</Label>
-            <NativeSelect id={`${id}-staff`} value={staff} onChange={(e) => { setStaff(e.target.value); if (picked && picked.staff.id !== e.target.value) setVisit(NOT_BOOKED); }} required>
+            <NativeSelect id={`${id}-staff`} value={staff} onChange={(e) => { setStaff(e.target.value); onWho({ client, staff: e.target.value }); if (picked && picked.staff.id !== e.target.value) setVisit(NOT_BOOKED); }} required>
               <option value="">{w.chooseConsultant}</option>
               {picked && !options.staff.some((s) => s.id === picked.staff.id) && <option value={picked.staff.id}>{picked.staff.name}</option>}
               {options.staff.map((s) => (
@@ -201,11 +210,12 @@ export function AddLogForm({
         <div className="flex flex-col gap-1.5">
           <Label htmlFor={`${id}-visit`}>{w.visit}</Label>
           <NativeSelect id={`${id}-visit`} value={picked ? visit : NOT_BOOKED} onChange={(e) => pickVisit(e.target.value)} disabled={!client}>
-            <option value={NOT_BOOKED}>{w.notBooked}</option>
+            <option value={NOT_BOOKED}>{page.notBooked}</option>
             {booked.map((v) => (
-              <option key={v.id} value={v.id}>{`${f.label(f.shortDay(v.start.day))}, ${f.clockRange(v.start.time, v.end.time)}, ${v.serviceName}`}</option>
+              <option key={v.id} value={v.id}>{page.booked(`${f.label(f.shortDay(v.start.day))}, ${f.clockRange(v.start.time, v.end.time)}`)}</option>
             ))}
           </NativeSelect>
+          {picked && <p className="field-description">{page.notInList}</p>}
           {booked[0] && !picked && <p className="field-description">{w.bookedLeft(booked.length, `${f.shortDay(booked[0].start.day)}, ${f.clock(booked[0].start.time)}`)}</p>}
         </div>
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-[1.4fr_1fr_1fr]">
@@ -224,7 +234,7 @@ export function AddLogForm({
         </div>
         <FieldPair>
           <div className="flex min-w-0 flex-col gap-1.5">
-            <Label htmlFor={`${id}-place`}>{w.location}</Label>
+            <Label htmlFor={`${id}-place`}>{page.tookPlace}</Label>
             <NativeSelect id={`${id}-place`} value={place} onChange={(e) => setPlace(e.target.value)} required>
               <option value="" disabled>{w.chooseLocation}</option>
               {options.facilities.length > 0 && (
@@ -242,7 +252,7 @@ export function AddLogForm({
             </NativeSelect>
           </div>
           <div className="flex min-w-0 flex-col gap-1.5">
-            <Label htmlFor={`${id}-service`}>{w.service}</Label>
+            <Label htmlFor={`${id}-service`}>{page.service}</Label>
             <NativeSelect id={`${id}-service`} value={service?.id ?? ""} onChange={(e) => setAuth(e.target.value)} disabled={!client || !!picked} required>
               {!service && <option value="">{client ? w.chooseService : w.chooseIndividual}</option>}
               {services.map((s) => (
@@ -251,28 +261,28 @@ export function AddLogForm({
             </NativeSelect>
           </div>
           {needsWords && (
-            <Field id={`${id}-where`}>
+            <Field id={`${id}-where`} className="@lg:col-span-2">
               <FieldLabel>{place === "other" ? w.whereOther : w.whereCommunity}</FieldLabel>
               <FieldControl value={where} maxLength={SERVICE_LOG_PLACE_DETAIL_MAX} autoComplete="off" aria-invalid={(tried && !where.trim()) || undefined} onChange={(e) => setWhere(e.target.value)} />
               {tried && !where.trim() && <FieldStatus status="error" attached={false}>{w.whereNeeded}</FieldStatus>}
             </Field>
           )}
-          {length && <p className={`self-end pb-2 text-sm text-secondary ${needsWords ? "" : "@lg:col-span-2 @lg:pb-0"}`}>{length}</p>}
         </FieldPair>
+        <p className="text-sm text-secondary">{[length, page.typed].filter(Boolean).join(" ")}</p>
 
         {service && (
-          <LogTemplateSection form kind={service.kind} version={form.version} lang={lang} action={canEditTemplate && <TemplateLink href={logTemplateHref(service.kind)} label={t.serviceLogs.editTemplate} newTab />}>
+          <FormSection id={`${id}-log`} title={t.serviceLogs.one} action={canEditTemplate && <TemplateLink href={logTemplateHref(service.kind)} label={t.serviceLogs.editTemplate} newTab />}>
             <div className="flex flex-col gap-4">
+              <LogTemplate kind={service.kind} version={form.version} lang={lang} />
               {fields.map((x) => (
                 <LogField key={x.key} field={x} value={answers[x.key]} missing={unfinished.has(x.key)} onChange={(v) => answer(x.key, v)} />
               ))}
             </div>
-          </LogTemplateSection>
+          </FormSection>
         )}
         <FormSection id={`${id}-costs`} title={visitCostWords(lang).title}>
           <CostsDraft draft={draft} lang={lang} trip={null} from={null} />
         </FormSection>
-        <p className="text-sm text-secondary">{w.typed}</p>
       </FormModalBody>
       {state.error && <PageNote role="alert" color="error" className="mx-4 mb-3 shrink-0 sm:mx-6">{state.error}</PageNote>}
       <FormModalFoot>
