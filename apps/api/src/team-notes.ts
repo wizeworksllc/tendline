@@ -110,7 +110,17 @@ function rowsQuery(tx: Tx, where: SQL | undefined, sort?: { key: TeamNoteSort; d
 type Row = Awaited<ReturnType<typeof rowsQuery>>[number];
 
 /** Someone the reader does not work with has initials only, and no words: a note's words can hold the name. */
-const out = ({ start, client, answers, fields, submitted: _, ...r }: Row, mine: ReadonlySet<string>): TeamNoteRow => ({ ...r, client: mine.has(client.id) ? client : null, start: split(start)!, words: mine.has(client.id) ? wordsOf(fields, answers) : null });
+const out = (r: Row, mine: ReadonlySet<string>): TeamNoteRow => ({
+  noteId: r.noteId,
+  visitId: r.visitId,
+  client: mine.has(r.client.id) ? r.client : null,
+  initials: r.initials,
+  staff: r.staff,
+  service: r.service,
+  start: split(r.start)!,
+  status: r.status,
+  words: mine.has(r.client.id) ? wordsOf(r.fields, r.answers) : null,
+});
 
 /** How a request wants the list: its sort, its page and the words typed. A list that names no size has TEAM_NOTES_PAGE rows. */
 interface Asks {
