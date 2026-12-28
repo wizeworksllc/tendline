@@ -1293,6 +1293,8 @@ export interface NavCounts {
   timeToApprove?: number;
   /** PTO-02: time off asked for and waiting for the reader to decide. */
   timeOffToApprove?: number;
+  /** AUTH-08: authorizations that end soon or run low with no renewal request, for those who may ask for one and for a BCBA's own individuals. */
+  authorizations?: number;
   /** CONTENT-03: news and library items waiting for them: unread announcements, changed items, and confirmations owed. */
   news?: number;
   /** TASK-04: the signed-in person's own open tasks that are overdue or due today. */
@@ -4430,6 +4432,7 @@ export * from "./questions.ts";
 export * from "./messages.ts";
 export * from "./places.ts";
 export * from "./centers.ts";
+export * from "./authorizations.ts";
 export * from "./record-tabs.ts";
 export * from "./my-work.ts";
 export * from "./list.ts";
@@ -7072,6 +7075,7 @@ export type WhatsNewApp = (typeof WHATS_NEW_APPS)[number];
 
 /** The page a note opens, by app. A place missing from an app has no link there. */
 export const RELEASE_PLACES = {
+  authorizations: { staff: "/authorizations" },
   billing: { staff: "/billing" },
   clients: { staff: "/individuals", field: "/individuals" },
   communityPartners: { staff: "/community-partners", field: "/community-partners" },

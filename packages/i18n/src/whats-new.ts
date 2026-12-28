@@ -70,6 +70,7 @@ export function whatsNewWords(lang: Lang): WhatsNewWords {
 
 /** The pages the menu has a name for, which an agency may have changed (TEN-04). */
 const NAV: Partial<Record<ReleasePlace, NavKey>> = {
+  authorizations: "authorizations",
   billing: "billing",
   clients: "clients",
   communityPartners: "communityPartners",

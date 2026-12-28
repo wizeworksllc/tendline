@@ -160,6 +160,9 @@ async function authsFor(tx: Tx, clientIds: string[]): Promise<AuthRow[]> {
   return rows.map((r) => ({ ...r.a, service: r.service, renewalRequestedOn: r.renewalRequestedOn, renewalRequests: requests.get(r.a.id) ?? [] }));
 }
 
+/** AUTH-08: every version one individual has, for the panel of one of them. */
+export const authorizationsOfClient = async (tx: Tx, clientId: string): Promise<Authorization[]> => (await authsFor(tx, [clientId])).map(authOut);
+
 /** What the list reads from an address or a search's body: the page's filters, and whose record it is inside. */
 const LIST_KEYS = [...CLIENT_LIST_QUERY, "staff"] as const;
 

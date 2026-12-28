@@ -5,6 +5,7 @@ import { and, asc, desc, eq, ilike, inArray, isNull, ne, or, sql, type SQL } fro
 import { alias } from "drizzle-orm/pg-core";
 import { timeToApprove } from "./time-entries.ts";
 import { timeOffToApprove } from "./time-off.ts";
+import { authorizationsToRenew } from "./authorizations.ts";
 import { billingHolds } from "./billing.ts";
 import { auditEvents, clients, courseEnrollments, ownersStaying, releaseLeaver, courses, credentials, credentialTypes, hourTargets, notifications, onCallShifts, referrals, staff, visits,
   websiteMessages, withTenant, type Db, type Tx } from "@tendline/db";
@@ -583,6 +584,8 @@ export function staffRoutes(db: Db, releases: Releases, auth?: Auth) {
         const [waiting] = await tx.select({ n: sql<number>`count(*)::int` }).from(websiteMessages).where(isNull(websiteMessages.doneAt));
         out.messages = waiting!.n;
       }
+      // AUTH-08: Billing alone reads the list and asks for nothing, so it has no number.
+      if (can(roles, "authorizations", "write") || roles.includes("bcba")) out.authorizations = await authorizationsToRenew(tx);
       if (can(roles, "billing_worksheets", "read")) out.billingHolds = await billingHolds(tx);
       // TIME-03: time outside visits waiting for this reader to approve.
       if (can(roles, "staff_time", "approve")) {

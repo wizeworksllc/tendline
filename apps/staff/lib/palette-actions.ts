@@ -10,7 +10,7 @@ export interface PaletteAction {
   id: ActionId;
   href: string;
   /** The same right the page checks. None: every staff member. */
-  need?: "settings" | "intake" | "schedule" | "staff" | "crisisLog" | "billing";
+  need?: "settings" | "intake" | "schedule" | "staff" | "crisisLog" | "billing" | "authorizations";
 }
 
 export const PALETTE_ACTIONS: readonly PaletteAction[] = [
@@ -19,6 +19,7 @@ export const PALETTE_ACTIONS: readonly PaletteAction[] = [
   { id: "addPartner", href: "/community-partners/new", need: "settings" },
   { id: "addReferral", href: "/referrals/new", need: "intake" },
   { id: "addIndividual", href: "/individuals/new", need: "intake" },
+  { id: "addAuthorization", href: "/authorizations/new", need: "authorizations" },
   { id: "addVisit", href: "/visits/new", need: "schedule" },
   { id: "addStaff", href: "/staff/new", need: "staff" },
   { id: "addTask", href: "/tasks/new" },

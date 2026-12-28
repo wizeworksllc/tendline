@@ -90,6 +90,7 @@ import { supportInUse, supportRoutes, supportToken } from "./support.ts";
 import { straightLineEstimate, type RoutingAdapter } from "@tendline/adapter-routing";
 import { noGeocoder, type GeocodingAdapter } from "@tendline/adapter-geocoding";
 import { facilityRoutes } from "./facilities.ts";
+import { authorizationRoutes } from "./authorizations.ts";
 import { centerRoutes } from "./centers.ts";
 import { partnerRoutes } from "./partners.ts";
 import { facilitySessionRoutes } from "./facility-sessions.ts";
@@ -443,6 +444,7 @@ export function createApp(opts: AppOptions) {
   app.route("/", checkInRoutes(db, opts.routing ?? straightLineEstimate()));
   app.route("/", syncRoutes(() => app, secret));
   app.route("/", usageRoutes(db));
+  app.route("/", authorizationRoutes(db));
   app.route("/", planRoutes(db, { email, portal, art }));
   app.route("/", crisisRoutes(db));
   app.route("/", taskRoutes(db));

@@ -70,7 +70,7 @@ type PinnedClient = { id: string; initials: string; detail: string; href: string
    - When `tenant.switchable` is true (the user belongs to more than one agency), the tile and name are one button with a `ChevronsUpDown` icon that opens the agency list. Choosing one navigates to that agency's domain, where the user signs in (sessions never cross tenants, TEN-02). When false, the tile and name are a link to Today with no chevron.
 2. **Search**: a full-width button, "Search…" with a `Ctrl K` key hint (`⌘K` on macOS). It never shrinks: the sidebar list scrolls under it (page review S06). It calls `onSearch`, which opens the search palette (§13). Hidden when `onSearch` is not given.
 3. **Primary group** (no heading): Today, Notices, Team messages, News and library, Tasks, Visits, Clinical notes.
-4. **Caseload**: Referrals, Messages, Individuals, Regional Centers, Services, Community partners, Visits, Plans, Training.
+4. **Caseload**: Referrals, Messages, Individuals, Authorizations, Regional Centers, Services, Community partners, Visits, Plans, Training.
 5. **Operations**: Crisis line, Staff, Directory, Calendar, Billing, Time, Time off, Reports.
 6. **Pinned clients** (staff app only, §9).
 7. **Footer**, pinned to the bottom: in the consultant app the sync card (`status`, §5); the user's avatar (initials on tenant tint), name and role, which open a menu of the person's own pages (D-104) and, under a divider, What's new (REL-18): with something unread the item has a count and the avatar a dot, and on a phone More has the dot; then a settings button for someone who may open agency settings; under a Stone divider, the "Powered by Tendline" credit.
@@ -96,6 +96,7 @@ Items a user may not open are **not rendered**: never shown disabled, never show
 | Referrals | `Inbox` | `/referrals` | Owner, Ops | Open referrals with less than 24 h left or overdue | REF-01 |
 | Messages | `Mail` | `/messages` | Owner, Ops | Messages from the website's contact page not marked done | WEB-16 |
 | Individuals | `Users` | `/individuals` | All staff roles | – | CLIENT-01 |
+| Authorizations | `ShieldCheck` | `/authorizations` | Owner, Operations, Billing, BCBA (own individuals) | `authorizations`: ends within 30 days or under 20% left, no renewal requested; not for Billing | AUTH-08 |
 | Regional Centers | `Landmark` | `/regional-centers` | Owner, Ops, Billing | – | PLAT-07 |
 | Services | `Tag` | `/services` | Owner, Ops, Billing | – | PLAT-07 |
 | Community partners | `Building2` | `/community-partners` | Owner, Ops, Billing | – | VISIT-17 |

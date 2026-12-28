@@ -10,6 +10,7 @@ import { frame } from "./frame.ts";
 import { office } from "./office.ts";
 import { people } from "./people.ts";
 import { dataImport } from "./data-import.ts";
+import { authorizations } from "./authorizations.ts";
 import { calendar } from "./calendar.ts";
 import { settings } from "./settings.ts";
 import { shared } from "./shared.ts";
@@ -38,6 +39,8 @@ const pick = (lang: Lang) => ({
   serviceLogs: serviceLogs[lang],
   /** Clinical notes (VISIT-36, D-169). */
   clinicalNotes: clinicalNotes[lang],
+  /** The list of authorizations (AUTH-08, D-171). */
+  authorizations: authorizations[lang],
   /** Tasks between staff. */
   work: work[lang],
   /** Clinical work from the scope brief (D-68): report deadlines, goals, supervision. */
