@@ -15,7 +15,7 @@ import { locate } from "@/lib/geo";
 import { isOffline } from "@/lib/outbox";
 import { openOutbox, sendOrQueue } from "@/lib/send-or-queue";
 import { usePhone } from "@/lib/use-phone";
-import { openLogHref } from "@/lib/service-logs";
+import { visitHref } from "@/lib/visits";
 import { FOOTER_MAIN } from "./footer";
 
 export interface NoteProgress {
@@ -67,6 +67,7 @@ export function RunningVisit({
   first,
   flagged,
   noteProgress,
+  steps,
   strip,
   time,
   record,
@@ -79,6 +80,8 @@ export function RunningVisit({
   first: string | undefined;
   flagged: boolean;
   noteProgress: NoteProgress | null;
+  /** Where the visit stands (D-169). */
+  steps: ReactNode;
   strip: ReactNode;
   time: ReactNode;
   record: ReactNode;
@@ -134,6 +137,7 @@ export function RunningVisit({
       </div>
       <main className={`${PAGE} grid content-start gap-page pb-32 md:grid-cols-2 md:items-start lg:grid-cols-[minmax(0,1fr)_20rem] lg:pb-12`}>
         <div className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-page">
+          <div className="md:col-span-2">{steps}</div>
           <div className="max-md:hidden md:col-span-2">{time}</div>
           {pane("record", "md:col-span-2")}
           {pane("note")}
@@ -208,7 +212,7 @@ function EndVisit({ visitId, client, beforeEnd, onNotSaved }: { visitId: string;
       setPending(false);
       return;
     }
-    router.replace(openLogHref(visitId));
+    router.replace(visitHref(visitId));
   }
 
   return (

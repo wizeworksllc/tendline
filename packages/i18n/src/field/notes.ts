@@ -69,7 +69,11 @@ const en = {
   /** The side card on a visit's note. */
   aboutTitle: "About this note",
   aboutText: "Nobody reviews notes. Once you submit, the note never changes. To correct it later, add an addendum.",
-  openLog: "Open service log",
+  openLog: "Open visit",
+  /** D-169: the note's card on a visit. */
+  notWritten: "Not written",
+  addShort: "Add",
+  open: "Open",
 };
 
 const es: typeof en = {
@@ -130,7 +134,10 @@ const es: typeof en = {
   submittedWhen: (when) => `Enviada ${when}`,
   aboutTitle: "Sobre esta nota",
   aboutText: "Nadie revisa las notas. Una vez enviada, la nota no cambia. Para corregirla después, agregue un anexo.",
-  openLog: "Abrir registro de servicio",
+  openLog: "Abrir visita",
+  notWritten: "Sin escribir",
+  addShort: "Agregar",
+  open: "Abrir",
 };
 
 export const notes = { en, es };

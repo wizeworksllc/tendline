@@ -5,7 +5,7 @@
 const en = {
   title: "Visit",
   backToToday: "Back to Today",
-  endVisit: "End visit",
+  endVisit: "Check out",
   /** Checked in well before the booking; a late one reads as on Today: home.late. */
   early: (time: string) => `Early · booked for ${time}`,
   /** The location check, with how far: "Checked in 1.5 miles from the address". */
@@ -121,7 +121,7 @@ const en = {
 const es: typeof en = {
   title: "Visita",
   backToToday: "Volver a Hoy",
-  endVisit: "Terminar visita",
+  endVisit: "Registrar salida",
   early: (time) => `Temprano · programada a las ${time}`,
   away: (distance) => `Llegada a ${distance} de la dirección`,
   startsIn: (wait) => `Empieza en ${wait}`,

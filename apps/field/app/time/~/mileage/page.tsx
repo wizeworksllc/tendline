@@ -42,7 +42,7 @@ export default async function MileagePage({ searchParams }: { searchParams: Prom
   const rows = travelRows(travel.items, show, raw.sort);
   const href = (s: string) => listHref("/time/mileage", { month: isNow ? undefined : travel.month, sort: raw.sort, size: raw.size }, { show: s === "all" ? undefined : s });
   const { miles, mileageCents, expensesCents } = travel.totals;
-  const open = (x: TravelRow) => (x.kind === "visit" ? `/visits/${x.id}/service-log` : `/sessions/${x.id}`);
+  const open = (x: TravelRow) => (x.kind === "visit" ? `/visits/${x.id}` : `/sessions/${x.id}`);
   const nameOf = (x: TravelRow) => (x.kind === "visit" ? shortName(x.name) : x.name);
   const service = (x: TravelRow) => x.serviceName ?? (x.sessionService ? terms.service[x.sessionService] : null);
   const c = travelColumns(t);

@@ -14,7 +14,7 @@ import { RecordSection } from "@/components/record-parts";
 import { LogNotices } from "@/components/service-logs/usage";
 import { LogsTable } from "@/components/service-logs/logs-table";
 import { getWords } from "@/lib/lang";
-import { logColumns } from "@/lib/service-logs";
+import { logColumns } from "@/lib/visits";
 import { readerToday } from "@/lib/zone";
 import { noteColumns, noteSorts } from "./columns";
 import { listRecordLogs, listRecordNotes, owedLogs, recentLogs, recentNotes, type RecordScope } from "./data";
@@ -44,7 +44,7 @@ export async function RecentLogs({ scope, allHref }: { scope: RecordScope; allHr
   const w = listPageWords(lang).record;
   return (
     <RecordSection id="service-logs" title={t.serviceLogs.yours} all={list.counts.all ? { href: allHref, label: w.seeAll(list.counts.all) } : null} card={false}>
-      {list.items.length ? <LogsTable short record={scope.of} list={{ ...list, items: list.items.slice(0, SHORT_ROWS) }} /> : <NoRows icon={<ClipboardList aria-hidden />} title={w.noLogs} text={t.serviceLogs.noneText.all} />}
+      {list.items.length ? <LogsTable short record={scope.of} list={{ ...list, items: list.items.slice(0, SHORT_ROWS) }} /> : <NoRows icon={<ClipboardList aria-hidden />} title={w.noLogs} text={w.noLogsText} />}
     </RecordSection>
   );
 }
@@ -118,7 +118,7 @@ export async function RecordLogs({ scope, base, asked, sub }: { scope: RecordSco
               <ListFoot page={list.page} total={list.total} />
             </>
           ) : (
-            <NoRows icon={<ClipboardList aria-hidden />} title={any ? w.noLogMatch : w.noLogs} text={any ? w.noMatchText : s.noneText.all} />
+            <NoRows icon={<ClipboardList aria-hidden />} title={any ? w.noLogMatch : w.noLogs} text={any ? w.noMatchText : w.noLogsText} />
           )}
         </FoundLogs>
       </IndexList>

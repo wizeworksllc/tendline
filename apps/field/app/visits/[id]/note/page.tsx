@@ -14,7 +14,7 @@ import { clientName } from "@/lib/format";
 import { getWords } from "@/lib/lang";
 import { myVisit } from "@/lib/visit";
 import { readerToday } from "@/lib/zone";
-import { openLogHref } from "@/lib/service-logs";
+import { visitHref } from "@/lib/visits";
 import { NoteForm } from "./note-form";
 
 export async function generateMetadata() {
@@ -25,7 +25,7 @@ export async function generateMetadata() {
  * VISIT-07, VISIT-09, VISIT-25, D-128: the visit's clinical note, on its own
  * page. It saves as a draft and is submitted on its own; nobody reviews it and
  * it never goes on the bill. Its writer adds addenda once it is submitted. The
- * visit's service log is at `/visits/[id]/service-log`.
+ * visit and its service log are at `/visits/[id]`.
  */
 export default async function VisitNotePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -39,7 +39,7 @@ export default async function VisitNotePage({ params }: { params: Promise<{ id: 
   if (!res.ok) throw new Error(`GET /visits/:id/note failed with ${res.status}`);
   const page = (await res.json()) as IndividualNotePage;
   // A service with no note template has no note to write.
-  if (!page.template) redirect(openLogHref(id));
+  if (!page.template) redirect(visitHref(id));
   const [today, ai, words] = await Promise.all([readerToday(), page.lock ? false : getAiAvailable(), getWords()]);
   const { t, f } = words;
   const w = t.notes;
@@ -82,7 +82,7 @@ export default async function VisitNotePage({ params }: { params: Promise<{ id: 
                   </dl>
                   <p className="text-sm text-secondary">{w.aboutText}</p>
                   <div>
-                    <Button render={<Link href={openLogHref(id)} scroll={false} />}>
+                    <Button render={<Link href={visitHref(id)} scroll={false} />}>
                       <ClipboardList aria-hidden />
                       {w.openLog}
                     </Button>

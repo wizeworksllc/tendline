@@ -18,7 +18,7 @@ describe("article footer and the dock", () => {
   });
 
   it("PLAT-08 task screens still trade the dock for their footer action", () => {
-    for (const path of ["/visits/v1", "/visits/v1/note", "/sessions/s1", "/crisis/new"]) {
+    for (const path of ["/visits/v1/run", "/visits/v1/note", "/sessions/s1", "/crisis/new"]) {
       expect(dockShows(path), path).toBe(false);
     }
   });

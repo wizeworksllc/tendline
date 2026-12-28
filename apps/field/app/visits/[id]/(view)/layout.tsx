@@ -1,4 +1,4 @@
-import Behind from "@/app/schedule/page";
+import Behind from "@/app/visits/page";
 
 /** D-152: opened by its own address, the record is beside its list. */
 export default function WithItsList({ children }: { children: React.ReactNode }) {

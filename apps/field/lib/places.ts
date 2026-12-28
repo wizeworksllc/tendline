@@ -3,7 +3,7 @@
 import type { StaffRole } from "@tendline/contracts";
 import type { NavKey } from "@tendline/i18n";
 import {
-  Bell, Building2, CalendarDays, CalendarOff, CalendarRange, ClipboardCheck, ClipboardList, Clock, Contact, GraduationCap, Landmark, ListTodo, MessagesSquare, Newspaper, NotebookPen, PhoneCall, ShieldAlert, Users,
+  Bell, Building2, CalendarDays, CalendarOff, CalendarRange, ClipboardCheck, Clock, Contact, GraduationCap, Landmark, ListTodo, MessagesSquare, Newspaper, NotebookPen, PhoneCall, ShieldAlert, Users,
   type LucideIcon,
 } from "@tendline/ui/icons";
 
@@ -28,17 +28,16 @@ export interface FieldPlace {
 
 export const PLACES: readonly FieldPlace[] = [
   { id: "today", section: "primary", labelKey: "today", href: "/", icon: CalendarDays },
-  { id: "schedule", section: "primary", labelKey: "schedule", href: "/schedule", icon: CalendarRange, area: ["/visits", "/sessions"] },
+  // D-169: each visit from booked to approved, with its service log in it. The count is the logs still to submit.
+  { id: "visits", section: "primary", labelKey: "visits", href: "/visits", icon: CalendarRange, count: { key: "serviceLogs", labelKey: "serviceLogsCount" }, area: ["/sessions"] },
   { id: "tasks", section: "primary", labelKey: "tasks", href: "/tasks", icon: ListTodo, count: { key: "tasks", labelKey: "tasksCount" } },
   { id: "notices", section: "primary", labelKey: "notices", href: "/notifications", icon: Bell, count: { key: "notices", labelKey: "noticesCount" } },
   { id: "clients", section: "caseload", labelKey: "clients", href: "/individuals", icon: Users, area: ["/plans"] },
   // VISIT-18: the ones the office assigned the person to, and the ones their individuals are at.
   { id: "regionalCenters", section: "caseload", labelKey: "regionalCenters", href: "/regional-centers", icon: Landmark },
   { id: "communityPartners", section: "caseload", labelKey: "communityPartners", href: "/community-partners", icon: Building2 },
-  // D-128: each visit by where its service log stands (VISIT-19).
-  { id: "service-logs", section: "caseload", labelKey: "serviceLogs", href: "/service-logs", icon: ClipboardList, count: { key: "serviceLogs", labelKey: "serviceLogsCount" } },
   // VISIT-24 (D-128): the person's own clinical notes, drafts first. A note opened from a list stays here too.
-  { id: "notes", section: "caseload", labelKey: "individualNotes", href: "/notes", icon: NotebookPen },
+  { id: "notes", section: "caseload", labelKey: "individualNotes", dockLabelKey: "notesDock", href: "/notes", icon: NotebookPen },
   { id: "incidents", section: "caseload", labelKey: "incidents", href: "/incidents", icon: ShieldAlert },
   { id: "crisis", section: "caseload", labelKey: "crisis", dockLabelKey: "crisisDock", href: "/crisis", icon: PhoneCall },
   { id: "conversations", section: "team", labelKey: "conversations", dockLabelKey: "conversationsDock", href: "/conversations", icon: MessagesSquare, count: { key: "messages", labelKey: "conversationsCount" } },
@@ -53,7 +52,7 @@ export const PLACES: readonly FieldPlace[] = [
 
 /** The phone dock, then More (navigation.md §11). */
 // slop-ok: which of the places above the dock holds, not a value list
-export const DOCK = ["today", "clients", "crisis", "conversations"];
+export const DOCK = ["today", "visits", "notes"];
 
 /** The sections' headings; the first group has none. */
 export const SECTIONS: readonly { id: PlaceSection; labelKey?: NavKey }[] = [
@@ -68,23 +67,20 @@ export const placesFor = (roles: readonly StaffRole[]): FieldPlace[] => PLACES.f
 
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 
-/** A visit's service log is drawn over the Service logs page, not the Schedule (D-152). */
-const LOG = /^\/visits\/[^/]+\/service-log(\/|$)/;
+/** Whether a page belongs to a place: its own address or one below it. Today is only "/"; a facility session is on Visits. */
+export const isCurrent = (place: Pick<FieldPlace, "href" | "area">, path: string): boolean => (place.href === "/" ? path === "/" : under(path, place.href)) || (place.area ?? []).some((a) => under(path, a));
 
-/** Whether a page belongs to a place: its own address or one below it. Today is only "/"; a visit and a session are on the Schedule. */
-export const isCurrent = (place: Pick<FieldPlace, "href" | "area">, path: string): boolean => {
-  if (LOG.test(path)) return place.href === "/service-logs";
-  return (place.href === "/" ? path === "/" : under(path, place.href)) || (place.area ?? []).some((a) => under(path, a));
-};
+/** A visit's own working screens. */
+const WORKING = /^\/visits\/[^/]+\/(run|check-in|check-out|note)(\/|$)/;
 
 /**
- * Under 1024 px the dock shows everywhere but on task screens (a visit, a
- * session, one task), which have a footer action in its place. A News and library
+ * Under 1024 px the dock shows everywhere but on task screens (a visit while it
+ * runs, a session, one task), which have a footer action in its place. A News and library
  * article keeps the dock; its confirm footer sits above it. Waiting to send
  * keeps the dock too (PLAT-08): it is a list to look at. A crisis call has its
  * own two buttons there.
  */
-export const dockShows = (path: string) => !(under(path, "/visits") || under(path, "/sessions") || under(path, "/crisis/new") || path.startsWith("/tasks/"));
+export const dockShows = (path: string) => !(WORKING.test(path) || under(path, "/sessions") || under(path, "/crisis/new") || path.startsWith("/tasks/"));
 
 /** The sidebar collapse choice on this device (navigation.md §7): 1 collapsed, 0 expanded. */
 export const SIDEBAR_COOKIE = "tl_sidebar";

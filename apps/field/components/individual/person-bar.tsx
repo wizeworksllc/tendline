@@ -3,7 +3,7 @@ import { Button } from "@wizeworks/silicaui-react";
 import type { MyClient } from "@tendline/contracts";
 import { AlertTriangle, ShieldAlert } from "@tendline/ui/icons";
 import type { Words } from "@/components/today/top-card";
-import { AddLogLink } from "@/components/service-logs/add-log-link";
+import { AddVisitLink } from "@/components/visits/add-visit-link";
 import { reportHref } from "@/lib/incidents";
 
 const crisisPlanOf = (k: MyClient) => `/plans/${k.crisisPlanId}?from=/individuals/${k.client.id}`;
@@ -16,7 +16,7 @@ const crisisPlanOf = (k: MyClient) => `/plans/${k.crisisPlanId}?from=/individual
 export function PersonActions({ k, words: { t } }: { k: MyClient; words: Words }) {
   return (
     <>
-      <AddLogLink start={{ client: k.client.id }} label={t.serviceLogs.add} className="max-sm:w-full" />
+      <AddVisitLink start={{ client: k.client.id }} className="max-sm:w-full" />
       {k.crisisPlanId && (
         <Button render={<Link href={crisisPlanOf(k)} />} className="whitespace-nowrap max-sm:px-2 max-[24rem]:text-sm">
           <ShieldAlert aria-hidden />

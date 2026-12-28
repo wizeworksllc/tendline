@@ -20,7 +20,7 @@ export default async function SessionPage({ params }: { params: Promise<{ id: st
   if (mine.session.status === "in_progress") redirect(`/sessions/${id}/run`);
   const { t } = await getWords();
   return (
-    <ViewPanel path={`/sessions/${id}`} back={`/schedule?on=${mine.session.scheduledStart.day}`} title={t.session.title} sub={mine.session.facility.name}>
+    <ViewPanel path={`/sessions/${id}`} back={`/visits/week?on=${mine.session.scheduledStart.day}`} title={t.session.title} sub={mine.session.facility.name}>
       <SessionScreen mine={mine} tiles={tilesFromEnv(process.env)} panel />
     </ViewPanel>
   );

@@ -2,7 +2,7 @@
 
 import { PageNote } from "@tendline/ui/page-note";
 import { useId, useState } from "react";
-import { AlertContent, AlertDescription, AlertTitle, Checkbox, CheckboxGroup, CheckboxOption, Field, FieldControl, FieldDescription, FieldLabel, Fieldset, FieldsetLegend, Input, Label, NativeSelect, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Card, CardBody, Checkbox, CheckboxGroup, CheckboxOption, Field, FieldControl, FieldDescription, FieldLabel, Fieldset, FieldsetLegend, Input, Label, NativeSelect, RadioGroup, RadioOption } from "@wizeworks/silicaui-react";
 import { SERIES_ENDS, SERIES_EVERY, SERIES_MAX_WEEKS, VISIT_CHANGE_SCOPES, VISIT_LOCATIONS, WEEKDAYS, type ClientAvailabilityWindow, type SeriesEnd, type VisitChangeScope, type VisitLocation, type VisitOptions } from "@tendline/contracts";
 import { ClientTimes } from "@tendline/ui/client-times";
 import { FacilityOpen } from "@tendline/ui/facility-open";
@@ -16,21 +16,21 @@ export function WhenFields({ day, start, end, dayLabel, min, noDay = false }: { 
   const w = t.book;
   const id = useId();
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+    <div className={`grid grid-cols-2 gap-4 ${noDay ? "" : "sm:grid-cols-[1.4fr_1fr_1fr]"}`}>
       {!noDay && (
-        <Field>
+        <Field className="max-sm:col-span-2">
           <FieldLabel id={`${id}-day`}>{dayLabel}</FieldLabel>
-          <DateField mode="pick" lang={lang} name="day" labelledBy={`${id}-day`} defaultValue={day} min={min} required size="lg" />
+          <DateField mode="pick" lang={lang} name="day" labelledBy={`${id}-day`} defaultValue={day} min={min} required />
         </Field>
       )}
       <Field>
         <FieldLabel>{w.start}</FieldLabel>
-        <FieldControl render={<Input type="time" size="lg" />} name="start" defaultValue={start} required />
+        <FieldControl render={<Input type="time" />} name="start" defaultValue={start} required />
         <FieldDescription>{w.yourTime}</FieldDescription>
       </Field>
       <Field>
         <FieldLabel>{w.end}</FieldLabel>
-        <FieldControl render={<Input type="time" size="lg" />} name="end" defaultValue={end} required />
+        <FieldControl render={<Input type="time" />} name="end" defaultValue={end} required />
         <FieldDescription>{w.yourTime}</FieldDescription>
       </Field>
     </div>
@@ -52,8 +52,8 @@ export function PlaceFields({ facilities, location, facilityId, noHome, zone }: 
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor={`${id}-place`} className="font-semibold">{w.place}</Label>
-        <NativeSelect id={`${id}-place`} name="location" size="lg" value={place} onChange={(e) => setPlace(e.target.value as VisitLocation)} aria-describedby={place === "home" && noHome ? `${id}-home` : undefined}>
+        <Label htmlFor={`${id}-place`}>{w.place}</Label>
+        <NativeSelect id={`${id}-place`} name="location" value={place} onChange={(e) => setPlace(e.target.value as VisitLocation)} aria-describedby={place === "home" && noHome ? `${id}-home` : undefined}>
           {VISIT_LOCATIONS.map((l) => (
             <option key={l} value={l} disabled={l === "facility" && facilities.length === 0}>{terms.visitLocation[l]}</option>
           ))}
@@ -62,8 +62,8 @@ export function PlaceFields({ facilities, location, facilityId, noHome, zone }: 
       </div>
       {place === "facility" && (
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor={`${id}-facility`} className="font-semibold">{w.facility}</Label>
-          <NativeSelect id={`${id}-facility`} name="facilityId" size="lg" value={facility} onChange={(e) => setFacility(e.target.value)} required aria-describedby={`${id}-facility-hint`}>
+          <Label htmlFor={`${id}-facility`}>{w.facility}</Label>
+          <NativeSelect id={`${id}-facility`} name="facilityId" value={facility} onChange={(e) => setFacility(e.target.value)} required aria-describedby={`${id}-facility-hint`}>
             <option value="">{w.chooseFacility}</option>
             {facilities.map((f) => (
               <option key={f.id} value={f.id}>{f.name}</option>
@@ -126,7 +126,8 @@ export function RepeatFields({ day, min, on, onChange }: { day: string; min: str
         </Checkbox>
       </div>
       {on && (
-        <div className="flex flex-col gap-4 ps-7">
+        <Card>
+        <CardBody className="gap-4">
           <p className="text-sm text-secondary">{w.repeatsHint}</p>
           <Fieldset className="gap-2">
             <FieldsetLegend>{w.onDays}</FieldsetLegend>
@@ -138,8 +139,8 @@ export function RepeatFields({ day, min, on, onChange }: { day: string; min: str
             {days.map((d) => <input key={d} type="hidden" name="weekdays" value={d} />)}
           </Fieldset>
           <div className="flex flex-col gap-1.5 sm:max-w-xs">
-            <Label htmlFor={`${id}-every`} className="font-semibold">{w.every}</Label>
-            <NativeSelect id={`${id}-every`} name="every" size="lg" defaultValue="1">
+            <Label htmlFor={`${id}-every`}>{w.every}</Label>
+            <NativeSelect id={`${id}-every`} name="every" defaultValue="1">
               {SERIES_EVERY.map((n) => (
                 <option key={n} value={n}>{w.everyWeeks(n)}</option>
               ))}
@@ -158,18 +159,19 @@ export function RepeatFields({ day, min, on, onChange }: { day: string; min: str
             {ends === "until" ? (
               <Field key="until">
                 <FieldLabel id={`${id}-until`}>{w.lastDay}</FieldLabel>
-                <DateField mode="pick" lang={lang} name="until" labelledBy={`${id}-until`} min={min} required size="lg" placeholder={w.pickDay} />
+                <DateField mode="pick" lang={lang} name="until" labelledBy={`${id}-until`} min={min} required placeholder={w.pickDay} />
                 <FieldDescription>{w.upTo(SERIES_MAX_WEEKS)}</FieldDescription>
               </Field>
             ) : (
               <Field key="count">
                 <FieldLabel>{w.visitCount}</FieldLabel>
-                <FieldControl render={<Input inputMode="numeric" size="lg" />} name="count" defaultValue="4" required />
+                <FieldControl render={<Input inputMode="numeric" />} name="count" defaultValue="4" required />
                 <FieldDescription>{w.upTo(SERIES_MAX_WEEKS)}</FieldDescription>
               </Field>
             )}
           </div>
-        </div>
+        </CardBody>
+        </Card>
       )}
     </div>
   );

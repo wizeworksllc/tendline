@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { centerAt, PlaceFrame } from "@/components/place-record";
-import { AddLogLink } from "@/components/service-logs/add-log-link";
+import { AddVisitLink } from "@/components/visits/add-visit-link";
 import { getWords } from "@/lib/lang";
 import { myCenter } from "@/lib/my-places";
 
@@ -18,7 +18,7 @@ export default async function CenterLayout({ children, params }: { children: Rea
       name={center.name}
       list={{ label: t.places.centersTitle, href: "/regional-centers" }}
       facts={center.shortName ?? undefined}
-      actions={<AddLogLink start={{ center: center.id }} label={t.serviceLogs.add} />}
+      actions={<AddVisitLink start={{ center: center.id }} />}
       people={center.clients}
       words={words}
     >

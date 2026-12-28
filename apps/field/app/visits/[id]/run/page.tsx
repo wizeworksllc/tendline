@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import type { IndividualNotePage } from "@tendline/contracts";
+import { visitSteps } from "@tendline/domain";
+import { VisitSteps } from "@tendline/ui/visit-steps";
 import { PlanSteps } from "@/components/plan-steps";
 import { StateLabel } from "@/components/state-label";
 import { RunningFacts, ThisVisitCard } from "@/components/visit/facts";
@@ -45,6 +47,7 @@ export default async function RunningVisitPage({ params, searchParams }: { param
         first={tab}
         flagged={v.flags.length > 0}
         noteProgress={open && progress(open.template!.fields, open.note?.answers ?? {}, open)}
+        steps={<VisitSteps steps={visitSteps(v, { billing: false })} terms={words.terms} />}
         strip={<TimeStrip minutes={minutes} booked={v.scheduledMinutes} end={v.scheduledEnd.time} />}
         time={
           <TimeCard minutes={minutes} booked={v.scheduledMinutes}>

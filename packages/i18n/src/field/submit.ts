@@ -2,14 +2,15 @@
 // Submitting sends the visit's service log, the billable record, to review.
 
 const en = {
-  submit: "Submit visit",
+  submit: "Submit log",
+  again: "Submit again",
   needsCheckOut: "Check out first. Then you can submit the visit.",
   /** VISIT-26: where the service took place. */
-  location: "Location",
-  chooseLocation: "Choose a location",
+  location: "Where it took place",
+  chooseLocation: "Choose a place",
   facilities: "Facilities",
   otherPlaces: "Other places",
-  needsLocation: "Choose the location. Then you can submit the visit.",
+  needsLocation: "Choose where it took place. Then you can submit the log.",
   /** VISIT-29: Community Outing and Other ask where. */
   whereCommunity: "Where in the community",
   whereOther: "Where",
@@ -36,13 +37,14 @@ const en = {
 };
 
 const es: typeof en = {
-  submit: "Enviar visita",
+  submit: "Enviar registro",
+  again: "Enviar otra vez",
   needsCheckOut: "Primero registre la salida. Luego puede enviar la visita.",
-  location: "Lugar",
+  location: "Dónde ocurrió",
   chooseLocation: "Elija un lugar",
   facilities: "Centros",
   otherPlaces: "Otros lugares",
-  needsLocation: "Elija el lugar. Luego puede enviar la visita.",
+  needsLocation: "Elija dónde ocurrió. Luego puede enviar el registro.",
   whereCommunity: "En qué lugar de la comunidad",
   whereOther: "Dónde",
   needsWhere: "Escriba dónde fue la visita. Luego puede enviarla.",

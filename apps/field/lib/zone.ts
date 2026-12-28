@@ -10,6 +10,12 @@ export async function readerZone(): Promise<string | null> {
   return cleanZone((await cookies()).get(TIME_ZONE_COOKIE)?.value);
 }
 
+/** Now as YYYY-MM-DDTHH:MM on the reader's clock, to hold against a booked time. */
+export async function readerNow(): Promise<string> {
+  const zone = await readerZone();
+  return new Date().toLocaleString("sv-SE", { ...(zone ? { timeZone: zone } : {}), dateStyle: "short", timeStyle: "short" }).replace(" ", "T");
+}
+
 /** Today as YYYY-MM-DD on the reader's clock. */
 export async function readerToday(): Promise<string> {
   const zone = await readerZone();

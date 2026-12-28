@@ -1,6 +1,6 @@
 // D-152, where things open, on the consultant app: adding and changing are
-// modals over the page: Book visits and Change visit (SCHED-06), Ask the office
-// (CONTENT-10), New message (MSG-01), a service log (VISIT-30), time (TIME-01)
+// modals over the page: Add visit and Change visit (SCHED-06), Ask the office
+// (CONTENT-10), New message (MSG-01), time (TIME-01)
 // and an incident (QA-01). Writing a note is long work and stays a page (VISIT-24).
 import { existsSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
@@ -9,8 +9,8 @@ import { fieldWords } from "@tendline/i18n";
 const url = (file: string) => new URL(`../${file}`, import.meta.url);
 const read = (file: string) => readFileSync(url(file), "utf8");
 
-const MODALS = ["conversations/new", "incidents/new", "incidents/[id]/edit", "library/questions/new", "schedule/new", "time/new", "time/[id]/edit", "visits/[id]/change", "visits/[id]/service-log/edit"];
-const FORMS = ["app/schedule/new/book-form.tsx", "app/library/questions/new/ask-form.tsx", "app/conversations/new/start-form.tsx", "components/service-logs/edit-log-form.tsx"];
+const MODALS = ["conversations/new", "incidents/new", "incidents/[id]/edit", "library/questions/new", "time/new", "time/[id]/edit", "visits/[id]/change", "visits/new"];
+const FORMS = ["components/visits/book-form.tsx", "components/visits/past-form.tsx", "app/visits/[id]/change/missed-form.tsx", "app/library/questions/new/ask-form.tsx", "app/conversations/new/start-form.tsx"];
 
 describe("D-152 the consultant app's forms", () => {
   it.each(MODALS)("PLAT-08 D-152 /%s is a modal over the page it was pressed on", (path) => {
@@ -30,9 +30,9 @@ describe("D-152 the consultant app's forms", () => {
     expect(read("app/notes/~/new/page.tsx")).toContain("<FormPage");
   });
 
-  it("SCHED-06 Book visits asks who, when and where, each a section", () => {
-    const form = read("app/schedule/new/book-form.tsx");
-    const order = ["title={w.who}", "title={w.when}", "title={w.where}", "<FormModalFoot"].map((x) => form.indexOf(x));
+  it("SCHED-06 D-169 Add visit asks what kind first, then who, when and where", () => {
+    const form = read("components/visits/book-form.tsx");
+    const order = ["{choice}\n", "<PickField", "<WhenFields", "<RepeatFields", "<PlaceFields", "<FormModalFoot"].map((x) => form.indexOf(x));
     expect(order.every((i) => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
   });
@@ -42,7 +42,7 @@ describe("D-152 the consultant app's forms", () => {
       const t = fieldWords(lang);
       expect(t.cancel).toBeTruthy();
       expect(t.questions.send.split(" ").length).toBe(2);
-      for (const word of [t.book.who, t.book.when, t.book.where]) expect(word).toBeTruthy();
+      for (const word of [t.book.kind, t.book.ahead, t.book.past]) expect(word).toBeTruthy();
     }
   });
 });

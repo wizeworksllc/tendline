@@ -4,7 +4,7 @@ import type { ContentToday, MyDay, MyTraining, TaskList } from "@tendline/contra
 import { localize } from "@tendline/i18n";
 import { CalendarRange, ListTodo, Megaphone, PhoneCall } from "@tendline/ui/icons";
 import { cardMark, MarkBadge } from "@/app/library/marks";
-import type { Days } from "@/app/schedule/data";
+import type { Days } from "@/components/visits/calendar-data";
 import { HomePanel, HomeRow, HomeRows, HomeTodo, PANEL_ROWS, TODO_ICON, TodoLink, type TodoItem } from "@/components/home-parts";
 import { daysFrom } from "@/lib/days";
 import { clientName } from "@/lib/format";
@@ -28,7 +28,7 @@ function todoRow(job: TodayJob, day: MyDay, { t, f }: Words): TodoItem {
       why: back ? (back.by ? w.reviewer(back.by.split(" ")[0]!, back.words) : back.words) : when,
       tone,
       icon: TODO_ICON[tone],
-      action: <TodoLink href={`/visits/${job.visit.id}/service-log`}>{job.kind === "sent_back" ? w.fix : w.finish}</TodoLink>,
+      action: <TodoLink href={`/visits/${job.visit.id}`}>{job.kind === "sent_back" ? w.fix : w.finish}</TodoLink>,
     };
   }
   const { task } = job;
@@ -116,10 +116,10 @@ export async function NextDaysPanel({ ahead, from, to, words: { t, f } }: { ahea
     return d.holiday ? w.closed : w.dayOff;
   };
   return (
-    <HomePanel title={w.nextDays} icon={<CalendarRange />} all={{ href: "/schedule", label: w.seeSchedule }}>
+    <HomePanel title={w.nextDays} icon={<CalendarRange />} all={{ href: "/visits/week", label: w.seeSchedule }}>
       <HomeRows>
         {days.map((d) => (
-          <HomeRow key={d.day} href={`/schedule?on=${d.day}`} title={f.label(f.longDay(d.day))} line={holds(d)} />
+          <HomeRow key={d.day} href={`/visits/week?on=${d.day}`} title={f.label(f.longDay(d.day))} line={holds(d)} />
         ))}
       </HomeRows>
     </HomePanel>

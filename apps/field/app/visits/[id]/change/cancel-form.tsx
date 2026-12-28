@@ -7,7 +7,7 @@ import { ConsequenceDialog } from "@tendline/ui/consequence-dialog";
 import { FormModalBody, FormModalFoot, useFormModal } from "@tendline/ui/form-modal";
 import { useWords } from "@/components/lang";
 import { ScopeField } from "@/components/visit-booking";
-import { cancelVisit } from "@/app/schedule/actions";
+import { cancelVisit } from "@/app/visits/actions";
 
 /** SCHED-06: cancel the visit, or it and its later repeats, with a reason. It says what that does first. */
 export function CancelForm({ visitId, later, when, back }: { visitId: string; later: number; when: string; back: () => void }) {

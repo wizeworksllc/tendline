@@ -9,7 +9,7 @@ import { useKeepFields } from "@tendline/ui/keep-fields";
 import { useWords } from "@/components/lang";
 import { FormSection } from "@/components/record-parts";
 import { AskFirst, IndividualTimes, PlaceFields, Refused, ScopeField, WhenFields } from "@/components/visit-booking";
-import { changeVisit } from "@/app/schedule/actions";
+import { changeVisit } from "@/app/visits/actions";
 import { CancelForm } from "./cancel-form";
 
 /** SCHED-06: another day, time or place for this visit; for it and its later repeats, the time or the place. Cancelling the visit is one step further, in the same modal. */
