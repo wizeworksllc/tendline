@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { commuteOff, mileageCents, mileageEdited, tripStart, workedOutMiles } from "../src/mileage.ts";
+import { commuteOff, mileageCents, mileageEdited, tripStart, workedOutMiles, mayChangeCosts } from "../src/mileage.ts";
 
 const rules = { mileageStart: "home" as const, mileageDeductCommute: true, mileageFlagPercent: 10 };
 
@@ -35,5 +35,13 @@ describe("EXP-04 pay", () => {
   it("pays the miles at the rate, in cents", () => {
     expect(mileageCents(2.4, 725)).toBe(174);
     expect(mileageCents(10, 700)).toBe(700);
+  });
+});
+
+describe("EXP-02 EXP-03 who may change the miles and expenses (D-164)", () => {
+  it("EXP-02 is open until paid; once billed it is the office's", () => {
+    expect([mayChangeCosts(null, true), mayChangeCosts(null, false)]).toEqual([true, true]);
+    expect([mayChangeCosts("invoiced", true), mayChangeCosts("invoiced", false)]).toEqual([false, true]);
+    expect([mayChangeCosts("paid", true), mayChangeCosts("paid", false)]).toEqual([false, false]);
   });
 });

@@ -46,6 +46,7 @@ import { tripOf } from "./trips.ts";
 import { credentialWarning } from "./staff.ts";
 import { clashFor } from "./facility-sessions.ts";
 import { expensesOf } from "./expenses.ts";
+import { costsLockOf } from "./visit-costs.ts";
 import { holidayRule } from "./holidays.ts";
 import { recordedBehaviors } from "./behavior.ts";
 import { availabilityWarnings, facilityWarning } from "./availability.ts";
@@ -318,6 +319,7 @@ export async function visitDetail(tx: Tx, id: string): Promise<VisitDetail | nul
     },
     trip: await tripOf(tx, id),
     expenses: await expensesOf(tx, id),
+    costsLock: costsLockOf(row.v),
     checkInMethod: row.v.checkInMethod,
     manualReasonCode: row.v.manualReasonCode,
     manualReason: row.v.manualReason,

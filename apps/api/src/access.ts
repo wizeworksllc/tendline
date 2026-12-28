@@ -91,8 +91,9 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
 
   // Visits: booking, the visit itself, notes, data, review.
   [["POST"], p("/visits/:id/(check-in|check-out)"), need("check_in", "write")],
-  [["PUT"], p("/visits/:id/mileage"), need("check_in", "write")],
-  [["POST", "DELETE"], p("/visits/:id/expenses(/:id)?"), need("check_in", "write")],
+  // D-164: the consultant on their own visit, and the office on any it sees.
+  [["PUT"], p("/visits/:id/mileage"), need("schedule", "write")],
+  [["POST", "PUT", "DELETE"], p("/visits/:id/expenses(/:id)?"), need("schedule", "write")],
   [READ, p("/expenses/:id/receipt"), need("schedule", "read")],
   [["PUT"], p("/visits/:id/behavior"), need("behavior_data", "write")],
   // GOAL-02: goal data is taken like behavior data, by the consultant on the visit.

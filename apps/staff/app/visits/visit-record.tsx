@@ -13,7 +13,7 @@ import { fullName } from "@/lib/clients";
 import { distance, lasted, visitState } from "@/lib/visits";
 import { getWords } from "@/lib/lang";
 import { logAnswers } from "@tendline/domain";
-import { logFieldLabel, logPlaceText } from "@tendline/i18n";
+import { logFieldLabel, logPlaceText, visitCostWords } from "@tendline/i18n";
 import { LogTemplate } from "@tendline/ui/log-template";
 import { TemplateLink } from "@/components/template-link";
 import { ViewPanel } from "@/components/view-panel";
@@ -23,7 +23,7 @@ import { ApproveButton, SendBackDialog } from "../approvals/decisions";
 import { MarkMissedDialog, VisitMoreMenu } from "./dialogs";
 import { answerText, IndividualNoteCard } from "./individual-note";
 import { VisitChecks } from "./visit-checks";
-import { VisitCosts } from "./visit-costs";
+import { LogCosts } from "@/components/service-logs/log-costs";
 
 /** The review state beside the check result, in the same badge with its own tone: waiting or sent back asks for action. */
 const STATUS_TONE: Partial<Record<VisitDetail["status"], Tone>> = { submitted: "warning", sent_back: "warning" };
@@ -194,7 +194,11 @@ export async function VisitRecord({
         </SidePanelSection>
       )}
 
-      <VisitCosts visit={v} />
+      {v.checkIn && (
+        <SidePanelSection title={visitCostWords(lang).title}>
+          <LogCosts visit={v} can={canApprove || canSchedule} own={me === v.staff.id} />
+        </SidePanelSection>
+      )}
 
       {(v.history.length > 0 || (v.explanation && !(waiting && canApprove))) && (
         <SidePanelSection title={t.history}>

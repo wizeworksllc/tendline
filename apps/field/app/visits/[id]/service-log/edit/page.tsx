@@ -12,12 +12,12 @@ export async function generateMetadata() {
   return { title: (await getWords()).t.serviceLogs.editTitle };
 }
 
-/** VISIT-26, VISIT-27, D-152: what was done, where and the miles, until the log is submitted; again when it is sent back. */
+/** VISIT-26, VISIT-27, D-152: what was done, where, and the miles and expenses, until the log is submitted; again when it is sent back. */
 export default async function EditServiceLogPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const [log, { t, f }] = await Promise.all([readLog(id), getWords()]);
   if (!log) notFound();
-  const { visit: v, limits } = log.mine;
+  const { visit: v } = log.mine;
   if (!v.checkIn || !(VISIT_OPEN_STATUSES as readonly string[]).includes(v.status)) redirect(openLogHref(id));
   const place = await getServiceLogLocation(id);
   const range = v.checkOut ? f.clockRange(v.checkIn.time, v.checkOut.time) : f.clock(v.checkIn.time);
@@ -30,9 +30,7 @@ export default async function EditServiceLogPage({ params }: { params: Promise<{
         kind={v.service.kind}
         location={place.location}
         facilities={place.facilities}
-        // Miles close with the first submit; a visit sent back opens only what was written.
-        trip={v.status === "in_progress" ? v.trip : null}
-        flagPercent={limits.mileageFlagPercent}
+        costs={{ trip: v.trip, expenses: v.expenses }}
       />
     </PageModal>
   );

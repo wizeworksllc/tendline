@@ -16,12 +16,14 @@ import {
   type VisitOptions,
 } from "@tendline/contracts";
 import { logDetails, placeNeedsWords, unfinishedLogFields } from "@tendline/domain";
+import { visitCostWords } from "@tendline/i18n";
 import { guardAction } from "@tendline/ui/app-updated";
+import { CostsDraft, useCostDraft } from "@tendline/ui/visit-costs";
 import { FormModalBody, FormModalFoot, useFormModal } from "@tendline/ui/form-modal";
 import { LogTemplateSection } from "@tendline/ui/log-template";
 import { DateField } from "@tendline/ui/date-field";
 import { useMoveOn } from "@/components/view-panel";
-import { FieldPair } from "@/components/record-parts";
+import { FieldPair, FormSection } from "@/components/record-parts";
 import { TemplateLink } from "@/components/template-link";
 import { useWords } from "@/components/lang";
 import { initialFormState } from "@/lib/form-state";
@@ -66,9 +68,14 @@ export function AddLogForm({
   const w = t.serviceLogs.form;
   const id = useId();
   const moveOn = useMoveOn();
+  const draft = useCostDraft(null, lang);
   const add = async (prev: AddedLog, form: FormData): Promise<AddedLog> => {
-    const next = await addServiceLog(prev, form);
-    if (next.made && next.saved > prev.saved) moveOn(openLogHref(next.made));
+    // Made already: only its miles and expenses are left to save.
+    const next = prev.made ? { ...prev, error: null } : await addServiceLog(prev, form);
+    if (!next.made || next.error) return next;
+    const unsent = await draft.save(next.made);
+    if (unsent) return { ...next, error: visitCostWords(lang).someNotSaved(unsent) };
+    moveOn(openLogHref(next.made));
     return next;
   };
   const [state, run, pending] = useActionState(guardAction(add), initialFormState as AddedLog);
@@ -86,7 +93,7 @@ export function AddLogForm({
   /** Submit was pressed: what is still empty is marked. */
   const [tried, setTried] = useState(false);
   const typed = Object.keys(answers).length > 0 || where !== "" || (!first && (from !== "" || to !== ""));
-  const { leave } = useFormModal(() => typed && !state.made);
+  const { leave } = useFormModal(() => (typed && !state.made) || (draft.typed() && !(state.made && !state.error)));
 
   // The individuals with an open authorization, and those with a booked visit that has no log.
   const people = useMemo(() => {
@@ -136,7 +143,7 @@ export function AddLogForm({
     e.preventDefault();
     const submitter = (e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     const submitting = submitter?.value !== "save";
-    if (!service || !location) return;
+    if (!service || !location || !draft.settle()) return;
     if (submitting) {
       setTried(true);
       const left = unfinishedLogFields(fields, details);
@@ -262,6 +269,9 @@ export function AddLogForm({
             </div>
           </LogTemplateSection>
         )}
+        <FormSection id={`${id}-costs`} title={visitCostWords(lang).title}>
+          <CostsDraft draft={draft} lang={lang} trip={null} from={null} />
+        </FormSection>
         <p className="text-sm text-secondary">{w.typed}</p>
       </FormModalBody>
       {state.error && <PageNote role="alert" color="error" className="mx-4 mb-3 shrink-0 sm:mx-6">{state.error}</PageNote>}

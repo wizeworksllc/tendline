@@ -1798,6 +1798,8 @@ export interface VisitDetail extends VisitSummary {
   trip: VisitTrip | null;
   /** EXP-03: other money spent for the visit, oldest first. */
   expenses: VisitExpense[];
+  /** D-164: null while the miles and expenses can change. */
+  costsLock: VisitCostsLock | null;
   /** A manual check-in's reason, and the consultant's own words (optional). */
   manualReasonCode: ManualReason | null;
   manualReason: string | null;
@@ -1837,7 +1839,8 @@ export interface VisitBehavior {
 }
 
 /** Where a trip started (EXP-01): the person's start point, the visit or facility session before (Q-29), or none counted. */
-export const TRIP_STARTS = ["home", "visit", "session", "none"] as const;
+/** `typed`: nobody checked in, so no trip was worked out and its miles are typed (D-164). */
+export const TRIP_STARTS = ["home", "visit", "session", "none", "typed"] as const;
 export type TripStart = (typeof TRIP_STARTS)[number];
 
 /** The trip that arrived at a visit, and the miles claimed for it (EXP-01, EXP-02, EXP-04). */
@@ -1861,7 +1864,12 @@ export interface VisitTrip {
   amountCents: number | null;
 }
 
-/** PUT /api/v1/visits/:id/mileage (EXP-02): different miles with a reason; back to the worked-out miles needs none. */
+/** What closes a visit's miles and expenses: it is on an entered invoice (the office may still change them), or in a payroll file (nobody may). */
+export type VisitCostsLock = "invoiced" | "paid";
+/** The office roles that change the miles and expenses of anyone's visit (EXP-02, EXP-03, D-164). */
+export const VISIT_COSTS_OFFICE_ROLES = ["owner", "operations", "bcba"] as const satisfies readonly StaffRole[];
+
+/** PUT /api/v1/visits/:id/mileage (EXP-02): different miles with a reason. The worked-out miles, none, or miles where none were worked out need no reason. */
 export interface MileageClaim {
   claimedMiles: number;
   reason?: string;

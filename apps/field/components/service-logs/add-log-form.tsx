@@ -2,16 +2,18 @@
 
 import { PageNote } from "@tendline/ui/page-note";
 import { useRouter } from "next/navigation";
-import { useId, useMemo, useState, useTransition } from "react";
+import { useId, useMemo, useRef, useState, useTransition } from "react";
 import { Button, Field, FieldControl, FieldLabel, FieldStatus, Label, NativeSelect } from "@wizeworks/silicaui-react";
 import { SERVICE_LOG_PLACE_DETAIL_MAX, SERVICE_LOG_PLACES, type ServiceLogPlace, type UnloggedVisit, type VisitOptions } from "@tendline/contracts";
 import { placeNeedsWords } from "@tendline/domain";
 import { DateField } from "@tendline/ui/date-field";
 import { FormModalBody, FormModalFoot, useFormModal } from "@tendline/ui/form-modal";
+import { visitCostWords } from "@tendline/i18n";
 import { LogTemplate } from "@tendline/ui/log-template";
+import { CostsDraft, useCostDraft } from "@tendline/ui/visit-costs";
 import { useWords } from "@/components/lang";
 import { PickField } from "@/components/pick-field";
-import { FieldPair } from "@/components/record-parts";
+import { FieldPair, FormSection } from "@/components/record-parts";
 import { addServiceLog } from "@/app/service-logs/actions";
 import { clientName } from "@/lib/format";
 import { openLogHref, type AddLogStart } from "@/lib/service-logs";
@@ -43,10 +45,12 @@ export function AddLogForm({ options, unlogged, staffId, start, today }: { optio
   const [where, setWhere] = useState("");
   /** Next was pressed: what is still empty is marked. */
   const [tried, setTried] = useState(false);
-  const [made, setMade] = useState(false);
+  /** The log is made; only its miles and expenses may still be left to save. */
+  const made = useRef<string | null>(null);
+  const draft = useCostDraft(null, lang);
   const [error, setError] = useState<string | null>(null);
   const [sending, startSending] = useTransition();
-  const { leave } = useFormModal(() => !made && (where !== "" || (!first && (from !== "" || to !== ""))));
+  const { leave } = useFormModal(() => draft.typed() || (made.current === null && (where !== "" || (!first && (from !== "" || to !== "")))));
 
   // The person's individuals with an open authorization, and those with a booked visit that has no log.
   const people = useMemo(() => {
@@ -81,9 +85,9 @@ export function AddLogForm({ options, unlogged, staffId, start, today }: { optio
   function send(e: React.FormEvent) {
     e.preventDefault();
     setTried(true);
-    if (!client || !service || !place || (asksWhere && !where.trim())) return;
+    if (!client || !service || !place || (asksWhere && !where.trim()) || !draft.settle()) return;
     startSending(async () => {
-      const result = await withDeadline(
+      const result = made.current ? { id: made.current, error: null } : await withDeadline(
         addServiceLog({
           visitId: picked?.id ?? null,
           clientId: client,
@@ -96,7 +100,9 @@ export function AddLogForm({ options, unlogged, staffId, start, today }: { optio
         }),
       ).catch((err: unknown) => ({ id: null, error: failedWords(err, t.outbox) }));
       if (result.id === null) return setError(result.error);
-      setMade(true);
+      made.current = result.id;
+      const unsent = await draft.save(result.id);
+      if (unsent) return setError(visitCostWords(lang).someNotSaved(unsent));
       router.replace(openLogHref(result.id), { scroll: false });
     });
   }
@@ -180,6 +186,9 @@ export function AddLogForm({ options, unlogged, staffId, start, today }: { optio
           {length && <p className={`self-end pb-2 text-sm text-secondary ${asksWhere ? "" : "@lg:col-span-2 @lg:pb-0"}`}>{length}</p>}
         </FieldPair>
         <p className="text-sm text-secondary">{w.typed}</p>
+        <FormSection id={`${id}-costs`} title={visitCostWords(lang).title}>
+          <CostsDraft draft={draft} lang={lang} trip={null} from={null} />
+        </FormSection>
       </FormModalBody>
       {error && <PageNote role="alert" color="error" className="mx-4 mb-3 shrink-0 sm:mx-6">{error}</PageNote>}
       <FormModalFoot>

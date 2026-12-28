@@ -175,8 +175,8 @@ const en = {
     approvedAuto: (when: string | null) => (when ? `Approved with no review, ${when}` : "Approved with no review"),
     locked: (name: string | null) =>
       name
-        ? `The service log is locked. If something is wrong, message ${name}, who can send it back to you.`
-        : "The service log is locked. If something is wrong, tell the office. They can send it back to you.",
+        ? `Only the miles and expenses can still change. If something else is wrong, message ${name}, who can send the log back to you.`
+        : "Only the miles and expenses can still change. If something else is wrong, tell the office. They can send the log back to you.",
     open: "Open",
     notFound: "This visit is not on your list",
     notFoundText: "It may be a visit someone else made. Go back to your service logs.",
@@ -533,8 +533,8 @@ const es: typeof en = {
     approvedAuto: (when) => (when ? `Aprobado sin revisión, ${when}` : "Aprobado sin revisión"),
     locked: (name) =>
       name
-        ? `El registro de servicio está bloqueado. Si algo está mal, escriba a ${name}, que puede devolvérselo.`
-        : "El registro de servicio está bloqueado. Si algo está mal, avise a la oficina. Pueden devolvérselo.",
+        ? `Solo las millas y los gastos se pueden cambiar todavía. Si algo más está mal, escriba a ${name}, que puede devolverle el registro.`
+        : "Solo las millas y los gastos se pueden cambiar todavía. Si algo más está mal, avise a la oficina. Pueden devolverle el registro.",
     open: "Abrir",
     notFound: "Esta visita no está en su lista",
     notFoundText: "Puede ser una visita que hizo otra persona. Vuelva a sus registros de servicio.",

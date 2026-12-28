@@ -75,7 +75,7 @@ async function checkOutAndSubmit(page: Page, visitId: string): Promise<void> {
   await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/check-out$`));
   // EXP-01: the miles from the last place are filled in.
   await expect(page.getByRole("heading", { name: "Miles and expenses" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Change the miles" })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Change: .* miles?$|^Add miles$/ })).toBeVisible();
   await page.getByRole("button", { name: "Check out" }).click();
   await expect(page).toHaveURL(new RegExp(`/visits/${visitId}/service-log$`));
 

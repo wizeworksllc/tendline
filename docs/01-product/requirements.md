@@ -58,8 +58,8 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
 | EXP-01 | M | Automatic mileage | Distance between consecutive verified visit locations by road, starting from the consultant's set start location |
-| EXP-02 | M | Edit with reason | Consultant can adjust miles with a reason; edits over a threshold flag the visit |
-| EXP-03 | M | Other expenses | Optional expense lines with category, amount and receipt photo |
+| EXP-02 | M | Change the miles | The consultant and the office can add, change and delete a visit's miles until they are paid. A reason is needed only when other miles were worked out; a consultant's edits over a threshold flag the visit (D-164) |
+| EXP-03 | M | Other expenses | Optional expense lines with category, amount and receipt photo, to add, change and delete on a service log until they are paid (D-164) |
 | EXP-04 | M | Reimbursement rate | Rate per mile set by T&K in settings, effective-dated |
 | EXP-05 | B | My mileage and expenses | In the consultant app a person sees a month of their own miles, what they pay, and their expenses with receipts, and the totals. The office sees the same month for everyone whose time it approves, with changes still to check (D-103) |
 
