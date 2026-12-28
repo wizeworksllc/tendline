@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { visitSteps } from "../src/visit-steps.ts";
 
 const at = { day: "2026-12-22", time: "10:31" };
+// slop-ok: only the parts of a visit that the steps read
 const visit = (status: string, more: object = {}) => ({ status, late: false, checkOut: at, checkInMethod: "code", ...more }) as unknown as Parameters<typeof visitSteps>[0];
 const line = (v: Parameters<typeof visitSteps>[0], billing = true) => visitSteps(v, { billing }).map((s) => `${s.step}:${s.state}`);
 

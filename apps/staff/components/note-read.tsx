@@ -89,7 +89,7 @@ export async function NoteRead({ n, path, back }: { n: TeamNote; path: string; b
         {/* Someone shown by initials: their visit does not open either. */}
         {n.client && <FromVisit visitId={visit && n.visitId} day={n.start.day} />}
       </SidePanelBody>
-      {all && all !== back && n.about > 0 && <SidePanelFoot start={<Link href={all} className="btn">{w.seeAll(n.about, n.client!.firstName)}</Link>} />}
+      {all && all !== back && n.about > 0 && <SidePanelFoot start={<Link href={all} className="btn">{w.seeAll}</Link>} />}
     </ViewPanel>
   );
 }

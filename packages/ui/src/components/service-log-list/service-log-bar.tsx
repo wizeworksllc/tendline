@@ -30,7 +30,7 @@ export interface ServiceLogBarProps {
   uci: boolean;
   /** The individuals the words match. The words go in a request body. */
   find: (words: string) => Promise<ServiceLogPerson[]>;
-  /** D-169: any more filters of this list: the office's regions. */
+  /** D-169: the other filters of this list: the office's regions. */
   more?: BarFilter[];
   /** The view buttons (List, Week, Day, Map), joined on before Filters. */
   children?: ReactNode;

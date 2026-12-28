@@ -35,7 +35,7 @@ const en = {
   fromVisit: (day: string) => `From the visit on ${day}`,
   noVisit: "Not from a visit",
   openVisit: "Open visit",
-  seeAll: (n: number, who: string) => (n === 1 ? `See the note for ${who}` : `See all ${n} notes for ${who}`),
+  seeAll: "See all notes",
   finish: "Finish note",
   /** The form. */
   form: {
@@ -98,7 +98,7 @@ const es: typeof en = {
   fromVisit: (day) => `De la visita del ${day}`,
   noVisit: "No es de una visita",
   openVisit: "Abrir visita",
-  seeAll: (n, who) => (n === 1 ? `Ver la nota de ${who}` : `Ver las ${n} notas de ${who}`),
+  seeAll: "Ver todas",
   finish: "Terminar nota",
   form: {
     title: "Agregar nota clínica",

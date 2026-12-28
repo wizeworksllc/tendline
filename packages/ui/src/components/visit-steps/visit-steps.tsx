@@ -9,7 +9,8 @@ import { Check } from "../../icons";
 export function VisitSteps({ steps, terms: t }: { steps: VisitStepState[]; terms: Pick<Terms, "visitStep" | "visitStepState" | "visitStepLine"> }) {
   if (!steps.length) return null;
   return (
-    <ol aria-label={t.visitStepLine} className="isolate grid auto-cols-fr grid-flow-col text-center text-xs">
+    // Six names side by side on a phone: the line takes the page's edges too, so two of them never touch.
+    <ol aria-label={t.visitStepLine} className="isolate grid auto-cols-fr grid-flow-col text-center text-xs max-sm:-mx-4 max-sm:tracking-tight">
       {steps.map((s, i) => (
         <li key={s.step} aria-current={s.here ? "step" : undefined} className="relative flex min-w-0 flex-col items-center gap-1.5">
           {/* The line from the step before; it is filled as far as the visit has come. */}

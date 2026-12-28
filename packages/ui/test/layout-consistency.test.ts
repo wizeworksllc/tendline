@@ -196,8 +196,8 @@ describe("layout standard (D-65)", () => {
 
   it("PLAT-08 rare and destructive header actions wait behind the shared More menu", () => {
     expect(read("packages/ui/package.json")).toContain('"./more-menu"');
-    expect(read("apps/staff/app/visits/visit-record.tsx")).toContain("<VisitMoreMenu");
-    expect(read("apps/staff/app/visits/visit-record.tsx")).not.toContain("<CancelVisitDialog");
+    expect(read("apps/staff/app/visits/visit-panel.tsx")).toContain("<VisitMoreMenu");
+    expect(read("apps/staff/app/visits/visit-panel.tsx")).not.toContain("<CancelVisitDialog");
     expect(read("apps/staff/app/individuals/[id]/(record)/layout.tsx")).toContain("<ClientRecordMenu");
   });
 });

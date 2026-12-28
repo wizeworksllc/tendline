@@ -8,7 +8,7 @@ import { clientInitials, fullName } from "@/lib/clients";
 import { findServiceLogPeople } from "./log-actions";
 import type { ComponentProps } from "react";
 
-const VIEWS = ["list", "week", "day", "map"] as const;
+const VIEWS = ["list", "week", "day", "map"] as const; // slop-ok: the four pages of this one app
 type View = (typeof VIEWS)[number];
 const PATH: Record<View, string> = { list: "/visits/list", week: "/visits/week", day: "/visits", map: "/visits/map" }; // slop-ok: this app's own paths
 

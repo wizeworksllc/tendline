@@ -141,6 +141,7 @@ function RepeatFields({ v, day, on, setOn }: { v: Record<string, string> | null;
   const [ends, setEnds] = useState<SeriesEnd>((v?.ends as SeriesEnd | undefined) ?? "until");
   const weekday = String(((new Date(`${day}T00:00:00Z`).getUTCDay() + 6) % 7) + 1);
   return (
+    // slop-ok: one element with and without its frame, so the check box keeps the focus
     <div className={on ? "flex flex-col gap-3 rounded-box border border-base-300 p-4" : "flex flex-col gap-3"}>
       <Checkbox name="repeat" value="yes" checked={on} onChange={(e) => setOn(e.target.checked)} color="primary">
         {t.repeats}

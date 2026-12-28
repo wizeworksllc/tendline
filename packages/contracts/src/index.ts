@@ -1488,13 +1488,15 @@ export interface SessionToBill {
 
 /** Where a visit's lifecycle stands. Cancelled visits stay on record with their reason. */
 export const VISIT_STATUSES = ["scheduled", "in_progress", "submitted", "approved", "sent_back", "billed", "locked", "cancelled", "missed"] as const;
-/** D-168: where a visit stands, from booked to billed, and the ways it can go another way. visitStage in @tendline/domain works it out. */
 /** D-169: the steps of a visit, from booked to billed. `typed` stands in for the first three when nobody checked in (VISIT-30). */
 export const VISIT_STEPS = ["booked", "checked_in", "checked_out", "typed", "submitted", "approved", "billed"] as const;
 export type VisitStep = (typeof VISIT_STEPS)[number];
+/** D-168: where a visit stands, from booked to billed, and the ways it can go another way. visitStage in @tendline/domain works it out. */
 export const VISIT_STAGES = ["booked", "late", "now", "log", "review", "sent_back", "approved", "billed", "missed", "cancelled"] as const;
 export type VisitStage = (typeof VISIT_STAGES)[number];
 export type VisitStatus = (typeof VISIT_STATUSES)[number];
+/** The visits that never had a service log to write, or do not have one yet. */
+export const VISIT_NO_LOG_STATUSES = ["scheduled", "cancelled", "missed"] as const satisfies readonly VisitStatus[];
 /** VISIT-01 (D-55): why a visit that was due did not happen. The words live in i18n. */
 export const MISSED_REASONS = ["not_home", "late_cancel", "client_ill", "staff_unable", "other"] as const;
 export type MissedReason = (typeof MISSED_REASONS)[number];

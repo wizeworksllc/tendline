@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { AlertContent, AlertDescription, AlertTitle } from "@wizeworks/silicaui-react";
+import { AlertContent, AlertDescription, AlertTitle, Collapse, CollapseContent, CollapseTitle } from "@wizeworks/silicaui-react";
 import { VISIT_CHECK_FLAGS, VISIT_CHECKS, type ApprovalView, type VisitDetail, type VisitFlag, type VisitGoalValues } from "@tendline/contracts";
 import { logAnswers, visitStage, visitSteps } from "@tendline/domain";
 import { logFieldLabel, logPlaceText, visitCostWords, type StaffWords } from "@tendline/i18n";
-import { ChevronDown, Download, NotebookPen } from "@tendline/ui/icons";
+import { Download, NotebookPen } from "@tendline/ui/icons";
 import { LogTemplate } from "@tendline/ui/log-template";
 import { PageNote } from "@tendline/ui/page-note";
 import { SidePanelAnswers, SidePanelBody, SidePanelFoot, SidePanelRows, SidePanelSection } from "@tendline/ui/side-panel";
@@ -87,6 +87,7 @@ export async function VisitPanel({
   ) : null;
   const noLog =
     log || notHeld ? null : (
+      // slop-ok: a box inside the panel, where a Card is a section with a line above it
       <div className="flex flex-col gap-0.5 rounded-box border border-dashed border-base-300 px-4 py-3">
         <span className="font-semibold">{stage === "log" ? p.logNotSubmitted : w.one}</span>
         <span className="text-secondary">{stage === "log" && v.checkOut ? p.checkedOutAt(v.staff.name, v.checkOut.day === today ? f.clock(v.checkOut.time) : `${f.shortDay(v.checkOut.day)}, ${f.clock(v.checkOut.time)}`) : p.logAfter(v.staff.name)}</span>
@@ -145,22 +146,21 @@ export async function VisitPanel({
     <SidePanelSection title={p.visit}>
       <SidePanelRows rows={facts} />
       {v.checkIn && (
-        <details className="group flex flex-col border-t border-base-300 pt-2.5" open={flagged && failed > 0}>
-          <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-field focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-content [&::-webkit-details-marker]:hidden">
-            <span className="text-secondary">{r.checks}</span>
-            <span className="flex items-center gap-1.5">
-              {p.checks(VISIT_CHECKS.length - failed, failed)}
-              <ChevronDown aria-hidden className="size-4 text-secondary group-open:rotate-180" />
+        <Collapse ghost open={(flagged && failed > 0) || undefined} className="border-t border-base-300">
+          <CollapseTitle className="px-0 py-2.5">
+            <span className="flex flex-auto items-center justify-between gap-4 font-normal">
+              <span className="text-secondary">{r.checks}</span>
+              <span>{p.checks(VISIT_CHECKS.length - failed, failed)}</span>
             </span>
-          </summary>
-          <div className="flex flex-col gap-3 pt-3">
+          </CollapseTitle>
+          <CollapseContent className="flex flex-col gap-3 px-0">
             <VisitChecks visit={v} />
             {away && <RadiusDrawing flag={away} t={t} />}
             {/* VISIT-03: a visit away from home may be at a place the client goes often. A facility visit is checked at the facility. */}
             {can.approve && !v.facility && away && <SavePlaceDialog id={v.id} />}
             <SidePanelRows rows={more} />
-          </div>
-        </details>
+          </CollapseContent>
+        </Collapse>
       )}
     </SidePanelSection>
   );
@@ -240,6 +240,7 @@ export async function VisitPanel({
         {ended ? <>{log ?? noLog}{costs}{visit}</> : <>{visit}{noLog}{costs}</>}
 
         {v.note && (
+          // slop-ok: a box inside the panel, where a Card is a section with a line above it
           <div className="flex items-start gap-3 rounded-box border border-base-300 px-4 py-3">
             <NotebookPen aria-hidden className="mt-0.5 size-4 shrink-0 text-secondary" />
             <span className="flex min-w-0 flex-auto flex-col">

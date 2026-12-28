@@ -4,7 +4,7 @@
 import { Hono, type Context } from "hono";
 import { and, eq, inArray, isNotNull, isNull, ne, not, or, sql, type SQL } from "drizzle-orm";
 import { auditEvents, facilitySessions, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { listSort, MY_VISIT_VIEWS, myVisitStart, type MyVisitRow, type MyVisits, type MyVisitView, type VisitStatus, MY_LOG_SORT_START, MY_LOG_SORTS, SERVICE_LOG_VIEWS, SCHEDULE_MAX_DAYS, type ExpenseCategory, type ListSort, type MyLogSort, type MyServiceLogRow, type MyServiceLogs, type ServiceLogAttention, type ServiceLogGroup, type ServiceLogPeople, type VisitSummary, type MySchedule, type MyStatus, type MyTravel, type ServiceLogView, type TravelRow } from "@tendline/contracts";
+import { listSort, MY_VISIT_VIEWS, myVisitStart, type MyVisitRow, type MyVisits, type MyVisitView, VISIT_NO_LOG_STATUSES, type VisitStatus, MY_LOG_SORT_START, MY_LOG_SORTS, SERVICE_LOG_VIEWS, SCHEDULE_MAX_DAYS, type ExpenseCategory, type ListSort, type MyLogSort, type MyServiceLogRow, type MyServiceLogs, type ServiceLogAttention, type ServiceLogGroup, type ServiceLogPeople, type VisitSummary, type MySchedule, type MyStatus, type MyTravel, type ServiceLogView, type TravelRow } from "@tendline/contracts";
 import { audit } from "./audit.ts";
 import { sessionsWhere } from "./facility-sessions.ts";
 import { type Env, fail, zoneOf } from "./http.ts";
@@ -30,8 +30,7 @@ const VIEW: Record<ServiceLogView, SQL> = { todo: or(LOG.unsubmitted, LOG.sent_b
 /** A visit not submitted is late the agency's hours after check-out (D-42). */
 const lateAfter = (hours: number) => sql`${visits.checkOutAt} < now() - make_interval(hours => ${hours}::int)`;
 
-/** The visits that never had a service log to write, or do not have one yet. */
-const NO_LOG: readonly VisitStatus[] = ["scheduled", "cancelled", "missed"];
+const NO_LOG: readonly VisitStatus[] = VISIT_NO_LOG_STATUSES;
 
 /** Each visit with where its service log stands and what the row says about it. */
 async function workRows(tx: Tx, found: Row[], late: SQL, hours: number): Promise<MyVisitRow[]> {

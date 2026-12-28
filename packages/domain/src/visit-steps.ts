@@ -1,4 +1,4 @@
-import type { VisitDetail, VisitStage, VisitStep } from "@tendline/contracts";
+import { VISIT_STEPS, type VisitDetail, type VisitStage, type VisitStep } from "@tendline/contracts";
 import { visitStage } from "./visit-stage.ts";
 
 /** done: it happened. next: what the visit waits for; amber when someone has to act on it (late, sent back). */
@@ -10,7 +10,7 @@ export interface VisitStepState {
   attention: boolean;
 }
 
-const CHECKED: VisitStep[] = ["booked", "checked_in", "checked_out"];
+const CHECKED = VISIT_STEPS.slice(0, 3);
 /** How many steps of the full line are behind a visit. */
 const BEHIND: Partial<Record<VisitStage, number>> = { booked: 1, late: 1, now: 2, log: 3, sent_back: 3, review: 4, approved: 5, billed: 6 };
 

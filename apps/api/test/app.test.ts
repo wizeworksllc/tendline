@@ -1096,6 +1096,13 @@ describe("visits (VISIT-01)", () => {
     expect(week.items.map((v) => v.id)).toContain(visit.id);
     expect(week.items.every((v) => v.scheduledStart.day >= week.week && v.scheduledStart.day < shiftIso(week.week, 7))).toBe(true);
     expect((await get<VisitWeek>("/visits/week?week=nonsense")).today).toBe(agencyToday());
+    // VISIT-35: one person or one consultant narrows it; an ID nobody has gives nothing.
+    const theirs = await get<VisitWeek>(`/visits/week?week=${inDays(1)}&client=${clientId}&staff=${consultant}`);
+    expect(theirs.items.map((v) => v.id)).toContain(visit.id);
+    expect(theirs.items.every((v) => v.client.id === clientId && v.staff.id === consultant)).toBe(true);
+    expect(theirs.client?.id).toBe(clientId);
+    expect((await get<VisitWeek>(`/visits/week?week=${inDays(1)}&client=${crypto.randomUUID()}`)).items).toEqual([]);
+    expect((await get<VisitMap>(`/visits/map?client=${crypto.randomUUID()}`)).pins).toEqual([]);
     expect(list.counts.upcoming).toBe(list.items.length);
     expect((await get<VisitList>(`/visits?day=${inDays(1)}&view=done`)).items).toEqual([]);
   });
@@ -1254,15 +1261,15 @@ describe("visits (VISIT-01)", () => {
     expect((await at("view=approved")).items.map((x) => x.id)).toContain(done.id);
     expect((await at("view=billed")).items.map((x) => x.id)).not.toContain(done.id);
     expect(v).toMatchObject({ status: "approved", billedMonth: null, note: null });
-    // On an invoice, the visit reads as billed; Approved still holds it, as the hours do.
+    // On an invoice, of an old month and paid, so no billing test meets it, the visit reads as billed; Approved still holds it, as the hours do.
     await withTenant(t.app.db, { tenantId }, async (tx) => {
-      const [i] = await tx.execute<{ id: string }>(sql`insert into app.invoices (regional_center_id, month, lines, units, amount_cents, entered_on)
-        select regional_center_id, '2026-11-01', 1, 1, 100, '2026-12-01' from app.clients where id = ${v.client.id} returning id`);
+      const [i] = await tx.execute<{ id: string }>(sql`insert into app.invoices (regional_center_id, month, lines, units, amount_cents, entered_on, paid_cents, paid_on)
+        select regional_center_id, '2025-03-01', 1, 1, 100, '2025-04-01', 100, '2025-04-15' from app.clients where id = ${v.client.id} returning id`);
       const [l] = await tx.execute<{ id: string }>(sql`insert into app.invoice_lines (invoice_id, client_id, authorization_id, days, units, amount_cents)
-        values (${i!.id}, ${v.client.id}, ${v.authorization.id}, '[{"day":"2026-11-03","units":1}]'::jsonb, 1, 100) returning id`);
+        values (${i!.id}, ${v.client.id}, ${v.authorization.id}, '[{"day":"2025-03-03","units":1}]'::jsonb, 1, 100) returning id`);
       await tx.execute(sql`update app.visits set invoice_line_id = ${l!.id} where id = ${done.id}`);
     });
-    expect(await get<VisitDetail>(`/visits/${done.id}`)).toMatchObject({ status: "billed", billedMonth: "2026-11" });
+    expect(await get<VisitDetail>(`/visits/${done.id}`)).toMatchObject({ status: "billed", billedMonth: "2025-03" });
     for (const view of ["billed", "approved"]) expect((await at(`view=${view}`)).items.map((x) => x.id)).toContain(done.id);
     expect((await at("region=Nowhere")).total).toBe(0);
     // The spreadsheet is the same list, and never names a client in its own name.
@@ -3546,6 +3553,8 @@ describe("holidays (PLAT-07)", () => {
     const [h] = (await json<HolidaysPage>(added)).holidays;
     expect(h).toMatchObject({ day: `${later}-08-13`, name: "Staff training day", visits: 0 });
 
+    // PLAT-07 VISIT-35: the week of visits names it.
+    expect((await json<VisitWeek>(await call(app(), `/visits/week?week=${later}-08-13`, host))).holidays).toContainEqual({ day: `${later}-08-13`, name: "Staff training day" });
     const twice = await send("/settings/holidays", "POST", { day: `${later}-08-13`, name: "Again" });
     expect(twice.status).toBe(400);
     expect((await json<{ error: { message: string } }>(twice)).error.message).toMatch(/already a holiday/);
