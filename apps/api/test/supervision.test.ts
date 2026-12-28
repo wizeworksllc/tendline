@@ -127,6 +127,7 @@ describe("SUP supervision", () => {
     expect((await send("/settings/supervision", "PATCH", { percent: 5.55, meetings: 3 })).status).toBe(400);
     const res = await send("/settings/supervision", "PATCH", { percent: 10, meetings: 3 });
     expect(await res.json()).toEqual({ percent: 10, meetings: 3 });
+    expect(await get<object>("/settings/supervision")).toEqual({ percent: 10, meetings: 3 });
     const r = await get<SupervisionReport>("/reports/supervision?team=me", as(bcba));
     expect(r.rows.find((x) => x.person.id === c1)).toMatchObject({ targetMinutes: 60, state: "short" });
     await send("/settings/supervision", "PATCH", { percent: 5, meetings: 2 });

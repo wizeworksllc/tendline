@@ -98,6 +98,10 @@ describe("Time outside visits (TIME-01 to TIME-04)", () => {
     expect((await log(ana, { start: "15:00", end: "14:00", day: inDays(-3) })).status).toBe(400);
     const mine = await get<MyTime>("/me/time", ana);
     expect(mine.items.map((e) => e.id)).toEqual([made.id]);
+    // One not yet approved is taken back.
+    const extra = (await (await log(ana, { day: inDays(-4) })).json()) as TimeEntry;
+    expect((await send(`/me/time/${extra.id}`, "DELETE", undefined, ana)).status).toBe(204);
+    expect((await get<MyTime>("/me/time", ana)).items.map((e) => e.id)).toEqual([made.id]);
   });
 
   it("TIME-02 refuses time that overlaps the person's own visit or other logged time", async () => {

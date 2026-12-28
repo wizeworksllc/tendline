@@ -3,11 +3,11 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createHmac } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { importTenants, withTenant } from "@tendline/db";
+import { endIdleSessions, importTenants, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { memoryEmail } from "@tendline/adapter-email";
 import { createAuth, type Auth } from "@tendline/auth";
-import type { Me, StaffDetail } from "@tendline/contracts";
+import { IDLE_HEADER, type Me, type StaffDetail } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 import { sql } from "drizzle-orm";
 
@@ -23,8 +23,8 @@ function browser() {
   const jar = new Map<string, string>();
   return {
     jar,
-    async call(app: ReturnType<typeof createApp>, path: string, host: string, init: { method?: string; body?: unknown } = {}) {
-      const headers: Record<string, string> = { host, origin: `http://${host}` };
+    async call(app: ReturnType<typeof createApp>, path: string, host: string, init: { method?: string; body?: unknown; headers?: Record<string, string> } = {}) {
+      const headers: Record<string, string> = { host, origin: `http://${host}`, ...init.headers };
       if (jar.size) headers.cookie = [...jar].map(([k, v]) => `${k}=${v}`).join("; ");
       if (init.body !== undefined) headers["content-type"] = "application/json";
       const res = await app.request(`http://${host}/api/v1${path}`, {
@@ -60,6 +60,14 @@ function totp(secret: string, at = Date.now()) {
 const admin = () => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, auth });
 const app = () => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: false, auth, requireMfa: true });
 const json = <T>(res: Response) => res.json() as Promise<T>;
+
+/** The agency's rows about signing in, oldest first (PLAT-03). */
+async function accessRows() {
+  const [tk] = await t.owner.db.execute<{ id: string }>(sql`select id from platform.tenants where slug = 'tk'`);
+  return withTenant(t.app.db, { tenantId: tk!.id }, (tx) =>
+    tx.execute<{ action: string; actor_id: string | null; actor_type: string; detail: Record<string, unknown> }>(
+      sql`select action, actor_id, actor_type, detail from app.audit_events where entity = 'session' order by at, id`));
+}
 
 let person: StaffDetail;
 let secret: string;
@@ -143,11 +151,10 @@ describe("staff sign-in (PLAT-01)", () => {
     const before = await signIns();
     expect(before).toBeGreaterThan(0);
     // D-165: so is a wrong password, a sign-out and a new password. An address that is nobody's leaves a row with no person, and never what was typed.
-    const rows = () =>
-      withTenant(t.app.db, { tenantId: tk!.id }, (tx) =>
-        tx.execute<{ action: string; actor_id: string | null; actor_type: string; detail: Record<string, unknown> }>(
-          sql`select action, actor_id, actor_type, detail from app.audit_events where entity = 'session' order by at, id`));
+    const rows = accessRows;
     const had = await rows();
+    // D-166: turning two-step on is one row; the codes at later sign-ins are not.
+    expect(had.filter((r) => r.detail.twoStep)).toEqual([{ action: "update", actor_id: person.id, actor_type: "staff", detail: { twoStep: "on" } }]);
     expect(had).toContainEqual({ action: "sign_in_failed", actor_id: person.id, actor_type: "staff", detail: {} });
     expect(had).toContainEqual({ action: "update", actor_id: person.id, actor_type: "staff", detail: { fields: ["password"] } });
     expect((await browser().call(app(), "/auth/sign-in/email", TK, { body: { email: "nobody.here@example.test", password: "typed by mistake" } })).status).toBe(401);
@@ -201,6 +208,7 @@ describe("staff sign-in (PLAT-01)", () => {
     const dev = createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: false, auth, requireMfa: true, idleMinutes: 480 });
     expect((await pat.call(dev, "/me/nav-counts", TK)).status).toBe(200);
     await idle();
+    const before = (await accessRows()).length;
     const out = await pat.call(app(), "/me/nav-counts", TK);
     expect(out.status).toBe(401);
     expect(((await out.json()) as { error: { code: string } }).error.code).toBe("SIGNED_OUT_IDLE");
@@ -209,8 +217,55 @@ describe("staff sign-in (PLAT-01)", () => {
     expect(((await again.json()) as { error: { code: string } }).error.code).toBe("SIGNED_OUT_IDLE");
     const [ended] = await t.owner.db.execute<{ soon: boolean }>(sql`select expires_at <= now() + interval '2 minutes' as soon from auth.session where id = ${made!.id}`);
     expect(ended!.soon).toBe(true);
+    // D-166: logged once as a sign-out for being idle, whatever asks after.
+    await pat.call(app(), "/auth/sign-out", TK, { body: {} });
+    expect((await accessRows()).slice(before)).toEqual([{ action: "sign_out", actor_id: person.id, actor_type: "staff", detail: { idle: true } }]);
     // Signed in again for the tests that follow.
     expect((await pat.call(app(), "/auth/sign-in/email", TK, { body: { email: "pat.lee@example.test", password: PASSWORD } })).status).toBe(200);
+    expect((await pat.call(app(), "/auth/two-factor/verify-totp", TK, { body: { code: totp(secret) } })).status).toBe(200);
+  });
+
+  it("PLAT-01 PLAT-03 ends and logs a session nobody came back to, and says when the browser signed an idle person out (D-166)", async () => {
+    const again = async (host = TK) => {
+      const b = browser();
+      await b.call(app(), "/auth/sign-in/email", host, { body: { email: "pat.lee@example.test", password: PASSWORD } });
+      expect((await b.call(app(), "/auth/two-factor/verify-totp", host, { body: { code: totp(secret) } })).status).toBe(200);
+      return b;
+    };
+    const idleOut = { action: "sign_out", actor_id: person.id, actor_type: "staff", detail: { idle: true } };
+    // pat stays in use; the closed tab and the phone have not been used for 20 minutes.
+    await t.owner.db.execute(sql`update auth.session set last_seen_at = now() where app = 'staff'`);
+    const known = (await t.owner.db.execute<{ id: string }>(sql`select id from auth.session`)).map((s) => s.id);
+    const closed = await again();
+    const phone = await again("field.tk.localhost");
+    for (const { id } of await t.owner.db.execute<{ id: string }>(sql`select id from auth.session`)) {
+      if (!known.includes(id)) await t.owner.db.execute(sql`update auth.session set last_seen_at = now() - interval '20 minutes' where id = ${id}`);
+    }
+    const before = (await accessRows()).length;
+    // Dev's longer limit leaves it alone. Two copies of the API at once log it once.
+    expect(await endIdleSessions(t.app.db, 480)).toBe(0);
+    expect((await Promise.all([endIdleSessions(t.app.db, 15), endIdleSessions(t.app.db, 15)])).toSorted()).toEqual([0, 1]);
+    expect((await accessRows()).slice(before)).toEqual([idleOut]);
+    expect((await closed.call(app(), "/me/nav-counts", TK)).status).toBe(401);
+    expect((await phone.call(app(), "/me/nav-counts", "field.tk.localhost")).status).toBe(200);
+    expect((await pat.call(app(), "/me/nav-counts", TK)).status).toBe(200);
+
+    const open = await again();
+    const then = (await accessRows()).length;
+    await open.call(app(), "/auth/sign-out", TK, { body: {}, headers: { [IDLE_HEADER]: "1" } });
+    expect((await accessRows()).slice(then)).toEqual([idleOut]);
+  });
+
+  it("PLAT-01 PLAT-03 logs new backup codes and turning two-step off (D-166)", async () => {
+    const before = (await accessRows()).length;
+    expect((await pat.call(app(), "/auth/two-factor/generate-backup-codes", TK, { body: { password: "not this one" } })).status).toBe(400);
+    expect((await pat.call(app(), "/auth/two-factor/generate-backup-codes", TK, { body: { password: PASSWORD } })).status).toBe(200);
+    expect((await pat.call(app(), "/auth/two-factor/disable", TK, { body: { password: PASSWORD } })).status).toBe(200);
+    const said = (await accessRows()).slice(before).map((r) => r.detail.twoStep).filter(Boolean);
+    expect(said).toEqual(["codes", "off"]);
+    // On again for the tests that follow.
+    const { totpURI } = await json<{ totpURI: string }>(await pat.call(app(), "/auth/two-factor/enable", TK, { body: { password: PASSWORD } }));
+    secret = new URL(totpURI).searchParams.get("secret")!;
     expect((await pat.call(app(), "/auth/two-factor/verify-totp", TK, { body: { code: totp(secret) } })).status).toBe(200);
   });
 

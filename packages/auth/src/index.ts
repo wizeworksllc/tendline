@@ -22,6 +22,9 @@ import { setPasswordLink } from "./set-password-link.ts";
 /** Who signs in where: staff to the staff and consultant apps, families and facilities to the portal. */
 export type MemberRole = "staff" | "portal";
 
+/** What the console's own log calls each. */
+const CONSOLE_ACTION = { sign_in: "signed_in", sign_in_failed: "sign_in_failed", sign_out: "signed_out", password: "password_set", two_step: "two_step_changed" } as const;
+
 const ROLE_FOR_APP: Record<string, MemberRole | undefined> = { app: "staff", field: "staff", portal: "portal" };
 
 // The limits live in contracts so the sign-in screens show the same numbers.
@@ -93,16 +96,16 @@ export function createAuth(opts: AuthOptions) {
     return row?.on ?? false;
   };
 
-  // PLAT-03: a sign-in, a failed one, a sign-out or a new password, in the log of the place it was at. A failed one is
+  // PLAT-03: a sign-in, a failed one, a sign-out, a new password or a change to two-step, in the log of the place it was at. A failed one is
   // written after the answer, so an unknown address takes no longer than a known one.
-  const log = async (headers: Headers | undefined, what: AccessEvent["what"], userId: string | null) => {
+  const log = async (headers: Headers | undefined, what: AccessEvent["what"], userId: string | null, more: Pick<AccessEvent, "idle" | "twoStep"> = {}) => {
     const task = (async () => {
       if (onConsole(headers)) {
-        if (userId && what !== "password") await recordOperatorAccess(db, userId, what === "sign_out" ? "signed_out" : what === "sign_in" ? "signed_in" : what);
+        if (userId) await recordOperatorAccess(db, userId, CONSOLE_ACTION[what], more);
         return;
       }
       const place = await placeOf(headers);
-      if (place) await recordAccess(db, { tenantId: place.tenantId, userId, app: place.app === "app" ? "staff" : place.app, what });
+      if (place) await recordAccess(db, { tenantId: place.tenantId, userId, app: place.app === "app" ? "staff" : place.app, what, ...more });
     })();
     if (opts.background && what === "sign_in_failed") opts.background(task);
     else await task;
@@ -145,7 +148,7 @@ export function createAuth(opts: AuthOptions) {
       // PLAT-01 automatic logoff: a sign-in lasts SESSION_HOURS from when it was made. Use does not stretch it.
       expiresIn: 60 * 60 * SESSION_HOURS,
       disableSessionRefresh: true,
-      additionalFields: { activeOrganizationId: { type: "string", required: false, input: false } },
+      additionalFields: { activeOrganizationId: { type: "string", required: false, input: false }, app: { type: "string", required: false, input: false } },
     },
     emailAndPassword: {
       enabled: true,
@@ -178,6 +181,15 @@ export function createAuth(opts: AuthOptions) {
     },
     rateLimit: { enabled: opts.rateLimit ?? true, window: 60, max: 30 },
     databaseHooks: {
+      // PLAT-03: a person's own two-step sign-in, turned on or off.
+      user: {
+        update: {
+          after: async (user, ctx) => {
+            if (!ctx?.path?.startsWith("/two-factor/")) return;
+            await log(ctx.headers ?? ctx.request?.headers, "two_step", user.id, { twoStep: (user as { twoFactorEnabled?: boolean }).twoFactorEnabled ? "on" : "off" });
+          },
+        },
+      },
       session: {
         create: {
           // TEN-02: a session belongs to the agency it was made on, and only a member of that agency gets one.
@@ -185,7 +197,7 @@ export function createAuth(opts: AuthOptions) {
             const headers = ctx?.headers ?? ctx?.request?.headers;
             if (onConsole(headers)) {
               if (!(await operatorForUser(db, session.userId))) throw new APIError("FORBIDDEN", { message: "This account can't sign in here" });
-              return { data: { ...session, activeOrganizationId: null } };
+              return { data: { ...session, activeOrganizationId: null, app: "console" } };
             }
             const place = await placeOf(headers);
             if (!place || !(await isMember(session.userId, place.tenantId, place.role))) {
@@ -195,7 +207,7 @@ export function createAuth(opts: AuthOptions) {
               }
               throw new APIError("FORBIDDEN", { message: "This account can't sign in here" });
             }
-            return { data: { ...session, activeOrganizationId: place.tenantId } };
+            return { data: { ...session, activeOrganizationId: place.tenantId, app: place.app === "app" ? "staff" : place.app } };
           },
           // PLAT-03: the sign-in goes in the agency's audit log, or the operator log on the console.
           // With two-step on, the password step's session is deleted at once by the two-factor plugin

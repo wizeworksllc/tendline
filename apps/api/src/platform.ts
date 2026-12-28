@@ -192,7 +192,7 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     const found = await opts.auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null);
     if (!found || found.session.activeOrganizationId) return null;
     // PLAT-01 automatic logoff, as on the office app.
-    if (!(await sessionInUse(db, found.session.id, opts.idleMinutes))) return "idle";
+    if (!(await sessionInUse(db, found.session.id, opts.idleMinutes, "console"))) return "idle";
     const op = await operatorForUser(db, found.user.id);
     if (!op) return null;
     if (opts.requireMfa && !found.user.twoFactorEnabled) return "mfa";

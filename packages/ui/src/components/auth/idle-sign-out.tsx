@@ -11,7 +11,7 @@
 import { PageNote } from "../page-note/page-note";
 import { useEffect, useRef, useState } from "react";
 import { AlertContent, AlertDescription, AlertTitle, AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle, Button } from "@wizeworks/silicaui-react";
-import { IDLE_OUT, SIGNED_OUT_IDLE } from "@tendline/contracts";
+import { IDLE_HEADER, IDLE_OUT, SIGNED_OUT_IDLE } from "@tendline/contracts";
 import { authWords, type Lang } from "@tendline/i18n";
 import { lastUse, markUse, watchUse } from "./last-use";
 import { leaveWithoutAsking } from "./leave-guard";
@@ -32,7 +32,7 @@ const SIGN_IN = "/sign-in";
  * also gets the page to come back to.
  */
 async function signOutIdle(note: string | null, at: string, to: string): Promise<void> {
-  await fetch(at, { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }).catch(() => null);
+  await fetch(at, { method: "POST", headers: { "content-type": "application/json", ...(note === IDLE_OUT ? { [IDLE_HEADER]: "1" } : {}) }, body: "{}" }).catch(() => null);
   const here = location.pathname + location.search;
   const q = new URLSearchParams();
   if (note) q.set("out", note);

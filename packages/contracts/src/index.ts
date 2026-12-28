@@ -5070,6 +5070,10 @@ export const DATA_EXPORT_HISTORY = 10;
 export const AUDIT_VISIT_PARTS = ["receipt", "log", "place", "goals", "behavior", "note", "voice"] as const;
 export type AuditVisitPart = (typeof AUDIT_VISIT_PARTS)[number];
 
+/** D-166: two-step sign-in turned on or off, or new backup codes made. */
+export const TWO_STEP_CHANGES = ["on", "off", "codes"] as const;
+export type TwoStepChange = (typeof TWO_STEP_CHANGES)[number];
+
 export interface AuditEntry {
   id: string;
   at: LocalTime;
@@ -5085,10 +5089,12 @@ export interface AuditEntry {
   /** Who used the family portal, by initials; null for everyone else. */
   contact: string | null;
   /** Safe facts kept with the entry: the report read, the list opened, the fields changed, the reason for break-glass. Never client data. */
-  detail: { report?: string; list?: string; fields?: string[]; status?: string; reason?: string; count?: number; course?: string; lesson?: number; completed?: boolean; ended?: boolean; certificate?: boolean; event?: "started" | "ended" | "checked" | "removed" | "sent"; host?: string; ticket?: string; operator?: string; until?: string; card?: string; replaced?: string; version?: number; kind?: string; staffId?: string; facilityId?: string;
+  detail: { report?: string; list?: string; fields?: string[]; status?: string; reason?: string; count?: number; course?: string; lesson?: number; completed?: boolean; ended?: boolean; certificate?: boolean; event?: "started" | "ended" | "left" | "checked" | "removed" | "sent"; host?: string; ticket?: string; operator?: string; until?: string; card?: string; replaced?: string; version?: number; kind?: string; staffId?: string; facilityId?: string;
     /** D-165: miles and expenses, before and after; the part of the visit; and an approved log sent back to review by the change. */
     miles?: { now: number; was: number | null }; expense?: { did: "added" | "changed" | "removed"; category: ExpenseCategory; cents: number; wasCents: number | null };
-    part?: AuditVisitPart; reopened?: boolean };
+    part?: AuditVisitPart; reopened?: boolean;
+    /** D-166: signed out, or support access left, for being idle; and what changed about two-step sign-in. */
+    idle?: boolean; twoStep?: TwoStepChange };
 }
 
 /** GET /api/v1/settings/audit */
@@ -5329,6 +5335,8 @@ export const IDLE_OUT = "idle";
 export const LOCKED_OUT = "locked";
 /** The API's error code when it ended a session for being idle. */
 export const SIGNED_OUT_IDLE = "SIGNED_OUT_IDLE";
+/** D-166: sent ("1") with a sign-out the browser makes because nobody used it, so the audit log says so. */
+export const IDLE_HEADER = "x-tendline-idle";
 
 /** GET /api/v1/me: the signed-in staff member (PLAT-01). */
 export interface Me {
@@ -6610,7 +6618,7 @@ export const OPERATOR_EVENT_ACTIONS = [
   "restore_test_logged", "walkthrough_answered",
   "usage_downloaded", "release_notes_sent",
   "course_published", "course_sent", "course_taken_back", "course_retired", "course_restored", "course_edited",
-  "signed_in", "sign_in_failed", "signed_out", "support_opened",
+  "signed_in", "sign_in_failed", "signed_out", "support_opened", "two_step_changed", "password_set",
 ] as const;
 export type OperatorEventAction = (typeof OPERATOR_EVENT_ACTIONS)[number];
 /** D-159: what the operator audit log can be sorted by. It starts with the newest. */
@@ -6640,6 +6648,9 @@ export interface OperatorEventDetail {
   access?: BreakGlassAccess;
   hours?: number;
   ticket?: string;
+  /** signed_out: for being idle. two_step_changed: what changed. */
+  idle?: boolean;
+  twoStep?: TwoStepChange;
   /** restore_test_logged */
   testedOn?: string;
   passed?: boolean;

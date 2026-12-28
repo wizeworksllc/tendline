@@ -296,7 +296,7 @@ export function createApp(opts: AppOptions) {
     if (!auth) return null;
     const found = await auth.api.getSession({ headers: c.req.raw.headers }).catch(() => null);
     if (!found || found.session.activeOrganizationId !== tenantId) return null;
-    if (timed && !(await sessionInUse(db, found.session.id, idleMinutes))) return "idle";
+    if (timed && !(await sessionInUse(db, found.session.id, idleMinutes, "staff"))) return "idle";
     const [row] = await withTenant(db, { tenantId }, (tx) =>
       tx.select({ id: staff.id, active: staff.active, roles: staff.roles }).from(staff).where(eq(staff.userId, found.user.id)),
     );
@@ -312,7 +312,7 @@ export function createApp(opts: AppOptions) {
   };
 
   // TEN-10: support access trades the console's one-time ticket for a session here, before the sign-in check.
-  app.route("/support", supportRoutes(db, { hostOf }));
+  app.route("/support", supportRoutes(db, { hostOf, idleMinutes }));
 
   // Everything below is tenant data: tenant from host, then a signed-in user.
   app.use("/*", async (c, next) => {

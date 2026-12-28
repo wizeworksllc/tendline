@@ -5,7 +5,7 @@ import { Hono, type Context } from "hono";
 import { sql, type SQL } from "drizzle-orm";
 import { auditEvents, withTenant, type Db, type Tx } from "@tendline/db";
 import {
-  EXPENSE_CATEGORIES,
+  EXPENSE_CATEGORIES, TWO_STEP_CHANGES,
   AUDIT_CUSTOM_MAX_DAYS,
   AUDIT_LOG_QUERY,
   AUDIT_RANGES,
@@ -102,7 +102,10 @@ function entryOut(r: Row): AuditEntry {
   if (typeof d.reason === "string") detail.reason = d.reason;
   if (typeof d.count === "number") detail.count = d.count;
   // TEN-10: support access from the console: who, the ticket, and until when.
-  if (d.event === "started" || d.event === "ended" || d.event === "checked" || d.event === "removed" || d.event === "sent") detail.event = d.event;
+  if (d.event === "started" || d.event === "ended" || d.event === "left" || d.event === "checked" || d.event === "removed" || d.event === "sent") detail.event = d.event;
+  if (d.idle === true) detail.idle = true;
+  const twoStep = TWO_STEP_CHANGES.find((x) => x === d.twoStep);
+  if (twoStep) detail.twoStep = twoStep;
   // D-165: what changed on a visit, in the row's own facts. Codes, numbers and yes or no; never words anyone wrote.
   if (typeof d.mileage === "number") detail.miles = { now: d.mileage, was: typeof d.was === "number" ? d.was : null };
   const cents = (v: unknown) => (typeof v === "number" ? v : null);

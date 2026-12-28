@@ -78,7 +78,8 @@ function sessionText(e: AuditEntry, lang: Lang): string {
   const w = staffWords(lang).settings.audit;
   if (e.action === "break_glass") return w.readAccess(e.detail.reason ?? w.notGiven);
   if (e.action === "sign_in_failed") return w.wrongSignIn;
-  if (e.action === "sign_out") return w.signedOut;
+  if (e.action === "sign_out") return e.detail.idle ? w.signedOutIdle : w.signedOut;
+  if (e.detail.twoStep) return w.twoStep[e.detail.twoStep];
   return e.action === "update" ? w.newPassword : w.signedIn;
 }
 
@@ -222,6 +223,7 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
       return e.client ? { text: [kind, e.detail.card, initials].filter(Boolean).join(" · "), href: `/individuals/${e.client.id}/visit-code` } : { text: kind, href: null };
     case "support_access":
       // TEN-10: who from Tendline, why, and until when; or that it ended.
+      if (e.detail.event === "left") return { text: [w.left(kind, Boolean(e.detail.idle)), e.detail.operator].filter(Boolean).join(" · "), href: null };
       return { text: e.detail.event === "ended" ? w.ended(kind) : [kind, e.detail.operator, e.detail.reason, e.detail.ticket].filter(Boolean).join(" · "), href: null };
     case "team_member":
       return e.client ? { text: `${kind} · ${initials}`, href: `/individuals/${e.client.id}/team` } : { text: kind, href: null };

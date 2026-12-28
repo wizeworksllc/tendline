@@ -1,0 +1,20 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "place": "settings"
+    }
+  },
+  "requirements": [
+    "PLAT-01",
+    "PLAT-03"
+  ],
+  "en": {
+    "title": "The audit log keeps idle sign-outs",
+    "text": "It now shows when someone is signed out for not using the app, and when someone turns two-step sign-in on or off."
+  },
+  "es": {
+    "title": "El registro guarda cierres por falta de uso",
+    "text": "Ahora muestra cuando la sesión de alguien se cierra por falta de uso, y cuando alguien activa o desactiva el inicio de sesión en dos pasos."
+  }
+}

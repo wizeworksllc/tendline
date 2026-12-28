@@ -248,6 +248,8 @@ describe("portal invites (PORTAL-01)", () => {
     const out = await tablet.call("/portal/me", PORTAL);
     expect(out.status).toBe(401);
     expect(((await out.json()) as { error: { code: string } }).error.code).toBe("SIGNED_OUT_IDLE");
+    const [row] = await withTenant(t.app.db, { tenantId }, (tx) => tx.execute<{ detail: object }>(sql`select detail from app.audit_events where actor_type = 'portal' and action = 'sign_out' order by at desc limit 1`));
+    expect(row!.detail).toEqual({ idle: true });
     // Her other sign-in, still in use, is not touched.
     expect((await rosa.call("/portal/me", PORTAL)).status).toBe(200);
   });

@@ -120,9 +120,13 @@ function detail(e: OperatorEvent): ReactNode {
           {d.agencies !== undefined && <span className="text-sm text-secondary">{t.training.sentTo(d.agencies, d.people ?? 0)}</span>}
         </span>
       );
+    case "signed_out":
+      return d.idle ? <>Not in use</> : null;
+    case "two_step_changed":
+      return d.twoStep ? <>{{ on: "Turned on", off: "Turned off", codes: "New backup codes" }[d.twoStep]}</> : null;
     case "signed_in":
     case "sign_in_failed":
-    case "signed_out":
+    case "password_set":
       return null;
   }
 }
