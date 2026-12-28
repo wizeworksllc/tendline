@@ -32,8 +32,8 @@ export async function startNote(client: string, template: string, visit: string)
 }
 
 /**
- * Saves a note, and with `submit` sends it in, which locks it. `id`: the note already on file, if any, so another
- * attempt after a refusal keeps to the same note.
+ * Writes a note down, then sends it in when asked to, which locks it. `id`: the note already on file, if any, so a
+ * second press after a refusal keeps to the same note.
  */
 export async function saveNote(n: { id: string | null; client: string; visit: string | null; template: string; answers: NoteAnswers; submit: boolean }): Promise<{ id: string | null; error: string | null }> {
   const answers = n.answers;
