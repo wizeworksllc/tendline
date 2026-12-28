@@ -131,7 +131,8 @@ What needs a look is the app's pill (`PageAlerts`, D-158), never a box over the 
 
 **The tiles**
 
-- One short row, two to five. The first is the whole list. Amber is soon a problem, red is a problem, and a tile at 0 is grey.
+- One short row, two to five. The first is the whole list. The colours are the agency's own (D-168): the first tile is its main colour, the rest are light mixes of it. Amber is soon a problem and red is a problem, the same for every agency, and a tile at 0 is grey.
+- Visits on a calendar use the same colours (`visitColor`): light main is booked, the accent is happening now, a stronger light main is done, amber needs someone. The whole visit has the colour, never one edge.
 - Every tile opens the rows it counts, a grey one too, and each has the same arrow (D-157). The one in use has an outline.
 - A page with no numbers people act on has no tiles, so more rows show.
 

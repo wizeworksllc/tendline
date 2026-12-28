@@ -1,17 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Card, CardBody, EmptyState, Heading, List, ListRow, Table } from "@wizeworks/silicaui-react";
-import { clickableCardClasses } from "@wizeworks/silicaui-react/server";
 import type { VisitSummary } from "@tendline/contracts";
+import { visitStage } from "@tendline/domain";
 import { hoursWords } from "@tendline/i18n";
 import { ChevronLeft, ChevronRight, MapPin } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
+import { visitColor, VisitStageLine } from "@tendline/ui/visit-look";
 import { StateLabel } from "@/components/state-label";
 import { clientLabel, listName, seesAllNames } from "@/lib/clients";
 import { currentUser } from "@/lib/session";
 import { weekLabel } from "@/lib/crisis";
 import { showsState, shiftDay, visitState, weekdayShort } from "@/lib/visits";
-import { EDGE } from "../../day-timeline";
 import { SetUp } from "@/components/settings/set-up";
 import { getWords } from "@/lib/lang";
 import { weekVisits } from "../../data";
@@ -28,30 +28,29 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * One visit on the board: when and whose, on one line (CLIENT-01: "Zepeda, N." for
- * an Owner or Operations, initials for others). Its state colours the left edge;
- * a word shows only when it is not plain booked. The whole card opens the visit.
+ * an Owner or Operations, initials for others). Its colour is where it
+ * stands (D-168); a word shows only when it is not plain booked. All of it opens the visit.
  */
 async function Chip({ v, fullNames }: { v: VisitSummary; fullNames: boolean }) {
-  const { lang, t, f } = await getWords();
-  const state = visitState(v, lang);
+  const { t, terms, f } = await getWords();
+  const stage = visitStage(v);
+  const says = terms.visitStage[stage];
   const name = clientLabel(v.client, fullNames, true);
   const time = f.clock(v.scheduledStart.time);
   return (
     <Link
       href={`/visits/${v.id}`}
-      title={`${f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)} · ${fullNames ? listName(v.client) : name} · ${state.text}`}
-      className={clickableCardClasses({ className: `border-s-4 no-underline ${EDGE[state.tone]}` })}
+      title={`${f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)} · ${fullNames ? listName(v.client) : name} · ${says}`}
+      className={`flex min-w-0 flex-col items-start gap-0.5 rounded-field px-2 py-1.5 text-sm no-underline hover:brightness-97 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-base-content ${visitColor(stage)}`}
     >
-      <CardBody className="items-start gap-1 px-2 py-1.5 text-sm">
         <span className="flex w-full min-w-0 flex-wrap gap-x-1">
-          <span className="shrink-0 whitespace-nowrap tabular-nums text-secondary">{time}</span>
+          <span className="shrink-0 whitespace-nowrap tabular-nums">{time}</span>
           {/* S20: the name moves whole under the time when the column is narrow; it cuts only if longer than the whole card. */}
           <span className="max-w-full truncate font-semibold">{name}</span>
         </span>
-        {showsState(v) && <StateLabel {...state} size="sm" />}
+        {stage !== "booked" && <VisitStageLine stage={stage} text={says} />}
         {/* PLAT-08: the link is named by what shows, then the rest out of sight. */}
-        <span className="sr-only">{t.visits.visits.timeline.blockRest(showsState(v) ? null : state.text, f.clock(v.scheduledEnd.time))}</span>
-      </CardBody>
+        <span className="sr-only">{t.visits.visits.timeline.blockRest(stage === "booked" ? says : null, f.clock(v.scheduledEnd.time))}</span>
     </Link>
   );
 }

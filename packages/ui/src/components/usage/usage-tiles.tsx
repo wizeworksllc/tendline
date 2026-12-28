@@ -111,7 +111,7 @@ export function UsageTiles({ usage, app, name, logs }: UsageTilesProps) {
                 type="button"
                 aria-pressed={x === who}
                 onClick={() => app.navigate(barHref(app.path, params, { who: x === "all" ? "" : x }))}
-                className={`flex min-h-9 cursor-pointer items-center justify-between gap-2 rounded-field px-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-current @2xl:min-h-8.5 ${x === who ? "bg-base-100 text-tile-main" : "bg-white/14 hover:bg-white/25"}`}
+                className={`flex min-h-9 cursor-pointer items-center justify-between gap-2 rounded-field px-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-current @2xl:min-h-8.5 ${x === who ? "bg-base-100 text-tile-main-text" : "bg-tile-main-soft hover:brightness-95"}`}
               >
                 {w.cards[x]}
                 <span className="tabular-nums">{amount(usageTotals(of(x)).find((t) => t.unit === unit)?.numbers.scheduled ?? 0)}</span>

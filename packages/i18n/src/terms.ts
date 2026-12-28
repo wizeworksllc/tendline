@@ -90,6 +90,7 @@ import type {
   PartnerPayer,
   SessionOutcome,
   FacilityType,
+  VisitStage,
   VisitStatus,
   VisitView,
   WorksheetGrouping,
@@ -156,6 +157,8 @@ export interface Terms {
   rounding: Record<UnitRounding, string>;
   language: Record<Language, string>;
   visitStatus: Record<VisitStatus, string>;
+  /** D-168: where a visit stands, from booked to billed. */
+  visitStage: Record<VisitStage, string>;
   visitView: Record<VisitView, string>;
   /** The colour key on the Visits map. */
   visitPinState: Record<VisitPinState, string>;
@@ -456,6 +459,7 @@ const en: Terms = {
     cancelled: "Cancelled",
     missed: "Missed",
   },
+  visitStage: { booked: "Booked", late: "Late", now: "In progress", log: "Log to write", review: "In review", sent_back: "Sent back", approved: "Approved", billed: "Billed", missed: "Missed", cancelled: "Cancelled" },
   visitView: { all: "All", attention: "Needs attention", upcoming: "Upcoming", done: "Done", cancelled: "Cancelled" },
   visitPinState: { verified: "Verified", in_progress: "In progress", review: "Needs review", other: "Not verified" },
   contentKind: { announcement: "Announcement", article: "Library" },
@@ -1212,6 +1216,7 @@ const es: Terms = {
     cancelled: "Cancelada",
     missed: "Perdida",
   },
+  visitStage: { booked: "Programada", late: "Tarde", now: "En curso", log: "Falta el registro", review: "En revisión", sent_back: "Devuelta", approved: "Aprobada", billed: "Facturada", missed: "Perdida", cancelled: "Cancelada" },
   visitView: { all: "Todas", attention: "Requieren atención", upcoming: "Próximas", done: "Terminadas", cancelled: "Canceladas" },
   visitPinState: { verified: "Verificada", in_progress: "En curso", review: "Por revisar", other: "Sin verificar" },
   contentKind: { announcement: "Anuncio", article: "Biblioteca" },

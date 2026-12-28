@@ -1488,6 +1488,9 @@ export interface SessionToBill {
 
 /** Where a visit's lifecycle stands. Cancelled visits stay on record with their reason. */
 export const VISIT_STATUSES = ["scheduled", "in_progress", "submitted", "approved", "sent_back", "billed", "locked", "cancelled", "missed"] as const;
+/** D-168: where a visit stands, from booked to billed, and the ways it can go another way. visitStage in @tendline/domain works it out. */
+export const VISIT_STAGES = ["booked", "late", "now", "log", "review", "sent_back", "approved", "billed", "missed", "cancelled"] as const;
+export type VisitStage = (typeof VISIT_STAGES)[number];
 export type VisitStatus = (typeof VISIT_STATUSES)[number];
 /** VISIT-01 (D-55): why a visit that was due did not happen. The words live in i18n. */
 export const MISSED_REASONS = ["not_home", "late_cancel", "client_ill", "staff_unable", "other"] as const;
