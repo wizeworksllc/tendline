@@ -6,10 +6,10 @@ import { getWords } from "@/lib/lang";
 import { readerZone } from "@/lib/zone";
 import { RenewalDayDialog, RenewalRequestDialog } from "../dialogs";
 
-const TONE: Record<RenewalRequest["status"], Tone> = { draft: "warning", sent: "waiting", answered: "ok" };
+export const TONE: Record<RenewalRequest["status"], Tone> = { draft: "warning", sent: "waiting", answered: "ok" };
 
 /** Where a request stands, in words: "Draft, not sent", "Sent Mar 2 by Renata Alvarez", "Answered Mar 20". */
-async function statusText(r: RenewalRequest): Promise<string> {
+export async function statusText(r: RenewalRequest): Promise<string> {
   const { t, terms, f } = await getWords();
   const w = t.clients.renewal;
   if (r.status === "answered" && r.answeredOn) return w.answered(f.dateShort(r.answeredOn));

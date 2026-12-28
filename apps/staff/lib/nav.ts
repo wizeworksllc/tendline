@@ -1,9 +1,9 @@
 // The staff sidebar's items (docs/07-standards/navigation.md §4). One typed
 // list: who sees each item, its count, its requirement, and when it is built.
-import { STAFF_ROLES, type StaffRole } from "@tendline/contracts";
+import { AUTHORIZATION_LIST_ROLES, STAFF_ROLES, type StaffRole } from "@tendline/contracts";
 import type { NavKey } from "@tendline/i18n";
 import {
-  Bell, Building2, CalendarDays, CalendarOff, Clock, Contact, Newspaper, ChartColumn, FileText, GraduationCap, IdCard, Inbox, Landmark, ListTodo, Mail, MapPin, MessagesSquare, NotebookPen, PhoneCall, Receipt, ShieldAlert, Tag, Users,
+  Bell, Building2, CalendarDays, CalendarOff, Clock, Contact, Newspaper, ChartColumn, FileText, GraduationCap, IdCard, Inbox, Landmark, ListTodo, Mail, MapPin, MessagesSquare, NotebookPen, PhoneCall, Receipt, ShieldAlert, ShieldCheck, Tag, Users,
   type LucideIcon,
 } from "@tendline/ui/icons";
 
@@ -12,7 +12,7 @@ export type Role = StaffRole;
 export const ALL_STAFF: readonly Role[] = STAFF_ROLES;
 
 /** Keys of GET /api/v1/me/nav-counts (§8). */
-export type CountKey = "approvals" | "referrals" | "messages" | "billingHolds" | "expiringCredentials" | "myTraining" | "notices" | "news" | "tasks" | "timeToApprove" | "incidents" | "timeOffToApprove" | "staffMessages";
+export type CountKey = "approvals" | "referrals" | "messages" | "billingHolds" | "expiringCredentials" | "myTraining" | "notices" | "news" | "tasks" | "timeToApprove" | "incidents" | "timeOffToApprove" | "staffMessages" | "authorizations";
 
 export interface NavEntry {
   id: string;
@@ -46,6 +46,8 @@ export const NAV: readonly NavEntry[] = [
   { id: "referrals", section: "caseload", labelKey: "referrals", countLabelKey: "referralsCount", href: "/referrals", icon: Inbox, roles: ["owner", "operations"], countKey: "referrals", req: "REF-04" },
   { id: "messages", section: "caseload", labelKey: "messages", countLabelKey: "messagesCount", href: "/messages", icon: Mail, roles: ["owner", "operations"], countKey: "messages", req: "WEB-16" },
   { id: "clients", section: "caseload", labelKey: "clients", href: "/individuals", icon: Users, roles: ALL_STAFF, req: "CLIENT-01" },
+  // AUTH-08, D-171: the count is what ends soon or runs low with no renewal request. Billing alone gets none.
+  { id: "authorizations", section: "caseload", labelKey: "authorizations", countLabelKey: "authorizationsCount", href: "/authorizations", icon: ShieldCheck, roles: AUTHORIZATION_LIST_ROLES, countKey: "authorizations", req: "AUTH-08" },
   // D-89: who the agency works with, out of Settings. Open to the roles that read the agency's settings and billing.
   { id: "regionalCenters", section: "caseload", labelKey: "regionalCenters", href: "/regional-centers", icon: Landmark, roles: ["owner", "operations", "billing"], req: "PLAT-07" },
   // D-147: every service at every center. The same readers as Regional Centers, which it is a part of.

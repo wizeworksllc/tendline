@@ -58,7 +58,7 @@ describe("Set up (D-147)", () => {
 });
 
 describe("the search finds what to do (PLAT-05, D-147)", () => {
-  const none = { settings: false, intake: false, schedule: false, staff: false, crisisLog: false, billing: false };
+  const none = { settings: false, intake: false, schedule: false, staff: false, crisisLog: false, billing: false, authorizations: false };
 
   it("PLAT-05 D-147 each action opens a page that exists", () => {
     for (const a of PALETTE_ACTIONS) expect(existsSync(`${root}app${a.href}/page.tsx`), a.href).toBe(true);

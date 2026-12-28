@@ -74,12 +74,13 @@ export interface ServiceOption {
 }
 
 /** AUTH-07: the old version is kept as it was. Visits not yet billed move to the new one. */
-export function ChangeTermsDialog({ clientId, auth }: { clientId: string; auth: Authorization }) {
+/** full: a button as tall as the others, in a panel's foot. */
+export function ChangeTermsDialog({ clientId, auth, full = false }: { clientId: string; auth: Authorization; full?: boolean }) {
   const { t, f } = useWords();
   const w = t.clients.dialogs;
   return (
     <FormDialog
-      trigger={<Button size="sm" className="max-sm:min-h-11">{w.changeTerms}</Button>}
+      trigger={full ? <Button>{w.changeTerms}</Button> : <Button size="sm" className="max-sm:min-h-11">{w.changeTerms}</Button>}
       title={w.changeTitle(auth.number)}
       description={w.changeText(auth.version + 1, auth.version)}
       action={changeAuthorization.bind(null, clientId, auth.id)}

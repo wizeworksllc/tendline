@@ -47,6 +47,9 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [READ, p("/centers/:id/authorizations"), needAll("authorizations", "read")],
   [READ, p("/centers/:id/invoices"), need("billing_worksheets", "read")],
 
+  // AUTH-08 (D-171): every authorization in one list. The handler refuses a consultant, who reads units left only.
+  [READ, p("/authorizations(/export|/:id)?"), need("authorizations", "read")],
+
   // VISIT-17 (D-111): Community partners for the office. The handler leaves out what the reader's roles do not see.
   [READ, p("/partners(/:id)?"), need("settings", "read")],
 

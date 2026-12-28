@@ -1,0 +1,26 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations",
+        "billing",
+        "bcba"
+      ],
+      "place": "authorizations"
+    }
+  },
+  "website": true,
+  "requirements": [
+    "AUTH-08"
+  ],
+  "en": {
+    "title": "See every authorization in one list",
+    "text": "Open Authorizations in the sidebar. See what ends soon, what runs low, and who still needs a renewal request."
+  },
+  "es": {
+    "title": "Vea todas las autorizaciones en una lista",
+    "text": "Abra Autorizaciones en el menú lateral. Vea cuáles vencen pronto, a cuáles les quedan pocas unidades y para cuáles falta pedir la renovación."
+  }
+}

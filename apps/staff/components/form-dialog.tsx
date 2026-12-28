@@ -19,7 +19,7 @@ type Action = (prev: FormState, form: FormData) => Promise<FormState>;
  */
 const FieldErrors = createContext<{ errors: Record<string, string>; clear: (name: string) => void }>({ errors: {}, clear: () => {} });
 
-function useFieldError(name: string) {
+export function useFieldError(name: string) {
   const { errors, clear } = use(FieldErrors);
   const error = errors[name];
   return { error, status: error ? { status: "error" as const } : {}, onInput: error ? () => clear(name) : undefined };

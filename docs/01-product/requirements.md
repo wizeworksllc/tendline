@@ -32,6 +32,7 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 | AUTH-05 | M | Block over-scheduling | Scheduling beyond remaining units or outside dates shows a warning that must be acknowledged |
 | AUTH-06 | M | Renewal tracking | "Renewal requested" status with date and who requested it. Each renewal request (units, dates, why) is kept on the authorization as draft, sent or answered, and downloaded as a PDF that staff send themselves (D-54) |
 | AUTH-07 | M | History | Authorizations are never overwritten; changes create a new version |
+| AUTH-08 | M | One list of every authorization | Owner, Operations, Billing and BCBA open Authorizations from the sidebar; a BCBA sees their own individuals. It starts on the open ones, what ends first on top, with filters for ending soon, low units, renewal requested and ended. One opens beside the list with what is left, its visits and, for Owner and Operations, the next step. The sidebar counts those that end within 30 days or have under a fifth left and no renewal request; Billing gets no count (D-171) |
 
 ## VISIT: Field visits (consultant app)
 
