@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { VisitStage } from "@tendline/contracts";
+import { visitPlaceText } from "@tendline/i18n";
 import { visitColor, VisitStageLine } from "@tendline/ui/visit-look";
 import { clientName } from "@/lib/format";
 import type { getWords } from "@/lib/lang";
@@ -12,7 +13,7 @@ const badge = (stage: VisitStage, says: string | null) => (says ? { text: says, 
 type Words = Awaited<ReturnType<typeof getWords>>;
 
 /** What one booking says wherever it shows: its times, who or where, what, where it opens and its state. */
-export function entryOf(b: Booked, { t, terms, f }: Words) {
+export function entryOf(b: Booked, { t, terms, f, lang }: Words) {
   if (b.kind === "visit") {
     const v = b.visit;
     const stage = myStage(v);
@@ -24,7 +25,7 @@ export function entryOf(b: Booked, { t, terms, f }: Words) {
       start: f.clock(v.scheduledStart.time),
       range: f.clockRange(v.scheduledStart.time, v.scheduledEnd.time),
       who: clientName(v.client),
-      what: [v.service.name, terms.visitLocation[v.location]].join(" · "),
+      what: [v.service.name, visitPlaceText(v, lang)].join(" · "),
       stage,
       says,
       state: badge(stage, says),

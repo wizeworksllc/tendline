@@ -15,7 +15,7 @@ const place = (located: Located | null, more: Partial<Parameters<typeof placeRow
 
 describe("before check-in", () => {
   it("VISIT-22 says the right place with the address, and when the address is new", () => {
-    expect(place(at(home.lat))).toMatchObject({ tone: "ok", title: "You are at the right place", text: "1 Fake Lane, Fresno" });
+    expect(place(at(home.lat))).toMatchObject({ tone: "ok", title: "You are at the right location", text: "1 Fake Lane, Fresno" });
     expect(place(at(home.lat), { moved: true }).text).toBe("1 Fake Lane, Fresno. New address since your last visit.");
   });
 
@@ -25,7 +25,7 @@ describe("before check-in", () => {
     expect(row.text).toBe("From 1 Fake Lane, Fresno. You can still check in, and your supervisor reviews the visit.");
   });
 
-  it("VISIT-22 a saved place counts as the right place", () => {
+  it("VISIT-22 a saved location counts as the right one", () => {
     const there = home.lat + 0.02;
     expect(place(at(there), { check: { ...check, places: [{ lat: there, lng: home.lng, radiusMeters: null }] } }).tone).toBe("ok");
   });
@@ -67,7 +67,7 @@ describe("at check-out", () => {
   const rows = (m: CheckOutFacts, lang: Lang = "en") => checkOutRows(m, words(lang)).map(plain);
 
   it("VISIT-22 lists the four checks when all pass", () => {
-    expect(rows(mine([])).map((r) => [r.tone, r.title])).toEqual([["ok", "Right place"], ["ok", "On time"], ["ok", "Code scanned"], ["ok", "Enough hours"]]);
+    expect(rows(mine([])).map((r) => [r.tone, r.title])).toEqual([["ok", "Right location"], ["ok", "On time"], ["ok", "Code scanned"], ["ok", "Enough hours"]]);
   });
 
   it("VISIT-22 a flag takes the place of its check, with the number, and what it means is said once", () => {
@@ -83,6 +83,6 @@ describe("at check-out", () => {
   });
 
   it("VISIT-22 PLAT-08 reads in Spanish", () => {
-    expect(rows(mine([]), "es").map((r) => r.title)).toContain("Lugar correcto");
+    expect(rows(mine([]), "es").map((r) => r.title)).toContain("Ubicación correcta");
   });
 });

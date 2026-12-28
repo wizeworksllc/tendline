@@ -105,7 +105,7 @@ export function sessionsOnDay(tx: Tx, staffId: string, day: string) {
  * The person's other booking that overlaps a time, a visit or a session, as
  * words for the office. Used by visit booking too, so neither double-books.
  */
-export async function clashFor(tx: Tx, staffId: string, from: SQL, to: SQL, self?: { visit?: string | undefined; session?: string | undefined }): Promise<string | null> {
+export async function clashFor(tx: Tx, staffId: string, from: SQL, to: SQL, self?: { visit?: string | undefined; session?: string | undefined; /** Visits with this individual do not count (D-170). */ notClient?: string | undefined }): Promise<string | null> {
   const [visit] = await tx
     .select({ start: local(visits.scheduledStart), end: local(visits.scheduledEnd) })
     .from(visits)
@@ -116,6 +116,7 @@ export async function clashFor(tx: Tx, staffId: string, from: SQL, to: SQL, self
         sql`${visits.scheduledStart} < ${to}`,
         sql`${visits.scheduledEnd} > ${from}`,
         self?.visit ? ne(visits.id, self.visit) : undefined,
+        self?.notClient ? ne(visits.clientId, self.notClient) : undefined,
       ),
     )
     .limit(1);

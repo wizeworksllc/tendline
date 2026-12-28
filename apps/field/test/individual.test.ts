@@ -4,7 +4,7 @@ import type { MyClient, MyClientGoal, MyClientVisits } from "@tendline/contracts
 import { fieldFormat, fieldWords, terms } from "@tendline/i18n";
 import { addressText, allCalls, comingRows, crisisCalls, goalHow, goalRows, goalTrend, quickCalls, reviewerSaid, unitsText } from "@/lib/individual";
 
-const words = { t: fieldWords("en"), f: fieldFormat("en"), terms: terms("en") };
+const words = { lang: "en" as const, t: fieldWords("en"), f: fieldFormat("en"), terms: terms("en") };
 const home = { addressLine: "2 Fake Street", city: "Clovis", zip: "93611", point: null };
 const k: MyClient = {
   today: "2026-12-18",
@@ -62,7 +62,7 @@ describe("one individual's page", () => {
   });
 
   it("VISIT-20 D-161 the coming visits start with the next one, and sort by who goes and where", () => {
-    const visit = (id: string, day: string, time: string, staff: string, facility: string | null): MyClientVisits["coming"][number] => ({ id, start: { day, time }, end: { day, time }, service: "S", staff, mine: false, location: "home", facility, underWay: false, late: false });
+    const visit = (id: string, day: string, time: string, staff: string, facility: string | null): MyClientVisits["coming"][number] => ({ id, start: { day, time }, end: { day, time }, service: "S", staff, mine: false, location: "home", serviceLogLocation: facility ? { place: "facility", facility: { id: facility, name: facility }, detail: null } : null, underWay: false, late: false });
     const rows = [visit("b", "2026-12-28", "13:00", "Ann", "Maple"), visit("a", "2026-12-28", "09:00", "Zoe", null), visit("c", "2027-01-02", "08:00", "Bea", "Alder")];
     expect(comingRows(rows, undefined, words).map((v) => v.id)).toEqual(["a", "b", "c"]);
     expect(comingRows(rows, "-who", words).map((v) => v.id)).toEqual(["a", "c", "b"]);

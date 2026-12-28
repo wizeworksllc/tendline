@@ -43,8 +43,9 @@ const en = {
     none: "Not set. Visits can be booked at any time.",
     suits: "Suits",
     avoid: "Avoid",
-    /** Under the times on a booking form. */
-    bookingHint: "Booking outside the times that suit, or inside a time to avoid, asks first.",
+    /** Before the times, on the visit form. */
+    goodFor: (name: string): string => `Good times for ${name}:`,
+    avoidFor: (name: string): string => `Times to avoid for ${name}:`,
   },
   /** D-127: the hours a facility is open. */
   facility: {
@@ -404,7 +405,8 @@ const es: HoursWords = {
     none: "Sin definir. Se pueden programar visitas a cualquier hora.",
     suits: "Le conviene",
     avoid: "Evitar",
-    bookingHint: "Programar fuera de los horarios que le convienen, o dentro de uno que evitar, pregunta primero.",
+    goodFor: (name) => `Buenos horarios para ${name}:`,
+    avoidFor: (name) => `Horarios que evitar para ${name}:`,
   },
   facility: {
     title: "Horario de atención",

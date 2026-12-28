@@ -346,7 +346,10 @@ describe("visit expenses (EXP-03)", () => {
       tx.execute(sql`update app.visits set scheduled_start = now() - interval '5 minutes', scheduled_end = now() + interval '40 minutes' where id = ${v.id}`),
     );
     const early = await upload(`/visits/${v.id}/expenses`, { category: "parking", amount: "4.00" }, consultant);
-    expect(await message(early)).toBe("Check in before you add an expense");
+    // D-170: an expense can be on the visit before it starts.
+    expect(early.ok).toBe(true);
+    const [first] = (await json<VisitDetail>(await call(`/visits/${v.id}`))).expenses;
+    expect((await call(`/visits/${v.id}/expenses/${first!.id}`, { method: "DELETE", staff: consultant })).ok).toBe(true);
     await call(`/visits/${v.id}/check-in`, { method: "POST", staff: consultant, body: { method: "site", point: near(10), deviceTime: new Date().toISOString() } });
 
     const jpeg = new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3, 4])], { type: "image/jpeg" });
@@ -382,6 +385,8 @@ describe("visit expenses (EXP-03)", () => {
     const log = await json<AuditLog>(await call(`/settings/audit?client=${clientId}&size=100`));
     const mine = log.items.filter((e) => e.entityId === v.id && (e.detail.expense || e.detail.part === "receipt")).map((e) => e.detail).toReversed();
     expect(mine).toEqual([
+      { expense: { did: "added", category: "parking", cents: 400, wasCents: null } },
+      { expense: { did: "removed", category: "parking", cents: 400, wasCents: null } },
       { expense: { did: "added", category: "parking", cents: 1250, wasCents: null }, part: "receipt" },
       { part: "receipt" },
       { expense: { did: "changed", category: "tolls", cents: 800, wasCents: 1250 }, part: "receipt" },
@@ -394,8 +399,9 @@ describe("visit expenses (EXP-03)", () => {
 
   it("EXP-02 EXP-03 takes miles and expenses until they are paid: a consultant's change after approval goes back to review, the office's does not (D-164)", async () => {
     const db = <T extends Record<string, unknown>>(q: ReturnType<typeof sql>) => withTenant(t.app.db, { tenantId }, (tx) => tx.execute<T>(q));
-    const typedLog = { visitId: null, clientId, authorizationId, staffId: consultant, day: inDays(-2), start: "10:00", end: "11:00", location: { place: "on_site" }, details: { servicesPerformed: "Practised waiting.", additionalDetails: null, answers: {} }, submit: true };
-    const made = await json<VisitDetail>(await call("/service-logs", { method: "POST", body: typedLog }));
+    const typedVisit = { clientId, authorizationId, staffId: consultant, day: inDays(-2), start: "10:00", end: "11:00", place: { place: "on_site" }, details: { servicesPerformed: "Practised waiting.", additionalDetails: null, answers: {} }, different: true };
+    const added = await json<VisitDetail>(await call("/visits", { method: "POST", body: typedVisit }));
+    const made = await json<VisitDetail>(await call(`/visits/${added.id}/submit`, { method: "POST" }));
     expect(made).toMatchObject({ status: "submitted", trip: null, expenses: [], costsLock: null });
     const miles = (claimedMiles: number, staff?: string) => call(`/visits/${made.id}/mileage`, { method: "PUT", body: { claimedMiles }, ...(staff ? { staff } : {}) });
 

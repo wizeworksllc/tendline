@@ -272,7 +272,7 @@ const es: ListPageWords = {
     inList: (n) => (n === 1 ? "Mostrar en la lista" : n === 2 ? "Mostrar ambos en la lista" : `Mostrar los ${n} en la lista`),
     service: "Servicio",
     consultant: "Consultor",
-    location: "Lugar",
+    location: "Ubicación",
     times: "Llegada y salida",
     and: (from, to) => `${from} y ${to}`,
     notCheckedIn: "Nadie registró la llegada",

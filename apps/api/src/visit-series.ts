@@ -16,6 +16,7 @@ import {
   WEEKDAYS,
   type SeriesEvery,
   type SeriesSkipReason,
+  type ServiceLogLocationInput,
   type VisitLocation,
   type VisitSeriesInput,
   type VisitSeriesResult,
@@ -29,9 +30,10 @@ import { clashFor } from "./facility-sessions.ts";
 import { holidayRule } from "./holidays.ts";
 import { timeOffWarning } from "./time-off.ts";
 import { type Env, zoneOf } from "./http.ts";
-import { asBody, clock, id, Invalid, isoDate, NeedsOk, oneOf } from "./parse.ts";
+import { asBody, clock, id, Invalid, isoDate, NeedsOk, oneOf, parseServiceLogLocation } from "./parse.ts";
 import { credentialWarning } from "./staff.ts";
 import { addDays, at, minutesApart, viewerToday } from "./time.ts";
+import { bookedAs, placeColumns } from "./typed-visits.ts";
 import { mustBeOwn, placeOf } from "./visits.ts";
 
 /** The most visits one rule may name: every day of the week for 26 weeks. */
@@ -40,8 +42,9 @@ const MAX_VISITS = SERIES_MAX_WEEKS * 7;
 const shortDate = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 
-export function parseSeries(raw: unknown): Required<Omit<VisitSeriesInput, "until" | "count" | "facilityId">> & { until: string | null; count: number | null; facilityId: string | null } {
+export function parseSeries(raw: unknown): Required<Omit<VisitSeriesInput, "until" | "count" | "facilityId" | "place">> & { until: string | null; count: number | null; facilityId: string | null; place: ServiceLogLocationInput | null } {
   const b = asBody(raw);
+  const place = b.place === undefined ? null : parseServiceLogLocation(b.place);
   const weekdays = Array.isArray(b.weekdays) ? [...new Set(b.weekdays)] : [];
   if (!weekdays.length || !weekdays.every((d) => WEEKDAYS.includes(d as Weekday))) throw new Invalid("Choose the days of the week it repeats on");
   const every = Number(b.every);
@@ -63,8 +66,9 @@ export function parseSeries(raw: unknown): Required<Omit<VisitSeriesInput, "unti
     day,
     start,
     end,
-    location: oneOf(b.location, VISIT_LOCATIONS, "Location") as VisitLocation,
-    facilityId: b.facilityId === undefined || b.facilityId === null || b.facilityId === "" ? null : id(b.facilityId, "Facility"),
+    place,
+    location: place ? bookedAs(place.place) : (oneOf(b.location, VISIT_LOCATIONS, "Location") as VisitLocation),
+    facilityId: place ? (place.place === "facility" ? place.facilityId : null) : b.facilityId === undefined || b.facilityId === null || b.facilityId === "" ? null : id(b.facilityId, "Facility"),
     weekdays: (weekdays as Weekday[]).sort((a, c) => a - c),
     every: every as SeriesEvery,
     until,
@@ -182,7 +186,7 @@ export function seriesRoutes(db: Db) {
         const head = skipped.length ? [`${skipped.length} of ${dates.length} dates will not be booked:`, ...lines] : [];
         throw new NeedsOk([...head, ...asks, `Tick the box and book again to book the other ${ok.length}.`].join("\n"));
       }
-      const facilityId = await placeOf(tx, s.location, s.facilityId);
+      const where = s.place ? await placeColumns(tx, s.place) : { locationType: s.location, facilityId: await placeOf(tx, s.location, s.facilityId) };
       const [series] = await tx
         .insert(visitSeries)
         .values({
@@ -208,8 +212,7 @@ export function seriesRoutes(db: Db) {
             staffId: s.staffId,
             scheduledStart: at(d.day, s.start),
             scheduledEnd: at(d.day, s.end),
-            locationType: s.location,
-            facilityId,
+            ...where,
             seriesId: series!.id,
             createdBy: c.var.userId,
             updatedBy: c.var.userId,

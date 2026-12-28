@@ -11,18 +11,13 @@ export const VISIT_FROM = {
 } as const;
 export type VisitFrom = keyof typeof VISIT_FROM;
 
-/** book: still to come. past: it happened and nobody checked in, so the times are typed (VISIT-30). */
-export const VISIT_KINDS = ["book", "past"] as const; // slop-ok: this form's own two halves, never stored
-export type VisitKind = (typeof VISIT_KINDS)[number];
-
 export interface AddVisitStart {
-  kind?: VisitKind | undefined;
   day?: string | undefined;
   staff?: string | undefined;
   client?: string | undefined;
   /** Only this Regional Center's individuals and services. */
   center?: string | undefined;
-  /** A community partner: the place is filled in. */
+  /** A community partner: the location is filled in. */
   facility?: string | undefined;
   from?: VisitFrom | undefined;
 }

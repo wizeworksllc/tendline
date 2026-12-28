@@ -1,14 +1,12 @@
 "use server";
 
-import { LANG_HEADER, type ApprovalInput, type ClientPlaceInput, type NoteCheck, type ServiceLogPeople, type ServiceLogPerson, type TypedServiceLogInput, type VisitDetail } from "@tendline/contracts";
+import { LANG_HEADER, type ApiError, type ApprovalInput, type ClientPlaceInput, type Impact, type ImpactLine, type NoteCheck, type ServiceLogPeople, type ServiceLogPerson } from "@tendline/contracts";
 import { api } from "@/lib/api";
+import { changed } from "@/lib/changed";
 import { getWords } from "@/lib/lang";
 import type { FormState } from "@/lib/form-state";
-import { fieldRefused, refused, submit } from "@/lib/submit";
+import { fieldRefused, submit } from "@/lib/submit";
 
-export interface AddedLog extends FormState {
-  made?: string;
-}
 const text = (form: FormData, key: string) => String(form.get(key) ?? "").trim();
 
 /** D-154: the individuals with a service log, by name or UCI. The words go in the request body, never a URL. */
@@ -52,16 +50,19 @@ export async function checkNote(id: string): Promise<NoteCheck | null> {
   return res.ok ? ((await res.json()) as NoteCheck) : null;
 }
 
-/** VISIT-30: a log with typed times, for a booked visit nobody checked into or one nobody booked. `made` is its visit, so the form opens the log. */
-export async function addServiceLog(prev: AddedLog, form: FormData): Promise<AddedLog> {
-  let body: TypedServiceLogInput;
-  try {
-    body = JSON.parse(text(form, "log")) as TypedServiceLogInput;
-  } catch (e) {
-    if (e instanceof SyntaxError) return refused(prev, form, (await getWords()).t.settings.noteTemplates.unreadable);
-    throw e;
-  }
-  const { state, res } = await submit(prev, form, { path: "/service-logs", method: "POST", body, refresh: "/" });
-  if (state.error || state.warning) return state;
-  return { ...state, made: ((await res.json()) as VisitDetail).id };
+/** D-170: what submitting a typed visit's log changes, worked out by the API, for the question before it. */
+export async function submitLogImpact(id: string): Promise<{ lines: ImpactLine[]; error: null } | { lines: null; error: string }> {
+  const res = await api(`/visits/${encodeURIComponent(id)}/submit/impact`);
+  if (res.status === 400) return { lines: null, error: ((await res.json()) as ApiError).error.message };
+  if (!res.ok) throw new Error(`GET /visits/:id/submit/impact failed with ${res.status}`);
+  return { lines: ((await res.json()) as Impact).lines, error: null };
+}
+
+/** D-170: the office submits the log of a visit whose times were typed. It goes to review. Null once it is sent, or why not. */
+export async function submitLog(id: string): Promise<string | null> {
+  const res = await api(`/visits/${encodeURIComponent(id)}/submit`, { method: "POST" });
+  if (res.status === 400) return ((await res.json()) as ApiError).error.message;
+  if (!res.ok) throw new Error(`POST /visits/:id/submit failed with ${res.status}`);
+  await changed("/", "layout");
+  return null;
 }

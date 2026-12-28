@@ -17,7 +17,7 @@ import { Invalid, parseServiceLogDetails, parseServiceLogLocation } from "./pars
 import { tripOf } from "./trips.ts";
 import { logFormOf, openTemplateId } from "./service-log-templates.ts";
 import { placeNeedsWords, unfinishedLogFields } from "@tendline/domain";
-import { placeOf, rowsQuery, summaryOut, visitDetail } from "./visits.ts";
+import { ownOnly, placeOf, rowsQuery, summaryOut, visitDetail } from "./visits.ts";
 
 /** VISIT-27 to VISIT-29: a log says where the service was and what was done before it is submitted. Throws naming what is missing. */
 export function mustBeWhole(location: ServiceLogLocation | null, fields: readonly NoteField[], details: ServiceLogDetails): asserts location is ServiceLogLocation {
@@ -27,11 +27,12 @@ export function mustBeWhole(location: ServiceLogLocation | null, fields: readonl
   if (missing.length) throw new Invalid(`Finish ${missing.map((f) => f.label).join(", ")} on the service log before you submit the visit`);
 }
 
-/** The visit, ready to submit, or a refusal naming why not. Only its own consultant submits it. */
+/** The visit, ready to submit, or a refusal naming why not. Its own consultant submits it; one whose times were typed, the office too (D-170). */
 async function submittable(c: Context<Env>, tx: Tx, id: string): Promise<VisitDetail | null> {
   const v = await visitDetail(tx, id);
   if (!v) return null;
-  if (c.var.userId && c.var.userId !== v.staff.id) throw new Invalid(`Only ${v.staff.name}, who did this visit, can submit it`);
+  const typedByOffice = v.checkInMethod === "typed" && !ownOnly(c);
+  if (c.var.userId && c.var.userId !== v.staff.id && !typedByOffice) throw new Invalid(`Only ${v.staff.name}, who did this visit, can submit it`);
   if (v.status === "submitted") throw new Invalid("This visit is already waiting for review");
   if (v.status !== "in_progress" && v.status !== "sent_back") throw new Invalid(v.status === "scheduled" ? "Check in to the visit first" : v.status === "cancelled" || v.status === "missed" ? "This visit did not take place, so it has nothing to submit" : "This visit is already submitted");
   if (!v.checkOut) throw new Invalid("Check out of the visit before you submit it");
@@ -139,11 +140,11 @@ export function visitSubmitRoutes(db: Db) {
     const id = visitId(c);
     if (!id) return fail(c, 404, "NOT_FOUND", "Not found");
     const lang = await readerLang(db, c);
-    const w = submitImpactWords(lang);
     const flagWords = terms(lang).visitFlag;
     const body = await inTenant(c, async (tx): Promise<Impact | null> => {
       const v = await submittable(c, tx, id);
       if (!v) return null;
+      const w = submitImpactWords(lang, v.staff.id === c.var.userId);
       const auto = await approvesItself(tx, v);
       const units = v.units ? w.units(v.units, v.service.unit) : null;
       const trip = await tripOf(tx, id);

@@ -2,7 +2,7 @@
 
 // D-127: the hours a facility is open, under the facility on a booking form
 // (the staff app's Schedule a visit and Schedule session, the consultant app's
-// Book visits and Change visit). Nothing shows when none are set: it is open
+// Add visit and Edit visit). Nothing shows when none are set: it is open
 // at any time.
 import type { AvailabilityWindow } from "@tendline/contracts";
 import { hoursWords, LOCALES, terms, type Lang } from "@tendline/i18n";

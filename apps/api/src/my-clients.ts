@@ -32,7 +32,7 @@ import { myPlaces } from "./places.ts";
 import { readsWholeNote } from "./individual-notes.ts";
 import { submittedCount } from "./team-notes.ts";
 import { dayOf, dayStart, split, viewerToday, viewerTodayStart } from "./time.ts";
-import { HAS_SERVICE_LOG, rowsQuery, summaryOut } from "./visits.ts";
+import { HAS_SERVICE_LOG, rowsQuery, serviceLogLocation, summaryOut } from "./visits.ts";
 
 const NOT_FOUND = "No individual of yours with that ID";
 const NOT_YOUR_ROLE = "Your role does not read this part of the record";
@@ -216,8 +216,6 @@ export function myClientRoutes(db: Db) {
 
   part("/me/clients/:id/visits", null, async ({ c, tx, me, id, today }): Promise<MyClientVisits> => {
     const coming = await rowsQuery(tx, and(eq(visits.clientId, id), COMING)).limit(COMING_MAX);
-    const at = coming.flatMap((x) => x.v.facilityId ?? []);
-    const sites = new Map(at.length ? (await tx.select({ id: facilities.id, name: facilities.name }).from(facilities).where(inArray(facilities.id, at))).map((f) => [f.id, f.name]) : []);
     await tx.insert(auditEvents).values(audit(c, "view", "visit", null, id, { screen: "field_client", count: coming.length }));
     return {
       today,
@@ -229,7 +227,7 @@ export function myClientRoutes(db: Db) {
         staff: x.staffName,
         mine: x.v.staffId === me,
         location: x.v.locationType,
-        facility: x.v.facilityId ? (sites.get(x.v.facilityId) ?? null) : null,
+        serviceLogLocation: serviceLogLocation(x),
         underWay: x.v.status === "in_progress",
         late: x.late,
       })),

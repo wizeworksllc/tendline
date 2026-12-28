@@ -197,7 +197,8 @@ export function checkInRoutes(db: Db, routing: RoutingAdapter) {
           updatedBy: c.var.userId,
         })
         .where(eq(visits.id, id));
-      await recordTrip(tx, routing, { kind: "visit", id, staffId: l.v.staffId }, input.point, l.rules, c.var.userId!);
+      const typedMiles = await recordTrip(tx, routing, { kind: "visit", id, staffId: l.v.staffId }, input.point, l.rules, c.var.userId!);
+      if (typedMiles) await tx.update(visits).set({ flags: [...flags, typedMiles], verification: "flagged" }).where(eq(visits.id, id));
       // A turned-off code in use may be lost or copied: Operations hears at once (visit-verification.md, visit code lifecycle step 4).
       // A visit is checked into once, so this runs once a visit. No ON CONFLICT: that reads
       // other people's notices, which the own_rows policy forbids.
@@ -280,7 +281,7 @@ export function checkInRoutes(db: Db, routing: RoutingAdapter) {
     if (!id) return fail(c, 404, "NOT_FOUND", "Not found");
     const raw = await c.req.json().catch(() => null);
     const body = await inTenant(c, async (tx): Promise<VisitDetail | null> => {
-      const v = await visitForCosts(c, tx, id, "Check in before you change the miles");
+      const v = await visitForCosts(c, tx, id);
       if (!v) return null;
       const [had] = await tx.select().from(trips).where(eq(trips.visitId, id));
       const claim = parseMileageClaim(raw, had?.calculatedMiles ?? null);
@@ -306,7 +307,7 @@ export function checkInRoutes(db: Db, routing: RoutingAdapter) {
         .where(eq(trips.id, trip.id));
       await tx
         .update(visits)
-        .set({ flags, verification: flags.length ? "flagged" : "verified", updatedAt: now, updatedBy: c.var.userId })
+        .set({ flags, ...(v.checkInAt ? { verification: flags.length ? ("flagged" as const) : ("verified" as const) } : {}), updatedAt: now, updatedBy: c.var.userId })
         .where(eq(visits.id, id));
       const reopened = await costsChanged(c, tx, v);
       await tx.insert(auditEvents).values(audit(c, "update", "visit", id, v.clientId, { mileage: claim.claimedMiles, was: had?.claimedMiles ?? null, flagged: edited, reasonGiven: Boolean(claim.reason), ...(reopened ? { decision: "reopened" } : {}) }));

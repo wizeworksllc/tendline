@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { addVisitHref } from "@/lib/visits";
 import { Card, Table } from "@wizeworks/silicaui-react";
+import { visitPlaceText } from "@tendline/i18n";
 import type { MyClientComingSort, MyClientVisits } from "@tendline/contracts";
 import { CalendarDays, Plus } from "@tendline/ui/icons";
 import { SortHead } from "@/components/list-parts";
@@ -9,7 +10,7 @@ import { RecordSection } from "@/components/record-parts";
 import { ROW_ROOM, RowOpen, RowOpenHead } from "@/components/row-open";
 import { StateLabel } from "@/components/state-label";
 import type { Words } from "@/components/today/top-card";
-import { COMING_START, comingColumns, visitPlace, type ComingVisit } from "@/lib/individual";
+import { COMING_START, comingColumns, type ComingVisit } from "@/lib/individual";
 
 /** SCHED-06: the way to book visits with this individual chosen, for a reader who books. */
 export const BookVisits = ({ id, words: { t } }: { id: string; words: Words }) => (
@@ -35,7 +36,7 @@ export function ComingVisits({ id, visits, book, words, seeAll }: { id: string; 
  * open. short: Overview's few, with no sorting.
  */
 export function VisitsTable({ rows, words, short = false }: { rows: ComingVisit[]; words: Words; short?: boolean }) {
-  const { t, f, terms } = words;
+  const { t, f, lang } = words;
   const w = t.clients.visits;
   const columns = comingColumns(words);
   const head = (key: MyClientComingSort) => (short ? <th scope="col">{columns[key].label}</th> : <SortHead column={columns[key]} start={COMING_START} />);
@@ -71,7 +72,7 @@ export function VisitsTable({ rows, words, short = false }: { rows: ComingVisit[
                   </span>
                 </td>
                 {!short && <td className="whitespace-nowrap @max-xl:basis-full @max-xl:text-sm @max-xl:text-secondary">{v.mine ? w.you : v.staff}</td>}
-                <td className="@max-xl:basis-full @max-xl:text-sm @max-xl:text-secondary">{visitPlace(v, terms)}</td>
+                <td className="@max-xl:basis-full @max-xl:text-sm @max-xl:text-secondary">{visitPlaceText(v, lang)}</td>
                 {v.mine ? <RowOpen /> : <td className="w-px @max-xl:hidden" />}
               </tr>
             );

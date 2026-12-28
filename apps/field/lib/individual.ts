@@ -1,11 +1,12 @@
 // VISIT-23: how one individual's page reads: who to call and why, how a goal
 // is doing, and the hours left. Pure, so the tests check it without a page.
 import { LEGAL_REPRESENTATIVES, type Language, listSort, MY_CLIENT_COMING_SORTS, MY_CLIENT_GOAL_SORTS, sortRows, type ClientContact, type MyClient, type MyClientGoal, type MyClientComingSort, type MyClientGoalSort, type MyClientVisits, type MyClientPlace, type ServiceUnit, type VisitCall } from "@tendline/contracts";
-import type { FieldFormat, FieldWords, Terms } from "@tendline/i18n";
+import { visitPlaceText, type FieldFormat, type FieldWords, type Lang, type Terms } from "@tendline/i18n";
 import type { SortColumn } from "@tendline/ui/list-sort";
 import { goalAmount } from "./visit-record";
 
 interface Words {
+  lang: Lang;
   t: FieldWords;
   f: FieldFormat;
   terms: Terms;
@@ -104,14 +105,13 @@ export const comingColumns = ({ t }: Pick<Words, "t">): Record<MyClientComingSor
   where: { key: "where", label: t.clients.visits.where, holds: "text" },
 });
 export type ComingVisit = MyClientVisits["coming"][number];
-export const visitPlace = (v: ComingVisit, terms: Words["terms"]) => v.facility ?? terms.visitLocation[v.location];
 /** The coming visits in the order asked; the ones of one service, person or place stay by time. */
-export const comingRows = (visits: readonly ComingVisit[], sort: string | undefined, { terms }: Pick<Words, "terms">): ComingVisit[] =>
+export const comingRows = (visits: readonly ComingVisit[], sort: string | undefined, { lang }: Pick<Words, "lang">): ComingVisit[] =>
   sortRows(visits, listSort(sort, MY_CLIENT_COMING_SORTS, COMING_START), {
     when: (v) => `${v.start.day} ${v.start.time}`,
     service: (v) => v.service,
     who: (v) => v.staff,
-    where: (v) => visitPlace(v, terms),
+    where: (v) => visitPlaceText(v, lang),
   });
 
 /** What is left on one authorization: in hours where the unit is time, else in its own unit. */

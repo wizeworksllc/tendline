@@ -3,8 +3,7 @@ import { redirect } from "next/navigation";
 import { AlertContent, AlertDescription, AlertTitle, Button, Collapse, CollapseContent, CollapseTitle, EmptyState, Heading } from "@wizeworks/silicaui-react";
 import { VISIT_OPEN_STATUSES, type IndividualNotePage, type MyDay, type MyVisit } from "@tendline/contracts";
 import { logAnswers, visitSteps } from "@tendline/domain";
-import { logFieldLabel, logPlaceText, visitCostWords } from "@tendline/i18n";
-import { ArrivalToast } from "@tendline/ui/alerts";
+import { logFieldLabel, logPlaceText, visitCostWords, visitFormWords, visitPlaceText } from "@tendline/i18n";
 import { CrisisCallButton } from "@tendline/ui/crisis-call";
 import { CalendarRange, CircleAlert, Clock, Download, MapPin, Pencil, QrCode, ShieldAlert, UserRound } from "@tendline/ui/icons";
 import { LogTemplateSection } from "@tendline/ui/log-template";
@@ -24,7 +23,7 @@ import { getWords } from "@/lib/lang";
 import { answerWords } from "@/lib/note";
 import { read } from "@/lib/read";
 import { dayStops } from "@/lib/today";
-import { addVisitHref, lookHref, myStage, stageTone, visitHref, visitsHref } from "@/lib/visits";
+import { canEditVisit, editVisitHref, lookHref, myStage, stageTone, visitHref, visitsHref } from "@/lib/visits";
 import { readerToday } from "@/lib/zone";
 import { Checks, UnitsFact } from "./facts";
 import { LogForm } from "./log-form";
@@ -43,10 +42,10 @@ async function readVisit(id: string): Promise<MyVisit | null> {
 /**
  * D-169, VISIT-21, VISIT-35: one visit from booked to approved, in its side panel, from the lists, from Today, right
  * after check-out, or from any page that names it. The steps say where it stands. Before check-in it is when to leave,
- * the work, the plan and who to call; while it runs it is a working screen (`/run`); after check-out its service log is
- * written here, then read here. The clinical note is a record of its own, so here it is a link.
+ * the work, the plan and who to call; while it runs it is a working screen (`/run`); after check-out the visit is
+ * on top and its service log under it (D-170), to write, then to read. The clinical note is a record of its own, so here it is a link.
  */
-export async function OpenVisit({ id, tab, changed }: { id: string; tab?: string | undefined; changed?: boolean }) {
+export async function OpenVisit({ id, tab }: { id: string; tab?: string | undefined }) {
   const [mine, words, today] = await Promise.all([readVisit(id), getWords(), readerToday()]);
   const { t, f, terms } = words;
   if (!mine) {
@@ -74,7 +73,7 @@ export async function OpenVisit({ id, tab, changed }: { id: string; tab?: string
       badge={<StateLabel text={terms.visitStage[stage]} tone={stageTone(stage)} />}
       sub={ahead ? `${day}, ${range} · ${visitLine(mine, words)}` : `${day}, ${range}`}
     >
-      {ahead ? <Ahead mine={mine} today={today} words={words} changed={changed ?? false} /> : over ? <After mine={mine} today={today} words={words} /> : <NotHeld mine={mine} words={words} />}
+      {ahead ? <Ahead mine={mine} today={today} words={words} /> : over ? <After mine={mine} today={today} words={words} /> : <NotHeld mine={mine} words={words} />}
     </ViewPanel>
   );
 }
@@ -93,10 +92,12 @@ function NoLog({ title, text }: { title: string; text: string }) {
 }
 
 /** Before check-in, on time or late, or after its time passed with nobody checked in (VISIT-30). */
-async function Ahead({ mine, today, words, changed }: { mine: MyVisit; today: string; words: Words; changed: boolean }) {
-  const { t, f } = words;
+async function Ahead({ mine, today, words }: { mine: MyVisit; today: string; words: Words }) {
+  const { t, f, lang } = words;
   const w = t.serviceLogs;
   const v = mine.visit;
+  const answers = logAnswers(v.serviceLogDetails);
+  const wrote = v.serviceLogForm.fields.some((x) => answerWords(answers[x.key], t.note));
   const from = visitHref(v.id);
   const since = mine.minutesFromStart ?? 0;
   const passed = since >= v.scheduledMinutes;
@@ -104,16 +105,15 @@ async function Ahead({ mine, today, words, changed }: { mine: MyVisit; today: st
   const res = v.scheduledStart.day === today ? await api("/me/day") : null;
   const stop = res?.ok ? dayStops((await res.json()) as MyDay).find((s) => s.id === v.id) : undefined;
   const change = (
-    // SCHED-06: the person moves or cancels their own visit before it starts.
-    <Link href={`${from}/change`} scroll={false} className="btn">
+    // SCHED-06: the person edits or cancels their own visit before it starts.
+    <Link href={editVisitHref(v.id)} scroll={false} className="btn max-sm:min-h-11">
       <Pencil aria-hidden />
-      {t.change.open}
+      {visitFormWords(lang).edit}
     </Link>
   );
   return (
     <>
       <SidePanelBody>
-        {changed && <ArrivalToast params={["changed"]} title={t.change.saved} />}
         <Steps mine={mine} words={words} />
         {(passed || v.late) && (
           <PageNote color="warning" icon={<Clock aria-hidden />}>
@@ -134,20 +134,27 @@ async function Ahead({ mine, today, words, changed }: { mine: MyVisit; today: st
               {t.home.crisisPlan}
             </Link>
           )}
-          {(passed || v.late) && change}
+          {v.late && !passed && change}
           {/* On a phone the panel covers the top bar and its button. */}
           <CrisisCallButton place="panel" />
         </div>
         <ReadyCard mine={mine} stop={stop} today={today} words={words} className="" />
-        <NoLog title={w.title} text={w.later} />
+        {wrote && <Heading level={3} size={6}>{w.title}</Heading>}
+        {wrote ? (
+          <LogTemplateSection kind={v.service.kind} version={v.serviceLogForm.version} newest={v.serviceLogForm.newest} lang={lang}>
+            <SidePanelAnswers empty={t.submit.nothingWritten} rows={v.serviceLogForm.fields.map((x) => ({ label: logFieldLabel(x, lang), text: answerWords(answers[x.key], t.note) }))} />
+          </LogTemplateSection>
+        ) : (
+          <NoLog title={w.title} text={w.later} />
+        )}
         <LastVisitCard note={mine.lastNote} clientId={v.client.id} from={from} words={words} />
         <WorkCard mine={mine} words={words} className="" />
         {mine.plan && <PlanSteps plan={mine.plan} fullHref={`/plans/${mine.plan.id}?from=${from}`} />}
         <CallCard mine={mine} words={words} />
         <p className="text-sm text-secondary">{v.facility ? t.visit.noCardThere : t.visit.scanWhenThere(v.client.firstName)}</p>
       </SidePanelBody>
-      <SidePanelFoot start={passed || v.late ? <Link href={`${from}/change?missed=1`} scroll={false} className="btn max-sm:min-h-11">{w.notHappened}</Link> : change}>
-        {passed && <Link href={addVisitHref({ visit: v.id, past: "1" })} scroll={false} className="btn max-sm:min-h-11">{w.typeTimes}</Link>}
+      <SidePanelFoot start={passed || v.late ? <Link href={`${editVisitHref(v.id)}?missed=1`} scroll={false} className="btn max-sm:min-h-11">{w.notHappened}</Link> : change}>
+        {passed && change}
         <Button render={<Link href={`${from}/check-in`} />} color="primary" className="max-sm:min-h-11">
           {v.facility ? <MapPin aria-hidden /> : <QrCode aria-hidden />}
           {t.home.checkIn}
@@ -158,7 +165,7 @@ async function Ahead({ mine, today, words, changed }: { mine: MyVisit; today: st
 }
 
 /** Missed or cancelled: why, and that there is nothing to bill. */
-function NotHeld({ mine: { visit: v }, words: { t, terms } }: { mine: MyVisit; words: Words }) {
+function NotHeld({ mine: { visit: v }, words: { t, terms, lang } }: { mine: MyVisit; words: Words }) {
   const w = t.serviceLogs;
   const why = v.missed ? [terms.missedReason[v.missed.reason], v.missed.note] : [v.cancelReason];
   return (
@@ -166,7 +173,7 @@ function NotHeld({ mine: { visit: v }, words: { t, terms } }: { mine: MyVisit; w
       <SidePanelRows
         rows={[
           { label: t.book.service, value: v.service.name },
-          { label: t.book.place, value: v.facility?.name ?? terms.visitLocation[v.location] },
+          { label: t.book.place, value: visitPlaceText(v, lang) },
           ...why.filter(Boolean).map((value, i) => ({ label: i === 0 ? w.why : w.missedNote, value })),
         ]}
       />
@@ -194,9 +201,9 @@ async function After({ mine, today, words }: { mine: MyVisit; today: string; wor
       <LogCosts visit={v} />
     </SidePanelSection>
   );
+  const visit = <VisitFold mine={mine} today={today} words={words} />;
   const rest = (
     <>
-      <VisitFold mine={mine} today={today} words={words} />
       <NoteCard page={page} today={today} words={words} />
       {/* D-140: what was recorded goes with the note. Only a visit with no note to write keeps it here. */}
       {!page.template && <RecordedCard visitId={v.id} client={clientName(v.client)} goals={mine.goals} behaviors={mine.behaviors} last={mine.lastTime} open={open} />}
@@ -226,6 +233,7 @@ async function After({ mine, today, words }: { mine: MyVisit; today: string; wor
             )}
             {/* The flag already says the visit goes past the units. */}
             {mine.unitsLeft <= 0 && !v.flags.some((x) => x.code === "UNITS_EXCEEDED") && <UnitsFact mine={mine} words={words} />}
+            {visit}
           </>
         }
         after={
@@ -241,6 +249,7 @@ async function After({ mine, today, words }: { mine: MyVisit; today: string; wor
     <>
       <SidePanelBody>
         <Steps mine={mine} words={words} />
+        {visit}
         <Heading level={3} size={6}>{w.title}</Heading>
         <LogTemplateSection kind={v.service.kind} version={v.serviceLogForm.version} newest={v.serviceLogForm.newest} lang={lang}>
           <SidePanelAnswers empty={t.submit.nothingWritten} rows={v.serviceLogForm.fields.map((x) => ({ label: logFieldLabel(x, lang), text: answerWords(answers[x.key], t.note) }))} />
@@ -276,9 +285,9 @@ async function After({ mine, today, words }: { mine: MyVisit; today: string; wor
   );
 }
 
-/** The times, the checks and the hours left, folded under the log: "2 hours, checked". */
+/** The times, the checks and the hours left, folded, over the log: "2 hours, checked". */
 function VisitFold({ mine, today, words }: { mine: MyVisit; today: string; words: Words }) {
-  const { t, f, terms } = words;
+  const { t, f, terms, lang } = words;
   const w = t.serviceLogs;
   const v = mine.visit;
   const typed = v.checkInMethod === "typed";
@@ -296,7 +305,7 @@ function VisitFold({ mine, today, words }: { mine: MyVisit; today: string; words
         <SidePanelRows
           rows={[
             { label: t.book.service, value: v.service.name },
-            { label: t.book.place, value: v.facility?.name ?? terms.visitLocation[v.location] },
+            { label: t.book.place, value: visitPlaceText(v, lang) },
             { label: w.bookedFor, value: `${f.label(f.shortDay(v.scheduledStart.day))}, ${f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)}` },
             ...(v.checkIn ? [{ label: w.inAt, value: `${f.clock(v.checkIn.time)}${v.checkInMethod ? ` · ${terms.checkInMethod[v.checkInMethod]}` : ""}` }] : []),
             ...(v.checkOut ? [{ label: w.outAt, value: f.clock(v.checkOut.time) }] : []),
@@ -305,6 +314,7 @@ function VisitFold({ mine, today, words }: { mine: MyVisit; today: string; words
           ]}
         />
         {(v.flags.length > 0 || !typed) && <Checks mine={mine} words={words} />}
+        {canEditVisit(v) && <Link href={editVisitHref(v.id)} scroll={false} className="btn self-start max-sm:min-h-11">{visitFormWords(lang).edit}</Link>}
       </CollapseContent>
     </Collapse>
   );

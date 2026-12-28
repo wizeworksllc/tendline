@@ -21,18 +21,16 @@ describe("SCHED-04 an individual's times on a booking form", () => {
   });
 
   it("shows the days quietly, and names the agency's clock only when the reader is on another", () => {
-    const here = renderToStaticMarkup(<ClientTimes lang="en" windows={week} zone={null} range={range} />);
+    const here = renderToStaticMarkup(<ClientTimes lang="en" name="Dana" windows={week} zone={null} range={range} />);
     expect(here).toContain('role="status"');
-    expect(here).toContain("Monday");
-    expect(here).toContain("Suits: 14:00-18:00");
-    expect(here).toContain("Avoid: 16:00-17:00");
-    expect(here).toContain("asks first");
+    expect(here).toContain("Good times for Dana:</strong> Mon, 09:00-11:00, 13:00-15:00; Wed, 14:00-18:00");
+    expect(here).toContain("Times to avoid for Dana:</strong> Wed, 16:00-17:00");
     expect(here).not.toContain("agency&#x27;s clock");
-    const away = renderToStaticMarkup(<ClientTimes lang="en" windows={week} zone="America/Los_Angeles" range={range} />);
+    const away = renderToStaticMarkup(<ClientTimes lang="en" name="Dana" windows={week} zone="America/Los_Angeles" range={range} />);
     expect(away).toContain("agency&#x27;s clock");
   });
 
   it("shows nothing when no times are set", () => {
-    expect(renderToStaticMarkup(<ClientTimes lang="en" windows={[]} zone={null} range={range} />)).toBe("");
+    expect(renderToStaticMarkup(<ClientTimes lang="en" name="Dana" windows={[]} zone={null} range={range} />)).toBe("");
   });
 });

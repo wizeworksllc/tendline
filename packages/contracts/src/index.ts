@@ -1510,7 +1510,7 @@ export type VisitVerification = (typeof VISIT_VERIFICATIONS)[number];
 export const VISIT_LOCATIONS = ["home", "community", "facility"] as const;
 export type VisitLocation = (typeof VISIT_LOCATIONS)[number];
 /** VISIT-26 (D-129): where the service took place, as the consultant says on the service log. `facility` names one of the agency's. The words live in i18n. */
-export const SERVICE_LOG_PLACES = ["facility", "on_site", "community_outing", "telephone", "telehealth", "office", "other"] as const;
+export const SERVICE_LOG_PLACES = ["home", "facility", "on_site", "community_outing", "telephone", "telehealth", "office", "other"] as const;
 export type ServiceLogPlace = (typeof SERVICE_LOG_PLACES)[number];
 export interface FacilityName {
   id: string;
@@ -1980,7 +1980,7 @@ export interface VisitExpense {
 }
 
 /** VISIT-06: what the phone can save with no signal and send later. Signing and mileage changes need a connection. */
-export const SYNC_KINDS = ["check_in", "check_out", "note", "behavior", "session_check_in", "session_check_out", "goals"] as const;
+export const SYNC_KINDS = ["check_in", "check_out", "note", "behavior", "session_check_in", "session_check_out", "goals", "log"] as const;
 export type SyncKind = (typeof SYNC_KINDS)[number];
 /** One saved action: the request it would have sent, and the phone's clock when it happened. */
 export interface SyncItem {
@@ -2134,12 +2134,26 @@ export interface VisitInput {
   location?: VisitLocation;
   /** VISIT-10: needed when the location is a facility; ignored otherwise. */
   facilityId?: string | null;
+  /** VISIT-37: the exact location, for the booking and its service log. Sent, `location` and `facilityId` are not needed. */
+  place?: ServiceLogLocationInput;
+  /** VISIT-37: what is already written on the service log. */
+  details?: ServiceLogDetails;
+  /** VISIT-37: save after ALREADY_BOOKED: it is not the visit the individual already has then. */
+  different?: boolean;
   status?: "cancelled";
   cancelReason?: string;
   /** AUTH-05: book anyway after a NEEDS_OK warning (outside the authorization's dates, or past its units). */
   acknowledge?: boolean;
   /** SCHED-01: a change or cancel to this visit only ("one", the default), or to it and the series' later visits still to happen. */
   scope?: VisitChangeScope;
+}
+
+/** The details of a 409 ALREADY_BOOKED (VISIT-37): the visit the individual already has at that time. */
+export interface BookedVisit {
+  visitId: string;
+  staff: { id: string; name: string };
+  start: LocalTime;
+  end: LocalTime;
 }
 
 // SCHED-01 to SCHED-04 (D-68, D-80): visits that repeat, and when staff and clients are available.
@@ -2178,8 +2192,10 @@ export interface VisitSeriesInput {
   day: string;
   start: string;
   end: string;
-  location: VisitLocation;
+  location?: VisitLocation;
   facilityId?: string | null;
+  /** VISIT-37: the exact location, as for one visit. */
+  place?: ServiceLogLocationInput;
   weekdays: Weekday[];
   every: SeriesEvery;
   until?: string | null;
@@ -2655,8 +2671,8 @@ export interface VisitOptions {
   facilities: Array<{ id: string; name: string; addressLine: string; city: string; phone: string | null; hours: AvailabilityWindow[] }>;
   /** D-80: the agency's zone the clients' times and the facilities' hours are on, when it is not the reader's; null when it is. */
   timesZone: string | null;
-  /** VISIT-34: the version each kind of service's log template is at, named while a log is added. 0 is the standard form. */
-  logVersions: Record<ClientService, number>;
+  /** VISIT-34, VISIT-37: the service log form of each kind of service, as it is now. */
+  logForms: Record<ClientService, ServiceLogForm>;
 }
 
 // Plans (CLIENT-02, CLIENT-03, CLIENT-04). Each plan is built from the agency's
@@ -4272,42 +4288,6 @@ export interface ServiceLogTemplatesPage {
 /** PUT /api/v1/settings/service-log-templates/:service: a new version. */
 export interface ServiceLogTemplateInput {
   fields: NoteField[];
-}
-
-/** VISIT-30: a booked visit whose time has passed and nobody checked into: it can have its times typed. */
-export interface UnloggedVisit {
-  id: string;
-  client: { id: string; firstName: string; lastName: string; uci: string | null };
-  staff: { id: string; name: string };
-  authorizationId: string;
-  serviceName: string;
-  unit: ServiceUnit;
-  kind: ClientService | null;
-  regionalCenterId: string;
-  start: LocalTime;
-  end: LocalTime;
-  facilityId: string | null;
-}
-/** GET /api/v1/service-logs/unlogged. */
-export interface UnloggedVisits {
-  visits: UnloggedVisit[];
-}
-/**
- * POST /api/v1/service-logs (VISIT-30): a service log with typed times, for a booked visit nobody checked
- * into (`visitId`) or for one nobody booked, which this also makes. It always goes to review.
- */
-export interface TypedServiceLogInput {
-  visitId: string | null;
-  clientId: string;
-  authorizationId: string;
-  staffId: string;
-  day: string;
-  start: string;
-  end: string;
-  location: ServiceLogLocationInput;
-  details: ServiceLogDetails;
-  /** False keeps it open: its consultant finishes and submits it. */
-  submit: boolean;
 }
 
 /** What a web address serves. */

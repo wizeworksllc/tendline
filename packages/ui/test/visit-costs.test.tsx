@@ -23,7 +23,7 @@ describe("EXP-02 EXP-03 D-164 miles and expenses", () => {
 
   it("EXP-02 offers both buttons when there is nothing yet", () => {
     const out = text(show(visit({ trip: null, expenses: [] })));
-    expect(out).toContain("None yet. You can add them later too.");
+    expect(out).toContain("None yet");
     expect(out).toContain("Add miles");
   });
 

@@ -1,4 +1,4 @@
-import { LOG_KEYS, STANDARD_LOG_FIELDS, type ClientService, type NoteField, type ServiceLogLocation } from "@tendline/contracts";
+import { LOG_KEYS, STANDARD_LOG_FIELDS, type ClientService, type NoteField, type ServiceLogLocation, type VisitSummary } from "@tendline/contracts";
 import type { Lang } from "./index.ts";
 import { terms } from "./terms.ts";
 
@@ -31,3 +31,6 @@ export function logFieldLabel(f: Pick<NoteField, "key" | "label">, lang: Lang): 
 
 /** VISIT-26, VISIT-29: where the service was, in one line: "Community Outing: Woodward Park, Fresno". */
 export const logPlaceText = (l: ServiceLogLocation, lang: Lang): string => l.facility?.name ?? [terms(lang).serviceLogPlace[l.place], l.detail].filter(Boolean).join(": ");
+
+/** D-170: where a visit is or was: its exact location, or, for one booked before there was one, what was booked. */
+export const visitPlaceText = (v: Pick<VisitSummary, "serviceLogLocation" | "location">, lang: Lang): string => (v.serviceLogLocation ? logPlaceText(v.serviceLogLocation, lang) : terms(lang).visitLocation[v.location]);

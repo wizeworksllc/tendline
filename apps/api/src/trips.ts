@@ -5,8 +5,8 @@
 import { and, desc, eq, isNotNull, lte, ne, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { clients, facilities, facilitySessions, mileageRates, staff, trips, visits, type Tx } from "@tendline/db";
-import type { AgencyRules, GeoPoint, VisitTrip } from "@tendline/contracts";
-import { commuteOff, mileageCents, tripStart, workedOutMiles } from "@tendline/domain";
+import type { AgencyRules, GeoPoint, VisitFlag, VisitTrip } from "@tendline/contracts";
+import { commuteOff, mileageCents, mileageEdited, tripStart, workedOutMiles } from "@tendline/domain";
 import type { RoutingAdapter } from "@tendline/adapter-routing";
 
 const fromSession = alias(facilitySessions, "from_session");
@@ -93,7 +93,7 @@ async function earlierStop(tx: Tx, stop: Stop, checkedIn: ReturnType<typeof sql>
  * from their start point for the first stop. A stop is a visit, or a facility
  * session when the agency pays session mileage.
  */
-export async function recordTrip(tx: Tx, routing: RoutingAdapter, stop: Stop, to: GeoPoint | null, rules: AgencyRules, by: string): Promise<void> {
+export async function recordTrip(tx: Tx, routing: RoutingAdapter, stop: Stop, to: GeoPoint | null, rules: AgencyRules, by: string): Promise<VisitFlag | null> {
   const checkedIn =
     stop.kind === "visit"
       ? sql`(select vv.check_in_at from app.visits vv where vv.id = ${stop.id})`
@@ -113,7 +113,7 @@ export async function recordTrip(tx: Tx, routing: RoutingAdapter, stop: Stop, to
   const road = start !== "none" && fromPoint && to ? await routing.roadMiles(fromPoint, to) : null;
   const commute = person?.commute ?? 0;
   const calculated = workedOutMiles(start, road?.miles ?? null, commute, rules);
-  await tx.insert(trips).values({
+  const trip = {
     visitId: stop.kind === "visit" ? stop.id : null,
     sessionId: stop.kind === "session" ? stop.id : null,
     fromKind: start,
@@ -130,8 +130,21 @@ export async function recordTrip(tx: Tx, routing: RoutingAdapter, stop: Stop, to
     claimedMiles: calculated ?? 0,
     rateMills: await rateOnDay(tx, checkedIn),
     updatedBy: by,
-  });
+  } satisfies typeof trips.$inferInsert;
+  const [typed] = stop.kind === "visit" ? await tx.select().from(trips).where(eq(trips.visitId, stop.id)) : [];
+  if (!typed) {
+    await tx.insert(trips).values(trip);
+    return null;
+  }
+  // D-170: miles typed before the visit stay as typed, beside the worked-out ones, and the office looks when they differ.
+  const claimedMiles = typed.claimedMiles > 0 ? typed.claimedMiles : trip.claimedMiles;
+  const differs = calculated !== null && claimedMiles !== calculated;
+  await tx.update(trips).set({ ...trip, claimedMiles, editReason: typed.editReason ?? (differs ? BEFORE : null), updatedAt: new Date() }).where(eq(trips.id, typed.id));
+  return typed.claimedMiles > 0 && calculated !== null && mileageEdited(calculated, claimedMiles, rules) ? { code: "MILEAGE_EDITED", workedOutMiles: calculated, claimedMiles } : null;
 }
+
+/** The reason kept for miles typed before anything could be worked out. */
+const BEFORE = "Typed before the visit";
 
 /** The rate in effect on the stop's day, not on the day the trip is worked out (an offline check-in can arrive later). */
 async function rateOnDay(tx: Tx, checkedIn: SQL): Promise<number | null> {
@@ -146,7 +159,7 @@ async function rateOnDay(tx: Tx, checkedIn: SQL): Promise<number | null> {
 
 /** D-164: a visit whose times were typed has no trip worked out. This is where its typed miles go. */
 export async function typedTrip(tx: Tx, visitId: string, by: string) {
-  const rateMills = await rateOnDay(tx, sql`(select vv.check_in_at from app.visits vv where vv.id = ${visitId})`);
+  const rateMills = await rateOnDay(tx, sql`(select coalesce(vv.check_in_at, vv.scheduled_start) from app.visits vv where vv.id = ${visitId})`);
   const [trip] = await tx.insert(trips).values({ visitId, fromKind: "typed", claimedMiles: 0, rateMills, updatedBy: by }).returning();
   return trip!;
 }

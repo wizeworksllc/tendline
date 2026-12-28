@@ -63,7 +63,7 @@ describe("route access (PLAT-01)", () => {
     expect(allowed("POST", "/visits/x/approve", "consultant")).toBe(false);
     // D-146: Operations reads the service logs and adds one; approving stays with the reviewers.
     expect(allowed("GET", "/approvals", "operations")).toBe(true);
-    expect(allowed("POST", "/service-logs", "operations")).toBe(true);
+    expect(allowed("POST", "/visits/x/submit", "operations")).toBe(true);
     expect(allowed("POST", "/visits/x/approve", "operations")).toBe(false);
     expect(allowed("PUT", "/settings/service-log-templates/fbs", "consultant")).toBe(false);
   });
@@ -76,7 +76,7 @@ describe("route access (PLAT-01)", () => {
     expect(allowed("POST", "/visits/x/note/submit", "consultant")).toBe(true);
     expect(allowed("POST", "/visits/x/submit", "consultant")).toBe(true);
     expect(allowed("POST", "/visits/x/submit", "billing")).toBe(false);
-    expect(allowed("GET", "/visits/x/submit/impact", "operations")).toBe(false);
+    expect(allowed("GET", "/visits/x/submit/impact", "operations")).toBe(true);
   });
 
   it("PLAT-01 lets only the owner and operations manage users, settings and the audit log", () => {

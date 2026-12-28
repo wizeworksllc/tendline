@@ -33,7 +33,7 @@ const en: SubmitImpactWords = {
   flagged: (n) => (n === 1 ? "1 check is flagged" : `${n} checks are flagged`),
   supervisorLooks: (flags, n) => `${flags}. Your supervisor looks at ${n === 1 ? "it" : "them"} before approving.`,
   milesForPay: (miles) => `${miles} mi go in for pay`,
-  milesLocked: (money) => `${money ? `${money}. ` : ""}The miles can't change after you submit.`,
+  milesLocked: (money) => `${money ? `${money}. ` : ""}You can still change them until the visit is billed.`,
   noteDraft: "Your note stays a draft",
   noteDraftText: "Submit it on its own when it is done. Notes are not reviewed and are not on the bill.",
   nothingElse: "Nothing else changes",
@@ -55,7 +55,7 @@ const es: SubmitImpactWords = {
   flagged: (n) => (n === 1 ? "1 verificación está marcada" : `${n} verificaciones están marcadas`),
   supervisorLooks: (flags, n) => `${flags}. Su supervisor ${n === 1 ? "la revisa" : "las revisa"} antes de aprobar.`,
   milesForPay: (miles) => `${miles} mi se pagan`,
-  milesLocked: (money) => `${money ? `${money}. ` : ""}Las millas no pueden cambiar después de enviarlo.`,
+  milesLocked: (money) => `${money ? `${money}. ` : ""}Todavía puede cambiarlas hasta que la visita se facture.`,
   noteDraft: "Su nota sigue en borrador",
   noteDraftText: "Envíela aparte cuando esté lista. Las notas no se revisan y no van en la factura.",
   nothingElse: "Nada más cambia",
@@ -67,4 +67,23 @@ const es: SubmitImpactWords = {
   },
 };
 
-export const submitImpactWords = (lang: Lang): SubmitImpactWords => (lang === "es" ? es : en);
+/** D-170: the office submits a log whose times were typed, for the consultant. Only what differs. */
+const office: Record<Lang, Partial<SubmitImpactWords>> = {
+  en: {
+    cantChange: "Its words can't change after this, unless it is sent back.",
+    toReview: "The visit waits for review",
+    supervisorLooks: (flags) => `${flags}. A person approves it.`,
+    noteDraft: "The clinical note stays a draft",
+    noteDraftText: "The consultant submits it on its own. Notes are not reviewed and are not on the bill.",
+  },
+  es: {
+    cantChange: "Su texto no puede cambiar después de esto, a menos que se devuelva.",
+    toReview: "La visita espera revisión",
+    supervisorLooks: (flags) => `${flags}. Una persona la aprueba.`,
+    noteDraft: "La nota clínica sigue en borrador",
+    noteDraftText: "El consultor la envía aparte. Las notas no se revisan y no van en la factura.",
+  },
+};
+
+/** `own`: the reader made the visit. */
+export const submitImpactWords = (lang: Lang, own = true): SubmitImpactWords => ({ ...(lang === "es" ? es : en), ...(own ? {} : office[lang]) });

@@ -8,6 +8,7 @@ const kind: Record<SyncKind, string> = {
   note: "Note",
   behavior: "Behavior data",
   goals: "Goal data",
+  log: "Service log",
   session_check_in: "Session check-in",
   session_check_out: "Session check-out",
 };
@@ -92,6 +93,7 @@ const es: typeof en = {
     note: "Nota",
     behavior: "Datos de conducta",
     goals: "Datos de metas",
+    log: "Registro de servicio",
     session_check_in: "Llegada a la sesión",
     session_check_out: "Salida de la sesión",
   },

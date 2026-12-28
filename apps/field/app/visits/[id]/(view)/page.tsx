@@ -6,7 +6,7 @@ export async function generateMetadata() {
 }
 
 /** D-152, D-169: one visit in the side panel, from booked to approved. */
-export default async function VisitPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; changed?: string }> }) {
-  const [{ id }, { tab, changed }] = await Promise.all([params, searchParams]);
-  return <OpenVisit id={id} tab={tab} changed={changed === "1"} />;
+export default async function VisitPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string }> }) {
+  const [{ id }, { tab }] = await Promise.all([params, searchParams]);
+  return <OpenVisit id={id} tab={tab} />;
 }

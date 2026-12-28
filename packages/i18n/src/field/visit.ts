@@ -21,7 +21,7 @@ const en = {
   noCardThere: "Check in when you arrive. A facility needs no code.",
   /** The visit on a phone, in four parts. */
   parts: "Parts of the visit",
-  tabs: { record: "Record", note: "Note", plan: "Plan", details: "Details" },
+  tabs: { record: "Record", log: "Log", note: "Note", plan: "Plan", details: "Details" },
   /** After "Note" on its tab: "2 of 4". */
   partOf: (done: number, of: number) => `${done} of ${of}`,
   until: (time: string) => `Until ${time}`,
@@ -132,7 +132,7 @@ const es: typeof en = {
   scanWhenThere: (firstName) => `Escanee el código de visita de ${firstName} al llegar.`,
   noCardThere: "Registre la llegada al llegar. En un centro no se necesita código.",
   parts: "Partes de la visita",
-  tabs: { record: "Registrar", note: "Nota", plan: "Plan", details: "Detalles" },
+  tabs: { record: "Registrar", log: "Registro", note: "Nota", plan: "Plan", details: "Detalles" },
   partOf: (done, of) => `${done} de ${of}`,
   until: (time) => `Hasta ${time.startsWith("1:") ? "la" : "las"} ${time}`,
   timeLeft: (time) => `Quedan ${time}`,

@@ -4,7 +4,7 @@ import { importTenants, resolveTenant, withTenant, type Tx } from "@tendline/db"
 import { sql } from "drizzle-orm";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { fileURLToPath } from "node:url";
-import type { VisitPage, CenterPage, ClientCardSheet, ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PrivateReminderPreview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, IndividualNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, ServiceLogLocationChoice, ServiceLogTemplatesPage, UnloggedVisits, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, ServiceLogAttention, ServiceLogPeople, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits, KnownCoordinator, SamePerson, VendorServiceList } from "@tendline/contracts";
+import type { ApiError, VisitPage, CenterPage, ClientCardSheet, ClientContacts, CustomerDetail, PrivateInvoiceDetail, PrivatePayOverview, PrivateReminderPreview, PayPeriodDetail, PayrollOverview, Impact, SyncItemResult, MyDay, MyVisit, VisitBehavior, IndividualNotePage, Branding, ClientDetail, ClientList, CredentialType, NavCounts, StaffDetail, StaffList, RegionalCenter, RegionalCenterDetail, RegionalCenterSummary, SearchIndex, VisitDetail, ServiceLogLocationChoice, ServiceLogTemplatesPage, VisitList, VisitOptions, VisitWeek, VisitMap, ApprovalList, ServiceLogAttention, ServiceLogPeople, PlanDetail, PlanList, PlanTemplate, CrisisCall, CrisisCallList, CrisisClient, CrisisClientRow, OnCallWeek, ReferralDetail, ReferralList, BillingHome, BillingOverview, Worksheet, HoursReport, NotesOverdueReport, ReferralsReport, AuthorizationsReport, BillingReport, CredentialsReport, HolidaysPage, AgencyRules, AuditLog, GeneralSettings, WebsiteSettings, MileagePage, VerificationPage, BrandingSettings, NoteTemplatesPage, DataExportRecord, NotificationList, RetentionPage, PayrollFilePage, MyClient, MyClientList, MyClientRow, MyClientVisits, KnownCoordinator, SamePerson, VendorServiceList } from "@tendline/contracts";
 import { SUBMIT_OVERDUE_HOURS } from "@tendline/contracts";
 import { respondBy, unitsFor } from "@tendline/domain";
 import { createApp } from "../src/app.ts";
@@ -1107,13 +1107,11 @@ describe("visits (VISIT-01)", () => {
     expect((await get<VisitList>(`/visits?day=${inDays(1)}&view=done`)).items).toEqual([]);
   });
 
-  it("VISIT-01 refuses a past day, a person who is not a consultant, and a double booking", async () => {
-    expect(await error(await book({ day: inDays(-1) }))).toMatch(/today or a later date/);
+  it("VISIT-01 refuses a person who is not a consultant, and a double booking", async () => {
     expect(await error(await book({ staffId: biller }))).toMatch(/not a consultant or BCBA/);
     expect((await book({ start: "10:00", end: "09:00" })).status).toBe(400);
     expect((await book({ day: inDays(2), start: "13:00", end: "14:00" })).status).toBe(201);
-    const clash = await book({ day: inDays(2), start: "13:30", end: "14:30" });
-    expect(clash.status).toBe(400);
+    expect((await book({ day: inDays(2), start: "13:30", end: "14:30" })).status).toBe(409);
   });
 
   it("AUTH-05 warns before booking outside the authorization's dates or past its units, and books once acknowledged", async () => {
@@ -1795,7 +1793,9 @@ describe("visits (VISIT-01)", () => {
 
   it("VISIT-15 PLAT-08 keeps a visit today that is not done yet under the next visits, even after its booked end", async () => {
     // Booked for the first minutes of today: it has ended (or is about to), and nobody checked in.
-    const today = await json<VisitDetail>(await book({ day: inDays(0), start: "00:01", end: "00:02" }));
+    const today = await json<VisitDetail>(await book({ day: inDays(12), start: "05:01", end: "05:02" }));
+    const tenantId = (await resolveTenant(t.app.db, host))!.tenantId;
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.visits set scheduled_start = ${`${inDays(0)} 00:01`}::timestamp at time zone app.viewer_zone(), scheduled_end = ${`${inDays(0)} 00:02`}::timestamp at time zone app.viewer_zone() where id = ${today.id}`));
     const one = await json<MyClient>(await call(app(), `/me/clients/${clientId}`, host, { headers: asStaff(consultant) }));
     expect(one.next?.visit.id).toBe(today.id);
     const visits = await json<MyClientVisits>(await call(app(), `/me/clients/${clientId}/visits`, host, { headers: asStaff(consultant) }));
@@ -1900,7 +1900,7 @@ describe("visits (VISIT-01)", () => {
     // The log already submitted reads on its own form; a new one asks the new question.
     // VISIT-34: and says a newer version is out.
     expect((await get<VisitDetail>(`/visits/${before.id}`)).serviceLogForm).toMatchObject({ version: 0, newest: 1 });
-    expect((await get<VisitOptions>("/visits/options")).logVersions.crisis).toBe(1);
+    expect((await get<VisitOptions>("/visits/options")).logForms.crisis.version).toBe(1);
     const { id } = await finished({ status: "in_progress", flagged: true });
     expect(await error(await submitVisit(id))).toMatch(/People present/);
     const write = (body: object) => call(app(), `/visits/${id}/service-log/details`, host, { method: "PUT", body: JSON.stringify(body), headers: asStaff(consultant) });
@@ -1914,38 +1914,58 @@ describe("visits (VISIT-01)", () => {
     expect((await save(standard.fields)).status).toBe(200);
   });
 
-  it("VISIT-30 a log with typed times: for a booked visit nobody checked into, or one nobody booked, always to review", async () => {
+  it("VISIT-30 VISIT-37 a visit that is over keeps its typed times, always goes to review, and is never made twice by accident", async () => {
     const tenantId = (await resolveTenant(t.app.db, host))!.tenantId;
     const passed = await json<VisitDetail>(await book({ day: inDays(5), start: "09:00", end: "10:00" }));
     await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.visits set scheduled_start = scheduled_start - interval '8 days', scheduled_end = scheduled_end - interval '8 days' where id = ${passed.id}`));
-    const unlogged = async (who?: string) => (await json<UnloggedVisits>(await call(app(), "/service-logs/unlogged", host, who ? { headers: asStaff(who) } : undefined))).visits.map((v) => v.id);
-    expect(await unlogged()).toContain(passed.id);
-    expect(await unlogged(consultant)).toContain(passed.id);
-    expect(await unlogged(peer)).not.toContain(passed.id);
     expect((await get<ApprovalList>("/approvals?view=todo")).items.map((v) => v.id)).toContain(passed.id);
 
-    const log = { visitId: passed.id, clientId, authorizationId, staffId: consultant, day: inDays(-3), start: "09:05", end: "10:00", location: { place: "on_site" }, details: { servicesPerformed: "Practised waiting.", additionalDetails: null, answers: {} }, submit: true };
-    const add = (body: object, who?: string, as = host) => call(app(), "/service-logs", as, { method: "POST", body: JSON.stringify(body), headers: { cookie: "tl_lang=en", ...(who ? asStaff(who) : {}) } });
-    expect(await error(await add({ ...log, details: { ...log.details, servicesPerformed: " " } }))).toMatch(/Services performed/);
-    expect(await error(await add({ ...log, visitId: null, day: inDays(2) }))).toMatch(/not over yet/);
-    expect((await add(log, peer)).status).toBeGreaterThanOrEqual(400);
-    expect((await add(log, undefined, "app.tk.localhost")).status).toBeGreaterThanOrEqual(400);
+    const details = { servicesPerformed: "Practised waiting.", additionalDetails: null, answers: {} };
+    const visit = { clientId, authorizationId, staffId: consultant, day: inDays(-3), start: "09:05", end: "10:00", place: { place: "on_site" } };
+    const put = (path: string, method: string, body: object, who?: string, as = host) => call(app(), path, as, { method, body: JSON.stringify(body), headers: { cookie: "tl_lang=en", ...(who ? asStaff(who) : {}) } });
 
-    const sent = await json<VisitDetail>(await add(log));
-    expect(sent).toMatchObject({ id: passed.id, status: "submitted", verification: "flagged", checkInMethod: "typed" });
-    expect(sent.flags.map((f) => f.code)).toContain("TIMES_TYPED");
+    // The same person at the same time: the answer names the visit, and only "it is a different one" gets past it.
+    const twice = await put("/visits", "POST", { ...visit, staffId: peer });
+    expect(twice.status).toBe(409);
+    expect((await json<ApiError>(twice)).error).toMatchObject({ code: "ALREADY_BOOKED", details: { visitId: passed.id, staff: { id: consultant }, start: { day: inDays(-3), time: "09:00" } } });
+    expect((await put("/visits", "POST", { ...visit, staffId: peer, different: true })).status).toBe(201);
+
+    // The booked visit nobody checked into takes its times on itself.
+    expect((await put(`/visits/${passed.id}`, "PATCH", { start: "09:05", end: "10:00" }, peer)).status).toBeGreaterThanOrEqual(400);
+    expect((await put(`/visits/${passed.id}`, "PATCH", { start: "09:05", end: "10:00" }, undefined, "app.tk.localhost")).status).toBeGreaterThanOrEqual(400);
+    const typed = await json<VisitDetail>(await put(`/visits/${passed.id}`, "PATCH", { start: "09:05", end: "10:00", place: visit.place, different: true }));
+    expect(typed).toMatchObject({ id: passed.id, status: "in_progress", verification: "flagged", checkInMethod: "typed", serviceLogLocation: { place: "on_site" } });
+    expect(typed.flags.map((f) => f.code)).toContain("TIMES_TYPED");
+
+    // The office finishes and submits one with typed times; a log with nothing on it is refused.
+    const submit = (id: string, who?: string) => call(app(), `/visits/${id}/submit`, host, { method: "POST", headers: { cookie: "tl_lang=en", ...(who ? asStaff(who) : {}) } });
+    expect(await error(await submit(passed.id))).toMatch(/Services performed/);
+    expect(await error(await put(`/visits/${passed.id}`, "PATCH", { day: inDays(2), different: true }))).toMatch(/already happened/);
+    await json<VisitDetail>(await put(`/visits/${passed.id}`, "PATCH", { details, different: true }));
+    expect((await submit(passed.id, peer)).status).toBeGreaterThanOrEqual(400);
+    expect(await json<VisitDetail>(await submit(passed.id))).toMatchObject({ status: "submitted", serviceLogDetails: { servicesPerformed: "Practised waiting." } });
     expect((await get<ApprovalList>("/approvals")).items.map((v) => v.id)).toContain(passed.id);
-    expect(await error(await add(log))).toMatch(/already has its service log/);
 
-    // Nobody booked this one. Not submitted, so its consultant finishes it.
-    const open = await add({ ...log, visitId: null, start: "13:00", end: "14:00", submit: false, details: { servicesPerformed: null, additionalDetails: null, answers: {} } }, consultant);
-    expect(open.status).toBe(201);
-    const mine = await json<VisitDetail>(open);
+    // Nobody booked this one. Its consultant adds it, writes the log and submits it.
+    const added = await put("/visits", "POST", { ...visit, start: "13:00", end: "14:00" }, consultant);
+    expect(added.status).toBe(201);
+    const mine = await json<VisitDetail>(added);
     expect(mine).toMatchObject({ status: "in_progress", checkInMethod: "typed" });
-    expect((await call(app(), `/visits/${mine.id}/service-log/details`, host, { method: "PUT", body: JSON.stringify(log.details), headers: asStaff(consultant) })).status).toBe(200);
+    expect((await put(`/visits/${mine.id}/service-log/details`, "PUT", details, consultant)).status).toBe(200);
     expect((await json<VisitDetail>(await submitVisit(mine.id))).status).toBe("submitted");
-    // The same hour twice is refused.
-    expect(await error(await add({ ...log, visitId: null, start: "13:30", end: "14:30" }))).toMatch(/already has/);
+  });
+
+  it("VISIT-37 a booked visit has its service log from the start: its location and words can wait, or be written before the visit", async () => {
+    const details = { servicesPerformed: "Plan: practise waiting.", additionalDetails: null, answers: {} };
+    const made = await json<VisitDetail>(await book({ day: inDays(9), start: "05:00", end: "06:00", location: undefined, place: { place: "community_outing", detail: "Tower Market" }, details }));
+    expect(made).toMatchObject({ status: "scheduled", location: "community", serviceLogLocation: { place: "community_outing", detail: "Tower Market" }, serviceLogDetails: { servicesPerformed: "Plan: practise waiting." } });
+    const change = async (body: object) => json<VisitDetail>(await send(`/visits/${made.id}`, "PATCH", { acknowledge: true, ...body }));
+    expect(await change({ place: { place: "home" }, details: { ...details, servicesPerformed: null } })).toMatchObject({ location: "home", serviceLogLocation: { place: "home" }, serviceLogDetails: { servicesPerformed: null } });
+    // A phone call is not at the home: the consultant is not sent there.
+    expect(await change({ place: { place: "telephone" } })).toMatchObject({ location: "community", serviceLogLocation: { place: "telephone" } });
+    expect((await submitVisit(made.id)).status).toBe(400);
+    expect((await send(`/visits/${made.id}`, "PATCH", { clientId: randomUUID(), authorizationId })).status).toBe(400);
+    expect((await send(`/visits/${made.id}`, "PATCH", { status: "cancelled", cancelReason: "Test" })).status).toBe(200);
   });
 
   it("VISIT-26 VISIT-10 a visit booked at a facility starts with that facility, and submitting writes it down", async () => {

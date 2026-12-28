@@ -823,7 +823,7 @@ const en = {
     state: "State",
     /** A private-pay invoice by its number, as "Invoice PP-0012". */
     invoiceNo: (n: string) => `Invoice ${n}`,
-    kindOfPlace: "Kind of place",
+    kindOfPlace: "Kind of location",
     street: "Street address",
     city: "City",
     zip: "ZIP code",
@@ -1839,7 +1839,7 @@ const es: Words = {
     what: "Qué",
     state: "Estado",
     invoiceNo: (n) => `Factura ${n}`,
-    kindOfPlace: "Tipo de lugar",
+    kindOfPlace: "Tipo de ubicación",
     street: "Dirección",
     city: "Ciudad",
     zip: "Código postal",

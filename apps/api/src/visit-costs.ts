@@ -18,7 +18,7 @@ const CHANGED = "Miles or expenses changed after approval";
 export const costsLockOf = (v: { payPeriodId: string | null; invoiceLineId: string | null }): VisitCostsLock | null => (v.payPeriodId ? "paid" : v.invoiceLineId ? "invoiced" : null);
 
 /** The visit, held until the change is saved, when the signed-in person may change its costs. Throws Invalid with what to do otherwise. */
-export async function visitForCosts(c: Context<Env>, tx: Tx, id: string, before: string) {
+export async function visitForCosts(c: Context<Env>, tx: Tx, id: string) {
   const [v] = await tx
     .select({
       id: visits.id,
@@ -41,7 +41,8 @@ export async function visitForCosts(c: Context<Env>, tx: Tx, id: string, before:
     const [who] = await tx.select({ name: staff.name }).from(staff).where(eq(staff.id, v.staffId));
     throw new Invalid(`Only ${who?.name ?? "the consultant"} or the office can change this visit's miles and expenses`);
   }
-  if (!v.checkInAt) throw new Invalid(before);
+  // D-170: before the visit too. One that did not happen has none.
+  if (!v.checkInAt && v.status !== "scheduled") throw new Invalid("This visit did not take place, so it has no miles or expenses");
   const lock = costsLockOf(v);
   if (lock === "paid") throw new Invalid("This visit is already in a payroll file, so its miles and expenses can't change");
   if (!mayChangeCosts(lock, own)) throw new Invalid("This visit is already billed. Ask the office to change its miles or expenses");

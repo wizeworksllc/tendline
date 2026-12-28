@@ -1,5 +1,5 @@
 // D-152, where things open, on the consultant app: adding and changing are
-// modals over the page: Add visit and Change visit (SCHED-06), Ask the office
+// modals over the page: Add visit and Edit visit (SCHED-06), Ask the office
 // (CONTENT-10), New message (MSG-01), time (TIME-01)
 // and an incident (QA-01). Writing a note is long work and stays a page (VISIT-24).
 import { existsSync, readFileSync } from "node:fs";
@@ -9,8 +9,8 @@ import { fieldWords } from "@tendline/i18n";
 const url = (file: string) => new URL(`../${file}`, import.meta.url);
 const read = (file: string) => readFileSync(url(file), "utf8");
 
-const MODALS = ["conversations/new", "incidents/new", "incidents/[id]/edit", "library/questions/new", "time/new", "time/[id]/edit", "visits/[id]/change", "visits/new"];
-const FORMS = ["components/visits/book-form.tsx", "components/visits/past-form.tsx", "app/visits/[id]/change/missed-form.tsx", "app/library/questions/new/ask-form.tsx", "app/conversations/new/start-form.tsx"];
+const MODALS = ["conversations/new", "incidents/new", "incidents/[id]/edit", "library/questions/new", "time/new", "time/[id]/edit", "visits/[id]/edit", "visits/new"];
+const FORMS = ["app/visits/[id]/edit/missed-form.tsx", "app/library/questions/new/ask-form.tsx", "app/conversations/new/start-form.tsx"];
 
 describe("D-152 the consultant app's forms", () => {
   it.each(MODALS)("PLAT-08 D-152 /%s is a modal over the page it was pressed on", (path) => {
@@ -30,11 +30,11 @@ describe("D-152 the consultant app's forms", () => {
     expect(read("app/notes/~/new/page.tsx")).toContain("<FormPage");
   });
 
-  it("SCHED-06 D-169 Add visit asks what kind first, then who, when and where", () => {
-    const form = read("components/visits/book-form.tsx");
-    const order = ["{choice}\n", "<PickField", "<WhenFields", "<RepeatFields", "<PlaceFields", "<FormModalFoot"].map((x) => form.indexOf(x));
-    expect(order.every((i) => i > 0)).toBe(true);
-    expect([...order].sort((a, b) => a - b)).toEqual(order);
+  it("VISIT-37 D-170 Add visit and Edit visit are the shared form, for the person's own visits", () => {
+    for (const page of ["app/visits/new/page.tsx", "app/visits/[id]/edit/page.tsx"]) expect(read(page), page).toContain("<EditVisit");
+    const form = read("components/visits/edit-visit.tsx");
+    expect(form).toContain("<VisitForm");
+    expect(form).toContain("self={self}");
   });
 
   it("D-131 the main jobs name what they do, in both languages", () => {
@@ -42,7 +42,6 @@ describe("D-152 the consultant app's forms", () => {
       const t = fieldWords(lang);
       expect(t.cancel).toBeTruthy();
       expect(t.questions.send.split(" ").length).toBe(2);
-      for (const word of [t.book.kind, t.book.ahead, t.book.past]) expect(word).toBeTruthy();
     }
   });
 });

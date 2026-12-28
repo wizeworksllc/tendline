@@ -61,13 +61,13 @@ const en = {
     allowHint: "Turning it off stops updates. Events already sent stay until each person disconnects.",
     providerLegend: "Providers staff may use",
     sample: "What an event looks like",
-    sampleText: "A visit tomorrow, exactly as it reaches a calendar. Other kinds read Facility session, Supervision or Time off. Company events keep their own title and place.",
+    sampleText: "A visit tomorrow, exactly as it reaches a calendar. Other kinds read Facility session, Supervision or Time off. Company events keep their own title and location.",
     sampleTitle: "Title",
     sampleWhen: "When",
     sampleLink: "Link",
-    samplePlace: "Place",
+    samplePlace: "Location",
     neverTitle: "Never sent",
-    never: ["Individuals' names or initials", "Addresses or places of a visit", "Service details, notes and goal data", "Anything from the calendar back into Tendline"],
+    never: ["Individuals' names or initials", "Addresses or locations of a visit", "Service details, notes and goal data", "Anything from the calendar back into Tendline"],
   },
 };
 
@@ -132,9 +132,9 @@ const es: Words = {
     sampleTitle: "Título",
     sampleWhen: "Cuándo",
     sampleLink: "Enlace",
-    samplePlace: "Lugar",
+    samplePlace: "Ubicación",
     neverTitle: "Nunca se envía",
-    never: ["Nombres o iniciales de las personas atendidas", "Direcciones o lugares de una visita", "Detalles del servicio, notas y datos de metas", "Nada del calendario de vuelta a Tendline"],
+    never: ["Nombres o iniciales de las personas atendidas", "Direcciones o ubicaciones de una visita", "Detalles del servicio, notas y datos de metas", "Nada del calendario de vuelta a Tendline"],
   },
 };
 
