@@ -1,43 +1,27 @@
-"use client";
-
-// SCHED-04: the times that suit an individual and the times to avoid, shown
-// under the individual on a booking form (the staff app's Schedule a visit,
-// the consultant app's Book visits), so the person books inside them without
-// opening the individual's record first. Nothing shows when none are set.
-import { PageNote } from "../page-note/page-note.tsx";
-import { AlertContent, AlertDescription, AlertTitle } from "@wizeworks/silicaui-react";
+// SCHED-04: the times that suit an individual and the times to avoid, on the
+// visit form, so the person books inside them without opening the individual's
+// record first. Nothing shows when none are set.
 import type { ClientAvailabilityWindow } from "@tendline/contracts";
 import { hoursWords, LOCALES, terms, type Lang } from "@tendline/i18n";
-import { Clock } from "../../icons.ts";
-import { clientWeekLines, zoneName } from "./week-lines.ts";
+import { dayRuns, weekLines, zoneName } from "./week-lines.ts";
 
 /** `zone` is the agency's clock when it is not the reader's (D-80), so the times say whose clock they are on. */
-export function ClientTimes({ lang, windows, zone, range }: { lang: Lang; windows: readonly ClientAvailabilityWindow[]; zone: string | null; range: (from: string, to: string) => string }) {
+export function ClientTimes({ lang, name, windows, zone, range }: { lang: Lang; name: string; windows: readonly ClientAvailabilityWindow[]; zone: string | null; range: (from: string, to: string) => string }) {
   const w = hoursWords(lang);
-  const days = terms(lang).weekday;
-  const lines = clientWeekLines(windows, range, w.client);
-  if (!lines.length) return null;
+  const day = terms(lang).weekdayShort;
+  const line = (kind: ClientAvailabilityWindow["kind"]) =>
+    dayRuns(weekLines(windows.filter((x) => x.kind === kind), range))
+      .map((r) => `${r.first === r.last ? day[r.first] : w.facility.days(day[r.first], day[r.last])}, ${r.times}`)
+      .join("; ");
+  const good = line("suits");
+  const avoid = line("avoid");
+  if (!good && !avoid) return null;
   return (
-    <PageNote color="info" role="status" icon={<Clock aria-hidden />}>
-      <AlertContent className="@container gap-2">
-        <AlertTitle>{w.client.title}</AlertTitle>
-        <dl className="grid grid-cols-1 gap-x-4 gap-y-1 text-sm @sm:grid-cols-[max-content_1fr]">
-          {lines.map((l) => (
-            <div key={l.weekday} className="contents">
-              <dt className="font-semibold">{days[l.weekday]}</dt>
-              <dd className="mb-1 @sm:mb-0">
-                {l.parts.map((p) => (
-                  <span key={p} className="block">{p}</span>
-                ))}
-              </dd>
-            </div>
-          ))}
-        </dl>
-        <AlertDescription>
-          {w.client.bookingHint}
-          {zone && ` ${w.editor.agencyTime(zoneName(zone, LOCALES[lang]))}`}
-        </AlertDescription>
-      </AlertContent>
-    </PageNote>
+    // slop-ok: a box in a form, where a Card would be a second surface
+    <div role="status" className="flex flex-col gap-0.5 rounded-field border border-base-300 px-4 py-2.5 text-sm">
+      {good && <p><strong className="font-semibold">{w.client.goodFor(name)}</strong> {good}</p>}
+      {avoid && <p><strong className="font-semibold">{w.client.avoidFor(name)}</strong> {avoid}</p>}
+      {zone && <p className="text-secondary">{w.editor.agencyTime(zoneName(zone, LOCALES[lang]))}</p>}
+    </div>
   );
 }

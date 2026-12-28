@@ -80,6 +80,8 @@
     "./saves-over": "./src/components/page-behind/saves-over.ts",
     "./log-template": "./src/components/log-template/log-template.tsx",
     "./visit-look": "./src/components/visit-look/visit-look.tsx",
+    "./visit-form": "./src/components/visit-form/visit-form.tsx",
+    "./visit-form-payload": "./src/components/visit-form/payload.ts",
     "./visit-costs": "./src/components/visit-costs/visit-costs.tsx",
     "./visit-costs-changes": "./src/components/visit-costs/costs.ts",
     "./side-panel": "./src/components/side-panel/side-panel.tsx",

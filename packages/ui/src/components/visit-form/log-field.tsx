@@ -1,35 +1,24 @@
 "use client";
 
-import { CheckboxGroup, CheckboxOption, Field, FieldControl, FieldDescription, FieldLabel, FieldStatus, Fieldset, FieldsetLegend, Textarea } from "@wizeworks/silicaui-react";
+import { CheckboxGroup, CheckboxOption, Field, FieldControl, FieldDescription, FieldLabel, Fieldset, FieldsetLegend, Textarea } from "@wizeworks/silicaui-react";
 import { LOG_KEYS, NOTE_ANSWER_LIMITS as L, SERVICE_LOG_TEXT_MAX, type NoteAnswer, type NoteField } from "@tendline/contracts";
-import { sentenceCount, tooShort } from "@tendline/domain";
-import { logFieldLabel } from "@tendline/i18n";
-import { ChoicePills } from "@tendline/ui/choice-pills";
-import { useWords } from "@/components/lang";
+import { logFieldLabel, visitFormWords, type Lang } from "@tendline/i18n";
+import { ChoicePills } from "../choice-pills/choice-pills";
 
-/** VISIT-28: one field of a service log form, by its kind. A field that may stay empty says so. */
-export function LogField({ field: x, value, missing, onChange }: { field: NoteField; value: NoteAnswer | undefined; missing: boolean; onChange: (v: NoteAnswer | undefined) => void }) {
-  const { lang, t } = useWords();
-  const w = t.serviceLogs.form;
-  const label = (
-    <>
-      {logFieldLabel(x, lang)}
-      {!x.required && <span className="font-normal text-secondary"> ({t.settings.noteTemplates.optional.toLowerCase()})</span>}
-    </>
-  );
-  const why = tooShort(x, value) && x.minSentences && typeof value === "string" ? w.moreSentences(x.minSentences - sentenceCount(value)) : x.key === LOG_KEYS.performed ? w.performedNeeded : w.answerNeeded;
-  const error = missing && <FieldStatus status="error" attached={false} role="alert">{why}</FieldStatus>;
+/** VISIT-28: one field of a service log form, by its kind. Every one may stay empty while a visit is booked or edited; submitting the log asks for the needed ones. */
+export function LogField({ lang, field: x, value, onChange }: { lang: Lang; field: NoteField; value: NoteAnswer | undefined; onChange: (v: NoteAnswer | undefined) => void }) {
+  const w = visitFormWords(lang);
+  const label = logFieldLabel(x, lang);
   const id = `log-${x.key}`;
 
   if (x.kind === "choice" || x.kind === "yes_no") {
-    const options = x.kind === "yes_no" ? [t.common.yes, t.common.no] : (x.options ?? []);
-    const current = x.kind === "yes_no" ? (value === undefined ? "" : value ? t.common.yes : t.common.no) : typeof value === "string" ? value : "";
+    const options = x.kind === "yes_no" ? [w.yes, w.no] : (x.options ?? []);
+    const current = x.kind === "yes_no" ? (value === undefined ? "" : value ? w.yes : w.no) : typeof value === "string" ? value : "";
     return (
       <Fieldset id={id} className="gap-2">
         <FieldsetLegend>{label}</FieldsetLegend>
-        <ChoicePills options={options} value={current} onChange={(v) => onChange(x.kind === "yes_no" ? v === t.common.yes : v)} />
+        <ChoicePills options={options} value={current} onChange={(v) => onChange(x.kind === "yes_no" ? v === w.yes : v)} />
         {x.hint && <p className="field-description">{x.hint}</p>}
-        {error}
       </Fieldset>
     );
   }
@@ -44,14 +33,13 @@ export function LogField({ field: x, value, missing, onChange }: { field: NoteFi
           ))}
         </CheckboxGroup>
         {x.hint && <p className="field-description">{x.hint}</p>}
-        {error}
       </Fieldset>
     );
   }
   const long = x.kind === "long_text";
   const standard = x.key === LOG_KEYS.performed || x.key === LOG_KEYS.details;
   return (
-    <Field id={id} className={x.kind === "number" ? "max-w-xs" : undefined}>
+    <Field id={id} className={x.kind === "number" ? "max-w-xs" : ""}>
       <FieldLabel>{label}</FieldLabel>
       <FieldControl
         render={long ? <Textarea rows={2} className="field-sizing-content min-h-16" /> : undefined}
@@ -60,11 +48,9 @@ export function LogField({ field: x, value, missing, onChange }: { field: NoteFi
         value={value === undefined ? "" : String(value)}
         maxLength={standard ? SERVICE_LOG_TEXT_MAX : long ? L.longText : L.shortText}
         autoComplete="off"
-        aria-invalid={missing || undefined}
         onChange={(e: React.ChangeEvent<HTMLInputElement>) => onChange(e.target.value === "" ? undefined : x.kind === "number" ? Number(e.target.value) : e.target.value)}
       />
       {x.hint && <FieldDescription>{x.hint}</FieldDescription>}
-      {error}
     </Field>
   );
 }

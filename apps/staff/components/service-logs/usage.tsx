@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CLIENT_SERVICES, VISIT_PAGE_VIEWS, visitPageSorts, visitPageStart, type ApprovalSort, type ServiceLogAttention, type UsageMonth, type VisitPage, type VisitPageView, type VisitSummary } from "@tendline/contracts";
-import { listPageWords, usageWords } from "@tendline/i18n";
+import { listPageWords, usageWords, visitPlaceText } from "@tendline/i18n";
 import { Download, MapPin } from "@tendline/ui/icons";
 import { ListFoot, type SortColumn } from "@tendline/ui/list-page";
 import { ServiceLogBar, ServiceLogNotices } from "@tendline/ui/service-log-list";
@@ -92,11 +92,8 @@ export function LogsTop({ usage, list, attention, staff, view, exportHref }: { u
 
 /** D-154: what needs a look, in the pill over the page. */
 export function LogNotices({ attention }: { attention: ServiceLogAttention }) {
-  const { lang, terms, f } = useWords();
-  const place = (v: VisitSummary) => {
-    const at = v.serviceLogLocation;
-    return at ? (at.facility?.name ?? [terms.serviceLogPlace[at.place], at.detail].filter(Boolean).join(", ")) : terms.visitLocation[v.location];
-  };
+  const { lang, f } = useWords();
+  const place = (v: VisitSummary) => visitPlaceText(v, lang);
   return (
     <ServiceLogNotices
       attention={attention}

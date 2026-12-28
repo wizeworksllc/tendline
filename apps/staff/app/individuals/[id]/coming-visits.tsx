@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Card, Table } from "@wizeworks/silicaui-react";
 import type { VisitRange, VisitSort, VisitSummary } from "@tendline/contracts";
-import type { StaffWords } from "@tendline/i18n";
+import { visitPlaceText, type StaffWords } from "@tendline/i18n";
 import { OpenCell, OpenHead } from "@tendline/ui/index-parts";
 import type { SortColumn } from "@tendline/ui/list-sort";
 import { rangeVisits } from "@/app/visits/data";
@@ -33,7 +33,7 @@ export function comingColumns(t: StaffWords): SortColumn<VisitSort>[] {
 
 /** VISIT-01, D-161: when, the service and where, and who comes. A row opens the visit beside the page. short: Overview's few, with no sorting. */
 export async function ComingVisitsTable({ visits, short = false }: { visits: VisitSummary[]; short?: boolean }) {
-  const { t, terms, f } = await getWords();
+  const { t, lang, f } = await getWords();
   return (
     <Card>
       <Table size="sm" stack="xl">
@@ -56,7 +56,7 @@ export async function ComingVisitsTable({ visits, short = false }: { visits: Vis
               <td className="w-full max-w-0 min-w-44 @max-xl:max-w-none @max-xl:basis-full">
                 <span className="flex min-w-0 flex-col">
                   <span className="truncate font-semibold">{v.service.name}</span>
-                  <span className="text-sm text-secondary">{terms.visitLocation[v.location]}</span>
+                  <span className="text-sm text-secondary">{visitPlaceText(v, lang)}</span>
                 </span>
               </td>
               <td>

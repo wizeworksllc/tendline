@@ -236,15 +236,16 @@ describe("the longest forms open in a modal too (BILL-07, VISIT-10, REF-03, PLAT
     expect(read("app/regional-centers/page.tsx")).toContain('<Link href="/regional-centers/new" className="btn btn-primary">');
   });
 
-  it("VISIT-01 VISIT-36 D-169 Add visit is one modal for a visit to come or one that happened; every button links with ids and fixed words only", () => {
+  it("VISIT-37 D-170 Add visit and Edit visit are one form in a modal; every button links with ids and fixed words only", () => {
     const page = read("app/visits/new/add-visit.tsx");
     expect(page).toContain("if (!can.schedule) notFound();");
     // What the address names is checked against the lists: an unknown id starts the form empty.
     expect(page).toContain("options.clients.some((c) => c.id === asked.client)");
     expect(page).toContain("options.staff.some((s) => s.id === asked.staff)");
-    const form = read("app/visits/new/add-visit-form.tsx");
-    for (const half of ["<BookVisitForm", "<PastVisitForm", "<SelectableCard"]) expect(form).toContain(half);
-    expect(read("app/visits/[id]/move/page.tsx")).toContain('if (!visit || visit.status !== "scheduled") notFound();');
+    const edit = read("app/visits/[id]/edit/page.tsx");
+    for (const one of [page, edit]) expect(one).toContain("<EditVisit");
+    expect(edit).toContain("if (!visit || !canEditVisit(visit)) notFound();");
+    expect(read("app/visits/edit-visit.tsx")).toContain("<VisitForm");
     const ways = {
       "app/individuals/[id]/(record)/layout.tsx": "<AddVisitLink start={{ client: client.id }} />",
       "app/community-partners/[id]/(record)/layout.tsx": "<AddVisitLink start={{ facility: f.id }} />",
@@ -261,7 +262,7 @@ describe("the longest forms open in a modal too (BILL-07, VISIT-10, REF-03, PLAT
   it.each(["en", "es"] as const)("VISIT-01 VISIT-10 REF-03 PLAT-07 %s: the new section words", (lang) => {
     const w = staffWords(lang);
     const d = w.visits.dialogs;
-    for (const word of [d.whoSection, d.whenSection, d.whereSection, w.office.partners.fixing.details, w.office.records.partner.whoPays, w.clients.referrals.addCame, w.office.centers.form.aboutCenter]) {
+    for (const word of [d.clientEmpty, w.office.partners.fixing.details, w.office.records.partner.whoPays, w.clients.referrals.addCame, w.office.centers.form.aboutCenter]) {
       expect(word.length).toBeGreaterThan(2);
     }
   });

@@ -151,7 +151,7 @@ describe("VISIT-23 one individual's page in the consultant app", () => {
   it("VISIT-20 D-161 the coming visits are the whole team's, with who goes and where, and nothing that is over", async () => {
     const v = await read<MyClientVisits>("/visits");
     expect(v.coming).toMatchObject([
-      { id: visit.mateNext, mine: false, staff: "Tia Teammate", location: "home", facility: null },
+      { id: visit.mateNext, mine: false, staff: "Tia Teammate", location: "home", serviceLogLocation: null },
       { id: visit.next, mine: true, staff: "Dana Doe" },
     ]);
     expect(JSON.stringify(v)).not.toContain(visit.owed);

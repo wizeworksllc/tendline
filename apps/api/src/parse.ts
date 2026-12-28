@@ -88,7 +88,7 @@ import {
   SERVICE_LOG_PLACE_DETAIL_MAX,
   type NoteField,
   type ServiceLogTemplateInput,
-  type TypedServiceLogInput,
+  type BookedVisit,
   VISIT_LOCATIONS,
   VISIT_CHANGE_SCOPES,
   type VisitChangeScope,
@@ -190,6 +190,15 @@ export class Invalid extends Error {}
  * `acknowledge: true` to go ahead.
  */
 export class NeedsOk extends Error {}
+
+/** D-170: the individual already has a visit then. Refused with 409 ALREADY_BOOKED, naming that visit, until the person says this is a different one. */
+export class AlreadyBooked extends Error {
+  readonly booked: BookedVisit;
+  constructor(booked: BookedVisit) {
+    super("This visit is already booked");
+    this.booked = booked;
+  }
+}
 
 /**
  * PLAT-07, CLIENT-04: a save that would make the crisis line the same number as the
@@ -544,6 +553,12 @@ export interface VisitChanges {
   acknowledge?: boolean;
   /** SCHED-01: this visit only, or it and its series' later visits. */
   scope?: VisitChangeScope;
+  /** D-170: the exact location. It wins over `location`. */
+  place?: ServiceLogLocationInput;
+  /** What is written on the service log, read once its service's form is known. */
+  details?: unknown;
+  /** The person says it is not the visit the individual already has then. */
+  different?: boolean;
 }
 
 /**
@@ -558,19 +573,20 @@ export function parseVisit(raw: unknown, creating: boolean): VisitChanges {
     return { cancelReason: requiredText(b.cancelReason, "Reason", 1, 500), ...(scope ? { scope } : {}) };
   }
   const out: VisitChanges = {};
-  if (creating) {
-    out.clientId = id(b.clientId, "client");
-    out.authorizationId = id(b.authorizationId, "authorization");
-  }
+  if (creating || b.clientId !== undefined) out.clientId = id(b.clientId, "client");
+  if (creating || b.authorizationId !== undefined) out.authorizationId = id(b.authorizationId, "authorization");
+  if (b.place !== undefined) out.place = parseServiceLogLocation(b.place);
+  if (b.details !== undefined) out.details = b.details;
   if (creating || b.staffId !== undefined) out.staffId = id(b.staffId, "staff member");
   if (creating || b.day !== undefined) out.day = isoDate(b.day, "Date");
   if (creating || b.start !== undefined) out.start = clock(b.start, "Start time");
   if (creating || b.end !== undefined) out.end = clock(b.end, "End time");
-  if (creating || b.location !== undefined) out.location = oneOf(b.location, VISIT_LOCATIONS, "Location");
+  if (!out.place && (creating || b.location !== undefined)) out.location = oneOf(b.location, VISIT_LOCATIONS, "Location");
   if (b.facilityId !== undefined) out.facilityId = b.facilityId === null || b.facilityId === "" ? null : id(b.facilityId, "Facility");
   if (out.start && out.end && out.end <= out.start) throw new Invalid("The end time must be after the start time");
   if (!creating && Object.keys(out).length === 0) throw new Invalid("Send at least one change");
   if (b.acknowledge === true) out.acknowledge = true;
+  if (b.different === true) out.different = true;
   if (scope && !creating) out.scope = scope;
   return out;
 }
@@ -665,34 +681,6 @@ export function parseServiceLogDetails(raw: unknown, fields: readonly NoteField[
     servicesPerformed: optionalText(b.servicesPerformed, "Services performed", SERVICE_LOG_TEXT_MAX),
     additionalDetails: optionalText(b.additionalDetails, "Additional details", SERVICE_LOG_TEXT_MAX),
     answers: orInvalid(() => cleanLogAnswers(fields, b.answers)),
-  };
-}
-
-/** VISIT-30: POST /service-logs. The details are read apart, once the service's form is known. */
-export function parseTypedServiceLog(raw: unknown): Omit<TypedServiceLogInput, "details"> & { details: unknown } {
-  const b = asBody(raw);
-  const id = (v: unknown, say: string) => {
-    if (typeof v !== "string" || !UUID_RE.test(v)) throw new Invalid(say);
-    return v;
-  };
-  const time = (v: unknown, name: string) => {
-    if (typeof v !== "string" || !/^([01]\d|2[0-3]):[0-5]\d$/.test(v)) throw new Invalid(`${name} must be a time`);
-    return v;
-  };
-  const start = time(b.start, "Time in");
-  const end = time(b.end, "Time out");
-  if (end <= start) throw new Invalid("Time out must be after time in");
-  return {
-    visitId: b.visitId ? id(b.visitId, "Choose the visit") : null,
-    clientId: id(b.clientId, "Choose the individual"),
-    authorizationId: id(b.authorizationId, "Choose the service"),
-    staffId: id(b.staffId, "Choose the consultant"),
-    day: isoDate(b.day, "Date"),
-    start,
-    end,
-    location: parseServiceLogLocation(b.location),
-    details: b.details,
-    submit: b.submit === true,
   };
 }
 

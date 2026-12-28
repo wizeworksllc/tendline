@@ -53,7 +53,8 @@ import { recordedBehaviors } from "./behavior.ts";
 import { availabilityWarnings, facilityWarning } from "./availability.ts";
 import { hoursOf } from "./facilities.ts";
 import { timeOffWarning, whoIsOff } from "./time-off.ts";
-import { logFormOf, logVersions } from "./service-log-templates.ts";
+import { detailColumns, isOver, placeColumns, refuseDouble, typedColumns } from "./typed-visits.ts";
+import { logFormOf, logForms } from "./service-log-templates.ts";
 import { personAsked } from "./service-log-parts.ts";
 
 /** A visit that has not been checked into this long after its start needs a look. */
@@ -161,11 +162,11 @@ export const pageAsked = (v: string | undefined): number => Math.max(1, Number.p
  * VISIT-26: where the service took place. Until the log is submitted, a visit
  * booked at a facility starts with that facility, so nobody chooses it twice.
  */
-function serviceLogLocation(r: Row): ServiceLogLocation | null {
+export function serviceLogLocation(r: Pick<Row, "v" | "serviceLogFacility">): ServiceLogLocation | null {
   const facility = (id: string): ServiceLogLocation => ({ place: "facility", facility: { id, name: r.serviceLogFacility ?? "" }, detail: null });
   if (r.v.serviceLogFacilityId) return facility(r.v.serviceLogFacilityId);
   if (r.v.serviceLogPlace) return { place: r.v.serviceLogPlace, facility: null, detail: r.v.serviceLogPlaceDetail };
-  const open = (VISIT_OPEN_STATUSES as readonly string[]).includes(r.v.status);
+  const open = r.v.status === "scheduled" || (VISIT_OPEN_STATUSES as readonly string[]).includes(r.v.status);
   return open && r.v.facilityId ? facility(r.v.facilityId) : null;
 }
 
@@ -439,7 +440,7 @@ export function visitRoutes(db: Db) {
    */
   async function checkBooking(
     tx: Tx,
-    v: Required<Pick<VisitChanges, "clientId" | "authorizationId" | "staffId" | "day" | "start" | "end">> & { acknowledge?: boolean; facilityId?: string | null },
+    v: Required<Pick<VisitChanges, "clientId" | "authorizationId" | "staffId" | "day" | "start" | "end">> & { acknowledge?: boolean; facilityId?: string | null; different?: boolean | undefined },
     self?: string,
   ) {
     const [when] = await tx.execute<{ today: string; service: string }>(
@@ -481,7 +482,8 @@ export function visitRoutes(db: Db) {
     if (!person.roles.some((role) => (BOOKABLE_ROLES as readonly string[]).includes(role))) {
       throw new Invalid(`${person.name} is not a consultant or BCBA, so cannot be booked for visits`);
     }
-    const clash = await clashFor(tx, v.staffId, at(v.day, v.start), at(v.day, v.end), { visit: self });
+    if (!v.different) await refuseDouble(tx, v.clientId, at(v.day, v.start), at(v.day, v.end), self);
+    const clash = await clashFor(tx, v.staffId, at(v.day, v.start), at(v.day, v.end), { visit: self, notClient: v.different ? v.clientId : undefined });
     if (clash) throw new Invalid(`${person.name} already has ${clash} that day`);
     // STAFF-04: a lapsed credential on the visit's day is a warning too.
     warnings.push(await credentialWarning(tx, v.staffId, when!.service));
@@ -761,7 +763,7 @@ export function visitRoutes(db: Db) {
       const [z] = await tx.execute<{ zone: string }>(sql`select ${agencyZone} as zone`);
       const reader = zoneOf(c);
       await tx.insert(auditEvents).values(audit(c, "view", "client", null, null, { list: "visit-booking", count: byClient.size }));
-      return { clients: [...byClient.values()], staff: people, facilities: places.map((p) => ({ ...p, hours: open.get(p.id)! })), timesZone: reader && reader !== z!.zone ? z!.zone : null, logVersions: await logVersions(tx) };
+      return { clients: [...byClient.values()], staff: people, facilities: places.map((p) => ({ ...p, hours: open.get(p.id)! })), timesZone: reader && reader !== z!.zone ? z!.zone : null, logForms: await logForms(tx) };
     });
     return c.json(body);
   });
@@ -777,11 +779,20 @@ export function visitRoutes(db: Db) {
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
   });
 
+  /** Where a visit is: the exact location when one is sent, else the booking's own. */
+  async function whereColumns(tx: Tx, v: { place?: VisitChanges["place"] | undefined; location?: VisitLocation | undefined; facilityId?: string | null | undefined }) {
+    if (v.place) return placeColumns(tx, v.place);
+    return { locationType: v.location!, facilityId: await placeOf(tx, v.location!, v.facilityId), serviceLogPlace: null, serviceLogFacilityId: null, serviceLogPlaceDetail: null };
+  }
+
+  // VISIT-37 (D-170): one way to add a visit. One still to come, or happening now, is booked; one that is over is kept with its typed times (VISIT-30). Its service log comes with it, empty or not.
   r.post("/visits", async (c) => {
-    const input = parseVisit(await c.req.json().catch(() => null), true) as Required<Omit<VisitChanges, "cancelReason">>;
+    const input = parseVisit(await c.req.json().catch(() => null), true) as Required<Pick<VisitChanges, "clientId" | "authorizationId" | "staffId" | "day" | "start" | "end">> & VisitChanges;
     mustBeOwn(c, input.staffId);
     const body = await inTenant(c, async (tx) => {
-      await checkBooking(tx, { ...input, facilityId: input.location === "facility" ? input.facilityId : null });
+      const where = await whereColumns(tx, input);
+      const over = await isOver(tx, input.day, input.end);
+      if (!over) await checkBooking(tx, { ...input, facilityId: where.facilityId });
       const [made] = await tx
         .insert(visits)
         .values({
@@ -790,13 +801,15 @@ export function visitRoutes(db: Db) {
           staffId: input.staffId,
           scheduledStart: at(input.day, input.start),
           scheduledEnd: at(input.day, input.end),
-          locationType: input.location,
-          facilityId: await placeOf(tx, input.location, input.facilityId),
+          ...where,
+          ...(input.details === undefined ? {} : await detailColumns(tx, input.authorizationId, input.details)),
+          ...(over ? { ...(await typedColumns(tx, input)), status: "in_progress" as const } : {}),
           createdBy: c.var.userId,
           updatedBy: c.var.userId,
         })
         .returning({ id: visits.id });
-      await tx.insert(auditEvents).values(audit(c, "create", "visit", made!.id, input.clientId, { fields: Object.keys(input) }));
+      // Names of what was sent, never the words.
+      await tx.insert(auditEvents).values(audit(c, "create", "visit", made!.id, input.clientId, { fields: Object.keys(input), ...(over ? { typedTimes: true } : {}) }));
       return visitDetail(tx, made!.id);
     });
     return c.json(body, 201);
@@ -838,7 +851,9 @@ export function visitRoutes(db: Db) {
       const own = ownOnly(c);
       if (own && current.staff.id !== own) return null;
       if (changes.staffId) mustBeOwn(c, changes.staffId);
-      if (current.status !== "scheduled") throw new Invalid("Only a visit that has not started can be moved or cancelled");
+      // Typed times are changed the same way they were given, until the log is submitted.
+      const retyped = current.checkInMethod === "typed" && !changes.cancelReason && (VISIT_OPEN_STATUSES as readonly string[]).includes(current.status);
+      if (current.status !== "scheduled" && !retyped) throw new Invalid("Only a visit that has not started can be moved or cancelled");
       if (changes.scope === "later" && !current.series) throw new Invalid("This visit does not repeat. Change it on its own");
       const targets = [
         { id, day: current.scheduledStart.day },
@@ -853,14 +868,21 @@ export function visitRoutes(db: Db) {
         return visitDetail(tx, id);
       }
       if (targets.length > 1 && changes.day && changes.day !== current.scheduledStart.day) {
-        throw new Invalid("Move the day of one visit at a time. For this and later visits, change the time, the person or the place");
+        throw new Invalid("Move the day of one visit at a time. For this and later visits, change the time, the person or the location");
       }
-      const location = changes.location ?? current.location;
-      const place = changes.facilityId !== undefined ? changes.facilityId : current.facility?.id;
+      const clientId = changes.clientId ?? current.client.id;
+      const authorizationId = changes.authorizationId ?? current.authorization.id;
+      if (targets.length > 1 && (clientId !== current.client.id || authorizationId !== current.authorization.id)) throw new Invalid("Change the individual or the service of one visit at a time");
+      const where =
+        changes.place || changes.location || changes.facilityId !== undefined
+          ? await whereColumns(tx, { place: changes.place, location: changes.location ?? current.location, facilityId: changes.facilityId !== undefined ? changes.facilityId : current.facility?.id })
+          : null;
+      const facilityId = where ? where.facilityId : (current.facility?.id ?? null);
       const next = {
-        facilityId: location === "facility" ? (place ?? null) : null,
-        clientId: current.client.id,
-        authorizationId: current.authorization.id,
+        facilityId,
+        clientId,
+        authorizationId,
+        different: changes.different,
         staffId: changes.staffId ?? current.staff.id,
         start: changes.start ?? current.scheduledStart.time,
         end: changes.end ?? current.scheduledEnd.time,
@@ -868,9 +890,37 @@ export function visitRoutes(db: Db) {
       };
       if (next.end <= next.start) throw new Invalid("The end time must be after the start time");
       const one = targets.length === 1;
+      const day = changes.day ?? current.scheduledStart.day;
+      const over = one && (await isOver(tx, day, next.end));
+      if (retyped && !over) throw new Invalid("This visit already happened, so its times can't be still to come");
+      const details = changes.details === undefined ? {} : await detailColumns(tx, authorizationId, changes.details);
+      if (over) {
+        // What was written there goes with the individual.
+        if (retyped && clientId !== current.client.id) throw new Invalid("This visit already happened, so it can't go to another individual");
+        const typed = await typedColumns(tx, { ...next, day }, id);
+        const flags = [...typed.flags, ...current.flags.filter((x) => x.code === "MILEAGE_EDITED")];
+        // Only a visit still waiting, or typed before: a check-in at the same moment wins.
+        const done = await tx
+          .update(visits)
+          .set({ clientId, authorizationId, staffId: next.staffId, ...(retyped ? {} : { status: "in_progress" as const }), ...(clientId === current.client.id ? {} : { seriesId: null }), ...(where ?? {}), ...details, ...typed, flags, ...(retyped ? { scheduledStart: at(day, next.start), scheduledEnd: at(day, next.end) } : {}), updatedAt: new Date(), updatedBy: c.var.userId })
+          .where(and(eq(visits.id, id), eq(visits.status, current.status as "scheduled")))
+          .returning({ id: visits.id });
+        if (!done.length) throw new Invalid("This visit was just checked into. Open it again");
+        await tx.insert(auditEvents).values(audit(c, "update", "visit", id, clientId, { fields: Object.keys(changes), typedTimes: true }));
+        return visitDetail(tx, id);
+      }
+      // The rules of a booking are asked again only when the booking changes: writing on its log does not.
+      const moved =
+        clientId !== current.client.id ||
+        authorizationId !== current.authorization.id ||
+        next.staffId !== current.staff.id ||
+        day !== current.scheduledStart.day ||
+        next.start !== current.scheduledStart.time ||
+        next.end !== current.scheduledEnd.time ||
+        facilityId !== (current.facility?.id ?? null);
       const refused: string[] = [];
       const asks: string[] = [];
-      for (const t of targets) {
+      for (const t of moved ? targets : []) {
         const day = one ? (changes.day ?? t.day) : t.day;
         try {
           await checkBooking(tx, { ...next, day }, t.id);
@@ -881,15 +931,14 @@ export function visitRoutes(db: Db) {
       }
       if (refused.length) throw new Invalid(`These visits can't be changed:\n${refused.join("\n")}`);
       if (asks.length) throw new NeedsOk(asks.join("\n"));
-      const facilityId = await placeOf(tx, location, place);
       for (const t of targets) {
         const day = one ? (changes.day ?? t.day) : t.day;
         await tx
           .update(visits)
-          .set({ staffId: next.staffId, scheduledStart: at(day, next.start), scheduledEnd: at(day, next.end), locationType: location, facilityId, updatedAt: new Date(), updatedBy: c.var.userId })
+          .set({ clientId, authorizationId, staffId: next.staffId, scheduledStart: at(day, next.start), scheduledEnd: at(day, next.end), ...(where ?? {}), ...(t.id === id ? details : {}), ...(clientId === current.client.id ? {} : { seriesId: null }), updatedAt: new Date(), updatedBy: c.var.userId })
           .where(eq(visits.id, t.id));
       }
-      await tx.insert(auditEvents).values(targets.map((t) => audit(c, "update", "visit", t.id, current.client.id, { fields: Object.keys(changes) })));
+      await tx.insert(auditEvents).values(targets.map((t) => audit(c, "update", "visit", t.id, clientId, { fields: Object.keys(changes) })));
       return visitDetail(tx, id);
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");

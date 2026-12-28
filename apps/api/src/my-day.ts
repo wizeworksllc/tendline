@@ -150,7 +150,7 @@ export async function weekFor(tx: Tx, me: string): Promise<MyDay["week"]> {
     sql<string>`coalesce(sum(extract(epoch from (${end} - ${start})) / 60) filter (where ${within(start)}), 0)`;
   const miles = (start: typeof visits.scheduledStart | typeof facilitySessions.scheduledStart) => sql<string>`coalesce(sum(${trips.claimedMiles}) filter (where ${within(start)}), 0)`;
   const [v] = await tx
-    .select({ worked: worked(visits.checkInAt, visits.checkOutAt), booked: booked(visits.scheduledStart, visits.scheduledEnd), miles: miles(visits.scheduledStart) })
+    .select({ worked: worked(visits.checkInAt, visits.checkOutAt), booked: booked(visits.scheduledStart, visits.scheduledEnd), miles: sql<string>`coalesce(sum(${trips.claimedMiles}) filter (where ${within(visits.scheduledStart)} and ${visits.checkInAt} is not null), 0)` })
     .from(visits)
     .leftJoin(trips, eq(trips.visitId, visits.id))
     .where(and(eq(visits.staffId, me), notInArray(visits.status, ["cancelled", "missed"]), sql`(${within(visits.checkInAt)} or ${within(visits.scheduledStart)})`));

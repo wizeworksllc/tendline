@@ -6,7 +6,7 @@ import type { Lang } from "./index.ts";
 
 const en = {
   title: "Miles and expenses",
-  none: "None yet. You can add them later too.",
+  none: "None yet",
   nothing: "None",
   addMiles: "Add miles",
   changeMiles: "Change miles",
@@ -65,7 +65,7 @@ const en = {
 
 const es: typeof en = {
   title: "Millas y gastos",
-  none: "Todavía no hay. También puede agregarlos después.",
+  none: "Ninguno todavía",
   nothing: "Ninguno",
   addMiles: "Agregar millas",
   changeMiles: "Cambiar millas",

@@ -261,7 +261,7 @@ const en = {
     profile: "Profile",
     notOnMap: "Not mapped",
     /** VISIT-03: community places saved from visits. */
-    places: "Community places",
+    places: "Community locations",
     placesHint: "An approver saves one from a visit checked in away from home.",
     placeSaved: (day: string, by: string | null) => (by ? `Saved ${day} by ${by}` : `Saved ${day}`),
     removePlace: "Remove",
@@ -273,7 +273,7 @@ const en = {
     removePlaceAgain: "An approver can save it again from a visit checked in there.",
     removePlaceKept: "Visits already there stay as they are",
     removePlaceKeptText: "Nothing changes on visits checked in before.",
-    removePlaceKeep: "Keep place",
+    removePlaceKeep: "Keep location",
   },
   /** CLIENT-09: the Profile tab: all the record knows about the person, and their diagnoses. */
   profile: {
@@ -519,7 +519,7 @@ const en = {
     placeTitle: "Notes",
     placeLede: "Submitted notes about the people who belong here now, newest first. Nobody reviews them, and they are not on the bill.",
     placeNone: "No submitted notes about the people here yet",
-    placePageTitle: "Notes at this place",
+    placePageTitle: "Notes at this location",
   },
   /** CLIENT-01: the Visits tab and the visits table on Overview. */
   /** CLIENT-07: the Documents tab and its dialogs. */
@@ -1374,7 +1374,7 @@ const es: Words = {
     coordinator: "Coordinador de servicios",
     profile: "Perfil",
     notOnMap: "Sin mapa",
-    places: "Lugares en la comunidad",
+    places: "Ubicaciones en la comunidad",
     placesHint: "Quien aprueba guarda uno desde una visita registrada fuera de casa.",
     placeSaved: (day, by) => (by ? `Guardado el ${day} por ${by}` : `Guardado el ${day}`),
     removePlace: "Quitar",
@@ -1385,7 +1385,7 @@ const es: Words = {
     removePlaceAgain: "Quien aprueba puede guardarlo de nuevo desde una visita registrada allí.",
     removePlaceKept: "Las visitas que ya hubo allí no cambian",
     removePlaceKeptText: "Nada cambia en las visitas registradas antes.",
-    removePlaceKeep: "Mantener lugar",
+    removePlaceKeep: "Mantener ubicación",
   },
   profile: {
     pageTitle: "Perfil de la persona",
@@ -1619,7 +1619,7 @@ const es: Words = {
     placeTitle: "Notas",
     placeLede: "Notas enviadas sobre las personas que pertenecen aquí ahora, las más recientes primero. Nadie las revisa y no van en la factura.",
     placeNone: "Aún no hay notas enviadas sobre las personas de aquí",
-    placePageTitle: "Notas de este lugar",
+    placePageTitle: "Notas de esta ubicación",
   },
   documents: {
     pageTitle: "Documentos de la persona",

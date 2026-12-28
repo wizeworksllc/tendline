@@ -1,6 +1,6 @@
 // Service logs (D-146). The office adds a question to a service's log, adds a
-// log for a visit nobody booked from the individual's page, and leaves it for
-// the consultant, who cannot submit it until Services performed is written.
+// visit that is over from the individual's page (D-170), and leaves its log for
+// the consultant, who submits it from the visit.
 // Typed times always go to review.
 //
 // The new question is optional, so the other flows still submit their logs.
@@ -13,7 +13,7 @@ const QUESTION = "Who else was there";
 test.describe("flow 11: add a service log", () => {
   // Two apps, each page compiled on first use by the dev servers.
   test.describe.configure({ timeout: 300_000 });
-  test("VISIT-27 VISIT-28 VISIT-29 VISIT-30 EXP-02 EXP-03 a log with typed times is added by the office, finished by the consultant and waits for review", async ({ browser }) => {
+  test("VISIT-27 VISIT-28 VISIT-29 VISIT-30 EXP-02 EXP-03 VISIT-37 a visit that is over is added by the office, its log finished by the consultant, and waits for review", async ({ browser }) => {
     const owner = await staffApi("owner");
     const client = await newClient(owner, runMark());
     await owner.dispose();
@@ -37,14 +37,13 @@ test.describe("flow 11: add a service log", () => {
     await page.goto(`${ORIGINS.staff}/individuals/${client.id}`);
     await page.getByRole("link", { name: "Add visit" }).first().click();
     await expect(page).toHaveURL(/\/visits\/new\?/);
-    await page.getByRole("radio", { name: /^It already happened/ }).click();
     await expect(page.getByRole("combobox", { name: "Individual" })).toHaveValue(new RegExp(client.name.split(" ").at(-1)!));
     await page.getByRole("combobox", { name: "Consultant" }).selectOption({ label: await page.getByRole("option", { name: /^Nhia Vue/ }).first().innerText() });
     // Early in the morning today, at a minute of its own for each run: a person cannot be in two places at once.
     const minute = Date.now() % 230;
     const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-    await page.getByLabel("Time in").fill(clock(minute));
-    await page.getByLabel("Time out").fill(clock(minute + 1));
+    await page.getByLabel("Start", { exact: true }).fill(clock(minute));
+    await page.getByLabel("End", { exact: true }).fill(clock(minute + 1));
     // VISIT-29: a community outing asks where.
     await page.getByRole("combobox", { name: "Location" }).selectOption({ label: "Community Outing" });
     await page.getByRole("textbox", { name: "Where in the community" }).fill("Roeding Park");
@@ -54,9 +53,9 @@ test.describe("flow 11: add a service log", () => {
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Keep editing" }).click();
     await expect(page.getByRole("textbox", { name: "Where in the community" })).toHaveValue("Roeding Park");
-    // VISIT-27: Submit without the words marks the field and stays.
-    await page.getByRole("button", { name: "Submit log" }).click();
-    await expect(page.getByRole("textbox", { name: /^Services performed/ })).toHaveAttribute("aria-invalid", "true");
+    // D-170: the log is part of the form, and may wait; submitting is done on the visit.
+    await expect(page.getByRole("textbox", { name: /^Services performed/ })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Add visit" }).getByRole("button", { name: "Submit log" })).toHaveCount(0);
     // EXP-02 EXP-03 D-164: miles and an expense go on the log while it is added. The line left open is saved too.
     const form = page.getByRole("dialog", { name: "Add visit" });
     await form.getByRole("button", { name: "Add miles" }).click();
@@ -66,7 +65,7 @@ test.describe("flow 11: add a service log", () => {
     await form.getByRole("button", { name: "Add expense" }).click();
     await form.getByRole("combobox", { name: "What for" }).selectOption({ label: "Parking" });
     await form.getByRole("textbox", { name: "Amount" }).fill("8");
-    await page.getByRole("button", { name: "Save, not submitted" }).click();
+    await page.getByRole("button", { name: "Book visit" }).click();
     await expect(page).toHaveURL(/\/visits\/[0-9a-f]{8}-/);
     const visitId = /visits\/([0-9a-f-]{36})/.exec(page.url())![1]!;
     await expect(page.getByText("Community Outing: Roeding Park")).toBeVisible();

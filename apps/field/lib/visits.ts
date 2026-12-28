@@ -1,5 +1,5 @@
 // The addresses of Visits (D-169) and what its lists share. Ids and fixed words only, never a name.
-import type { MyLogSort, MyVisitView, ScheduleView, VisitStage, VisitSummary } from "@tendline/contracts";
+import { VISIT_OPEN_STATUSES, type MyLogSort, type MyVisitView, type ScheduleView, type VisitDetail, type VisitStage, type VisitSummary } from "@tendline/contracts";
 import { visitStage } from "@tendline/domain";
 import { usageWords, type FieldWords, type Lang } from "@tendline/i18n";
 import type { SortColumn } from "@tendline/ui/list-sort";
@@ -42,22 +42,22 @@ export const visitPath = (v: { id: string; status: string; checkOut: unknown }) 
 
 /** What Add visit starts from: the page it was pressed on fills in what it knows. */
 export interface AddVisitStart {
-  /** The day to book. */
+  /** The day it starts on. */
   on?: string | undefined;
   client?: string | undefined;
-  /** A booked visit nobody checked into. */
-  visit?: string | undefined;
   /** Only this Regional Center's individuals and services. */
   center?: string | undefined;
-  /** A community partner: the place is filled in. */
+  /** A community partner: the location is filled in. */
   facility?: string | undefined;
-  /** It already happened. */
-  past?: "1" | undefined;
 }
 export function addVisitHref(start: AddVisitStart = {}): string {
   const q = new URLSearchParams(Object.entries(start).filter(([, v]) => v) as [string, string][]);
   return `/visits/new${q.size ? `?${q}` : ""}`;
 }
+
+/** D-170: Edit visit: before it starts, or while one with typed times is not submitted. */
+export const canEditVisit = (v: Pick<VisitDetail, "status" | "checkInMethod">) => v.status === "scheduled" || (v.checkInMethod === "typed" && (VISIT_OPEN_STATUSES as readonly string[]).includes(v.status));
+export const editVisitHref = (id: string) => `/visits/${id}/edit`;
 
 /** D-169: where a visit stands for the person who made it. Billing is the office's, so a billed visit stays approved. */
 export const myStage = (v: Pick<VisitSummary, "status" | "late" | "checkOut">): VisitStage => {

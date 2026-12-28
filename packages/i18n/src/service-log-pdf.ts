@@ -72,7 +72,7 @@ const words: Record<Lang, ServiceLogPdfWords> = {
     service: "Servicio",
     day: "Fecha",
     booked: "Programada",
-    location: "Lugar",
+    location: "Ubicación",
     checkIn: "Llegada",
     checkOut: "Salida",
     verification: "Verificación",

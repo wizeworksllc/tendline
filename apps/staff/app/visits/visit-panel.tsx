@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AlertContent, AlertDescription, AlertTitle, Collapse, CollapseContent, CollapseTitle } from "@wizeworks/silicaui-react";
 import { VISIT_CHECK_FLAGS, VISIT_CHECKS, type ApprovalView, type VisitDetail, type VisitFlag, type VisitGoalValues } from "@tendline/contracts";
 import { logAnswers, visitStage, visitSteps } from "@tendline/domain";
-import { logFieldLabel, logPlaceText, visitCostWords, type StaffWords } from "@tendline/i18n";
+import { logFieldLabel, logPlaceText, visitCostWords, visitFormWords, visitPlaceText, type StaffWords } from "@tendline/i18n";
 import { Download, NotebookPen } from "@tendline/ui/icons";
 import { LogTemplate } from "@tendline/ui/log-template";
 import { PageNote } from "@tendline/ui/page-note";
@@ -17,10 +17,10 @@ import { ViewPanel } from "@/components/view-panel";
 import { fullName } from "@/lib/clients";
 import { goalValue } from "@/lib/goals";
 import { getWords } from "@/lib/lang";
-import { addLogHref, canAddLog, LOGS, logTemplateHref } from "@/lib/service-logs";
+import { canEditVisit, hasPassed, LOGS, logTemplateHref, typedOpen } from "@/lib/service-logs";
 import { distance, flagNote, flagReason, lasted, stageState } from "@/lib/visits";
 import { readerNow } from "@/lib/zone";
-import { ApproveButton, ReopenDialog, SavePlaceDialog, SendBackDialog } from "./decisions";
+import { ApproveButton, ReopenDialog, SavePlaceDialog, SendBackDialog, SubmitLogButton } from "./decisions";
 import { CancelVisitButton, MarkMissedDialog, VisitMoreMenu } from "./dialogs";
 import { answerText } from "./individual-note";
 import { VisitChecks } from "./visit-checks";
@@ -28,8 +28,7 @@ import { daysWaiting, waitingSince } from "./waiting";
 
 /**
  * D-169, VISIT-35: one visit, from booked to billed, in its side panel. What needs a decision is said first, then the
- * step line. Once the visit is over its service log comes first, since that is what is reviewed and billed; before that,
- * the visit does. The clinical note is a record of its own, so here it is only a link. The next step is at the foot.
+ * step line, the visit, and under it always its service log (D-170). The clinical note is a record of its own, so here it is only a link. The next step is at the foot.
  */
 export async function VisitPanel({
   visit: v,
@@ -71,18 +70,20 @@ export async function VisitPanel({
   const left = v.authorization.unitsAuthorized - v.authorization.unitsUsed;
   const day = f.label(f.shortDay(v.scheduledStart.day));
   const deciding = queue === "review" && can.approve && !mine;
-  const over = can.schedule && canAddLog(v, now);
+  const over = can.schedule && hasPassed(v, now);
+  const edits = can.schedule && canEditVisit(v);
+  const submits = can.schedule && typedOpen(v);
   const booked = v.status === "scheduled";
 
-  const log = submitted || (stage === "log" && wrote) ? (
+  const log = submitted || (!notHeld && wrote) ? (
     <SidePanelSection
       title={words.serviceLogs.one}
       action={can.settings && <TemplateLink href={logTemplateHref(v.service.kind)} label={w.editTemplate} />}
     >
-      {stage === "log" && <p className="text-secondary">{w.waitingToSubmit(v.staff.name)}</p>}
+      {!submitted && <p className="text-secondary">{w.waitingToSubmit(v.staff.name)}</p>}
       <LogTemplate kind={v.service.kind} version={v.serviceLogForm.version} newest={v.serviceLogForm.newest} lang={lang} />
       <SidePanelAnswers empty={w.nothingWritten} rows={v.serviceLogForm.fields.map((x) => ({ label: logFieldLabel(x, lang), text: answerText(answers[x.key], words.common, x.kind) }))} />
-      {v.serviceLogLocation && <SidePanelRows rows={[{ label: p.tookPlace, value: logPlaceText(v.serviceLogLocation, lang) }]} />}
+      {submitted && v.serviceLogLocation && <SidePanelRows rows={[{ label: r.location, value: logPlaceText(v.serviceLogLocation, lang) }]} />}
     </SidePanelSection>
   ) : null;
   const noLog =
@@ -108,7 +109,7 @@ export async function VisitPanel({
             { label: r.checkedIn, value: `${f.clock(v.checkIn.time)}${v.checkInMethod ? ` · ${terms.checkInMethod[v.checkInMethod]}` : ""}` },
             { label: p.soFar, value: p.of(f.duration(minutesSince(v.checkIn, now)), f.duration(v.scheduledMinutes)) },
           ]
-        : [{ label: r.location, value: v.facility ? v.facility.name : terms.visitLocation[v.location] }]),
+        : [{ label: r.location, value: visitPlaceText(v, lang) }]),
     ...(v.checkIn ? [{ label: p.booked, value: `${day}, ${f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)}` }] : []),
     ...(v.series
       ? [
@@ -237,7 +238,9 @@ export async function VisitPanel({
         {queue === "review" && mine && can.approve && <p>{t.ownVisit}</p>}
         {queue === "review" && !can.approve && <p className="text-secondary">{r.whoReviews.trim()}</p>}
 
-        {ended ? <>{log ?? noLog}{costs}{visit}</> : <>{visit}{noLog}{costs}</>}
+        {visit}
+        {log ?? noLog}
+        {costs}
 
         {v.note && (
           // slop-ok: a box inside the panel, where a Card is a section with a line above it
@@ -279,7 +282,7 @@ export async function VisitPanel({
         )}
       </SidePanelBody>
 
-      {(submitted || (booked && (can.schedule || v.late))) && (
+      {(submitted || submits || (booked && (can.schedule || v.late))) && (
         <SidePanelFoot
           start={
             submitted ? (
@@ -288,7 +291,7 @@ export async function VisitPanel({
                 {w.pdf}
               </a>
             ) : (
-              can.schedule && over && <VisitMoreMenu visit={v} move />
+              over && <VisitMoreMenu visit={v} />
             )
           }
         >
@@ -301,9 +304,9 @@ export async function VisitPanel({
           {queue === "auto" && can.approve && <ReopenDialog id={v.id} />}
           {booked && v.late && <MarkMissedDialog visit={v} />}
           {booked && can.schedule && !over && <CancelVisitButton visit={v} />}
-          {booked && can.schedule && !over && <Link href={`/visits/${v.id}/move`} scroll={false} className="btn btn-primary">{p.change}</Link>}
-          {/* VISIT-30: a visit that passed with no check-in can still get its log. */}
-          {over && <Link href={addLogHref({ visit: v.id })} scroll={false} className="btn btn-primary">{p.typeTimes}</Link>}
+          {edits && <Link href={`/visits/${v.id}/edit`} scroll={false} className={submits ? "btn" : "btn btn-primary"}>{visitFormWords(lang).edit}</Link>}
+          {/* VISIT-30: nobody checked in, so the office may send the log too. */}
+          {submits && <SubmitLogButton id={v.id} name={fullName(v.client)} />}
         </SidePanelFoot>
       )}
     </ViewPanel>

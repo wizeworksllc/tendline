@@ -1,3 +1,4 @@
+import { visitPlaceText } from "@tendline/i18n";
 import Link from "next/link";
 import { Card, Table } from "@wizeworks/silicaui-react";
 import type { VisitSummary } from "@tendline/contracts";
@@ -15,7 +16,7 @@ import { getWords } from "@/lib/lang";
  * sees each client in full ("Bhatia, Isaiah"); anyone else by initials.
  */
 export async function VisitsTable({ visits, header, footer, className, fullNames = false }: { visits: VisitSummary[]; header?: React.ReactNode; footer?: React.ReactNode; className?: string; fullNames?: boolean }) {
-  const { lang, t: words, terms, f } = await getWords();
+  const { lang, t: words, f } = await getWords();
   const t = words.visits.table;
   return (
     <Card className={className}>
@@ -45,7 +46,7 @@ export async function VisitsTable({ visits, header, footer, className, fullNames
                 </td>
                 <th scope="row" className="whitespace-nowrap">
                   <Link href={`/individuals/${v.client.id}`} className="link link-hover row-link-over">{fullNames ? listName(v.client) : clientInitials(v.client)}</Link>
-                  <div className="text-sm font-normal text-secondary">{terms.visitLocation[v.location]}</div>
+                  <div className="text-sm font-normal text-secondary">{visitPlaceText(v, lang)}</div>
                 </th>
                 <td className="hidden whitespace-nowrap @4xl:table-cell">
                   <div className="flex flex-col gap-0.5">

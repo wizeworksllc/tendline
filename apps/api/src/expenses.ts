@@ -63,7 +63,6 @@ export function expenseRoutes(db: Db, storage: StorageAdapter) {
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
 
   const small = bodyLimit({ maxSize: RECEIPT_MAX_BYTES + 64 * 1024, onError: (c) => fail(c, 400, "TOO_LARGE", `The receipt must be ${MB} MB or smaller`) });
-  const CHECK_IN = "Check in before you add an expense";
   /** The file first: a row never points at a file that is not there. */
   async function keep(tenantId: string, visitId: string, receipt: { bytes: Uint8Array; type: string } | null) {
     if (!receipt) return null;
@@ -79,7 +78,7 @@ export function expenseRoutes(db: Db, storage: StorageAdapter) {
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", "Not found");
     const { receipt, ...input } = await parseExpense(await c.req.parseBody().catch(() => null));
     const body = await inTenant(c, async (tx) => {
-      const v = await visitForCosts(c, tx, id, CHECK_IN);
+      const v = await visitForCosts(c, tx, id);
       if (!v) return null;
       await tx.insert(visitExpenses).values({ visitId: id, ...input, ...(await keep(c.var.tenantId, id, receipt)), createdBy: c.var.userId });
       const reopened = await costsChanged(c, tx, v);
@@ -98,7 +97,7 @@ export function expenseRoutes(db: Db, storage: StorageAdapter) {
     const { receipt, ...input } = await parseExpense(form);
     const gone = form?.receiptGone === "1";
     const saved = await inTenant(c, async (tx) => {
-      const v = await visitForCosts(c, tx, id, CHECK_IN);
+      const v = await visitForCosts(c, tx, id);
       if (!v) return null;
       const [was] = await tx.select().from(visitExpenses).where(and(eq(visitExpenses.id, expenseId), eq(visitExpenses.visitId, id)));
       if (!was) return null;
@@ -127,7 +126,7 @@ export function expenseRoutes(db: Db, storage: StorageAdapter) {
     const { id, expenseId } = c.req.param();
     if (!UUID.test(id) || !UUID.test(expenseId)) return fail(c, 404, "NOT_FOUND", "Not found");
     const done = await inTenant(c, async (tx) => {
-      const v = await visitForCosts(c, tx, id, CHECK_IN);
+      const v = await visitForCosts(c, tx, id);
       if (!v) return null;
       const [gone] = await tx
         .delete(visitExpenses)

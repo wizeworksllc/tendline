@@ -1,0 +1,18 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {},
+    "field": {}
+  },
+  "requirements": [
+    "VISIT-37"
+  ],
+  "en": {
+    "title": "One form to add and edit a visit",
+    "text": "Add visit and Edit visit are now the same form, with the service log always in it. Write the log when you book, during the visit or after."
+  },
+  "es": {
+    "title": "Un solo formulario para las visitas",
+    "text": "Agregar visita y Editar visita ahora son el mismo formulario, siempre con el registro de servicio. Escríbalo al programar, durante la visita o después."
+  }
+}

@@ -1,14 +1,17 @@
 "use client";
 
 import { PageNote } from "@tendline/ui/page-note";
-import { useActionState } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { Button } from "@wizeworks/silicaui-react";
 import { CLIENT_PLACE_NAME_MAX } from "@tendline/contracts";
+import { visitFormWords } from "@tendline/i18n";
+import { useToast } from "@tendline/ui/alerts";
+import { ConsequenceDialog, type ConsequenceLine } from "@tendline/ui/consequence-dialog";
 import { FormDialog, TextAreaField, TextField } from "@/components/form-dialog";
 import { useWords } from "@/components/lang";
 import { useMoveOn } from "@/components/view-panel";
 import { initialFormState, type FormState } from "@/lib/form-state";
-import { approveVisit, reopenVisit, savePlace, sendBackVisit } from "./log-actions";
+import { approveVisit, reopenVisit, savePlace, sendBackVisit, submitLog, submitLogImpact } from "./log-actions";
 import { guardAction } from "@tendline/ui/app-updated";
 import { Check } from "@tendline/ui/icons";
 
@@ -84,5 +87,49 @@ export function SavePlaceDialog({ id }: { id: string }) {
     <FormDialog trigger={<Button size="sm" className="self-start">{t.savePlace}</Button>} title={t.savePlaceTitle} description={t.savePlaceText} action={savePlace.bind(null, id)} submitLabel={t.savePlaceButton}>
       {(v) => <TextField label={t.placeName} name="name" defaultValue={v?.name} hint={t.placeHint} maxLength={CLIENT_PLACE_NAME_MAX} required />}
     </FormDialog>
+  );
+}
+
+/** D-170: the office submits the log of a visit whose times were typed. It says what that changes first; what is still empty is said there too. */
+export function SubmitLogButton({ id, name }: { id: string; name: string }) {
+  const { lang, t } = useWords();
+  const w = visitFormWords(lang);
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const [lines, setLines] = useState<ConsequenceLine[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const ask = async () => {
+    setLines(null);
+    setError(null);
+    setOpen(true);
+    const result = await submitLogImpact(id).catch(() => ({ lines: null, error: t.common.notSaved }));
+    setLines(result.lines);
+    setError(result.error);
+  };
+  return (
+    <>
+      <Button color="primary" onClick={() => void ask()}>{w.submit}</Button>
+      <ConsequenceDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={w.submitTitle(name)}
+        lines={lines}
+        error={error}
+        loadingLabel={w.checking}
+        confirmLabel={w.submit}
+        pendingLabel={w.submitting}
+        cancelLabel={w.cancel}
+        pending={pending}
+        onConfirm={() =>
+          start(async () => {
+            const refused = await submitLog(id).catch(() => t.common.notSaved);
+            if (refused) return setError(refused);
+            setOpen(false);
+            toast.add({ title: w.submitted, type: "success" });
+          })
+        }
+      />
+    </>
   );
 }

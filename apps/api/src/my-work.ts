@@ -95,7 +95,7 @@ export async function travelOf(tx: Tx, staffId: string, month: string, today: st
           from app.visit_expenses e where e.visit_id = v.id), '[]') as expenses
       from app.visits v join app.clients k on k.id = v.client_id left join app.trips t on t.visit_id = v.id
         join app.authorizations a on a.id = v.authorization_id join app.vendor_services vs on vs.id = a.vendor_service_id
-      where v.staff_id = ${staffId} and v.status <> 'cancelled' and ${within(sql`v.scheduled_start`)}
+      where v.staff_id = ${staffId} and v.status <> 'cancelled' and v.check_in_at is not null and ${within(sql`v.scheduled_start`)}
       union all
       select s.id, 'session', f.name, null, s.service, s.scheduled_start, to_char(s.scheduled_start at time zone app.viewer_zone(), 'YYYY-MM-DD'), t.claimed_miles, ${rate(sql`s.scheduled_start`)},
         t.calculated_miles, t.edit_reason, false, '[]'::json

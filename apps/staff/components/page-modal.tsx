@@ -11,7 +11,7 @@ import { useOverPage } from "./page-behind";
  * D-152: a page that adds or changes something, drawn as a modal. Pressed on a page, it is over that page and
  * closing goes back to it. Opened by its own address, its layout draws the page behind it, and closing goes to `back`.
  */
-export function PageModal({ back, ...modal }: { back: string; title: ReactNode; sub?: ReactNode; size?: "short" | "wide" | "long"; children: ReactNode }) {
+export function PageModal({ back, ...modal }: { back: string; title: ReactNode; sub?: ReactNode; size?: "short" | "wide" | "long"; /** The whole screen on a phone. */ fill?: boolean; children: ReactNode }) {
   const router = useRouter();
   const over = useOverPage();
   const { lang } = useWords();

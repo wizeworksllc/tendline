@@ -5,6 +5,7 @@ import { VisitSteps } from "@tendline/ui/visit-steps";
 import { PlanSteps } from "@/components/plan-steps";
 import { StateLabel } from "@/components/state-label";
 import { RunningFacts, ThisVisitCard } from "@/components/visit/facts";
+import { LogNow } from "@/components/visit/log-now";
 import { Recorder } from "@/components/visit/recorder";
 import { RunningVisit } from "@/components/visit/running-visit";
 import { CallCard, CrisisPlanButton, LastVisitCard } from "@/components/visit/side-cards";
@@ -55,6 +56,7 @@ export default async function RunningVisitPage({ params, searchParams }: { param
           </TimeCard>
         }
         record={mine.goals.length + mine.behaviors.length > 0 && <Recorder visitId={id} client={client} goals={mine.goals} behaviors={mine.behaviors} last={mine.lastTime} />}
+        log={<LogNow visit={v} client={client} />}
         note={open && <NoteForm initial={open} today={today} ai={ai} />}
         plan={
           (plan || mine.crisisPlanId) && (

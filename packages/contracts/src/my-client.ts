@@ -1,7 +1,7 @@
 // The consultant app's individuals (VISIT-15, VISIT-23): the list, and one
 // person's page in its tabs. Only what the field needs: the age and never the
 // birth date, and no authorization numbers.
-import type { ClientContact, ClientDiagnosis, ClientService, CaseRole, FacilityType, Goal, GoalChange, GoalPoint, Language, LocalTime, PlanStep, PlanType, ServiceUnit, VisitLocation, VisitSummary } from "./index.ts";
+import type { ClientContact, ClientDiagnosis, ClientService, CaseRole, FacilityType, Goal, GoalChange, GoalPoint, Language, LocalTime, PlanStep, PlanType, ServiceLogLocation, ServiceUnit, VisitLocation, VisitSummary } from "./index.ts";
 import type { IncidentSort } from "./incidents.ts";
 
 /**
@@ -150,7 +150,7 @@ export type NoteWriter = (typeof NOTE_WRITERS)[number];
 export interface MyClientVisits {
   today: string;
   /** `mine`: only these open. facility: where it is, when it is at one. */
-  coming: { id: string; start: LocalTime; end: LocalTime; service: string; staff: string; mine: boolean; location: VisitLocation; facility: string | null; underWay: boolean; late: boolean }[];
+  coming: { id: string; start: LocalTime; end: LocalTime; service: string; staff: string; mine: boolean; location: VisitLocation; serviceLogLocation: ServiceLogLocation | null; underWay: boolean; late: boolean }[];
 }
 
 /** GET /api/v1/me/clients/:id/profile (CLIENT-09): who the person is. The age, never the birth date. */

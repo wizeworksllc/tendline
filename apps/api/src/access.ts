@@ -100,8 +100,9 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [["PUT"], p("/visits/:id/goals"), need("behavior_data", "write")],
   [READ, p("/visits/:id/note"), need("individual_notes", "read")],
   // D-128: the service log is the visit, submitted by the consultant who checked in and out. Its PDF (VISIT-16) is read like the visit.
-  [READ, p("/visits/:id/submit/impact"), need("check_in", "write")],
-  [["POST"], p("/visits/:id/submit"), need("check_in", "write")],
+  // D-170: the office submits one whose times were typed (the handler checks).
+  [READ, p("/visits/:id/submit/impact"), need("schedule", "write")],
+  [["POST"], p("/visits/:id/submit"), need("schedule", "write")],
   // VISIT-26: the service log's location is the consultant's to say.
   [["GET", "PUT"], p("/visits/:id/service-log/location"), need("check_in", "write")],
   // VISIT-27: and so are its words.
@@ -122,9 +123,6 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   [["POST"], p("/approvals/(search|list)"), need("schedule", "read")],
   // VISIT-31: the agency's usage by month, for the same people (the handler checks). Units, never money.
   [READ, p("/usage(/:id)?"), need("schedule", "read")],
-  // VISIT-30: a service log with typed times. A consultant types only their own (the handler checks).
-  [READ, p("/service-logs/unlogged"), need("schedule", "read")],
-  [["POST"], p("/service-logs"), need("schedule", "write")],
   [READ, p("/visits(/list)?/export"), need("dashboards", "read")],
   [READ, p("/visits(/.*)?"), need("schedule", "read")],
   [WRITE, p("/visits(/.*)?"), need("schedule", "write")],

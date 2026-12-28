@@ -2,7 +2,7 @@
 // as versions like the note templates. A service nobody changed uses the
 // standard form, version 0: Services performed and Additional details.
 import { Hono, type Context } from "hono";
-import { desc, eq, max, sql } from "drizzle-orm";
+import { desc, eq, sql } from "drizzle-orm";
 import { auditEvents, serviceLogTemplates, vendorServices, authorizations, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import { CLIENT_SERVICES, STANDARD_LOG_FIELDS, VISIT_OPEN_STATUSES, type ClientService, type NoteField, type ServiceLogForm, type ServiceLogTemplatesPage, type VisitLogForm } from "@tendline/contracts";
 import { sameNoteFields } from "@tendline/domain";
@@ -53,10 +53,10 @@ export async function openTemplateId(tx: Tx, visitId: string): Promise<string | 
   return (await newest(tx, v.kind))?.id ?? null;
 }
 
-/** The version each kind of service's template is at; 0 while it uses the standard form. */
-export async function logVersions(tx: Tx): Promise<Record<ClientService, number>> {
-  const rows = await tx.select({ service: serviceLogTemplates.service, version: max(serviceLogTemplates.version) }).from(serviceLogTemplates).groupBy(serviceLogTemplates.service);
-  return Object.fromEntries(CLIENT_SERVICES.map((s) => [s, rows.find((r) => r.service === s)?.version ?? 0])) as Record<ClientService, number>;
+/** The form each kind of service's logs are written on now. */
+export async function logForms(tx: Tx): Promise<Record<ClientService, ServiceLogForm>> {
+  const forms = await Promise.all(CLIENT_SERVICES.map(async (s) => [s, await currentLogForm(tx, s)] as const));
+  return Object.fromEntries(forms.map(([s, { version, fields }]) => [s, { version, fields }])) as Record<ClientService, ServiceLogForm>;
 }
 
 type Found = { service: ClientService; version: number; fields: NoteField[]; saved_on: string; by_id: string | null; by_name: string | null };

@@ -25,12 +25,12 @@ describe("Visits pages (VISIT-01, VISIT-02, CLIENT-01)", () => {
     expect(distance(29_261, "es")).toBe("29.3 km");
   });
 
-  it("VISIT-03 a community visit says it is measured from home or a saved place", () => {
+  it("VISIT-03 a community visit says it is measured from home or a saved location", () => {
     const en = staffWords("en").visits.record;
-    expect(en.distance("community")).toBe("Distance from home or a saved place");
+    expect(en.distance("community")).toBe("Distance from home or a saved location");
     expect(en.distance("facility")).toBe("Distance from the facility");
     expect(en.distanceText("13.1 km", "850 m")).toBe("13.1 km at check-in, 850 m at check-out");
-    expect(staffWords("es").visits.record.distance("community")).toBe("Distancia de la casa o de un lugar guardado");
+    expect(staffWords("es").visits.record.distance("community")).toBe("Distancia de la casa o de una ubicación guardada");
   });
 
   it("CLIENT-01 an Owner or Operations sees full names on the visits pages; others see initials", () => {

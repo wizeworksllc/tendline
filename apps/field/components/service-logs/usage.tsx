@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CLIENT_SERVICES, MY_LOG_SORTS, MY_VISIT_VIEWS, myVisitStart, type MyVisits, type ServiceLogAttention, type UsageMonth, type VisitSummary } from "@tendline/contracts";
-import { listPageWords, usageWords } from "@tendline/i18n";
+import { listPageWords, usageWords, visitPlaceText } from "@tendline/i18n";
 import { ListFoot } from "@tendline/ui/list-page";
 import { ServiceLogBar, ServiceLogNotices } from "@tendline/ui/service-log-list";
 import { UsageList, UsageTiles, type UsageApp } from "@tendline/ui/usage";
@@ -66,11 +66,8 @@ export function VisitsTop({ usage, list, attention, children }: { usage: UsageMo
 
 /** D-154: what needs a look, in the pill over the page. listHref: the list that has them all; a record's own tab on its page (D-161). */
 export function LogNotices({ attention, listHref = "/visits?view=todo&month=all" }: { attention: ServiceLogAttention; listHref?: string }) {
-  const { lang, terms, f } = useWords();
-  const place = (v: VisitSummary) => {
-    const at = v.serviceLogLocation;
-    return at ? (at.facility?.name ?? [terms.serviceLogPlace[at.place], at.detail].filter(Boolean).join(", ")) : terms.visitLocation[v.location];
-  };
+  const { lang, f } = useWords();
+  const place = (v: VisitSummary) => visitPlaceText(v, lang);
   return (
     <ServiceLogNotices
       attention={attention}

@@ -28,7 +28,7 @@ interface Shown {
 const spent = (e: CostExpense, lang: Lang) => `${terms(lang).expenseCategory[e.category]} · ${fieldFormat(lang).money(e.amountCents)}`;
 
 /** The lines, each with its pencil and bin, and the buttons for a new one. `open`: a line opened in place. */
-function Lines({ lang, costs, trip, from, claimed, flagged = false, on, line, open }: Shown & { on: { open: (line: Line) => void; remove: (line: Line) => void } | null; line?: Line | null; open?: ReactNode }) {
+function Lines({ lang, costs, trip, from, claimed, flagged = false, on, bare = false, line, open }: Shown & { on: { open: (line: Line) => void; remove: (line: Line) => void } | null; /** The buttons for a new line are somewhere else: `CostAdd`. */ bare?: boolean; line?: Line | null; open?: ReactNode }) {
   const w = visitCostWords(lang);
   const f = fieldFormat(lang);
   const miles = claimed ? milesText(claimed, lang) : null;
@@ -92,7 +92,7 @@ function Lines({ lang, costs, trip, from, claimed, flagged = false, on, line, op
         </List>
       )}
       {hint ? <p className="text-sm text-secondary">{hint}</p> : !any && !open && on && <p className="text-sm text-secondary">{w.none}</p>}
-      {on && (
+      {on && !bare && (
         <div className="flex flex-wrap gap-2">
           {!costs.miles && !newMiles && (
             <Button type="button" onClick={() => on.open({ kind: "miles" })}>
@@ -208,7 +208,25 @@ export function CostsDraft({ draft, lang, trip, from }: { draft: CostDraft; lang
   // The miles as saved have the commute off; changed ones show as typed.
   const typed = costs.miles?.typed ?? null;
   const claimed = typed !== null && trip && trip.claimedMiles > 0 && typed === costsOf({ trip, expenses: [] }).miles?.typed ? trip.claimedMiles : typed;
-  return <Lines lang={lang} costs={costs} trip={trip} from={from} claimed={claimed} on={{ open: go, remove: drop }} line={line} open={well} />;
+  return <Lines lang={lang} costs={costs} trip={trip} from={from} claimed={claimed} on={{ open: go, remove: drop }} bare line={line} open={well} />;
+}
+
+/** The links that open a new line of a `CostsDraft`, for the heading over it. */
+export function CostAdd({ draft, lang }: { draft: CostDraft; lang: Lang }) {
+  const w = visitCostWords(lang);
+  const { line, go } = draft.parts;
+  const add = (label: string, at: Line) => (
+    <button type="button" className="link link-primary inline-flex min-h-6 items-center gap-1 text-sm font-semibold max-sm:min-h-11" onClick={() => draft.settle() && go(at)}>
+      <Plus aria-hidden className="size-4" />
+      {label}
+    </button>
+  );
+  return (
+    <span className="flex flex-wrap gap-x-4">
+      {!draft.costs.miles && line?.kind !== "miles" && add(w.addMiles, { kind: "miles" })}
+      {add(w.addExpense, { kind: "expense", key: null })}
+    </span>
+  );
 }
 
 /**

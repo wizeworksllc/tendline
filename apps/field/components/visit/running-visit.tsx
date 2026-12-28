@@ -54,7 +54,7 @@ export function useNoteProgress(progress: NoteProgress) {
 export type VisitTab = keyof FieldWords["visit"]["tabs"];
 
 /**
- * VISIT-21: the visit while it runs. A phone has four tabs under the time, so
+ * VISIT-21: the visit while it runs. A phone has tabs under the time, so
  * nothing is a long scroll away; a tablet has the record across the top with
  * the note beside the plan; from 1024 px the plan, the last visit and who to
  * call are a side column. Every part is on the page once, at every width, and
@@ -71,6 +71,7 @@ export function RunningVisit({
   strip,
   time,
   record,
+  log,
   note,
   plan,
   details,
@@ -85,6 +86,7 @@ export function RunningVisit({
   strip: ReactNode;
   time: ReactNode;
   record: ReactNode;
+  log: ReactNode;
   note: ReactNode;
   plan: ReactNode;
   details: ReactNode;
@@ -92,7 +94,7 @@ export function RunningVisit({
   const { t } = useWords();
   const w = t.visit;
   // In the order of the tabs. A part with nothing in it has no tab.
-  const parts: Record<VisitTab, ReactNode> = { record, note, plan, details };
+  const parts: Record<VisitTab, ReactNode> = { record, log, note, plan, details };
   const tabs = (Object.keys(parts) as VisitTab[]).filter((id) => parts[id]);
   const [tab, setTab] = useState<VisitTab>(tabs.find((id) => id === first) ?? tabs[0]!);
   const [progress, setProgress] = useState(noteProgress);
@@ -140,6 +142,7 @@ export function RunningVisit({
           <div className="md:col-span-2">{steps}</div>
           <div className="max-md:hidden md:col-span-2">{time}</div>
           {pane("record", "md:col-span-2")}
+          {pane("log", "md:col-span-2")}
           {pane("note")}
         </div>
         <div className={`contents md:flex md:min-w-0 md:flex-col md:gap-page ${note ? "" : "md:max-lg:col-span-2"}`}>
