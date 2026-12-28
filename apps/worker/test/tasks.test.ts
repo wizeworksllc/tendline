@@ -81,5 +81,15 @@ describe("worker tasks (TASK-03, CRISIS-04)", () => {
     expect(await inAgency((tx) => settleCrisisTasks(tx))).toBe(1);
     const [k] = await inAgency((tx) => tx.execute<{ done: boolean }>(sql`select follow_up_done_at is not null as done from app.crisis_calls where id = ${open}`));
     expect(k!.done).toBe(true);
+    // PLAT-03 (D-165): what the worker changed is in the audit log, as the system.
+    const log = await inAgency((tx) =>
+      tx.execute<{ action: string; entity: string; n: number }>(
+        sql`select action, entity, count(*)::int as n from app.audit_events where actor_type = 'system' and client_id = ${ids.client} and detail ? 'followUp' group by 1, 2 order by 1, 2`,
+      ),
+    );
+    expect([...log]).toEqual([
+      { action: "create", entity: "task", n: 2 },
+      { action: "update", entity: "crisis_call", n: 1 },
+    ]);
   });
 });

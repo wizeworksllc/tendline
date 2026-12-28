@@ -11,7 +11,7 @@ Status: **Draft**. This is the shape of the API, not a full specification; gener
 - Lists are paginated (`cursor`, `limit`), filterable, and never return clients outside the caller's scope.
 - Offline sync retries safely without an `Idempotency-Key`: every route it replays takes a repeat as a no-op (see Sync below).
 - Errors: `{ "error": { "code": "…", "message": "…" } }`. A 503 with code `MOVING` means the agency's data is moving to another database: reads work, changes are paused for a few minutes (TEN-09). A 409 with code `NEEDS_OK` is a warning, not a refusal: the message says what is wrong, and the same request sent again with `acknowledge: true` goes through. It is used by AUTH-05 (a booking outside the authorization), PLAT-07 (a visit or facility session on a holiday whose policy does not allow it: anything but a crisis visit on a crisis-only holiday, anything on a closed one, and anything at all when crisis visits on holidays are turned off; a facility session is never a crisis visit) and STAFF-04 (booking a visit, adding to a care team, or making someone the BCBA when one of their required credentials has expired, or will have by the visit's day).
-- Every read or write touching a client writes an audit event server-side; clients never write audit events directly.
+- Every read or write touching a client writes an audit event server-side; clients never write audit events directly. The API tests enforce it: `apps/api/test/audit-guard.ts` (D-165).
 
 ## Endpoint groups
 

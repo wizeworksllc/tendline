@@ -471,6 +471,8 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
       const training = await learnerCourses(tx, { contactIds: myContactIds(c), clients: list });
       const toSign = await toSignOf(c, tx, list);
       const me = meOf(c, list, training.length > 0, toSign.length);
+      // PLAT-03: visits, plans and the team of each person they speak for.
+      if (ids.length) await tx.insert(auditEvents).values(ids.map((id) => auditRow(c, "view", "client", id, id, { list: "portal_home" })));
       return {
         me,
         toSign,
@@ -622,6 +624,7 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
         .select({ id: documents.id, title: documents.title, kind: documents.kind, clientId: documents.clientId, sizeBytes: documents.sizeBytes, contentType: documents.contentType, on: day(documents.uploadedAt) })
         .from(documents)
         .where(inArray(documents.clientId, ids));
+      if (ids.length) await tx.insert(auditEvents).values(ids.map((id) => auditRow(c, "view", "document", null, id, { list: "portal" })));
       const items: PortalDocument[] = [
         ...planRows
           .filter((p) => list.has(p.clientId))
@@ -899,7 +902,10 @@ export function portalRoutes(db: Db, opts: PortalOptions) {
   r.get("/training", async (c) => {
     const body = await asPortal(c, async (tx): Promise<PortalTraining> => {
       const [t] = await tx.execute<{ d: string }>(sql`select ${viewerToday} as d`);
-      return { items: await learnerCourses(tx, await learner(c, tx)), today: t!.d, staff: null };
+      const items = await learnerCourses(tx, await learner(c, tx));
+      const about = [...new Set(items.flatMap((x) => (x.client ? [x.client.id] : [])))];
+      if (about.length) await tx.insert(auditEvents).values(about.map((id) => auditRow(c, "view", "enrollment", null, id, { list: "portal" })));
+      return { items, today: t!.d, staff: null };
     });
     body.staff = await houseTrainingOf(c);
     return c.json(body);

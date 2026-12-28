@@ -255,6 +255,7 @@ export function reportDeadlineRoutes(db: Db) {
       const mine = sql`s.writer_id = ${me} and s.ended_at is null and d.met_at is null`;
       const items = (await dueRows(tx, mine, sql`d.due_on`, MINE_SHOWN)).map(dueOut);
       const [n] = await tx.execute<{ n: number }>(sql`select count(*)::int as n from app.reports_due d join app.report_deadlines s on s.id = d.deadline_id where ${mine}`);
+      if (items.length) await tx.insert(auditEvents).values(audit(c, "view", "report_deadline", null, null, { list: "mine", count: items.length }));
       return { items, total: n!.n };
     });
     return c.json(body);

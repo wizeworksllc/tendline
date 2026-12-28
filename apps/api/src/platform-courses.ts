@@ -103,8 +103,14 @@ export function platformCourseRoutes(db: Db, storage: StorageAdapter) {
     };
     return {
       store,
-      // The operator log keeps what reaches agencies (settled, below), not each save of a draft.
-      log: async () => undefined,
+      // TEN-06: a draft saves as it is typed, so work on one course is one row in ten minutes. What reaches agencies is settled, below.
+      log: async (id, what) => {
+        if (what === "view") return;
+        const [had] = await tx.execute<{ id: string }>(sql`
+          select id from ${operatorEvents} where action = 'course_edited' and operator_id = ${c.var.operator.id} and detail->>'courseId' = ${id}
+             and at >= now() - interval '10 minutes' limit 1`);
+        if (!had) await event(tx, c, "course_edited", null, { course: await name(id), courseId: id });
+      },
       warn: async () => [],
       live: async (course) => (course.live ? liveLessons(course.live, await store.files(course.id)) : []),
       people: async (id) => {
@@ -250,6 +256,8 @@ export function platformCourseRoutes(db: Db, storage: StorageAdapter) {
     const course = await courseOf(deskOf(c, tx), id, true);
     if (course.retired) throw new Refused("This course is retired. Put it back first");
     const was = await rowOf(tx, id);
+    // Nobody has a draft yet, so choosing who will get it is work on the course; a live one logs each sending below.
+    if (!course.live) await deskOf(c, tx).log(id, "update", { reach: true });
     if (!next.allAgencies || !was.all_agencies) await tx.execute(sql`delete from platform.course_tenants where course_id = ${id}`);
     if (!next.allAgencies) {
       for (const t of next.agencyIds) await tx.execute(sql`insert into platform.course_tenants (course_id, tenant_id, sent, by) values (${id}, ${t}, true, ${c.var.operator.id})`);

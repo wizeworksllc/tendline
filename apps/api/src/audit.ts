@@ -1,6 +1,8 @@
 // One audit row (PLAT-03). Detail never carries client data: counts, field
 // names and statuses only.
 import type { Context } from "hono";
+import { sql } from "drizzle-orm";
+import { auditEvents, type Tx } from "@tendline/db";
 import type { AuditEntity } from "@tendline/contracts";
 import type { Env } from "./http.ts";
 
@@ -24,6 +26,20 @@ export const audit = (
         clientId,
         detail,
       };
+
+/** A picture is asked for again on every page it shows on: one row per reader and picture in this many minutes. */
+const SEEN_MINUTES = 10;
+
+/** PLAT-03: writes a view row unless the same reader already has one for the same record in the last few minutes. */
+export async function auditSeen(tx: Tx, row: ReturnType<typeof audit>): Promise<void> {
+  const [had] = await tx.execute<{ id: string }>(sql`
+    select id from ${auditEvents}
+     where client_id is not distinct from ${row.clientId}::uuid and entity = ${row.entity} and entity_id is not distinct from ${row.entityId}::uuid
+       and action = ${row.action} and actor_id is not distinct from ${row.actorId}::uuid
+       and at >= now() - make_interval(mins => ${SEEN_MINUTES})
+     limit 1`);
+  if (!had) await tx.insert(auditEvents).values(row);
+}
 
 /**
  * PLAT-03: the fields a change really changed. A form sends every field, so listing what was sent

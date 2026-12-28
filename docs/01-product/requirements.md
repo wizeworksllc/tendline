@@ -223,7 +223,7 @@ Tendline's site for agencies thinking of using it (`apps/www`): `tendline.app` i
 | --- | --- | --- | --- |
 | PLAT-01 | M | Single sign-on for staff | Each tenant can connect its identity provider over OIDC or SAML (T&K: Microsoft 365); tenants without one use email and password; MFA enforced for all staff |
 | PLAT-02 | M | Bilingual UI | English and Spanish across staff app, portal and website; per-user language |
-| PLAT-03 | M | Audit log | Every view, create, change, export and share of client data recorded |
+| PLAT-03 | M | Audit log | Every view, create, change, export and share of client data recorded, with every change to money, every sign-in, failed sign-in and sign-out (D-165) |
 | PLAT-04 | M | Notifications | In-app and email; text messages carry no client information |
 | PLAT-05 | M | Search | Find clients, staff and visits by name, initials or UCI (scope-limited), and pages, settings and actions by name or other words for them |
 | PLAT-06 | M | Data export | Each tenant can export all of its data at any time in open formats |

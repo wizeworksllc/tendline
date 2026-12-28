@@ -71,13 +71,15 @@ export function visitSubmitRoutes(db: Db) {
     const body = await inTenant(c, async (tx): Promise<ServiceLogLocationChoice | null> => {
       const [row] = await rowsQuery(tx, eq(visits.id, id));
       if (!row) return null;
-      const location = summaryOut(row).serviceLogLocation;
+      const v = summaryOut(row);
+      const location = v.serviceLogLocation;
       const chosen = location?.facility?.id;
       const list = await tx
         .select({ id: facilities.id, name: facilities.name })
         .from(facilities)
         .where(chosen ? or(eq(facilities.active, true), eq(facilities.id, chosen)) : eq(facilities.active, true))
         .orderBy(asc(facilities.name));
+      await tx.insert(auditEvents).values(audit(c, "view", "visit", id, v.client.id, { serviceLogPlace: true }));
       return { location, facilities: list };
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");

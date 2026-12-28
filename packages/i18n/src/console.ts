@@ -223,6 +223,11 @@ export const consoleWords = {
     course_taken_back: "Took a course back",
     course_retired: "Retired a course",
     course_restored: "Put a course back",
+    course_edited: "Worked on a course draft",
+    signed_in: "Signed in",
+    sign_in_failed: "Sign-in failed",
+    signed_out: "Signed out",
+    support_opened: "Opened an agency under support access",
     release_notes_sent: "Sent release notes",
   } satisfies Record<OperatorEventAction, string>,
   /** TEN-06 (C10): the audit log's filters above the list. Each select's first choice clears it. */

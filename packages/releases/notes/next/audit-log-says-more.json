@@ -1,0 +1,19 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "place": "settings"
+    }
+  },
+  "requirements": [
+    "PLAT-03"
+  ],
+  "en": {
+    "title": "The audit log says more",
+    "text": "It shows which miles or expense changed on a visit, with the old amount. It also keeps wrong passwords, sign-outs and who used the family portal."
+  },
+  "es": {
+    "title": "El registro de auditoría dice más",
+    "text": "Muestra qué millas o gasto cambió en una visita, con el monto anterior. También guarda contraseñas incorrectas, salidas y quién usó el portal."
+  }
+}

@@ -27,7 +27,7 @@ import {
   type PhotoConsent,
   type PhotoConsentFrom,
 } from "@tendline/contracts";
-import { audit } from "./audit.ts";
+import { audit, auditSeen } from "./audit.ts";
 import { fail, UUID, zoneOf, type Env } from "./http.ts";
 import { Invalid, isoDate } from "./parse.ts";
 import { readImage } from "./site-images.ts";
@@ -194,6 +194,7 @@ export function photoRoutes(db: Db, storage: StorageAdapter) {
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NO_PHOTO);
     const row = await inTenant(c, async (tx) => {
       const [p] = await tx.select({ blobKey: profilePhotos.blobKey, clientId: profilePhotos.clientId }).from(profilePhotos).where(eq(profilePhotos.id, id));
+      if (p?.clientId) await auditSeen(tx, audit(c, "view", "photo", id, p.clientId));
       return p ?? null;
     });
     if (!row) return fail(c, 404, "NOT_FOUND", NO_PHOTO);

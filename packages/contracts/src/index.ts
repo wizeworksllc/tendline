@@ -4852,7 +4852,7 @@ export interface SiteImage {
 // ---------------------------------------------------------------------------
 
 /** What an audit entry records. The database holds the same list. */
-export const AUDIT_ACTIONS = ["view", "create", "update", "export", "share", "sign", "sign_in", "break_glass"] as const;
+export const AUDIT_ACTIONS = ["view", "create", "update", "export", "share", "sign", "sign_in", "sign_in_failed", "sign_out", "break_glass"] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 
 /** The kinds of record an audit entry is about. */
@@ -4952,7 +4952,7 @@ export type AuditLogQuery = Partial<Record<(typeof AUDIT_LOG_QUERY)[number], str
 export type AuditSearch = AuditLogQuery & { q?: string };
 
 /** Where an entry came from: a person in the staff or field app, Tendline support's console, or the system itself. */
-export const AUDIT_SOURCES = ["staff", "field", "console", "system"] as const;
+export const AUDIT_SOURCES = ["staff", "field", "portal", "console", "system"] as const;
 export type AuditSource = (typeof AUDIT_SOURCES)[number];
 
 /** The query the audit log and its export take. */
@@ -5066,6 +5066,10 @@ export interface DataExportRecord {
 /** How many past downloads the data export page lists. */
 export const DATA_EXPORT_HISTORY = 10;
 
+/** D-165: which part of a visit an entry is about. */
+export const AUDIT_VISIT_PARTS = ["receipt", "log", "place", "goals", "behavior", "note", "voice"] as const;
+export type AuditVisitPart = (typeof AUDIT_VISIT_PARTS)[number];
+
 export interface AuditEntry {
   id: string;
   at: LocalTime;
@@ -5078,8 +5082,13 @@ export interface AuditEntry {
   client: { id: string; initials: string } | null;
   /** The record's own name when it has one: a staff member, Regional Center, service or holiday, or a referral's initials. */
   name: string | null;
+  /** Who used the family portal, by initials; null for everyone else. */
+  contact: string | null;
   /** Safe facts kept with the entry: the report read, the list opened, the fields changed, the reason for break-glass. Never client data. */
-  detail: { report?: string; list?: string; fields?: string[]; status?: string; reason?: string; count?: number; course?: string; lesson?: number; completed?: boolean; ended?: boolean; certificate?: boolean; event?: "started" | "ended" | "checked" | "removed" | "sent"; host?: string; ticket?: string; operator?: string; until?: string; card?: string; replaced?: string; version?: number; kind?: string; staffId?: string; facilityId?: string };
+  detail: { report?: string; list?: string; fields?: string[]; status?: string; reason?: string; count?: number; course?: string; lesson?: number; completed?: boolean; ended?: boolean; certificate?: boolean; event?: "started" | "ended" | "checked" | "removed" | "sent"; host?: string; ticket?: string; operator?: string; until?: string; card?: string; replaced?: string; version?: number; kind?: string; staffId?: string; facilityId?: string;
+    /** D-165: miles and expenses, before and after; the part of the visit; and an approved log sent back to review by the change. */
+    miles?: { now: number; was: number | null }; expense?: { did: "added" | "changed" | "removed"; category: ExpenseCategory; cents: number; wasCents: number | null };
+    part?: AuditVisitPart; reopened?: boolean };
 }
 
 /** GET /api/v1/settings/audit */
@@ -6600,7 +6609,8 @@ export const OPERATOR_EVENT_ACTIONS = [
   "request_made", "request_approved", "request_declined", "request_withdrawn", "request_expired", "access_ended",
   "restore_test_logged", "walkthrough_answered",
   "usage_downloaded", "release_notes_sent",
-  "course_published", "course_sent", "course_taken_back", "course_retired", "course_restored",
+  "course_published", "course_sent", "course_taken_back", "course_retired", "course_restored", "course_edited",
+  "signed_in", "sign_in_failed", "signed_out", "support_opened",
 ] as const;
 export type OperatorEventAction = (typeof OPERATOR_EVENT_ACTIONS)[number];
 /** D-159: what the operator audit log can be sorted by. It starts with the newest. */
@@ -6635,6 +6645,8 @@ export interface OperatorEventDetail {
   passed?: boolean;
   /** course_*: the course's English name, how many agencies have it, and how many people got it by themselves. */
   course?: string;
+  /** course_edited: which course, so work on it is one row in ten minutes. */
+  courseId?: string;
   agencies?: number;
   people?: number;
   /** usage_downloaded: the month, YYYY-MM. */

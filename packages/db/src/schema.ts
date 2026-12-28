@@ -1336,7 +1336,7 @@ export const auditEvents = app.table("audit_events", {
   actorId: uuid("actor_id"),
   actorType: text("actor_type", { enum: ["staff", "portal", "platform", "system"] }).notNull(),
   action: text("action", {
-    enum: ["view", "create", "update", "export", "share", "sign", "sign_in", "break_glass"],
+    enum: ["view", "create", "update", "export", "share", "sign", "sign_in", "sign_in_failed", "sign_out", "break_glass"],
   }).notNull(),
   entity: text("entity").notNull(),
   entityId: uuid("entity_id"),

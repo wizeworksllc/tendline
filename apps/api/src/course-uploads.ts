@@ -221,7 +221,10 @@ export function uploadRoutes<E extends HonoEnv>(r: Hono<E>, host: BuilderHost<E>
     answer(c, async () => {
       const f = await uploading(c);
       if (f.received.length < f.parts) throw new Refused("Some of the video has not arrived yet");
-      await host.build(c, (desk) => desk.store.setState(f.id, "waiting"));
+      await host.build(c, async (desk) => {
+        await desk.store.setState(f.id, "waiting");
+        await desk.log(param(c, "id"), "update", { file: "video", arrived: true });
+      });
       return c.json(fileInfo({ ...f, state: "waiting" }));
     }),
   );

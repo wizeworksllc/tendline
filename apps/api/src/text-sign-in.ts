@@ -7,7 +7,7 @@
 // learns who has access. A text names the agency, never a client.
 import { Hono, type Context } from "hono";
 import { and, eq, sql } from "drizzle-orm";
-import { authSchema, getMailBranding, resolveTenant, textsSent, withTenant, type Db } from "@tendline/db";
+import { authSchema, getMailBranding, recordAccess, resolveTenant, textsSent, withTenant, type Db } from "@tendline/db";
 import type { Auth } from "@tendline/auth";
 import { usNumber, type SmsAdapter } from "@tendline/adapter-sms";
 import { CODE_MINUTES, LANG_HEADER } from "@tendline/contracts";
@@ -101,6 +101,8 @@ export function textSignInRoutes(
     const e164 = phoneOf(body);
     const code = typeof body?.code === "string" ? body.code.trim() : "";
     const who = e164 && /^\d{6}$/.test(code) ? await signInFor(portal.tenantId, e164) : null;
+    // PLAT-03: a try that never reaches Better Auth is a failed sign-in too.
+    if (!who) await recordAccess(db, { tenantId: portal.tenantId, userId: null, app: "portal", what: "sign_in_failed" });
     if (!who) return fail(c, 400, "INVALID_OTP", "That code is wrong or has expired");
     // Better Auth checks the code, counts tries and makes the session on this address, as for an emailed code.
     return opts.auth.api.signInEmailOTP({ body: { email: who.email, otp: code }, headers: c.req.raw.headers, asResponse: true });

@@ -309,7 +309,7 @@ export function checkInRoutes(db: Db, routing: RoutingAdapter) {
         .set({ flags, verification: flags.length ? "flagged" : "verified", updatedAt: now, updatedBy: c.var.userId })
         .where(eq(visits.id, id));
       const reopened = await costsChanged(c, tx, v);
-      await tx.insert(auditEvents).values(audit(c, "update", "visit", id, v.clientId, { mileage: claim.claimedMiles, was: had?.claimedMiles ?? null, flagged: edited, ...(reopened ? { decision: "reopened" } : {}) }));
+      await tx.insert(auditEvents).values(audit(c, "update", "visit", id, v.clientId, { mileage: claim.claimedMiles, was: had?.claimedMiles ?? null, flagged: edited, reasonGiven: Boolean(claim.reason), ...(reopened ? { decision: "reopened" } : {}) }));
       return visitDetail(tx, id);
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");

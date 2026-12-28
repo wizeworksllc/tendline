@@ -1011,6 +1011,8 @@ const en: Terms = {
     share: "Shared",
     sign: "Signed",
     sign_in: "Signed in",
+    sign_in_failed: "Sign-in failed",
+    sign_out: "Signed out",
     break_glass: "Break-glass",
   },
   auditEntity: {
@@ -1132,6 +1134,7 @@ const en: Terms = {
   auditSource: {
     staff: "Staff app",
     field: "Consultant app",
+    portal: "Family portal",
     console: "Tendline console",
     system: "System",
   },
@@ -1764,6 +1767,8 @@ const es: Terms = {
     share: "Compartió",
     sign: "Firmó",
     sign_in: "Inició sesión",
+    sign_in_failed: "Inicio de sesión fallido",
+    sign_out: "Cerró sesión",
     break_glass: "Acceso de emergencia",
   },
   auditEntity: {
@@ -1885,6 +1890,7 @@ const es: Terms = {
   auditSource: {
     staff: "App del personal",
     field: "App de consultores",
+    portal: "Portal familiar",
     console: "Consola de Tendline",
     system: "Sistema",
   },

@@ -1050,10 +1050,11 @@ export function platformRoutes(db: Db, opts: PlatformOptions) {
     );
     if (!main) throw new Invalid("The agency has no staff app address yet");
     const ticket = newToken();
-    await asOperator(c, (tx) =>
-      tx.execute(sql`insert into platform.support_tickets (request_id, token_hash, expires_at)
-        values (${id}, ${tokenHash(ticket)}, ${new Date(Date.now() + TICKET_MS).toISOString()}::timestamptz)`),
-    );
+    await asOperator(c, async (tx) => {
+      await tx.execute(sql`insert into platform.support_tickets (request_id, token_hash, expires_at)
+        values (${id}, ${tokenHash(ticket)}, ${new Date(Date.now() + TICKET_MS).toISOString()}::timestamptz)`);
+      await logEvent(tx, c, "support_opened", req.tenantId, requestDetail(req));
+    });
     // The ticket rides in the fragment, which the browser never sends to a server or keeps in a log.
     const origin = (opts.staffOrigin ?? "https://{host}").replace("{host}", main.host);
     return c.json({ url: `${origin}/support#${ticket}` } satisfies SupportLink);
