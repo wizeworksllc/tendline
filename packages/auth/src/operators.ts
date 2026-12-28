@@ -8,7 +8,8 @@ import { OPERATOR_ROLES, type OperatorRole } from "@tendline/contracts";
 import type { Db } from "@tendline/db";
 import type { Auth } from "./index.ts";
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** Each part stops at its own mark, so a long wrong address is refused at once. */
+const EMAIL = /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/;
 
 export interface NewOperator {
   name: string;

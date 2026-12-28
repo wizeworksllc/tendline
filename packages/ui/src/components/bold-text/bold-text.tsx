@@ -41,8 +41,10 @@ export function fromRuns(runs: Run[]): string {
             .split("\n")
             .map((line) => {
               // Spaces stay outside the markers, so "** word**" never happens.
-              const m = /^(\s*)(.*?)(\s*)$/.exec(line)!;
-              return m[2] ? `${m[1]}**${m[2]}**${m[3]}` : line;
+              const words = line.trim();
+              if (!words) return line;
+              const at = line.indexOf(words);
+              return `${line.slice(0, at)}**${words}**${line.slice(at + words.length)}`;
             })
             .join("\n")
         : r.text,

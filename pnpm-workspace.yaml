@@ -6,3 +6,7 @@ packages:
   - "packages/adapters/*"
   - "tests/*"
   - "tooling/*"
+
+overrides:
+  # Silica's charts ask for ECharts 5, which has a script injection hole (CVE-2026-45249). Remove once Silica asks for 6.
+  echarts: ^6.1.0

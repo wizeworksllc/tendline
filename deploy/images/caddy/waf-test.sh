@@ -49,7 +49,7 @@ expect() {
   local want="$1" what="$2"
   shift 2
   local got
-  got="$(curl -s -o /dev/null -w '%{http_code}' -X POST "$@" "http://127.0.0.1:$port/notifications" || true)"
+  got="$(curl -s -o /dev/null -w '%{http_code}' -X "${method:-POST}" "$@" "http://127.0.0.1:$port/notifications" || true)"
   if [ "$got" = "$want" ]; then echo "ok   $what ($got)"; else echo "FAIL $what: wanted $want, got $got"; failed=1; fi
 }
 
@@ -59,7 +59,11 @@ expect 200 "server action, note text" -H "Next-Action: $action" -H "$plain" --da
 expect 200 "form server action" -H "Next-Action: $action" -F 'a=1'
 expect 200 "JSON to the API" -H "Content-Type: application/json" --data '{"ids":["53896ea7-15a9-4bdc-8ee3-466d1f7bfa00"]}'
 
+method=GET expect 200 "a page" -H "Accept: text/html"
+for m in PUT PATCH DELETE; do method=$m expect 200 "$m to the API" -H "Content-Type: application/json" --data '{"note":"hi"}'; done
+
 # What it must still stop.
+method=TRACE expect 403 "a method no app uses"
 expect 403 "text/plain without Next-Action" -H "$plain" --data '["x"]'
 expect 403 "text/plain with a made-up Next-Action" -H "Next-Action: zzz" -H "$plain" --data '["x"]'
 expect 403 "other type with Next-Action" -H "Next-Action: $action" -H "Content-Type: text/html" --data '["x"]'

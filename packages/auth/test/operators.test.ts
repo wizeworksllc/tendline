@@ -40,7 +40,7 @@ describe("TEN-06 adding a console operator", () => {
     const sent = mail.sent.at(-1)!;
     expect(sent.to).toBe("morgan@ops.example.test");
     expect(sent.subject).toBe("Set your password");
-    expect(sent.text).toMatch(new RegExp(`https://${CONSOLE.replace(/\./g, "\\.")}/set-password\\?token=`));
+    expect(sent.text).toContain(`https://${CONSOLE}/set-password?token=`);
   });
 
   it("can run again: one operator, new roles, a fresh email", async () => {

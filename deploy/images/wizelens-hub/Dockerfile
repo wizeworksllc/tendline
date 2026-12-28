@@ -8,7 +8,7 @@
 # Keeps traces in memory only (WIZELENS_HUB_DATA=memory), so the root
 # filesystem stays read-only, and makes no calls out (no uptime checks, no
 # package checks). The token comes from the Secret hud-secrets.
-ARG NODE_IMAGE=node:24.16.0-alpine
+ARG NODE_IMAGE=node:24.24.0-alpine
 
 FROM ${NODE_IMAGE} AS build
 WORKDIR /hub
