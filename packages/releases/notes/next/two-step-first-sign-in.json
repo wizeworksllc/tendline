@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "apps": { "staff": {} },
+  "requirements": ["PLAT-01"],
+  "en": { "title": "New staff can finish their first sign-in", "text": "The page that turns on two-step sign-in opens again for someone who signs in for the first time." },
+  "es": { "title": "El personal nuevo puede terminar su primer ingreso", "text": "La página que activa el ingreso en dos pasos se abre otra vez para quien entra por primera vez." }
+}
