@@ -13,7 +13,7 @@ const QUESTION = "Who else was there";
 test.describe("flow 11: add a service log", () => {
   // Two apps, each page compiled on first use by the dev servers.
   test.describe.configure({ timeout: 300_000 });
-  test("VISIT-27 VISIT-28 VISIT-29 VISIT-30 a log with typed times is added by the office, finished by the consultant and waits for review", async ({ browser }) => {
+  test("VISIT-27 VISIT-28 VISIT-29 VISIT-30 EXP-02 EXP-03 a log with typed times is added by the office, finished by the consultant and waits for review", async ({ browser }) => {
     const owner = await staffApi("owner");
     const client = await newClient(owner, runMark());
     await owner.dispose();
@@ -56,10 +56,21 @@ test.describe("flow 11: add a service log", () => {
     // VISIT-27: Submit without the words marks the field and stays.
     await page.getByRole("button", { name: "Submit log" }).click();
     await expect(page.getByRole("textbox", { name: /^Services performed/ })).toHaveAttribute("aria-invalid", "true");
+    // EXP-02 EXP-03 D-164: miles and an expense go on the log while it is added. The line left open is saved too.
+    const form = page.getByRole("dialog", { name: "Add service log" });
+    await form.getByRole("button", { name: "Add miles" }).click();
+    await form.getByRole("textbox", { name: "Miles" }).fill("12.7");
+    await form.getByRole("button", { name: "Add", exact: true }).click();
+    await expect(form.getByText("Typed by hand")).toBeVisible();
+    await form.getByRole("button", { name: "Add expense" }).click();
+    await form.getByRole("combobox", { name: "What for" }).selectOption({ label: "Parking" });
+    await form.getByRole("textbox", { name: "Amount" }).fill("8");
     await page.getByRole("button", { name: "Save, not submitted" }).click();
     await expect(page).toHaveURL(/\/approvals\/[0-9a-f]{8}-/);
     const visitId = /approvals\/([0-9a-f-]{36})/.exec(page.url())![1]!;
     await expect(page.getByText("Community Outing: Roeding Park")).toBeVisible();
+    await expect(page.getByText(/^12\.7 miles/)).toBeVisible();
+    await expect(page.getByText("Parking · $8.00")).toBeVisible();
 
     // The consultant finds it under To do and cannot submit it with nothing written.
     const phone = await onDevice(browser, "consultant");
@@ -73,10 +84,21 @@ test.describe("flow 11: add a service log", () => {
     const done = log.getByRole("textbox", { name: /^Services performed/ });
     await done.fill("Practised crossing at the light and asking for help.");
     await log.getByRole("textbox", { name: new RegExp(`^${QUESTION}`) }).fill("A cousin.");
-    await log.locator("[data-form-modal]").getByRole("button", { name: "Save", exact: true }).click();
+    // D-164: the consultant changes the expense in place.
+    const edit = log.locator("[data-form-modal]");
+    await edit.getByRole("button", { name: "Change: Parking · $8.00" }).click();
+    await edit.getByRole("textbox", { name: "Amount" }).fill("9.50");
+    await edit.getByRole("button", { name: "Done" }).click();
+    await edit.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(log.getByText("Parking · $9.50")).toBeVisible();
     await log.getByRole("button", { name: "Submit visit" }).click();
     await log.getByRole("alertdialog").getByRole("button", { name: "Submit visit" }).click();
     await expect(log.getByRole("status").filter({ hasText: "Submitted for review" })).toBeVisible();
+    // D-164: they stay open to change after it is submitted. Deleting asks first.
+    await log.goto(`${ORIGINS.field}/visits/${visitId}/service-log`);
+    await log.getByRole("button", { name: "Delete: Parking · $9.50" }).click();
+    await log.getByRole("dialog", { name: "Delete this expense?" }).getByRole("button", { name: "Delete" }).click();
+    await expect(log.getByText("Parking · $9.50")).toHaveCount(0);
     await phone.close();
 
     // Typed times wait for a person, and the list says what was done.
@@ -85,6 +107,12 @@ test.describe("flow 11: add a service log", () => {
     await expect(row).toContainText("Practised crossing at the light");
     await page.goto(`${ORIGINS.staff}/approvals/${visitId}`);
     await expect(page.getByText("A cousin.")).toBeVisible();
+    // D-164: the office changes the miles from the open log.
+    await page.getByRole("button", { name: "Change: 12.7 miles" }).click();
+    const miles = page.getByRole("dialog", { name: "Change miles" });
+    await miles.getByRole("textbox", { name: "Miles" }).fill("10");
+    await miles.getByRole("button", { name: "Save" }).click();
+    await expect(page.getByText(/^10 miles/)).toBeVisible();
     await expect(page.getByText(/^Focus Based Services \(version \d+\)$/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Edit template" })).toHaveAttribute("href", /\/settings\/service-log-templates\/fbs\/edit/);
     await page.getByRole("button", { name: "Approve", exact: true }).click();

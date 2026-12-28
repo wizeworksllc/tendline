@@ -5,7 +5,7 @@
 // is set is open question Q-10; until it is answered, it is a number of miles
 // per person, taken off the first trip from home.
 
-import type { TripStart } from "@tendline/contracts";
+import type { TripStart, VisitCostsLock } from "@tendline/contracts";
 
 export interface TripRules {
   mileageStart: "home" | "first_visit";
@@ -43,6 +43,9 @@ export function mileageEdited(calculated: number | null, claimed: number, rules:
   if (calculated === 0) return claimed > 0;
   return (Math.abs(claimed - calculated) / calculated) * 100 > rules.mileageFlagPercent;
 }
+
+/** D-164: nobody changes the miles and expenses of a paid visit; once it is on an invoice only the office does. */
+export const mayChangeCosts = (lock: VisitCostsLock | null, own: boolean): boolean => lock === null || (lock === "invoiced" && !own);
 
 /** What the miles pay, in cents, at a rate in thousandths of a dollar a mile. */
 export function mileageCents(miles: number, rateMills: number): number {

@@ -4,7 +4,10 @@ import { Clock, Hourglass } from "@tendline/ui/icons";
 import { PAGE } from "@/components/app-bar";
 import { Fact } from "@/components/today/top-card";
 import { CheckCard } from "@/components/visit/check-rows";
-import { CostsCard } from "@/components/visit/costs-card";
+import { Card, CardBody } from "@wizeworks/silicaui-react";
+import { visitCostWords } from "@tendline/i18n";
+import { CardHead } from "@/components/card-head";
+import { LogCosts } from "@/components/service-logs/log-costs";
 import { FACTS } from "@/components/visit/facts";
 import { LeaveCard } from "@/components/visit/leave-card";
 import { UpNextCard } from "@/components/visit/side-cards";
@@ -62,7 +65,12 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
           <div className="contents md:flex md:min-w-0 md:flex-col md:gap-page">
             <LeaveCard mine={mine} note={note} words={words} className="max-md:order-3" />
             <div className="min-w-0 max-md:order-4">
-              <CostsCard visit={v} flagPercent={mine.limits.mileageFlagPercent} open />
+              <Card>
+                <CardBody className="gap-3">
+                  <CardHead title={visitCostWords(words.lang).title} />
+                  <LogCosts visit={v} />
+                </CardBody>
+              </Card>
             </div>
           </div>
         </div>

@@ -1,8 +1,8 @@
 // The trip that arrived at a visit or a facility session, and its miles
 // (EXP-01, EXP-02, EXP-04, Q-29). Recorded at check-in from the routing
-// adapter; the consultant may claim different miles on a visit with a reason
-// until the note is signed. A session's trip is paid as worked out.
-import { and, desc, eq, isNotNull, lte, ne, sql } from "drizzle-orm";
+// adapter; the consultant or the office may claim different miles on a visit
+// until they are paid (D-164). A session's trip is paid as worked out.
+import { and, desc, eq, isNotNull, lte, ne, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { clients, facilities, facilitySessions, mileageRates, staff, trips, visits, type Tx } from "@tendline/db";
 import type { AgencyRules, GeoPoint, VisitTrip } from "@tendline/contracts";
@@ -113,13 +113,6 @@ export async function recordTrip(tx: Tx, routing: RoutingAdapter, stop: Stop, to
   const road = start !== "none" && fromPoint && to ? await routing.roadMiles(fromPoint, to) : null;
   const commute = person?.commute ?? 0;
   const calculated = workedOutMiles(start, road?.miles ?? null, commute, rules);
-  const [rate] = await tx
-    .select({ mills: mileageRates.rateMills })
-    .from(mileageRates)
-    // The rate in effect on the stop's day, not on the day the trip is worked out (an offline check-in can arrive later).
-    .where(lte(mileageRates.effectiveFrom, sql`(${checkedIn})::date`))
-    .orderBy(desc(mileageRates.effectiveFrom))
-    .limit(1);
   await tx.insert(trips).values({
     visitId: stop.kind === "visit" ? stop.id : null,
     sessionId: stop.kind === "session" ? stop.id : null,
@@ -135,7 +128,25 @@ export async function recordTrip(tx: Tx, routing: RoutingAdapter, stop: Stop, to
     commuteMiles: commuteOff(start, road?.miles ?? null, commute, rules),
     calculatedMiles: calculated,
     claimedMiles: calculated ?? 0,
-    rateMills: rate?.mills ?? null,
+    rateMills: await rateOnDay(tx, checkedIn),
     updatedBy: by,
   });
+}
+
+/** The rate in effect on the stop's day, not on the day the trip is worked out (an offline check-in can arrive later). */
+async function rateOnDay(tx: Tx, checkedIn: SQL): Promise<number | null> {
+  const [rate] = await tx
+    .select({ mills: mileageRates.rateMills })
+    .from(mileageRates)
+    .where(lte(mileageRates.effectiveFrom, sql`(${checkedIn})::date`))
+    .orderBy(desc(mileageRates.effectiveFrom))
+    .limit(1);
+  return rate?.mills ?? null;
+}
+
+/** D-164: a visit whose times were typed has no trip worked out. This is where its typed miles go. */
+export async function typedTrip(tx: Tx, visitId: string, by: string) {
+  const rateMills = await rateOnDay(tx, sql`(select vv.check_in_at from app.visits vv where vv.id = ${visitId})`);
+  const [trip] = await tx.insert(trips).values({ visitId, fromKind: "typed", claimedMiles: 0, rateMills, updatedBy: by }).returning();
+  return trip!;
 }

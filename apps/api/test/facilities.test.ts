@@ -25,10 +25,10 @@ const geocoding: GeocodingAdapter = {
 const storage = memoryStorage();
 const app = () => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth: true, geocoding, storage });
 /** A multipart request, as the consultant app sends an expense with its receipt. */
-const upload = (path: string, fields: Record<string, string | Blob>, staff: string) => {
+const upload = (path: string, fields: Record<string, string | Blob>, staff: string, method = "POST") => {
   const form = new FormData();
   for (const [k, v] of Object.entries(fields)) form.append(k, v);
-  return app().request(`http://x/api/v1${path}`, { method: "POST", headers: { host, "x-tendline-dev-staff": staff }, body: form });
+  return app().request(`http://x/api/v1${path}`, { method, headers: { host, "x-tendline-dev-staff": staff }, body: form });
 };
 const call = (path: string, init: { method?: string; body?: object; staff?: string } = {}) =>
   app().request(`http://x/api/v1${path}`, {
@@ -365,8 +365,60 @@ describe("visit expenses (EXP-03)", () => {
     expect(receipt.headers.get("content-type")).toBe("image/jpeg");
     expect(receipt.headers.get("cache-control")).toBe("private, no-store");
 
-    const removed = await json<VisitDetail>(await call(`/visits/${v.id}/expenses/${withOne.expenses[0]!.id}`, { method: "DELETE", staff: consultant }));
+    // D-164: the same expense changed, its receipt kept, then replaced, then taken off.
+    const one = withOne.expenses[0]!.id;
+    const change = (fields: Record<string, string | Blob>, staff = consultant) => upload(`/visits/${v.id}/expenses/${one}`, fields, staff, "PUT");
+    expect((await json<VisitDetail>(await change({ category: "tolls", amount: "8" }))).expenses).toEqual([{ id: one, category: "tolls", amountCents: 800, note: null, receipt: { type: "image/jpeg", bytes: 8 } }]);
+    const pdf = new Blob([new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 1])], { type: "application/pdf" });
+    expect((await json<VisitDetail>(await change({ category: "tolls", amount: "8", receipt: pdf }))).expenses[0]!.receipt).toEqual({ type: "application/pdf", bytes: 6 });
+    expect((await json<VisitDetail>(await change({ category: "tolls", amount: "8", receiptGone: "1" }))).expenses[0]!.receipt).toBeNull();
+    expect((await call(`/expenses/${one}/receipt`)).status).toBe(404);
+    expect((await upload(`/visits/${v.id}/expenses/${crypto.randomUUID()}`, { category: "tolls", amount: "8" }, consultant, "PUT")).status).toBe(404);
+
+    const removed = await json<VisitDetail>(await call(`/visits/${v.id}/expenses/${one}`, { method: "DELETE", staff: consultant }));
     expect(removed.expenses).toEqual([]);
+  });
+
+  it("EXP-02 EXP-03 takes miles and expenses until they are paid: a consultant's change after approval goes back to review, the office's does not (D-164)", async () => {
+    const db = <T extends Record<string, unknown>>(q: ReturnType<typeof sql>) => withTenant(t.app.db, { tenantId }, (tx) => tx.execute<T>(q));
+    const typedLog = { visitId: null, clientId, authorizationId, staffId: consultant, day: inDays(-2), start: "10:00", end: "11:00", location: { place: "on_site" }, details: { servicesPerformed: "Practised waiting.", additionalDetails: null, answers: {} }, submit: true };
+    const made = await json<VisitDetail>(await call("/service-logs", { method: "POST", body: typedLog }));
+    expect(made).toMatchObject({ status: "submitted", trip: null, expenses: [], costsLock: null });
+    const miles = (claimedMiles: number, staff?: string) => call(`/visits/${made.id}/mileage`, { method: "PUT", body: { claimedMiles }, ...(staff ? { staff } : {}) });
+
+    // Nobody checked in, so no miles were worked out: typed ones owe no reason, in review too.
+    const inReview = await json<VisitDetail>(await miles(12.7, consultant));
+    expect(inReview).toMatchObject({ status: "submitted", trip: { from: "typed", claimedMiles: 12.7, calculatedMiles: null, editReason: null } });
+    expect(inReview.flags.map((f) => f.code)).toEqual(["TIMES_TYPED"]);
+
+    const owner = (await json<StaffDetail>(await call("/staff", { method: "POST", body: { name: "Olive Owner", email: "owner-costs@demo.example.test", roles: ["owner"], title: "Owner" } }))).id;
+    const used = async () => Number((await db<{ n: string }>(sql`select units_used as n from app.authorizations where id = ${authorizationId}`))[0]!.n);
+    const before = await used();
+    const approve = async () => expect((await json<VisitDetail>(await call(`/visits/${made.id}/approve`, { method: "POST", body: {}, staff: owner }))).status).toBe("approved");
+    await approve();
+    expect(await used()).toBe(before + made.units!);
+
+    // The office's change leaves it approved.
+    const office = await json<VisitDetail>(await upload(`/visits/${made.id}/expenses`, { category: "parking", amount: "8" }, owner));
+    expect(office).toMatchObject({ status: "approved", expenses: [{ category: "parking", amountCents: 800 }] });
+    // The consultant's puts it back in review, and its units come off the authorization until it is approved again.
+    const again = await json<VisitDetail>(await miles(0, consultant));
+    expect(again).toMatchObject({ status: "submitted", trip: { claimedMiles: 0, editReason: null } });
+    expect(again.history.at(-1)).toMatchObject({ decision: "reopened", by: { id: consultant } });
+    expect(await used()).toBe(before);
+    await approve();
+
+    // Somebody else's visit stays closed to a consultant.
+    const other = (await json<StaffDetail>(await call("/staff", { method: "POST", body: { name: "Other Consultant", email: "other-costs@demo.example.test", roles: ["consultant"], title: "Consultant" } }))).id;
+    expect((await miles(3, other)).status).toBeGreaterThanOrEqual(400);
+
+    // Paid: nobody, neither here nor straight in the database.
+    const [period] = await db<{ id: string }>(sql`insert into app.pay_periods (starts_on, ends_on) values ('2020-01-01', '2020-01-14') returning id`);
+    await db(sql`update app.visits set pay_period_id = ${period!.id} where id = ${made.id}`);
+    expect((await json<VisitDetail>(await call(`/visits/${made.id}`))).costsLock).toBe("paid");
+    expect(await message(await miles(5, owner))).toMatch(/payroll file/);
+    expect(await message(await upload(`/visits/${made.id}/expenses`, { category: "tolls", amount: "2" }, owner))).toMatch(/payroll file/);
+    await expect(db(sql`delete from app.visit_expenses where visit_id = ${made.id}`)).rejects.toThrow();
   });
 });
 

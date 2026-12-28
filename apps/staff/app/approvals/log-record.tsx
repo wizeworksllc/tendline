@@ -1,15 +1,15 @@
 import { PageNote } from "@tendline/ui/page-note";
 import Link from "next/link";
-import type { ReactNode } from "react";
 import { AlertContent, AlertDescription, AlertTitle, Badge } from "@wizeworks/silicaui-react";
 import { VISIT_CHECK_FLAGS, VISIT_CHECKS, type ApprovalView, type IndividualNotePage, type VisitDetail, type VisitFlag } from "@tendline/contracts";
 import { logAnswers } from "@tendline/domain";
-import { logFieldLabel, logPlaceText, type StaffWords } from "@tendline/i18n";
+import { logFieldLabel, logPlaceText, visitCostWords, type StaffWords } from "@tendline/i18n";
 import { Download, Plus } from "@tendline/ui/icons";
 import { LogTemplateSection } from "@tendline/ui/log-template";
 import { SidePanelAnswers, SidePanelBody, SidePanelFoot, SidePanelRows, SidePanelSection } from "@tendline/ui/side-panel";
 import { answerText, NoteAnswers } from "@/app/visits/individual-note";
 import { VisitChecks } from "@/app/visits/visit-checks";
+import { LogCosts } from "@/components/service-logs/log-costs";
 import { ViewPanel } from "@/components/view-panel";
 import { StateLabel } from "@/components/state-label";
 import { TemplateLink } from "@/components/template-link";
@@ -24,8 +24,8 @@ import { daysWaiting, waitingSince } from "./waiting";
 
 /**
  * D-146, D-152, APPR-02: one service log in the panel. A check that failed is said at the top. Then what was done, on
- * the form it was submitted on, the time and place, and the note, which never holds it back (D-128). The miles, the
- * checks and the history follow when there are any. The decision is at the foot, always in reach.
+ * the form it was submitted on, the miles and expenses, the time and place, and the note, which never holds it back
+ * (D-128). The checks and the history follow when there are any. The decision is at the foot, always in reach.
  */
 export async function LogRecord({
   visit: v,
@@ -115,6 +115,12 @@ export async function LogRecord({
           </LogTemplateSection>
         )}
 
+        {v.checkIn && (
+          <SidePanelSection title={visitCostWords(lang).title}>
+            <LogCosts visit={v} can={can.approve || can.schedule} own={mine} />
+          </SidePanelSection>
+        )}
+
         <SidePanelSection first={!written} title={w.timePlace}>
           <SidePanelRows
             rows={[
@@ -126,7 +132,6 @@ export async function LogRecord({
               { label: words.visits.record.authorization, value: <span className={left < 0 ? "font-semibold text-error" : undefined}>{w.authLeft(left, f.units(v.authorization.unitsAuthorized, v.service.unit))}</span> },
               ...(queue === "review" ? [{ label: t.waitingHead, value: t.waited(daysWaiting(waitingSince(v, v.history.at(-1)), today)) }] : []),
               ...(approved && queue !== "review" && queue !== "sent_back" ? [{ label: terms.approvalDecision[approved.decision], value: [f.dateShort(approved.at.day), approved.by?.name].filter(Boolean).join(", ") }] : []),
-              ...costs(v, words, terms, f),
             ]}
           />
         </SidePanelSection>
@@ -204,44 +209,6 @@ export async function LogRecord({
   );
 }
 
-/** EXP-01, EXP-02, EXP-03: the miles and expenses that approving pays, each a line, with the reason for typed miles and the receipt. */
-function costs(v: VisitDetail, words: StaffWords, terms: Terms, f: StaffFormat): { label: string; value: ReactNode }[] {
-  const t = words.visits.record;
-  const trip = v.trip;
-  // Miles typed where no road distance was known are the whole drive; the usual commute came off after.
-  const typed = trip && trip.roadMiles === null && trip.commuteMiles > 0 ? Math.round((trip.claimedMiles + trip.commuteMiles) * 10) / 10 : null;
-  return [
-    ...(trip && trip.from !== "none"
-      ? [
-          {
-            label: t.milesClaimed,
-            value: (
-              <>
-                <span className="tabular-nums">{f.miles(trip.claimedMiles)}{trip.amountCents !== null && ` · ${f.money(trip.amountCents)}`}</span>
-                {trip.commuteMiles > 0 && <span className="block text-sm text-secondary">{t.lessCommute(typed === null ? null : f.miles(typed), f.miles(trip.commuteMiles))}</span>}
-                {trip.editReason && <span className="block text-sm text-secondary">{t.changedFrom(trip.calculatedMiles === null ? t.noDistance : f.miles(trip.calculatedMiles), trip.editReason)}</span>}
-              </>
-            ),
-          },
-        ]
-      : []),
-    ...v.expenses.map((e) => ({
-      label: terms.expenseCategory[e.category],
-      value: (
-        <>
-          <span className="tabular-nums">{f.money(e.amountCents)}</span>
-          {" · "}
-          {e.receipt ? <a href={`/expenses/${e.id}/receipt`} target="_blank" rel="noopener" className="link link-primary">{t.receipt}</a> : <span className="text-secondary">{t.noReceipt}</span>}
-          {e.note && <span className="block text-sm text-secondary">{e.note}</span>}
-        </>
-      ),
-    })),
-  ];
-}
-
-type Words = Awaited<ReturnType<typeof getWords>>;
-type Terms = Words["terms"];
-type StaffFormat = Words["f"];
 type Approvals = StaffWords["visits"]["approvals"];
 
 /** What else the reviewer needs for a location flag: was it the right card, and how sure was the phone. */

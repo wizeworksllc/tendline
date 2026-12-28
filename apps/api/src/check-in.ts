@@ -14,7 +14,8 @@ import { agencyRules } from "./holidays.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { dayOf, local, split, viewerToday } from "./time.ts";
 import { Invalid, parseCheckIn, parseCheckOut, parseMileageClaim } from "./parse.ts";
-import { recordTrip } from "./trips.ts";
+import { recordTrip, typedTrip } from "./trips.ts";
+import { costsChanged, visitForCosts } from "./visit-costs.ts";
 import { visitDetail } from "./visits.ts";
 import { behaviorsFor } from "./behavior.ts";
 import { visitGoalsFor } from "./goals.ts";
@@ -272,30 +273,30 @@ export function checkInRoutes(db: Db, routing: RoutingAdapter) {
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");
   });
 
-  // EXP-02: claim different miles, with a reason, until the note is signed.
+  // EXP-02, D-164: claim different miles, add them to a visit nobody checked into, or take them off (0).
   r.put("/visits/:id/mileage", async (c) => {
     if (!c.var.userId) return fail(c, 401, "AUTH_REQUIRED", "Sign in to change miles");
     const id = visitId(c);
     if (!id) return fail(c, 404, "NOT_FOUND", "Not found");
     const raw = await c.req.json().catch(() => null);
     const body = await inTenant(c, async (tx): Promise<VisitDetail | null> => {
-      const l = await load(tx, id);
-      if (!l) return null;
-      ownVisit(c, l);
-      const [trip] = await tx.select().from(trips).where(eq(trips.visitId, id));
-      if (!trip) throw new Invalid("Check in before you change the miles");
-      if (l.v.status !== "in_progress") throw new Invalid("Miles can change only until the note is signed");
-      const claim = parseMileageClaim(raw, trip.calculatedMiles);
+      const v = await visitForCosts(c, tx, id, "Check in before you change the miles");
+      if (!v) return null;
+      const [had] = await tx.select().from(trips).where(eq(trips.visitId, id));
+      const claim = parseMileageClaim(raw, had?.calculatedMiles ?? null);
+      const trip = had ?? (await typedTrip(tx, id, c.var.userId!));
+      const rules = await agencyRules(tx);
       // EXP-01: miles typed for a first trip from home whose road distance is unknown are the whole drive, so the usual commute comes off them as it would off a worked-out distance.
       let commuteOff = trip.commuteMiles;
       if (trip.fromKind === "home" && trip.roadMiles === null) {
-        const [person] = await tx.select({ commute: staff.commuteMiles }).from(staff).where(eq(staff.id, l.v.staffId));
-        commuteOff = l.rules.mileageDeductCommute ? Math.min(person?.commute ?? 0, claim.claimedMiles) : 0;
+        const [person] = await tx.select({ commute: staff.commuteMiles }).from(staff).where(eq(staff.id, v.staffId));
+        commuteOff = rules.mileageDeductCommute ? Math.min(person?.commute ?? 0, claim.claimedMiles) : 0;
         claim.claimedMiles = Math.round((claim.claimedMiles - commuteOff) * 10) / 10;
       }
-      const edited = mileageEdited(trip.calculatedMiles, claim.claimedMiles, l.rules);
+      // The flag asks the office to look, so miles the office typed carry none, nor do none at all.
+      const edited = v.own && trip.fromKind !== "typed" && claim.claimedMiles > 0 && mileageEdited(trip.calculatedMiles, claim.claimedMiles, rules);
       const flags = [
-        ...l.v.flags.filter((f) => f.code !== "MILEAGE_EDITED"),
+        ...v.flags.filter((f) => f.code !== "MILEAGE_EDITED"),
         ...(edited ? [{ code: "MILEAGE_EDITED" as const, workedOutMiles: trip.calculatedMiles, claimedMiles: claim.claimedMiles }] : []),
       ];
       const now = new Date();
@@ -307,7 +308,8 @@ export function checkInRoutes(db: Db, routing: RoutingAdapter) {
         .update(visits)
         .set({ flags, verification: flags.length ? "flagged" : "verified", updatedAt: now, updatedBy: c.var.userId })
         .where(eq(visits.id, id));
-      await tx.insert(auditEvents).values(audit(c, "update", "visit", id, l.detail.client.id, { mileage: claim.claimedMiles, flagged: edited }));
+      const reopened = await costsChanged(c, tx, v);
+      await tx.insert(auditEvents).values(audit(c, "update", "visit", id, v.clientId, { mileage: claim.claimedMiles, was: had?.claimedMiles ?? null, flagged: edited, ...(reopened ? { decision: "reopened" } : {}) }));
       return visitDetail(tx, id);
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");

@@ -1,0 +1,23 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "place": "visits"
+    },
+    "field": {
+      "place": "visits"
+    }
+  },
+  "requirements": [
+    "EXP-02",
+    "EXP-03"
+  ],
+  "en": {
+    "title": "Change miles and expenses on any service log",
+    "text": "Add, change or delete miles and expenses when you add, open or edit a service log, until they are paid. The office can too."
+  },
+  "es": {
+    "title": "Cambie millas y gastos en cualquier registro",
+    "text": "Agregue, cambie o elimine millas y gastos al agregar, abrir o editar un registro de servicio, hasta que se paguen. La oficina también puede."
+  }
+}

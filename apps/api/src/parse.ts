@@ -622,8 +622,8 @@ export function parseCheckIn(raw: unknown): CheckIn {
 }
 
 /**
- * PUT /visits/:id/mileage (EXP-02): miles in tenths, with a reason unless
- * they go back to the worked-out miles.
+ * PUT /visits/:id/mileage (EXP-02): miles in tenths, with a reason when they
+ * differ from the worked-out miles. None claimed, or none worked out, owes none.
  */
 export function parseMileageClaim(raw: unknown, calculated: number | null): { claimedMiles: number; reason: string | null } {
   const b = asBody(raw);
@@ -631,6 +631,7 @@ export function parseMileageClaim(raw: unknown, calculated: number | null): { cl
   if (typeof m !== "number" || !Number.isFinite(m) || m < 0 || m > 500) throw new Invalid("Miles must be a number from 0 to 500");
   const claimedMiles = Math.round(m * 10) / 10;
   if (claimedMiles === (calculated ?? 0)) return { claimedMiles, reason: null };
+  if ((claimedMiles === 0 || calculated === null) && (typeof b.reason !== "string" || !b.reason.trim())) return { claimedMiles, reason: null };
   return { claimedMiles, reason: requiredText(b.reason, "Reason", 1, 500) };
 }
 

@@ -3,14 +3,13 @@ import { redirect } from "next/navigation";
 import { AlertContent, AlertDescription, AlertTitle, EmptyState } from "@wizeworks/silicaui-react";
 import { VISIT_OPEN_STATUSES, type IndividualNotePage, type MyVisit } from "@tendline/contracts";
 import { logAnswers, placeNeedsWords, unfinishedLogFields } from "@tendline/domain";
-import { logFieldLabel, logPlaceText } from "@tendline/i18n";
+import { logFieldLabel, logPlaceText, visitCostWords } from "@tendline/i18n";
 import { CircleAlert, ClipboardList } from "@tendline/ui/icons";
 import { LogTemplateSection } from "@tendline/ui/log-template";
 import { SidePanelAnswers, SidePanelBody, SidePanelRows, SidePanelSection } from "@tendline/ui/side-panel";
 import { NoteCard } from "@/components/note/note-card";
 import { StateLabel, statusTone } from "@/components/state-label";
 import { ViewPanel } from "@/components/view-panel";
-import { CostsCard } from "@/components/visit/costs-card";
 import { UnitsFact } from "@/components/visit/facts";
 import { RecordedCard } from "@/components/visit/recorded-card";
 import { SubmitVisit } from "@/components/visit/submit-visit";
@@ -21,6 +20,7 @@ import { getWords } from "@/lib/lang";
 import { openLogHref, serviceLogsHref } from "@/lib/service-logs";
 import { flagLine } from "@/lib/visit-flag";
 import { readerToday } from "@/lib/zone";
+import { LogCosts } from "./log-costs";
 import { MessageButton } from "./message-button";
 
 /** The person's own visit and its note; null when it is not theirs to open. */
@@ -35,10 +35,10 @@ export async function readLog(id: string): Promise<{ page: IndividualNotePage; m
 /**
  * VISIT-19, VISIT-21 (D-128, D-152): one service log in its panel, from the
  * list, from Today, right after check-out, or from any page that names the
- * visit. It reads: what was done, where, the note, which never holds it back, and the
- * miles and expenses. While it is owed, Edit opens its form over it and Submit
+ * visit. It reads: what was done, the miles and expenses, where, and the note,
+ * which never holds it back. While it is owed, Edit opens its form over it and Submit
  * visit is at the foot once what it needs is written.
- * Submitted, it only reads, with who reviews it or who approved it.
+ * Submitted, all but the miles and expenses only reads, with who reviews it or who approved it.
  */
 export async function OpenLog({ id }: { id: string }) {
   const [log, words, today] = await Promise.all([readLog(id), getWords(), readerToday()]);
@@ -107,6 +107,12 @@ export async function OpenLog({ id }: { id: string }) {
             <SidePanelAnswers empty={t.submit.nothingWritten} rows={v.serviceLogForm.fields.map((x) => ({ label: logFieldLabel(x, lang), text: answerWords(answers[x.key], t.note) }))} />
           </LogTemplateSection>
         )}
+        {/* D-164: open to change after the log is submitted too, until they are paid. */}
+        {v.checkIn && (
+          <SidePanelSection title={visitCostWords(lang).title}>
+            <LogCosts visit={v} />
+          </SidePanelSection>
+        )}
         {open ? (
           <SidePanelSection title={t.submit.timePlace}>
             <SidePanelRows rows={[{ label: t.submit.location, value: at ? logPlaceText(at, lang) : <span className="text-secondary">{t.submit.nothingWritten}</span> }]} />
@@ -135,8 +141,6 @@ export async function OpenLog({ id }: { id: string }) {
         <NoteCard page={page} today={today} words={words} open={open} />
         {/* D-140: what was recorded goes with the note. Only a visit with no note to write keeps it here. */}
         {v.checkIn && !page.template && <RecordedCard visitId={id} client={clientName(v.client)} goals={mine.goals} behaviors={mine.behaviors} last={mine.lastTime} open={open} />}
-        {/* Miles and expenses close with the first submit; a visit sent back opens only what was recorded. */}
-        {v.checkIn && <CostsCard panel visit={v} flagPercent={mine.limits.mileageFlagPercent} open={v.status === "in_progress"} />}
       </SidePanelBody>
       <SubmitVisit visit={v} ready={ready} />
     </ViewPanel>
