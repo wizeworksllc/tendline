@@ -53,7 +53,15 @@ export function retentionRoutes(db: Db) {
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) =>
     withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
 
-  r.get("/retention", async (c) => c.json(await inTenant(c, load)));
+  r.get("/retention", async (c) => {
+    const page = await inTenant(c, async (tx) => {
+      const p = await load(tx);
+      const count = p.due.length + p.soon.length + p.held.length;
+      if (count) await tx.insert(auditEvents).values(audit(c, "view", "client", null, null, { list: "retention", count }));
+      return p;
+    });
+    return c.json(page);
+  });
 
   r.patch("/retention", async (c) => {
     const changes = parseRetention(await c.req.json().catch(() => null));

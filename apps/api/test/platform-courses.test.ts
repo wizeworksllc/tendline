@@ -172,7 +172,7 @@ describe("LMS-10 a course from Tendline", () => {
 
   it("TEN-06 LMS-10 the operator log has each sending, by course name", async () => {
     const rows = await t.owner.db.execute<{ action: string; detail: { course?: string } }>(sql`select action, detail from platform.operator_events where action like 'course%'`);
-    expect(new Set(rows.map((r) => r.action))).toEqual(new Set(["course_published", "course_sent", "course_taken_back", "course_retired", "course_restored"]));
+    expect(new Set(rows.map((r) => r.action))).toEqual(new Set(["course_edited", "course_published", "course_sent", "course_taken_back", "course_retired", "course_restored"]));
     expect(new Set(rows.map((r) => r.detail.course))).toEqual(new Set(["Your first day"]));
   });
 });

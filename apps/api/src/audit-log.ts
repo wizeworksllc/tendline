@@ -5,6 +5,7 @@ import { Hono, type Context } from "hono";
 import { sql, type SQL } from "drizzle-orm";
 import { auditEvents, withTenant, type Db, type Tx } from "@tendline/db";
 import {
+  EXPENSE_CATEGORIES,
   AUDIT_CUSTOM_MAX_DAYS,
   AUDIT_LOG_QUERY,
   AUDIT_RANGES,
@@ -18,6 +19,7 @@ import {
   type AuditEntity,
   type AuditEntry,
   type AuditLog,
+  type AuditVisitPart,
   type AuditRange,
   type AuditSearch,
   type AuditView,
@@ -30,7 +32,7 @@ const VIEW_ACTIONS: Record<Exclude<AuditView, "all">, AuditAction[]> = {
   view: ["view"],
   change: ["create", "update", "sign"],
   export: ["export", "share"],
-  sign_in: ["sign_in"],
+  sign_in: ["sign_in", "sign_in_failed", "sign_out"],
   break_glass: ["break_glass"],
 };
 const BREAK_GLASS_DAYS = 30;
@@ -79,8 +81,15 @@ interface Row extends Record<string, unknown> {
   client_id: string | null;
   initials: string | null;
   name: string | null;
+  /** A family member or facility contact, by initials: who used the portal. */
+  contact: string | null;
   detail: Record<string, unknown>;
 }
+
+/** The part of a visit a row is about, by the fact its route keeps. */
+const VISIT_PARTS: readonly (readonly [string, AuditVisitPart])[] = [
+  ["receipt", "receipt"], ["serviceLogDetails", "log"], ["serviceLog", "log"], ["serviceLogPlace", "place"], ["behavior", "behavior"], ["goals", "goals"], ["voice", "voice"], ["note", "note"],
+];
 
 function entryOut(r: Row): AuditEntry {
   const d = r.detail;
@@ -94,6 +103,16 @@ function entryOut(r: Row): AuditEntry {
   if (typeof d.count === "number") detail.count = d.count;
   // TEN-10: support access from the console: who, the ticket, and until when.
   if (d.event === "started" || d.event === "ended" || d.event === "checked" || d.event === "removed" || d.event === "sent") detail.event = d.event;
+  // D-165: what changed on a visit, in the row's own facts. Codes, numbers and yes or no; never words anyone wrote.
+  if (typeof d.mileage === "number") detail.miles = { now: d.mileage, was: typeof d.was === "number" ? d.was : null };
+  const cents = (v: unknown) => (typeof v === "number" ? v : null);
+  for (const [did, key] of [["added", "expenseAdded"], ["changed", "expenseChanged"], ["removed", "expenseRemoved"]] as const) {
+    const category = EXPENSE_CATEGORIES.find((x) => x === d[key]);
+    if (category) detail.expense = { did, category, cents: cents(d.amountCents) ?? 0, wasCents: did === "changed" ? cents(d.wasCents) : null };
+  }
+  const part = VISIT_PARTS.find(([key]) => d[key] !== undefined && d[key] !== false)?.[1];
+  if (part) detail.part = part;
+  if (d.decision === "reopened") detail.reopened = true;
   if (typeof d.host === "string") detail.host = d.host;
   if (typeof d.ticket === "string") detail.ticket = d.ticket;
   if (typeof d.operator === "string") detail.operator = d.operator;
@@ -105,12 +124,13 @@ function entryOut(r: Row): AuditEntry {
     id: r.id,
     at: split(r.at)!,
     actor: r.actor_id && r.actor_name ? { id: r.actor_id, name: r.actor_name } : null,
-    source: r.actor_type === "platform" ? "console" : r.actor_type === "system" ? "system" : r.device_id ? "field" : "staff",
+    source: r.actor_type === "platform" ? "console" : r.actor_type === "portal" ? "portal" : r.actor_type === "system" ? "system" : r.device_id ? "field" : "staff",
     action: r.action,
     entity: r.entity,
     entityId: r.entity_id,
     client: r.client_id && r.initials ? { id: r.client_id, initials: r.initials } : null,
     name: r.name,
+    contact: r.contact,
     detail,
   };
 }
@@ -185,7 +205,9 @@ export function auditLogRoutes(db: Db) {
           select a.id, ${local(sql`a.at`)} as at, a.actor_id, s.name as actor_name, a.actor_type, a.device_id,
             a.action, a.entity, a.entity_id, a.client_id,
             left(k.first_name, 1) || '.' || left(k.last_name, 1) || '.' as initials,
-            ${NAME} as name, a.detail
+            ${NAME} as name, a.detail,
+            case when a.actor_type = 'portal' then (select left(p.name, 1) || '.' || coalesce(left(substring(p.name from '\\s(\\S)\\S*$'), 1) || '.', '')
+              from app.client_contacts p where p.user_id = a.actor_id order by p.archived_at nulls first limit 1) end as contact
           from ${auditEvents} a
           left join app.staff s on s.id = a.actor_id
           left join app.clients k on k.id = a.client_id

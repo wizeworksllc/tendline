@@ -86,6 +86,7 @@ function detail(e: OperatorEvent): ReactNode {
     case "request_withdrawn":
     case "request_expired":
     case "access_ended":
+    case "support_opened":
       if (!d.requestKind) return null;
       return (
         <>
@@ -111,6 +112,7 @@ function detail(e: OperatorEvent): ReactNode {
     case "course_taken_back":
     case "course_retired":
     case "course_restored":
+    case "course_edited":
       if (!d.course) return null;
       return (
         <span className="flex flex-col gap-0.5">
@@ -118,6 +120,10 @@ function detail(e: OperatorEvent): ReactNode {
           {d.agencies !== undefined && <span className="text-sm text-secondary">{t.training.sentTo(d.agencies, d.people ?? 0)}</span>}
         </span>
       );
+    case "signed_in":
+    case "sign_in_failed":
+    case "signed_out":
+      return null;
   }
 }
 

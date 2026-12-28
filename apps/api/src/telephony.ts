@@ -50,10 +50,12 @@ export function telephonyWebhooks(db: Db, opts: { telephony: TelephonyAdapter | 
         .where(and(lte(onCallShifts.startsAt, sql`now()`), gt(onCallShifts.endsAt, sql`now()`), stillWorking, isNotNull(staff.phone)))
         .orderBy(desc(onCallShifts.startsAt));
       // The provider may ask twice about one call; it is kept once.
-      await tx
+      const [kept] = await tx
         .insert(phoneCalls)
         .values({ providerCallId: call.callId, fromNumber: call.from, routedTo: people[0]?.id ?? null })
-        .onConflictDoNothing();
+        .onConflictDoNothing()
+        .returning({ id: phoneCalls.id });
+      if (kept) await tx.insert(auditEvents).values(audit(c, "create", "phone_call", kept.id, null));
       const [settings] = await tx.select({ mainPhone: agencySettings.mainPhone }).from(agencySettings);
       return { numbers: people.map((p) => p.phone!), fallback: settings?.mainPhone ?? null };
     });
@@ -64,12 +66,14 @@ export function telephonyWebhooks(db: Db, opts: { telephony: TelephonyAdapter | 
   r.post("/update", async (c) => {
     const change = await opts.telephony!.update(c.req.raw);
     if (!change) return fail(c, 401, "UNSIGNED", "Not a signed request from the phone provider");
-    await inTenant(c, (tx) =>
-      tx
+    await inTenant(c, async (tx) => {
+      const rows = await tx
         .update(phoneCalls)
         .set({ state: change.state, ...(change.seconds !== null ? { seconds: change.seconds } : {}) })
-        .where(eq(phoneCalls.providerCallId, change.callId)),
-    );
+        .where(eq(phoneCalls.providerCallId, change.callId))
+        .returning({ id: phoneCalls.id });
+      for (const x of rows) await tx.insert(auditEvents).values(audit(c, "update", "phone_call", x.id, null, { status: change.state }));
+    });
     return c.body(null, 204);
   });
 

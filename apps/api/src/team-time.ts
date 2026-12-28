@@ -77,6 +77,7 @@ export function teamTimeRoutes(db: Db) {
       const ids = all.map((p) => p.id);
       const idList = `{${ids.join(",")}}`;
       if (!ids.length) return { monday, first, current, today: now, people: [], teams: [] };
+      await tx.insert(auditEvents).values(audit(c, "view", "time_entry", null, null, { list: "team_week", count: ids.length }));
       // Visits and sessions from check-in to check-out (or to now while under way), and other work not sent back.
       const worked = await tx.execute<{ staff_id: string; day: string; k: "visit" | "other"; m: number }>(sql`
         select w.staff_id, w.day, w.k, sum(w.m)::int as m from (
@@ -223,6 +224,7 @@ export function teamTimeRoutes(db: Db) {
       const [rate] = await tx.execute<{ mills: number; since: string }>(sql`select mr.rate_mills as mills, mr.effective_from::text as since from app.mileage_rates mr where mr.effective_from <= ${now}::date order by mr.effective_from desc limit 1`);
       const empty = { month, today: now, people: [], totals: { trips: 0, miles: 0, mileageCents: 0, expensesCents: 0 }, rateMills: rate?.mills ?? null, rateSince: rate?.since ?? null };
       if (!ids.length) return empty;
+      await tx.insert(auditEvents).values(audit(c, "view", "staff", null, null, { list: "team_travel", month, count: ids.length }));
       const from = `${month}-01`;
       const next = `${addDays(from, 32).slice(0, 7)}-01`;
       const within = (col: SQL) => sql`${col} >= ${dayStart(from)} and ${col} < ${dayStart(next)}`;

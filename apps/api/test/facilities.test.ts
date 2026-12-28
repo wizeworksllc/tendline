@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
-import type { ApprovalList, ClientDetail, CustomerDetail, CustomerList, FacilityAdded, FacilityList, FacilitySession, FacilitySessionList, MyDay, HoursReport, MySession, PartnerDetail, PartnerPlaces, PayPeriodDetail, PrivateInvoiceDetail, PrivatePayOverview, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, VisitDetail, VisitOptions } from "@tendline/contracts";
+import type { AuditLog, ApprovalList, ClientDetail, CustomerDetail, CustomerList, FacilityAdded, FacilityList, FacilitySession, FacilitySessionList, MyDay, HoursReport, MySession, PartnerDetail, PartnerPlaces, PayPeriodDetail, PrivateInvoiceDetail, PrivatePayOverview, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, VisitDetail, VisitOptions } from "@tendline/contracts";
 import type { GeocodingAdapter } from "@tendline/adapter-geocoding";
 import { memoryStorage } from "@tendline/adapter-storage";
 import { createApp } from "../src/app.ts";
@@ -377,6 +377,19 @@ describe("visit expenses (EXP-03)", () => {
 
     const removed = await json<VisitDetail>(await call(`/visits/${v.id}/expenses/${one}`, { method: "DELETE", staff: consultant }));
     expect(removed.expenses).toEqual([]);
+
+    // PLAT-03 (D-165): each of those is in the audit log, with what it cost before and after, and none of the words.
+    const log = await json<AuditLog>(await call(`/settings/audit?client=${clientId}&size=100`));
+    const mine = log.items.filter((e) => e.entityId === v.id && (e.detail.expense || e.detail.part === "receipt")).map((e) => e.detail).toReversed();
+    expect(mine).toEqual([
+      { expense: { did: "added", category: "parking", cents: 1250, wasCents: null }, part: "receipt" },
+      { part: "receipt" },
+      { expense: { did: "changed", category: "tolls", cents: 800, wasCents: 1250 }, part: "receipt" },
+      { expense: { did: "changed", category: "tolls", cents: 800, wasCents: 800 }, part: "receipt" },
+      { expense: { did: "changed", category: "tolls", cents: 800, wasCents: 800 }, part: "receipt" },
+      { expense: { did: "removed", category: "tolls", cents: 800, wasCents: null } },
+    ]);
+    expect(JSON.stringify(log.items)).not.toContain("Garage");
   });
 
   it("EXP-02 EXP-03 takes miles and expenses until they are paid: a consultant's change after approval goes back to review, the office's does not (D-164)", async () => {
@@ -390,6 +403,8 @@ describe("visit expenses (EXP-03)", () => {
     const inReview = await json<VisitDetail>(await miles(12.7, consultant));
     expect(inReview).toMatchObject({ status: "submitted", trip: { from: "typed", claimedMiles: 12.7, calculatedMiles: null, editReason: null } });
     expect(inReview.flags.map((f) => f.code)).toEqual(["TIMES_TYPED"]);
+    const milesRow = (await json<AuditLog>(await call(`/settings/audit?client=${clientId}&size=100`))).items.find((e) => e.entityId === made.id && e.detail.miles);
+    expect(milesRow).toMatchObject({ actor: { id: consultant }, action: "update", detail: { miles: { now: 12.7, was: null } } });
 
     const owner = (await json<StaffDetail>(await call("/staff", { method: "POST", body: { name: "Olive Owner", email: "owner-costs@demo.example.test", roles: ["owner"], title: "Owner" } }))).id;
     const used = async () => Number((await db<{ n: string }>(sql`select units_used as n from app.authorizations where id = ${authorizationId}`))[0]!.n);

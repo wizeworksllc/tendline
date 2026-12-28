@@ -5,5 +5,5 @@ import { defineConfig } from "vitest/config";
 // Four files at a time: with every core making a database at once the disk falls behind, setup times out, and a file that
 // times out leaves its database behind.
 export default defineConfig({
-  test: { hookTimeout: 60_000, testTimeout: 20_000, maxWorkers: 4 },
+  test: { setupFiles: ["./test/audit-guard.ts"], hookTimeout: 60_000, testTimeout: 20_000, maxWorkers: 4 },
 });

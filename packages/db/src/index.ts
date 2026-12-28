@@ -19,7 +19,7 @@ export {
 } from "./placement.ts";
 export { moveTenant, purgeTenantCopy, type MoveOptions, type MoveReport } from "./move-tenant.ts";
 export { agencyDomains, domainHeldElsewhere, addAgencyDomain, recordAgencyDomainCheck, removeAgencyDomain, type AgencyDomainRow } from "./domains.ts";
-export { recordSignIn } from "./sign-in-audit.ts";
+export { recordAccess, recordOperatorAccess, type AccessEvent } from "./sign-in-audit.ts";
 export { getPublicBranding, getPausedAgency, getMailBranding, portalContactLanguage, staffLanguage, type PublicBranding, type MailBranding, type EmailImage } from "./branding.ts";
 export { importTenants, suffixDomains } from "./import-tenants.ts";
 export { migrate, MIGRATIONS_DIR } from "./migrate.ts";

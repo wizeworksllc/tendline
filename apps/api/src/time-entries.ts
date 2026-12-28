@@ -289,6 +289,8 @@ export function timeEntryRoutes(db: Db) {
         .from(staff)
         .innerJoin(supervisor, eq(supervisor.id, staff.supervisorId))
         .where(eq(staff.id, me));
+      // The individuals to choose from are named, so this is a read of client data.
+      if (mine.length) await tx.insert(auditEvents).values(audit(c, "view", "time_entry", null, null, { list: "mine", count: items.length }));
       return { items, kinds: await allKinds(tx, true), clients: mine, weekMinutes, today, week: await weekOf(tx, me, today, c.req.query("week")), sentBack, supervisor: boss ?? null };
     });
     return c.json(body);
@@ -376,6 +378,7 @@ export function timeEntryRoutes(db: Db) {
       }[sort.key];
       const items = await entries(tx, where, limit, offset, paged ? order : []);
       if (view === "waiting" && !paged) items.reverse();
+      if (items.length) await tx.insert(auditEvents).values(audit(c, "view", "time_entry", null, null, { list: view, count: items.length }));
       const rows = await tx
         .selectDistinct({ id: staff.id, name: staff.name, bossId: boss.id, bossName: boss.name })
         .from(timeEntries)

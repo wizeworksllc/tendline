@@ -1,8 +1,10 @@
-import { possessive } from "../possessive.ts";
 // The staff app's settings words, English and Spanish (NAV-12): every
 // settings page but Language, which lives with the frame. Page titles come
 // from shared.settingsNav, value lists from terms(), and dates, times and
 // amounts arrive already formatted by staffFormat().
+
+import type { AuditVisitPart } from "@tendline/contracts";
+import { possessive } from "../possessive.ts";
 
 const en = {
   notSet: "Not set",
@@ -946,6 +948,28 @@ const en = {
     readAccess: (reason: string) => `Read access. Reason: ${reason}`,
     notGiven: "not given",
     signedIn: "Signed in",
+    signedOut: "Signed out",
+    newPassword: "New password set",
+    wrongSignIn: "Wrong password or code",
+    noAccount: "Not one of our accounts",
+    portalPerson: (initials: string) => `Portal contact ${initials}`,
+    miles: (now: string, was: string | null) => (was === null ? `miles ${now}` : `miles ${now}, was ${was}`),
+    expense: {
+      added: (what: string, cost: string) => `${what} ${cost} added`,
+      changed: (what: string, cost: string, was: string | null) => (was === null ? `${what} ${cost} changed` : `${what} ${cost}, was ${was}`),
+      removed: (what: string, cost: string) => `${what} ${cost} deleted`,
+    },
+    /** D-165: which part of a visit an entry is about. */
+    visitPart: {
+      receipt: "receipt",
+      log: "service log",
+      place: "location",
+      goals: "goals",
+      behavior: "behavior",
+      note: "individual note",
+      voice: "voice note",
+    } as Record<AuditVisitPart, string>,
+    backToReview: "back to review",
     clientRemoved: "individual removed",
     removed: "removed",
     staffMember: "staff member",
@@ -1934,6 +1958,27 @@ const es: Words = {
     readAccess: (reason) => `Acceso de lectura. Razón: ${reason}`,
     notGiven: "no se dio",
     signedIn: "Inició sesión",
+    signedOut: "Cerró sesión",
+    newPassword: "Contraseña nueva",
+    wrongSignIn: "Contraseña o código incorrecto",
+    noAccount: "No es una de nuestras cuentas",
+    portalPerson: (initials) => `Contacto del portal ${initials}`,
+    miles: (now, was) => (was === null ? `millas ${now}` : `millas ${now}, antes ${was}`),
+    expense: {
+      added: (what, cost) => `${what} ${cost}, agregado`,
+      changed: (what, cost, was) => (was === null ? `${what} ${cost}, cambiado` : `${what} ${cost}, antes ${was}`),
+      removed: (what, cost) => `${what} ${cost}, eliminado`,
+    },
+    visitPart: {
+      receipt: "recibo",
+      log: "registro de servicio",
+      place: "lugar",
+      goals: "metas",
+      behavior: "conducta",
+      note: "nota individual",
+      voice: "nota de voz",
+    },
+    backToReview: "de vuelta a revisión",
     clientRemoved: "persona eliminada",
     removed: "eliminado",
     staffMember: "miembro del personal",

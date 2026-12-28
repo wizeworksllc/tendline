@@ -368,6 +368,8 @@ export function individualNoteRoutes(db: Db, model: ModelAdapter | null = null) 
         const l = await load(tx, id);
         if (!l) return null;
         writable(c, l);
+        // PLAT-03: the recording is about to go to the AI service, whatever comes back.
+        await tx.insert(auditEvents).values(audit(c, "share", "visit", id, l.visit.client.id, { voice: true }));
         return { fields: l.template.fields, choices: await planChoices(tx, l.visit) };
       });
       if (!before) return fail(c, 404, "NOT_FOUND", "Not found");

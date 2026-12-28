@@ -35,6 +35,7 @@ export function serviceLogRoutes(db: Db, opts: ServiceLogOptions) {
       const v = await visitDetail(tx, id);
       if (!v) return null;
       const taken = (await visitGoalsFor(tx, id, v.client.id, v.service.kind)).filter((g) => g.taken);
+      await tx.insert(auditEvents).values(audit(c, "view", "visit", id, v.client.id, { goals: taken.length }));
       return {
         items: taken.map((g) => {
           const value = goalValue(g.goal.method, g.data, v.minutes);

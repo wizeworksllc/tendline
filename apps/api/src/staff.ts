@@ -456,7 +456,11 @@ export function staffRoutes(db: Db, releases: Releases, auth?: Auth) {
   r.get("/staff/:id", async (c) => {
     const id = c.req.param("id");
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
-    const detail = await inTenant(c, (tx) => loadDetail(tx, id));
+    const detail = await inTenant(c, async (tx) => {
+      const d = await loadDetail(tx, id);
+      if (d) await tx.insert(auditEvents).values(audit(c, "view", "staff", id, null));
+      return d;
+    });
     return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   });
 

@@ -210,10 +210,16 @@ export function messageRoutes(db: Db) {
         const [found] = await tx.select({ id: conversations.id }).from(conversations).where(eq(conversations.directKey, key));
         if (found) {
           // They were taken out (inactive, then back): put the reader back in their own conversation.
+          const [still] = await tx
+            .select({ id: conversationMembers.id })
+            .from(conversationMembers)
+            .where(and(eq(conversationMembers.conversationId, found.id), eq(conversationMembers.staffId, me), isNull(conversationMembers.leftAt)));
+          if (still) return { id: found.id, created: false };
           await tx
             .insert(conversationMembers)
             .values({ conversationId: found.id, staffId: me })
             .onConflictDoUpdate({ target: [conversationMembers.tenantId, conversationMembers.conversationId, conversationMembers.staffId], set: { leftAt: null } });
+          await tx.insert(auditEvents).values(audit(c, "update", "conversation", found.id, null, { rejoined: true }));
           return { id: found.id, created: false };
         }
         const [row] = await tx.insert(conversations).values({ kind: "direct", directKey: key, createdBy: me }).onConflictDoNothing().returning({ id: conversations.id });

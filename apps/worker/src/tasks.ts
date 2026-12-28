@@ -3,7 +3,13 @@
 // "Today" is the agency's: withTenant sets its time zone.
 import { sql } from "drizzle-orm";
 import { TASK_UNDO_MINUTES } from "@tendline/contracts";
-import type { Tx } from "@tendline/db";
+import { auditEvents, type Tx } from "@tendline/db";
+
+/** PLAT-03: what the worker changes is in the agency's audit log, as the system. */
+async function logged(tx: Tx, action: "create" | "update", entity: "task" | "crisis_call", rows: readonly { id: string; client_id: string | null }[], detail: Record<string, unknown>): Promise<void> {
+  if (!rows.length) return;
+  await tx.insert(auditEvents).values(rows.map((r) => ({ actorType: "system" as const, actorId: null, action, entity, entityId: r.id, clientId: r.client_id, detail })));
+}
 
 /**
  * CRISIS-04: a crisis call's follow-up task and the call agree. A call with a
@@ -14,24 +20,27 @@ import type { Tx } from "@tendline/db";
  * many rows changed.
  */
 export async function settleCrisisTasks(tx: Tx): Promise<number> {
-  const made = await tx.execute<{ id: string }>(sql`
+  const made = await tx.execute<{ id: string; client_id: string | null }>(sql`
     insert into app.tasks (due_on, assignee_id, client_id, crisis_call_id, notes, done_at, created_at, created_by)
     select (k.received_at at time zone current_setting('TimeZone'))::date + 1, k.follow_up_staff_id, k.client_id, k.id,
            k.follow_up_note, k.follow_up_done_at, k.created_at, k.created_by
       from app.crisis_calls k
      where k.follow_up = 'task' and not exists (select 1 from app.tasks t where t.crisis_call_id = k.id)
     on conflict (tenant_id, crisis_call_id) do nothing
-    returning id`);
-  const tasksDone = await tx.execute<{ id: string }>(sql`
+    returning id, client_id`);
+  const tasksDone = await tx.execute<{ id: string; client_id: string | null }>(sql`
     update app.tasks t set done_at = k.follow_up_done_at
       from app.crisis_calls k
      where k.id = t.crisis_call_id and t.done_at is null and k.follow_up_done_at is not null
-    returning t.id`);
-  const callsDone = await tx.execute<{ id: string }>(sql`
+    returning t.id, t.client_id`);
+  const callsDone = await tx.execute<{ id: string; client_id: string | null }>(sql`
     update app.crisis_calls k set follow_up_done_at = t.done_at
       from app.tasks t
      where t.crisis_call_id = k.id and k.follow_up_done_at is null and t.done_at < now() - make_interval(mins => ${TASK_UNDO_MINUTES})
-    returning k.id`);
+    returning k.id, k.client_id`);
+  await logged(tx, "create", "task", made, { followUp: "made" });
+  await logged(tx, "update", "task", tasksDone, { followUp: "done" });
+  await logged(tx, "update", "crisis_call", callsDone, { followUp: "done" });
   return made.length + tasksDone.length + callsDone.length;
 }
 
@@ -57,6 +66,8 @@ export async function escalateOverdueTasks(tx: Tx): Promise<number> {
      where t.done_at is null and t.escalated_at is null and t.due_on < current_date
     on conflict (tenant_id, staff_id, dedupe_key) do nothing
     returning id`);
-  await tx.execute(sql`update app.tasks set escalated_at = now() where done_at is null and escalated_at is null and due_on < current_date`);
+  const late = await tx.execute<{ id: string; client_id: string | null }>(sql`
+    update app.tasks set escalated_at = now() where done_at is null and escalated_at is null and due_on < current_date returning id, client_id`);
+  await logged(tx, "update", "task", late, { overdue: true });
   return told.length;
 }

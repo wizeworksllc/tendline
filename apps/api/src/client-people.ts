@@ -248,6 +248,7 @@ export function clientPeopleRoutes(db: Db, opts: ClientPeopleOptions) {
         .from(clientContacts)
         .where(and(eq(clientContacts.id, contactId), eq(clientContacts.clientId, id), isNull(clientContacts.archivedAt)));
       if (!k) return null;
+      await tx.insert(auditEvents).values(audit(c, "view", "contact", contactId, id));
       const lines: Impact["lines"] = [
         { tone: "main", result: `${k.name} is taken off the contacts`, detail: "Staff no longer see them as a way to reach the individual or anyone for them." },
       ];

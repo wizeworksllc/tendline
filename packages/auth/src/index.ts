@@ -13,9 +13,10 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { emailOTP } from "better-auth/plugins/email-otp";
 import { twoFactor } from "better-auth/plugins/two-factor";
 import { and, eq } from "drizzle-orm";
-import { authSchema, endMembership, getMailBranding, mirrorUser, recordSignIn, normalizeHost, operatorForUser, portalContactLanguage, staffSwitchedOff, resolveTenant, staffLanguage, type Db } from "@tendline/db";
+import { authSchema, endMembership, getMailBranding, mirrorUser, recordAccess, recordOperatorAccess, normalizeHost, operatorForUser, portalContactLanguage, staffSwitchedOff, resolveTenant, staffLanguage, type AccessEvent, type Db } from "@tendline/db";
 import type { EmailAdapter } from "@tendline/adapter-email";
 import { TENDLINE_BRAND, mailBrand, sendMail, setPassword, signInCode } from "@tendline/mail";
+import { accessHooks } from "./access-log.ts";
 import { setPasswordLink } from "./set-password-link.ts";
 
 /** Who signs in where: staff to the staff and consultant apps, families and facilities to the portal. */
@@ -92,6 +93,21 @@ export function createAuth(opts: AuthOptions) {
     return row?.on ?? false;
   };
 
+  // PLAT-03: a sign-in, a failed one, a sign-out or a new password, in the log of the place it was at. A failed one is
+  // written after the answer, so an unknown address takes no longer than a known one.
+  const log = async (headers: Headers | undefined, what: AccessEvent["what"], userId: string | null) => {
+    const task = (async () => {
+      if (onConsole(headers)) {
+        if (userId && what !== "password") await recordOperatorAccess(db, userId, what === "sign_out" ? "signed_out" : what === "sign_in" ? "signed_in" : what);
+        return;
+      }
+      const place = await placeOf(headers);
+      if (place) await recordAccess(db, { tenantId: place.tenantId, userId, app: place.app === "app" ? "staff" : place.app, what });
+    })();
+    if (opts.background && what === "sign_in_failed") opts.background(task);
+    else await task;
+  };
+
   const isMember = async (userId: string, tenantId: string, role: MemberRole) => {
     const [row] = await db
       .select({ id: authSchema.member.id })
@@ -123,6 +139,7 @@ export function createAuth(opts: AuthOptions) {
       trustedProxyHeaders: opts.trustProxyHeaders,
       ...(opts.background ? { backgroundTasks: { handler: opts.background } } : {}),
     },
+    hooks: accessHooks(db, log),
     user: { additionalFields: {} },
     session: {
       // PLAT-01 automatic logoff: a sign-in lasts SESSION_HOURS from when it was made. Use does not stretch it.
@@ -138,6 +155,7 @@ export function createAuth(opts: AuthOptions) {
       maxPasswordLength: 128,
       resetPasswordTokenExpiresIn: SET_PASSWORD_HOURS * 60 * 60,
       revokeSessionsOnPasswordReset: true,
+      onPasswordReset: async ({ user }, request) => log(request?.headers, "password", user.id),
       // An invite and a forgotten password are the same email: a link to the agency's own set-password page.
       sendResetPassword: async ({ user, token }, request) => {
         const host = request ? opts.hostOf(request.headers) : "";
@@ -179,16 +197,13 @@ export function createAuth(opts: AuthOptions) {
             }
             return { data: { ...session, activeOrganizationId: place.tenantId } };
           },
-          // PLAT-03: the sign-in goes in the agency's audit log. A console session belongs to no agency.
+          // PLAT-03: the sign-in goes in the agency's audit log, or the operator log on the console.
           // With two-step on, the password step's session is deleted at once by the two-factor plugin
           // (this app never offers "trust this device"): only the code step's session is a sign-in.
           after: async (session, ctx) => {
             const headers = ctx?.headers ?? ctx?.request?.headers;
-            if (onConsole(headers)) return;
             if (ctx?.path === "/sign-in/email" && (await twoStepOn(session.userId))) return;
-            const place = await placeOf(headers);
-            if (!place) return;
-            await recordSignIn(db, { tenantId: place.tenantId, userId: session.userId, app: place.app === "app" ? "staff" : place.app });
+            await log(headers, "sign_in", session.userId);
           },
         },
       },

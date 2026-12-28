@@ -27,6 +27,9 @@ export function actionText(e: AuditEntry, lang: Lang): string {
 export function who(e: AuditEntry, lang: Lang): string {
   if (e.actor) return e.actor.name;
   const w = staffWords(lang).settings.audit;
+  if (e.source === "portal") return e.contact ? w.portalPerson(e.contact) : terms(lang).auditSource.portal;
+  // A failed sign-in with an address that is nobody's here.
+  if (e.action === "sign_in_failed") return w.noAccount;
   return e.source === "console" ? w.support : w.system;
 }
 
@@ -55,6 +58,30 @@ function clientFields(fields: string[] | undefined, lang: Lang): string {
   return [...new Set((fields ?? []).map((k) => names[k]).filter(Boolean))].join(", ");
 }
 
+/** D-165: what an entry about a visit changed or opened: the miles, the expense, or the part of it. */
+function visitFacts(e: AuditEntry, lang: Lang): string[] {
+  const w = staffWords(lang).settings.audit;
+  const f = staffFormat(lang);
+  const { miles, expense: x, part, reopened } = e.detail;
+  const out: string[] = [];
+  if (miles) out.push(w.miles(String(miles.now), miles.was === null ? null : String(miles.was)));
+  if (x) {
+    const category = terms(lang).expenseCategory[x.category];
+    out.push(x.did === "changed" ? w.expense.changed(category, f.money(x.cents), x.wasCents === null || x.wasCents === x.cents ? null : f.money(x.wasCents)) : w.expense[x.did](category, f.money(x.cents)));
+  } else if (part) out.push(w.visitPart[part]);
+  if (reopened) out.push(w.backToReview);
+  return out;
+}
+
+/** What an entry about signing in says. */
+function sessionText(e: AuditEntry, lang: Lang): string {
+  const w = staffWords(lang).settings.audit;
+  if (e.action === "break_glass") return w.readAccess(e.detail.reason ?? w.notGiven);
+  if (e.action === "sign_in_failed") return w.wrongSignIn;
+  if (e.action === "sign_out") return w.signedOut;
+  return e.action === "update" ? w.newPassword : w.signedIn;
+}
+
 /** What the entry is about, and where to open it. */
 export function what(e: AuditEntry, lang: Lang): { text: string; href: string | null } {
   const w = staffWords(lang).settings.audit;
@@ -64,7 +91,7 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
   const list = (href: string) => ({ text: `${w.list(kind)}${e.detail.count !== undefined ? ` (${e.detail.count})` : ""}`, href });
   switch (e.entity) {
     case "session":
-      return { text: e.action === "break_glass" ? w.readAccess(e.detail.reason ?? w.notGiven) : w.signedIn, href: null };
+      return { text: sessionText(e, lang), href: null };
     case "report":
       return isReport(e.detail.report) ? { text: `${kind}: ${words.report[e.detail.report]}`, href: `/reports/${e.detail.report}` } : { text: kind, href: "/reports" };
     case "client":
@@ -72,7 +99,7 @@ export function what(e: AuditEntry, lang: Lang): { text: string; href: string | 
         ? { text: [`${kind} ${initials}`, e.action === "update" ? clientFields(e.detail.fields, lang) : ""].filter(Boolean).join(" · "), href: `/individuals/${e.client.id}` }
         : list("/individuals");
     case "visit":
-      return e.entityId ? { text: `${kind} · ${initials ?? w.clientRemoved}`, href: `/visits/${e.entityId}` } : list("/visits");
+      return e.entityId ? { text: [kind, initials ?? w.clientRemoved, ...visitFacts(e, lang)].join(" · "), href: `/visits/${e.entityId}` } : list("/visits");
     case "plan":
       return e.entityId ? { text: `${kind} · ${initials ?? w.clientRemoved}`, href: `/plans/${e.entityId}` } : list("/plans");
     // RPT-01: a client's report schedule opens on the client's plans.

@@ -142,6 +142,19 @@ describe("staff sign-in (PLAT-01)", () => {
         (await tx.execute<{ n: number }>(sql`select count(*)::int as n from app.audit_events where action = 'sign_in' and actor_id = ${person.id}`))[0]!.n);
     const before = await signIns();
     expect(before).toBeGreaterThan(0);
+    // D-165: so is a wrong password, a sign-out and a new password. An address that is nobody's leaves a row with no person, and never what was typed.
+    const rows = () =>
+      withTenant(t.app.db, { tenantId: tk!.id }, (tx) =>
+        tx.execute<{ action: string; actor_id: string | null; actor_type: string; detail: Record<string, unknown> }>(
+          sql`select action, actor_id, actor_type, detail from app.audit_events where entity = 'session' order by at, id`));
+    const had = await rows();
+    expect(had).toContainEqual({ action: "sign_in_failed", actor_id: person.id, actor_type: "staff", detail: {} });
+    expect(had).toContainEqual({ action: "update", actor_id: person.id, actor_type: "staff", detail: { fields: ["password"] } });
+    expect((await browser().call(app(), "/auth/sign-in/email", TK, { body: { email: "nobody.here@example.test", password: "typed by mistake" } })).status).toBe(401);
+    const after = await rows();
+    expect(after).toHaveLength(had.length + 1);
+    expect(after).toContainEqual({ action: "sign_in_failed", actor_id: null, actor_type: "system", detail: {} });
+    expect(JSON.stringify(after)).not.toMatch(/nobody|typed/);
     await pat.call(app(), "/auth/sign-out", TK, { body: {} });
     expect((await pat.call(app(), "/me/nav-counts", TK)).status).toBe(401);
     const first = await pat.call(app(), "/auth/sign-in/email", TK, { body: { email: "pat.lee@example.test", password: PASSWORD } });
@@ -152,6 +165,8 @@ describe("staff sign-in (PLAT-01)", () => {
     expect((await pat.call(app(), "/auth/two-factor/verify-totp", TK, { body: { code: totp(secret) } })).status).toBe(200);
     expect((await pat.call(app(), "/me/nav-counts", TK)).status).toBe(200);
     expect(await signIns()).toBe(before + 1);
+    const later = (await rows()).slice(after.length).map((r) => [r.action, r.actor_id]);
+    expect(later.toSorted()).toEqual([["sign_in", person.id], ["sign_in_failed", person.id], ["sign_out", person.id]]);
   });
 
   it("TEN-02 a session made on one agency's address does nothing on another's, and a non-member can't sign in there", async () => {
