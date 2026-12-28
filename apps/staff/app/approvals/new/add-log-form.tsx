@@ -18,9 +18,10 @@ import {
 import { logDetails, placeNeedsWords, unfinishedLogFields } from "@tendline/domain";
 import { guardAction } from "@tendline/ui/app-updated";
 import { FormModalBody, FormModalFoot, useFormModal } from "@tendline/ui/form-modal";
+import { LogTemplateSection } from "@tendline/ui/log-template";
 import { DateField } from "@tendline/ui/date-field";
 import { useMoveOn } from "@/components/view-panel";
-import { FieldPair, FormSection } from "@/components/record-parts";
+import { FieldPair } from "@/components/record-parts";
 import { TemplateLink } from "@/components/template-link";
 import { useWords } from "@/components/lang";
 import { initialFormState } from "@/lib/form-state";
@@ -253,13 +254,13 @@ export function AddLogForm({
         </FieldPair>
 
         {service && (
-          <FormSection id={`${id}-done`} title={t.serviceLogs.whatWasDone} action={canEditTemplate && <TemplateLink href={logTemplateHref(service.kind)} label={t.serviceLogs.editTemplate} newTab />}>
+          <LogTemplateSection form kind={service.kind} version={form.version} lang={lang} action={canEditTemplate && <TemplateLink href={logTemplateHref(service.kind)} label={t.serviceLogs.editTemplate} newTab />}>
             <div className="flex flex-col gap-4">
               {fields.map((x) => (
                 <LogField key={x.key} field={x} value={answers[x.key]} missing={unfinished.has(x.key)} onChange={(v) => answer(x.key, v)} />
               ))}
             </div>
-          </FormSection>
+          </LogTemplateSection>
         )}
         <p className="text-sm text-secondary">{w.typed}</p>
       </FormModalBody>

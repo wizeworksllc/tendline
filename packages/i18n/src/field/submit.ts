@@ -14,7 +14,6 @@ const en = {
   whereCommunity: "Where in the community",
   whereOther: "Where",
   needsWhere: "Write where the visit was. Then you can submit it.",
-  whatWasDone: "What was done",
   /** VISIT-27: Services performed is empty at Submit visit. */
   performedNeeded: "Write what was done. A service log can't be submitted without it.",
   detailsSaved: (time: string) => `Saved ${time}`,
@@ -47,7 +46,6 @@ const es: typeof en = {
   whereCommunity: "En qué lugar de la comunidad",
   whereOther: "Dónde",
   needsWhere: "Escriba dónde fue la visita. Luego puede enviarla.",
-  whatWasDone: "Lo que se hizo",
   performedNeeded: "Escriba lo que se hizo. Un registro de servicio no se puede enviar sin eso.",
   detailsSaved: (time) => `Guardado ${time}`,
   timePlace: "Hora y lugar",

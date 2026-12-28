@@ -1861,13 +1861,15 @@ describe("visits (VISIT-01)", () => {
     expect(await form()).toMatchObject({ version: 1, fields: [{ key: "services_performed", required: true }, {}, people] });
 
     // The log already submitted reads on its own form; a new one asks the new question.
-    expect((await get<VisitDetail>(`/visits/${before.id}`)).serviceLogForm.version).toBe(0);
+    // VISIT-34: and says a newer version is out.
+    expect((await get<VisitDetail>(`/visits/${before.id}`)).serviceLogForm).toMatchObject({ version: 0, newest: 1 });
+    expect((await get<VisitOptions>("/visits/options")).logVersions.crisis).toBe(1);
     const { id } = await finished({ status: "in_progress", flagged: true });
     expect(await error(await submitVisit(id))).toMatch(/People present/);
     const write = (body: object) => call(app(), `/visits/${id}/service-log/details`, host, { method: "PUT", body: JSON.stringify(body), headers: asStaff(consultant) });
     expect((await write({ servicesPerformed: "Done", additionalDetails: null, answers: { people: 4 } })).status).toBe(400);
     await json<VisitDetail>(await write({ servicesPerformed: "Done", additionalDetails: null, answers: { people: "Mom" } }));
-    expect(await json<VisitDetail>(await submitVisit(id))).toMatchObject({ serviceLogForm: { version: 1 }, serviceLogDetails: { answers: { people: "Mom" } } });
+    expect(await json<VisitDetail>(await submitVisit(id))).toMatchObject({ serviceLogForm: { version: 1, newest: 1 }, serviceLogDetails: { answers: { people: "Mom" } } });
 
     // TEN-02: another agency has its own; a consultant can't change one.
     expect((await get<ServiceLogTemplatesPage>(PATH, "app.tk.localhost")).templates.find((x) => x.service === "crisis")!.version).toBe(0);

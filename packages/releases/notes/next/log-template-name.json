@@ -1,0 +1,22 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {
+      "place": "visits"
+    },
+    "field": {
+      "place": "visits"
+    }
+  },
+  "requirements": [
+    "VISIT-34"
+  ],
+  "en": {
+    "title": "Service logs name their template",
+    "text": "When you add, open or edit a service log, you see which template it uses, and the version."
+  },
+  "es": {
+    "title": "Los registros de servicio nombran su plantilla",
+    "text": "Al agregar, abrir o editar un registro de servicio, ve qué plantilla usa y la versión."
+  }
+}

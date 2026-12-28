@@ -85,6 +85,7 @@ test.describe("flow 11: add a service log", () => {
     await expect(row).toContainText("Practised crossing at the light");
     await page.goto(`${ORIGINS.staff}/approvals/${visitId}`);
     await expect(page.getByText("A cousin.")).toBeVisible();
+    await expect(page.getByText(/^Focus Based Services \(version \d+\)$/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Edit template" })).toHaveAttribute("href", /\/settings\/service-log-templates\/fbs\/edit/);
     await page.getByRole("button", { name: "Approve", exact: true }).click();
     await expect(page).not.toHaveURL(new RegExp(visitId));

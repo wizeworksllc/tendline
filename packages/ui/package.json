@@ -78,6 +78,7 @@
     "./form-modal": "./src/components/form-modal/form-modal.tsx",
     "./page-behind": "./src/components/page-behind/page-behind.tsx",
     "./saves-over": "./src/components/page-behind/saves-over.ts",
+    "./log-template": "./src/components/log-template/log-template.tsx",
     "./side-panel": "./src/components/side-panel/side-panel.tsx",
     "./choice-pills": "./src/components/choice-pills/choice-pills.tsx",
     "./sync-card": "./src/components/sync-card/sync-card.tsx",

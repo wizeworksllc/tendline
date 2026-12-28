@@ -27,6 +27,7 @@ export default async function EditServiceLogPage({ params }: { params: Promise<{
         visitId={id}
         details={v.serviceLogDetails}
         form={v.serviceLogForm}
+        kind={v.service.kind}
         location={place.location}
         facilities={place.facilities}
         // Miles close with the first submit; a visit sent back opens only what was written.

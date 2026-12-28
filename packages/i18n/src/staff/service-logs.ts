@@ -18,7 +18,6 @@ const en = {
   othersPassed: (n: number): string => `The other ${n} checks passed.`,
   /** "38 of 80 hours left". */
   authLeft: (left: number, of: string): string => (left < 0 ? `${-left} over ${of}` : `${left} of ${of} left`),
-  whatWasDone: "What was done",
   nothingWritten: "Nothing written",
   timePlace: "Time and place",
   units: "Units",
@@ -94,7 +93,6 @@ const es: typeof en = {
   openVisit: "Abrir visita",
   othersPassed: (n) => `Las otras ${n} verificaciones están bien.`,
   authLeft: (left, of) => (left < 0 ? `${-left} más de ${of}` : `Quedan ${left} de ${of}`),
-  whatWasDone: "Lo que se hizo",
   nothingWritten: "Nada escrito",
   timePlace: "Hora y lugar",
   units: "Unidades",

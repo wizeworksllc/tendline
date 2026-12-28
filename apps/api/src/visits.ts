@@ -51,7 +51,7 @@ import { recordedBehaviors } from "./behavior.ts";
 import { availabilityWarnings, facilityWarning } from "./availability.ts";
 import { hoursOf } from "./facilities.ts";
 import { timeOffWarning, whoIsOff } from "./time-off.ts";
-import { logFormOf } from "./service-log-templates.ts";
+import { logFormOf, logVersions } from "./service-log-templates.ts";
 
 /** A visit that has not been checked into this long after its start needs a look. */
 export const LATE_AFTER = sql`interval '15 minutes'`;
@@ -713,7 +713,7 @@ export function visitRoutes(db: Db) {
       const [z] = await tx.execute<{ zone: string }>(sql`select ${agencyZone} as zone`);
       const reader = zoneOf(c);
       await tx.insert(auditEvents).values(audit(c, "view", "client", null, null, { list: "visit-booking", count: byClient.size }));
-      return { clients: [...byClient.values()], staff: people, facilities: places.map((p) => ({ ...p, hours: open.get(p.id)! })), timesZone: reader && reader !== z!.zone ? z!.zone : null };
+      return { clients: [...byClient.values()], staff: people, facilities: places.map((p) => ({ ...p, hours: open.get(p.id)! })), timesZone: reader && reader !== z!.zone ? z!.zone : null, logVersions: await logVersions(tx) };
     });
     return c.json(body);
   });

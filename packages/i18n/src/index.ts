@@ -214,7 +214,7 @@ export { portalWords, type PortalWords } from "./portal.ts";
 export { certificateWords, type CertificateWords } from "./certificate.ts";
 export { planPdfWords, type PlanPdfWords } from "./plan-pdf.ts";
 export { goalsPdfWords, type GoalsPdfWords } from "./goals-pdf.ts";
-export { logFieldLabel, logPlaceText } from "./service-log-fields.ts";
+export { logFieldLabel, logPlaceText, logTemplateText } from "./service-log-fields.ts";
 export { serviceLogPdfWords, type ServiceLogPdfWords } from "./service-log-pdf.ts";
 export { fieldWords, fieldFormat, type FieldWords, type FieldFormat } from "./field/index.ts";
 export { staffWords, staffFormat, type StaffWords, type StaffFormat } from "./staff/index.ts";
