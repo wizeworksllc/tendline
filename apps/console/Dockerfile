@@ -6,7 +6,7 @@
 #
 # One image for every environment (REL-02): nothing environment-specific is
 # read at build time. Runs as the image's non-root user `node` (uid 1000).
-ARG NODE_IMAGE=node:24.16.0-alpine
+ARG NODE_IMAGE=node:24.24.0-alpine
 
 # Dependencies come from the lockfile alone, so this layer is reused until the
 # lockfile changes.

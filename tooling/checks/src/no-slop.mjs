@@ -73,7 +73,7 @@ const rules = [
     msg: "Escaping the type system. Fix the type." },
   { id: "suppressions", section: "7. Code", exts: CODE, re: /@ts-ignore|@ts-nocheck|eslint-disable(?!-next-line[^\n]*--\s*\S)/,
     msg: "Suppression. Fix it; if truly unavoidable use eslint-disable-next-line <rule> -- <reason>." },
-  { id: "swallowed-error", section: "7. Code", exts: CODE, multiline: true, re: /catch\s*(\([^)]*\))?\s*\{\s*(\/\/[^\n]*\s*)*(console\.(warn|error|log)\([^)]*\);?\s*)?(return\s*(null|undefined|\[\]|\{\}|false)?;?\s*)?\}/,
+  { id: "swallowed-error", section: "7. Code", exts: CODE, multiline: true, re: /catch\s*(\([^)]*\))?\s*\{\s*(\/\/[^\n]*\n\s*)*(console\.(warn|error|log)\([^)]*\);?\s*)?(return\s*(null|undefined|\[\]|\{\}|false)?;?\s*)?\}/,
     msg: "Swallowed error. Let it fail, or handle a specific error specifically." },
   { id: "local-value-list", section: "7. Code", exts: CODE, skipTests: true, skipPath: /^packages\/(contracts|i18n)\/|\/dev-seed\//,
     re: /\bconst [A-Z][A-Z0-9_]*(\s*:\s*(readonly\s+)?[A-Za-z]+\[\])?\s*=\s*\[\s*["'`]/,

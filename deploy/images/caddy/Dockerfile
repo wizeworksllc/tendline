@@ -7,7 +7,7 @@
 ARG CADDY_VERSION=2.11.9
 
 FROM caddy:${CADDY_VERSION}-builder AS build
-ARG CORAZA_CADDY_VERSION=v2.6.2
+ARG CORAZA_CADDY_VERSION=v2.7.1
 # No releases yet, so pinned to a commit (2026-11-28, "Implement TryLock").
 ARG POSTGRES_STORAGE_COMMIT=02e1e43cc15a4ebe753cc4177136c588d36c07b3
 RUN xcaddy build \

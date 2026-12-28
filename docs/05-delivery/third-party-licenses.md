@@ -17,11 +17,11 @@ Made by `node tooling/checks/src/licenses.mjs --write`. Do not edit by hand: cha
 
 | Part | Where Tendline uses it | Version | Licence | What it asks |
 | --- | --- | --- | --- | --- |
-| Node.js | Runs every app (image `node:24.16.0-alpine`) | 24.16.0 | MIT | Nothing more |
+| Node.js | Runs every app (image `node:24.24.0-alpine`) | 24.24.0 | MIT | Nothing more |
 | Alpine Linux | The operating system in every container image | From the Node.js and Caddy images | Each package its own, mostly GPL-2.0 and MIT | Separate programs; Tendline's code is not affected |
 | PostgreSQL | The database (Azure Database for PostgreSQL; `postgres:18` on laptops) | 18 | PostgreSQL License | Nothing more |
 | Caddy | The edge: HTTPS, routes, agency domains (`deploy/images/caddy`) | 2.11.9 | Apache-2.0 | Nothing more |
-| Coraza for Caddy | The web application firewall inside Caddy (D-30) | 2.6.2 | Apache-2.0 | Nothing more |
+| Coraza for Caddy | The web application firewall inside Caddy (D-30) | 2.7.1 | Apache-2.0 | Nothing more |
 | OWASP Core Rule Set | The firewall's rules | The set Coraza ships | Apache-2.0 | Nothing more |
 | Valhalla | Road miles between visits (`ghcr.io/valhalla/valhalla-scripted`) | 3.9.3 | MIT | Nothing more |
 | OpenTelemetry Collector Contrib | Sends scrubbed traces and metrics on (`otel/opentelemetry-collector-contrib`) | 0.167.0 | Apache-2.0 | Nothing more |
@@ -79,14 +79,14 @@ The npm packages the apps run, from each app's own dependencies, as `scripts/run
 | @babel/runtime | 8.1.5 | MIT | https://babel.dev/docs/en/next/babel-runtime |
 | @base-ui/react | 1.9.0 | MIT | https://base-ui.com |
 | @base-ui/utils | 0.5.0 | MIT | https://github.com/mui/base-ui |
-| @better-auth/core | 1.7.30 | MIT | https://www.better-auth.com |
-| @better-auth/drizzle-adapter | 1.7.30 | MIT | https://www.better-auth.com/docs/adapters/drizzle |
-| @better-auth/kysely-adapter | 1.7.30 | MIT | https://www.better-auth.com/docs/adapters/kysely |
-| @better-auth/memory-adapter | 1.7.30 | MIT | https://www.better-auth.com |
-| @better-auth/mongo-adapter | 1.7.30 | MIT | https://www.better-auth.com/docs/adapters/mongodb |
-| @better-auth/prisma-adapter | 1.7.30 | MIT | https://www.better-auth.com/docs/adapters/prisma |
-| @better-auth/telemetry | 1.7.30 | MIT | https://www.better-auth.com |
-| @better-auth/utils | 0.5.2 | MIT | https://github.com/better-auth/utils |
+| @better-auth/core | 1.7.32 | MIT | https://www.better-auth.com |
+| @better-auth/drizzle-adapter | 1.7.32 | MIT | https://www.better-auth.com/docs/adapters/drizzle |
+| @better-auth/kysely-adapter | 1.7.32 | MIT | https://www.better-auth.com/docs/adapters/other-relational-databases |
+| @better-auth/memory-adapter | 1.7.32 | MIT | https://www.better-auth.com |
+| @better-auth/mongo-adapter | 1.7.32 | MIT | https://www.better-auth.com/docs/adapters/mongo |
+| @better-auth/prisma-adapter | 1.7.32 | MIT | https://www.better-auth.com/docs/adapters/prisma |
+| @better-auth/telemetry | 1.7.32 | MIT | https://www.better-auth.com |
+| @better-auth/utils | 0.5.3 | MIT | https://github.com/better-auth/utils |
 | @better-fetch/fetch | 1.3.3 | MIT | https://github.com/better-auth/better-fetch |
 | @floating-ui/core | 1.8.0 | MIT | https://floating-ui.com |
 | @floating-ui/dom | 1.8.0 | MIT | https://floating-ui.com |
@@ -95,7 +95,7 @@ The npm packages the apps run, from each app's own dependencies, as `scripts/run
 | @fontsource/dm-mono | 5.3.1 | OFL-1.1 | https://fontsource.org/fonts/dm-mono |
 | @fontsource/dm-sans | 5.3.1 | OFL-1.1 | https://fontsource.org/fonts/dm-sans |
 | @fontsource/nunito | 5.3.1 | OFL-1.1 | https://fontsource.org/fonts/nunito |
-| @hono/node-server | 1.19.19 | MIT | https://github.com/honojs/node-server |
+| @hono/node-server | 2.2.0 | MIT | https://github.com/honojs/node-server |
 | @img/colour | 1.1.0 | MIT | https://github.com/lovell/colour |
 | @mapbox/jsonlint-lines-primitives | 2.0.3 | MIT | git://github.com/mapbox/jsonlint |
 | @mapbox/point-geometry | 1.1.0 | ISC | https://github.com/mapbox/point-geometry |
@@ -107,25 +107,25 @@ The npm packages the apps run, from each app's own dependencies, as `scripts/run
 | @maplibre/maplibre-gl-style-spec | 24.10.0 | ISC | https://maplibre.org/maplibre-style-spec/ |
 | @maplibre/mlt | 1.4.0 | (MIT OR Apache-2.0) | https://github.com/maplibre/maplibre-tile-spec/#readme |
 | @maplibre/vt-pbf | 4.3.4 | MIT | https://github.com/maplibre/vt-pbf |
-| @next/env | 16.5.1 | MIT | https://github.com/vercel/next.js |
+| @next/env | 16.5.3 | MIT | https://github.com/vercel/next.js |
 | @next/safe-image-optimization | 0.0.5 | MIT | https://github.com/vercel-labs/next-safe-image-optimization#readme |
 | @noble/ciphers | 2.5.0 | MIT | https://paulmillr.com/noble/ |
-| @noble/hashes | 2.5.0 | MIT | https://paulmillr.com/noble/ |
+| @noble/hashes | 2.5.1 | MIT | https://paulmillr.com/noble/ |
 | @opentelemetry/api | 1.10.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/api |
-| @opentelemetry/api-config | 0.302.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/experimental/packages/api-config |
-| @opentelemetry/context-async-hooks | 3.1.2 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/packages/opentelemetry-context-async-hooks |
-| @opentelemetry/core | 3.1.2 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/packages/opentelemetry-core |
-| @opentelemetry/exporter-metrics-otlp-http | 0.302.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/experimental/packages/opentelemetry-exporter-metrics-otlp-http |
-| @opentelemetry/exporter-trace-otlp-http | 0.302.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/experimental/packages/exporter-trace-otlp-http |
-| @opentelemetry/instrumentation | 0.302.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/experimental/packages/opentelemetry-instrumentation |
-| @opentelemetry/instrumentation-http | 0.302.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/experimental/packages/opentelemetry-instrumentation-http |
-| @opentelemetry/instrumentation-undici | 0.36.1 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js-contrib/tree/main/packages/instrumentation-undici#readme |
-| @opentelemetry/otlp-exporter-base | 0.302.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/experimental/packages/otlp-exporter-base |
-| @opentelemetry/otlp-transformer | 0.302.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/experimental/packages/otlp-transformer |
-| @opentelemetry/resources | 3.1.2 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/packages/opentelemetry-resources |
-| @opentelemetry/sdk-logs | 3.1.2 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/packages/sdk-logs |
-| @opentelemetry/sdk-metrics | 3.1.2 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/packages/sdk-metrics |
-| @opentelemetry/sdk-trace | 3.1.2 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/packages/sdk-trace |
+| @opentelemetry/api-config | 0.303.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/experimental/packages/api-config |
+| @opentelemetry/context-async-hooks | 3.2.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/packages/opentelemetry-context-async-hooks |
+| @opentelemetry/core | 3.2.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/packages/opentelemetry-core |
+| @opentelemetry/exporter-metrics-otlp-http | 0.303.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/experimental/packages/opentelemetry-exporter-metrics-otlp-http |
+| @opentelemetry/exporter-trace-otlp-http | 0.303.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/experimental/packages/exporter-trace-otlp-http |
+| @opentelemetry/instrumentation | 0.303.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/experimental/packages/opentelemetry-instrumentation |
+| @opentelemetry/instrumentation-http | 0.303.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/experimental/packages/opentelemetry-instrumentation-http |
+| @opentelemetry/instrumentation-undici | 0.37.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js-contrib/tree/main/packages/instrumentation-undici#readme |
+| @opentelemetry/otlp-exporter-base | 0.303.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/experimental/packages/otlp-exporter-base |
+| @opentelemetry/otlp-transformer | 0.303.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/experimental/packages/otlp-transformer |
+| @opentelemetry/resources | 3.2.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/packages/opentelemetry-resources |
+| @opentelemetry/sdk-logs | 3.2.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/packages/sdk-logs |
+| @opentelemetry/sdk-metrics | 3.2.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/packages/sdk-metrics |
+| @opentelemetry/sdk-trace | 3.2.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/packages/sdk-trace |
 | @opentelemetry/semantic-conventions | 1.45.0 | Apache-2.0 | https://github.com/open-telemetry/opentelemetry-js/tree/main/semantic-conventions |
 | @pdf-lib/standard-fonts | 1.0.0 | MIT | https://github.com/Hopding/standard-fonts |
 | @pdf-lib/upng | 1.0.1 | MIT | https://github.com/Hopding/upng |
@@ -141,10 +141,10 @@ The npm packages the apps run, from each app's own dependencies, as `scripts/run
 | @wizeworks/silicaui-html | 0.62.0 | MIT | https://silicaui.com |
 | @wizeworks/silicaui-panels | 0.62.0 | MIT | https://silicaui.com |
 | @wizeworks/silicaui-react | 0.62.0 | MIT | https://silicaui.com |
-| baseline-browser-mapping | 2.11.43 | Apache-2.0 | https://github.com/web-platform-dx/baseline-browser-mapping |
-| better-auth | 1.7.30 | MIT | https://better-auth.com |
+| baseline-browser-mapping | 2.11.46 | Apache-2.0 | https://github.com/web-platform-dx/baseline-browser-mapping |
+| better-auth | 1.7.32 | MIT | https://better-auth.com |
 | better-call | 1.4.6 | MIT | https://github.com/better-auth/better-call |
-| caniuse-lite | 1.0.30001832 | CC-BY-4.0 | https://github.com/browserslist/caniuse-lite |
+| caniuse-lite | 1.0.30001835 | CC-BY-4.0 | https://github.com/browserslist/caniuse-lite |
 | cjs-module-lexer | 2.3.0 | MIT | https://github.com/nodejs/cjs-module-lexer#readme |
 | client-only | 0.0.1 | MIT | https://reactjs.org/ |
 | debug | 4.4.3 | MIT | git://github.com/debug-js/debug |
@@ -152,19 +152,19 @@ The npm packages the apps run, from each app's own dependencies, as `scripts/run
 | detect-libc | 2.1.2 | Apache-2.0 | git://github.com/lovell/detect-libc |
 | drizzle-orm | 0.45.4 | Apache-2.0 | https://orm.drizzle.team |
 | earcut | 3.2.4 | ISC | git://github.com/mapbox/earcut |
-| echarts | 5.6.0 | Apache-2.0 | https://echarts.apache.org |
-| es-module-lexer | 3.0.5 | MIT | https://github.com/guybedford/es-module-lexer#readme |
+| echarts | 6.1.0 | Apache-2.0 | https://echarts.apache.org |
+| es-module-lexer | 3.0.6 | MIT | https://github.com/guybedford/es-module-lexer#readme |
 | fflate | 0.8.4 | MIT | https://101arrowz.github.io/fflate |
 | forwarded-parse | 2.2.0 | MIT | https://github.com/lpinca/forwarded-parse |
 | gl-matrix | 3.4.4 | MIT | http://glmatrix.net |
-| hono | 4.13.24 | MIT | https://hono.dev |
-| import-in-the-middle | 3.7.1 | Apache-2.0 | https://github.com/nodejs/import-in-the-middle#readme |
+| hono | 4.13.28 | MIT | https://hono.dev |
+| import-in-the-middle | 3.7.2 | Apache-2.0 | https://github.com/nodejs/import-in-the-middle#readme |
 | jose | 6.3.1 | MIT | https://github.com/panva/jose |
 | json-stringify-pretty-compact | 4.0.0 | MIT | https://github.com/lydell/json-stringify-pretty-compact |
 | jsqr | 1.4.0 | Apache-2.0 | https://github.com/cozmo/jsQR |
 | kdbush | 4.1.0 | ISC | git://github.com/mourner/kdbush |
-| kysely | 0.29.9 | MIT | https://kysely.dev |
-| lucide-react | 1.89.0 | ISC | https://lucide.dev |
+| kysely | 0.29.10 | MIT | https://kysely.dev |
+| lucide-react | 1.96.0 | ISC | https://lucide.dev |
 | maplibre-gl | 5.24.1 | BSD-3-Clause | https://maplibre.org/ |
 | minimist | 1.2.8 | MIT | https://github.com/minimistjs/minimist |
 | module-details-from-path | 1.0.4 | MIT | https://github.com/watson/module-details-from-path#readme |
@@ -172,15 +172,15 @@ The npm packages the apps run, from each app's own dependencies, as `scripts/run
 | murmurhash-js | 1.0.0 | MIT | git://github.com/mikolalysenko/murmurhash-js |
 | nanoid | 3.3.20 | MIT | https://github.com/ai/nanoid |
 | nanostores | 1.5.5 | MIT | https://github.com/nanostores/nanostores |
-| next | 16.5.1 | MIT | https://nextjs.org |
-| nodemailer | 7.0.13 | MIT-0 | https://nodemailer.com/ |
+| next | 16.5.3 | MIT | https://nextjs.org |
+| nodemailer | 11.4.0 | MIT-0 | https://nodemailer.com/ |
 | pako | 1.0.11 | (MIT AND Zlib) | https://github.com/nodeca/pako |
 | pbf | 4.0.2, 5.2.1 | BSD-3-Clause | https://github.com/mapbox/pbf |
 | pdf-lib | 1.17.1 | MIT | https://pdf-lib.js.org |
 | picocolors | 1.1.1 | ISC | https://github.com/alexeyraspopov/picocolors |
 | pmtiles | 4.5.0 | BSD-3-Clause | https://github.com/protomaps/pmtiles |
 | postcss | 8.5.23 | MIT | https://postcss.org/ |
-| postgres | 4.3.0 | Unlicense | https://github.com/porsager/postgres#readme |
+| postgres | 4.4.0 | Unlicense | https://github.com/porsager/postgres#readme |
 | potpack | 2.1.0 | ISC | https://mapbox.github.io/potpack/ |
 | protocol-buffers-schema | 3.6.1 | MIT | https://github.com/mafintosh/protocol-buffers-schema |
 | quickselect | 3.0.0 | ISC | https://github.com/mourner/quickselect |
@@ -203,4 +203,4 @@ The npm packages the apps run, from each app's own dependencies, as `scripts/run
 | uqr | 0.1.3 | MIT | https://github.com/unjs/uqr#readme |
 | use-sync-external-store | 1.7.0 | MIT | https://github.com/react/react |
 | zod | 4.6.7 | MIT | https://zod.dev |
-| zrender | 5.6.1 | BSD-3-Clause | https://github.com/ecomfe/zrender |
+| zrender | 6.1.0 | BSD-3-Clause | https://github.com/ecomfe/zrender |

@@ -117,11 +117,11 @@ export function problems(pkgs, doc) {
  */
 export const OTHER_PARTS = {
   programs: [
-    ["Node.js", "Runs every app (image `node:24.16.0-alpine`)", "24.16.0", "MIT", "Nothing more"],
+    ["Node.js", "Runs every app (image `node:24.24.0-alpine`)", "24.24.0", "MIT", "Nothing more"],
     ["Alpine Linux", "The operating system in every container image", "From the Node.js and Caddy images", "Each package its own, mostly GPL-2.0 and MIT", "Separate programs; Tendline's code is not affected"],
     ["PostgreSQL", "The database (Azure Database for PostgreSQL; `postgres:18` on laptops)", "18", "PostgreSQL License", "Nothing more"],
     ["Caddy", "The edge: HTTPS, routes, agency domains (`deploy/images/caddy`)", "2.11.9", "Apache-2.0", "Nothing more"],
-    ["Coraza for Caddy", "The web application firewall inside Caddy (D-30)", "2.6.2", "Apache-2.0", "Nothing more"],
+    ["Coraza for Caddy", "The web application firewall inside Caddy (D-30)", "2.7.1", "Apache-2.0", "Nothing more"],
     ["OWASP Core Rule Set", "The firewall's rules", "The set Coraza ships", "Apache-2.0", "Nothing more"],
     ["Valhalla", "Road miles between visits (`ghcr.io/valhalla/valhalla-scripted`)", "3.9.3", "MIT", "Nothing more"],
     ["OpenTelemetry Collector Contrib", "Sends scrubbed traces and metrics on (`otel/opentelemetry-collector-contrib`)", "0.167.0", "Apache-2.0", "Nothing more"],

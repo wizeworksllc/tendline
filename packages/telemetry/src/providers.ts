@@ -33,7 +33,7 @@ export function hudExport(env: NodeJS.ProcessEnv): { url: string; token: string 
   const url = env.TENDLINE_HUD_URL;
   const token = env.TENDLINE_HUD_TOKEN;
   if (!url || !token) return null;
-  return { url: `${url.replace(/\/+$/, "")}/v1/traces`, token };
+  return { url: `${url.endsWith("/") ? url.slice(0, -1) : url}/v1/traces`, token };
 }
 
 /** Registers the global providers. The OTLP exporters read OTEL_EXPORTER_OTLP_ENDPOINT themselves. */

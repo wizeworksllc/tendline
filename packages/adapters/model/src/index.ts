@@ -27,7 +27,7 @@ export interface ModelAdapter {
   documentText(req: { bytes: Uint8Array }): Promise<string>;
 }
 
-const sentences = (s: string) => s.split(/[.!?]+(?:\s|$)/).filter((x) => x.trim()).length;
+const sentences = (s: string) => s.split(/[.!?](?:\s|$)/).filter((x) => /[^\s.!?]/.test(x)).length;
 
 /** The test model's note check: a long answer of fewer than 3 sentences, or a behavior answer with no number. */
 function testNoteCheck(input: string): string {
