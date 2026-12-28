@@ -80,7 +80,8 @@ export default async function RootLayout({ children, panel, modal }: { children:
   if (!bare && !user) redirect(await returning(SIGN_IN_PATH));
 
   // NAV-12: the person's language, or the agency's default before sign-in.
-  const [lang, can] = await Promise.all([staffLang(), rights()]);
+  // Rights only once someone is in: asked on the two-step page, they would send the person back to it without end.
+  const [lang, can] = await Promise.all([staffLang(), user ? rights() : null]);
   return (
     <html lang={lang} data-theme="tenant">
       <head>
@@ -97,7 +98,7 @@ export default async function RootLayout({ children, panel, modal }: { children:
         {user ? (
           // Around the sidebar too: it marks the page behind an open panel or modal.
           <PageBehind>
-          <StaffCrisisCall lang={lang} number={branding.crisisLineNumber ? { text: branding.crisisLineNumber, href: dial(branding.crisisLineNumber) } : null} right={can.crisisLog ? "log" : can.see.crisisCalls ? "read" : "none"}>
+          <StaffCrisisCall lang={lang} number={branding.crisisLineNumber ? { text: branding.crisisLineNumber, href: dial(branding.crisisLineNumber) } : null} right={can?.crisisLog ? "log" : can?.see.crisisCalls ? "read" : "none"}>
           <div className="app-frame min-h-dvh lg:flex" data-nav="side">
             <StaffSidebar branding={branding} user={user} />
             {/* PLAT-01 automatic logoff. Support access leaves the agency and says so on the support page. */}
