@@ -1789,7 +1789,7 @@ export interface VisitDetail extends VisitSummary {
   /** VISIT-27: what was done, and anything else to say. On the visit only, never in a list. */
   serviceLogDetails: ServiceLogDetails;
   /** VISIT-28: the form the log is written on: the version it was submitted on, or its service's current one while it is open. */
-  serviceLogForm: ServiceLogForm;
+  serviceLogForm: VisitLogForm;
   /** VISIT-10: where a visit at a facility is. `mapped` is false until its address has a map point. */
   facility: { id: string; name: string; mapped: boolean } | null;
   authorization: Pick<Authorization, "id" | "number" | "startDate" | "endDate" | "unitsAuthorized" | "unitsUsed" | "status">;
@@ -2598,6 +2598,8 @@ export interface VisitOptions {
   facilities: Array<{ id: string; name: string; addressLine: string; city: string; phone: string | null; hours: AvailabilityWindow[] }>;
   /** D-80: the agency's zone the clients' times and the facilities' hours are on, when it is not the reader's; null when it is. */
   timesZone: string | null;
+  /** VISIT-34: the version each kind of service's log template is at, named while a log is added. 0 is the standard form. */
+  logVersions: Record<ClientService, number>;
 }
 
 // Plans (CLIENT-02, CLIENT-03, CLIENT-04). Each plan is built from the agency's
@@ -4195,6 +4197,10 @@ export const STANDARD_LOG_FIELDS = [
 export interface ServiceLogForm {
   version: number;
   fields: NoteField[];
+}
+/** VISIT-34: the form a visit's log is on, and the version its service's template is at now. They differ once a submitted log's template has changed. */
+export interface VisitLogForm extends ServiceLogForm {
+  newest: number;
 }
 /** VISIT-28: one service's current service log template. Every service has one: version 0, never saved, is the standard form. */
 export interface ServiceLogTemplate extends ServiceLogForm {

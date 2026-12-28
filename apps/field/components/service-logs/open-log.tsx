@@ -5,6 +5,7 @@ import { VISIT_OPEN_STATUSES, type IndividualNotePage, type MyVisit } from "@ten
 import { logAnswers, placeNeedsWords, unfinishedLogFields } from "@tendline/domain";
 import { logFieldLabel, logPlaceText } from "@tendline/i18n";
 import { CircleAlert, ClipboardList } from "@tendline/ui/icons";
+import { LogTemplateSection } from "@tendline/ui/log-template";
 import { SidePanelAnswers, SidePanelBody, SidePanelRows, SidePanelSection } from "@tendline/ui/side-panel";
 import { NoteCard } from "@/components/note/note-card";
 import { StateLabel, statusTone } from "@/components/state-label";
@@ -102,9 +103,9 @@ export async function OpenLog({ id }: { id: string }) {
         {/* The flag already says the visit goes past the units. */}
         {open && mine.unitsLeft <= 0 && !v.flags.some((x) => x.code === "UNITS_EXCEEDED") && <UnitsFact mine={mine} words={words} />}
         {v.checkIn && (
-          <SidePanelSection first title={t.submit.whatWasDone}>
+          <LogTemplateSection kind={v.service.kind} version={v.serviceLogForm.version} newest={v.serviceLogForm.newest} lang={lang}>
             <SidePanelAnswers empty={t.submit.nothingWritten} rows={v.serviceLogForm.fields.map((x) => ({ label: logFieldLabel(x, lang), text: answerWords(answers[x.key], t.note) }))} />
-          </SidePanelSection>
+          </LogTemplateSection>
         )}
         {open ? (
           <SidePanelSection title={t.submit.timePlace}>

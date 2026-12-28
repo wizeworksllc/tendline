@@ -14,6 +14,7 @@ import { distance, lasted, visitState } from "@/lib/visits";
 import { getWords } from "@/lib/lang";
 import { logAnswers } from "@tendline/domain";
 import { logFieldLabel, logPlaceText } from "@tendline/i18n";
+import { LogTemplate } from "@tendline/ui/log-template";
 import { TemplateLink } from "@/components/template-link";
 import { ViewPanel } from "@/components/view-panel";
 import { addLogHref, canAddLog, logTemplateHref, openLogHref } from "@/lib/service-logs";
@@ -154,6 +155,7 @@ export async function VisitRecord({
 
       {written.length > 0 && (
         <SidePanelSection title={t.serviceDetails} action={canSettings && <TemplateLink href={logTemplateHref(v.service.kind)} label={words.serviceLogs.editTemplate} />}>
+          <LogTemplate kind={v.service.kind} version={v.serviceLogForm.version} newest={v.serviceLogForm.newest} lang={lang} />
           <SidePanelAnswers empty="" rows={written.map(([label, text]) => ({ label, text }))} />
         </SidePanelSection>
       )}

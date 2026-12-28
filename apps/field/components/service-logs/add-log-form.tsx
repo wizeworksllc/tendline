@@ -8,6 +8,7 @@ import { SERVICE_LOG_PLACE_DETAIL_MAX, SERVICE_LOG_PLACES, type ServiceLogPlace,
 import { placeNeedsWords } from "@tendline/domain";
 import { DateField } from "@tendline/ui/date-field";
 import { FormModalBody, FormModalFoot, useFormModal } from "@tendline/ui/form-modal";
+import { LogTemplate } from "@tendline/ui/log-template";
 import { useWords } from "@/components/lang";
 import { PickField } from "@/components/pick-field";
 import { FieldPair } from "@/components/record-parts";
@@ -57,8 +58,8 @@ export function AddLogForm({ options, unlogged, staffId, start, today }: { optio
   const booked = unlogged.filter((v) => (client ? v.client.id === client : people.some((p) => p.value === v.client.id)));
   const picked = booked.find((v) => v.id === visit);
   const services = picked
-    ? [{ id: picked.authorizationId, name: picked.serviceName, left: null }]
-    : (options.clients.find((c) => c.id === client)?.authorizations ?? []).filter((a) => !start.center || a.regionalCenterId === start.center).map((a) => ({ id: a.id, name: a.serviceName, left: f.units(a.unitsLeft, a.unit) }));
+    ? [{ id: picked.authorizationId, name: picked.serviceName, kind: picked.kind, left: null }]
+    : (options.clients.find((c) => c.id === client)?.authorizations ?? []).filter((a) => !start.center || a.regionalCenterId === start.center).map((a) => ({ id: a.id, name: a.serviceName, kind: a.kind, left: f.units(a.unitsLeft, a.unit) }));
   const service = services.find((a) => a.id === auth) ?? (services.length === 1 ? services[0] : undefined);
   const asksWhere = isFixed(place) && placeNeedsWords({ place, detail: null });
   const minutes = from && to && to > from ? (Number(to.slice(0, 2)) - Number(from.slice(0, 2))) * 60 + Number(to.slice(3)) - Number(from.slice(3)) : null;
@@ -167,6 +168,7 @@ export function AddLogForm({ options, unlogged, staffId, start, today }: { optio
                 <option key={a.id} value={a.id}>{a.name}</option>
               ))}
             </NativeSelect>
+            {service && <LogTemplate kind={service.kind} version={service.kind ? options.logVersions[service.kind] : 0} lang={lang} />}
           </div>
           {asksWhere && (
             <Field>

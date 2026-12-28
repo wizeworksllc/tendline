@@ -6,6 +6,7 @@ import { VISIT_CHECK_FLAGS, VISIT_CHECKS, type ApprovalView, type IndividualNote
 import { logAnswers } from "@tendline/domain";
 import { logFieldLabel, logPlaceText, type StaffWords } from "@tendline/i18n";
 import { Download, Plus } from "@tendline/ui/icons";
+import { LogTemplateSection } from "@tendline/ui/log-template";
 import { SidePanelAnswers, SidePanelBody, SidePanelFoot, SidePanelRows, SidePanelSection } from "@tendline/ui/side-panel";
 import { answerText, NoteAnswers } from "@/app/visits/individual-note";
 import { VisitChecks } from "@/app/visits/visit-checks";
@@ -109,9 +110,9 @@ export async function LogRecord({
         {queue === "review" && mine && can.approve && <p>{t.ownVisit}</p>}
 
         {written && (
-          <SidePanelSection first title={w.whatWasDone} action={can.settings && <TemplateLink href={logTemplateHref(v.service.kind)} label={w.editTemplate} />}>
+          <LogTemplateSection kind={v.service.kind} version={v.serviceLogForm.version} newest={v.serviceLogForm.newest} lang={lang} action={can.settings && <TemplateLink href={logTemplateHref(v.service.kind)} label={w.editTemplate} />}>
             <SidePanelAnswers empty={w.nothingWritten} rows={v.serviceLogForm.fields.map((x) => ({ label: logFieldLabel(x, lang), text: answerText(answers[x.key], words.common, x.kind) }))} />
-          </SidePanelSection>
+          </LogTemplateSection>
         )}
 
         <SidePanelSection first={!written} title={w.timePlace}>

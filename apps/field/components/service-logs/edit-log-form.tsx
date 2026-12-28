@@ -3,10 +3,11 @@
 import { PageNote } from "@tendline/ui/page-note";
 import { useId, useState, useTransition, type FormEvent } from "react";
 import { Button, Field, FieldControl, FieldDescription, FieldLabel, FieldStatus, Input, Label, NativeSelect, Textarea } from "@wizeworks/silicaui-react";
-import { LOG_KEYS, SERVICE_LOG_PLACE_DETAIL_MAX, SERVICE_LOG_PLACES, SERVICE_LOG_TEXT_MAX, type FacilityName, type NoteAnswer, type NoteAnswers, type ServiceLogDetails, type ServiceLogForm, type ServiceLogLocation, type ServiceLogPlace, type VisitTrip } from "@tendline/contracts";
+import { LOG_KEYS, SERVICE_LOG_PLACE_DETAIL_MAX, SERVICE_LOG_PLACES, SERVICE_LOG_TEXT_MAX, type FacilityName, type NoteAnswer, type NoteAnswers, type ClientService, type ServiceLogDetails, type VisitLogForm, type ServiceLogLocation, type ServiceLogPlace, type VisitTrip } from "@tendline/contracts";
 import { logAnswers, logDetails, mileageCents, mileageEdited, placeNeedsWords, unfinishedLogFields } from "@tendline/domain";
 import { logFieldLabel } from "@tendline/i18n";
 import { FormModalBody, FormModalFoot, useFormModal } from "@tendline/ui/form-modal";
+import { LogTemplateSection } from "@tendline/ui/log-template";
 import { refreshAfterClose } from "@tendline/ui/page-behind";
 import { saveMiles } from "@/app/visits/[id]/actions";
 import { saveDetails, saveLocation } from "@/app/visits/[id]/note/actions";
@@ -24,10 +25,12 @@ const tenths = (n: number) => Math.round(n * 10) / 10;
  * a facility or another place, with where in words when the place asks; and the miles, with a reason when they are not
  * the ones worked out. Save keeps what is written, finished or not: only Submit visit needs all of it.
  */
-export function EditLogForm({ visitId, details, form, location, facilities, trip, flagPercent }: {
+export function EditLogForm({ visitId, details, form, kind, location, facilities, trip, flagPercent }: {
   visitId: string;
   details: ServiceLogDetails;
-  form: ServiceLogForm;
+  form: VisitLogForm;
+  /** The kind of the visit's service, which picks the template. */
+  kind: ClientService | null;
   location: ServiceLogLocation | null;
   facilities: FacilityName[];
   /** The drive, while its miles can still change. */
@@ -102,7 +105,7 @@ export function EditLogForm({ visitId, details, form, location, facilities, trip
   return (
     <form onSubmit={save} noValidate className="flex min-h-0 flex-auto flex-col">
       <FormModalBody>
-        <FormSection id={`${id}-done`} title={w.whatWasDone}>
+        <LogTemplateSection form kind={kind} version={form.version} newest={form.newest} lang={lang}>
           {form.fields.map((x) => (
             <NoteControl
               key={x.key}
@@ -118,7 +121,7 @@ export function EditLogForm({ visitId, details, form, location, facilities, trip
             />
           ))}
           {needed.size > 0 && <p className="text-sm text-secondary">{t.serviceLogs.writeFirst}</p>}
-        </FormSection>
+        </LogTemplateSection>
         <FormSection id={`${id}-place`} title={t.serviceLogs.place}>
           <FieldPair>
             <div className="flex min-w-0 flex-col gap-1.5">
