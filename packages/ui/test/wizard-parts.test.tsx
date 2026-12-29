@@ -33,6 +33,9 @@ describe("PLAT-08 D-174 step-by-step parts", () => {
     expect(out).toContain("Next: Check rows");
     const first = renderToStaticMarkup(<WizardFoot next={<button type="button">{w.next("Upload the file")}</button>} words={w} />);
     expect(first).not.toContain(">Back<");
+    // With no Back, Next takes the whole width on a phone instead of half.
+    expect(first).toContain("gap-4 max-sm:hidden");
+    expect(out).toContain("gap-4 max-sm:flex-1");
   });
 
   it("PLAT-08 D-158: problems are a page note that says how many, never the dark pill", () => {
@@ -50,6 +53,13 @@ describe("PLAT-08 D-174 step-by-step parts", () => {
     expect(out).toContain('href="/import?step=2"');
     const done = renderToStaticMarkup(<WizardDone title="42 individuals were imported" actions={<a href="/individuals">Open Individuals</a>} />);
     expect(done).toContain("42 individuals were imported");
+    expect(done).toContain("card");
+  });
+
+  it("PLAT-08 PLAT-01 inside the sign-in frame the end has no card of its own and its title is the page heading", () => {
+    const bare = renderToStaticMarkup(<WizardDone bare title="Two-step sign-in is on" actions={<button type="button">Continue</button>} />);
+    expect(bare).toContain("<h1");
+    expect(bare).not.toContain('class="card');
   });
 
   it("PLAT-08 the Spanish words have the same shape", () => {

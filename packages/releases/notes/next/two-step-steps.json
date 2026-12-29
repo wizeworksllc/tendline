@@ -1,0 +1,20 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {},
+    "field": {},
+    "console": {}
+  },
+  "requirements": [
+    "PLAT-01",
+    "PLAT-08"
+  ],
+  "en": {
+    "title": "Two-step sign-in setup shows each step",
+    "text": "It says which step you are on, and the button names the next one. The QR code is bigger. When you finish, it says two-step sign-in is on."
+  },
+  "es": {
+    "title": "La configuración en dos pasos muestra cada paso",
+    "text": "Dice en qué paso está, y el botón nombra el siguiente. El código QR es más grande. Al terminar, dice que el acceso en dos pasos está activado."
+  }
+}
