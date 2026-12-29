@@ -6,7 +6,7 @@ import { RowShown } from "@tendline/ui/list-rows";
 import { SortHead } from "@/components/list-parts";
 import { ROW_ROOM, RowOpen, RowOpenHead } from "@/components/row-open";
 import { StateLabel } from "@/components/state-label";
-import type { Words } from "@/components/today/top-card";
+import type { Words } from "@/components/today/next-card";
 import { GOAL_START, goalColumns, goalHow, goalTrend } from "@/lib/individual";
 import { TrendLine } from "./trend-line";
 

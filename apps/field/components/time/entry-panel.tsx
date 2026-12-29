@@ -5,7 +5,7 @@ import { hoursWords, timeKindName } from "@tendline/i18n";
 import { Pencil } from "@tendline/ui/icons";
 import { SidePanelBody, SidePanelFoot, SidePanelRows, SidePanelSection } from "@tendline/ui/side-panel";
 import { StateLabel } from "@/components/state-label";
-import type { Words } from "@/components/today/top-card";
+import type { Words } from "@/components/today/next-card";
 import { ViewPanel } from "@/components/view-panel";
 import { shortName } from "@/lib/format";
 import { entryFormHref, timeHref } from "@/lib/time";

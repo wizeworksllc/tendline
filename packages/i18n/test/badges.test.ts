@@ -62,7 +62,7 @@ function badges(lang: Lang): Record<string, string> {
   add("today", { confirmRead: s.visits.today.confirmRead, updated: s.visits.today.updated });
   add("field.state", fieldWords(lang).state);
   const h = fieldWords(lang).home;
-  add("field.home", { checkedIn: h.checkedIn, noUnits: h.noUnits, newAddress: h.newAddress, next: h.next, lateShort: h.lateShort, sentBack: h.sentBack, overdue: h.overdue, dueToday: h.dueToday });
+  add("field.home", { checkedIn: h.checkedIn, noUnits: h.noUnits, newAddress: h.newAddress, next: h.next, lateShort: h.lateShort, dueToday: h.dueToday });
   add("domainSetup.badge", domainSetupWords(lang).badge);
   const cb = courseBuilderWords(lang);
   add("courseBuilder.status", cb.status);

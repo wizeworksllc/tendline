@@ -167,6 +167,18 @@ Rules:
 - **The parts** are `home-parts` in `@tendline/ui` (`HomeTodo`, `HomeNumber` for a number of the strip, `HomePanels`, `HomePanel`, `PanelLink` for a second footer link, `HomeRows`, `HomeRow`, `RowText`, `PanelEmpty`, `HomePanelLoading`, `PANEL_ROWS`, `TODO_ROWS`). Their words are `homeParts` in `@tendline/i18n`. Each app wraps them once with its link (office: `apps/staff/components/home-parts.tsx`; consultant app: `apps/field/components/home-parts.tsx`, with the words as `homeParts` in the field words; portal: `apps/portal/components/home-parts.tsx`). A home uses these and writes none of its own.
 - **See all on To do** opens the same home with every job shown (`?todo=all`), when no list holds the jobs.
 
+### Today in the office app and the consultant app
+
+Status: **Locked** (D-173). [Drawings](https://claude.ai/artifact/3q3j1TtEna1HjFDMfwps8F#page-picked). These two pages are numbers first, so they have their own parts and order. The Portal's and the console's homes follow the list above.
+
+1. **Page header**: the date and what matters most today in one line; 7 days, 28 days or Year for the chart (`BoardRangeSwitch`, `?range=`); then the page's buttons.
+2. **The large chart** (`BoardHero`): up to four numbers on the agency's colour. A number is a button that draws it. Hover, a tap or the arrow keys read out one day in the bar under the chart, and the bar links to the page behind the number.
+3. **The visit now** beside it, **To do** (`BoardTodo`, the same five jobs and "See all N") and **the month** (`MonthCard`).
+4. **The cards** (`BoardCard` in `BoardRest`): a title, a short fact or a count, one graph or three to five rows, one sentence, and one link to the page behind it. A card whose data the reader's roles do not open does not show, and the last row shares the width, so there is no hole.
+5. **The panels** no card covers (`BoardPanels`, `TodayPanel`, `TodayRow`), in the look of the cards.
+
+The parts are `today-board` in `@tendline/ui`, and their words are `todayBoardWords` in `@tendline/i18n`. One column under 42rem of page, two from there, three from 64rem; `gap-4` between cards. One hue for amounts (`bg-primary` in steps, `bg-tile-main-deep` the darkest); orange (`warning`) only for what is behind or waits too long, and the words beside it say so. A chart is drawn in SVG from its values, with a name that says what it shows.
+
 ## Settings pages
 
 Status: **Locked** (D-132). Brandon signed off the [settings standard](https://claude.ai/artifact/EXJdbcZHeXRrzqtpMp3s6x#page-std-settings) on Dec 23, 2026. It covers every page under Settings in every app, and each person's own settings (Profile, Language, Security).

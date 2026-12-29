@@ -2,7 +2,7 @@ import { Badge, Card, CardBody, Heading } from "@wizeworks/silicaui-react";
 import type { PlaceClients, WhyMine } from "@tendline/contracts";
 import type { FactRow } from "@/components/facts";
 import { NoRows } from "@/components/record-lists/record-lists";
-import type { Words } from "@/components/today/top-card";
+import type { Words } from "@/components/today/next-card";
 
 /** VISIT-18: why the place is on this person's list, one row in Details. */
 export const whyRow = (place: WhyMine, { t }: Pick<Words, "t">): FactRow => [t.places.onList, place.assigned ? t.places.whys.assigned : t.places.whys.through];

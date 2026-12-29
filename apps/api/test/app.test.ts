@@ -1741,6 +1741,7 @@ describe("visits (VISIT-01)", () => {
     const a = visit.authorization;
     expect(day.unitsLeft.find((u) => u.visitId === visit.id)).toEqual({
       visitId: visit.id,
+      authorized: a.unitsAuthorized,
       left: Math.max(0, a.unitsAuthorized - a.unitsUsed),
       unit: visit.service.unit,
       endDate: a.endDate,

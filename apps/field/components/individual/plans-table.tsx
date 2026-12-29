@@ -6,7 +6,7 @@ import type { SortColumn } from "@tendline/ui/list-sort";
 import { SortHead } from "@/components/list-parts";
 import { ROW_ROOM, RowOpen, RowOpenHead } from "@/components/row-open";
 import { StateLabel } from "@/components/state-label";
-import type { Words } from "@/components/today/top-card";
+import type { Words } from "@/components/today/next-card";
 
 /** The plans in use come first. */
 const PLAN_START: MyClientPlanSort = "state";

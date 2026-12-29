@@ -8,7 +8,7 @@ const read = (path: string) => readFileSync(fileURLToPath(new URL(`../${path}`, 
 
 /** D-132: every office home, and whether it has panels besides To do (Reports has graph panels of its own). */
 const HOMES: { path: string; panels: boolean }[] = [
-  { path: "app/today/page.tsx", panels: true },
+  // D-173: Today is a page of numbers, with its own order below.
   { path: "app/billing/page.tsx", panels: true },
   { path: "app/billing/payroll/page.tsx", panels: true },
   { path: "app/billing/private-pay/page.tsx", panels: true },
@@ -26,6 +26,18 @@ describe("office homes follow the home page standard (D-132)", () => {
     for (const later of ["<StatStrip", "<ListTiles", "<HomePanels"]) {
       if (page.includes(later)) expect(page.indexOf(later)).toBeGreaterThan(todo);
     }
+  });
+
+  it("DASH-01 D-173 Today shows its numbers with To do in them, then the panels no card covers", () => {
+    const page = read("app/today/page.tsx");
+    const order = ["<BoardRangeSwitch", "<TodayNumbers", "<BoardPanels"].map((x) => page.indexOf(x));
+    expect(order.every((i) => i > 0)).toBe(true);
+    expect([...order].sort((a, b) => a - b)).toEqual(order);
+    const cards = read("app/today/board.tsx");
+    for (const part of ["<BoardHero", "<BoardTodo", "<MonthCard", "<BusyCard"]) expect(cards).toContain(part);
+    // A role with no dashboards keeps the home page standard.
+    expect(page).toContain("<HomeTodo");
+    for (const panel of ["TodayVisits", "ReferralsOnClock", "WaitingReview", "AuthEnding"]) expect(page).toMatch(new RegExp(`!board && [^\\n]*(\\n\\s*<Suspense[^\\n]*\\n\\s*)?[^\\n]*<${panel}\\b`));
   });
 
   it("DASH-01 a home's parts come from the app's one wrapper of @tendline/ui/home-parts", () => {

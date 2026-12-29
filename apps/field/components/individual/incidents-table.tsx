@@ -7,7 +7,7 @@ import { incidentColumns } from "@/components/incidents/incident-list";
 import { SortHead } from "@/components/list-parts";
 import { ROW_ROOM, RowOpen, RowOpenHead } from "@/components/row-open";
 import { StateLabel } from "@/components/state-label";
-import type { Words } from "@/components/today/top-card";
+import type { Words } from "@/components/today/next-card";
 import { incidentsHref } from "@/lib/incidents";
 
 /** QA-02, D-161: the incidents about one individual: when, what with who reported it, and its review. A row opens the incident. short: the newest few on Overview, with no sorting. */

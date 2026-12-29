@@ -9,7 +9,7 @@ import { NoRows, SHORT_ROWS } from "@/components/record-lists/record-lists";
 import { RecordSection } from "@/components/record-parts";
 import { ROW_ROOM, RowOpen, RowOpenHead } from "@/components/row-open";
 import { StateLabel } from "@/components/state-label";
-import type { Words } from "@/components/today/top-card";
+import type { Words } from "@/components/today/next-card";
 import { COMING_START, comingColumns, type ComingVisit } from "@/lib/individual";
 
 /** SCHED-06: the way to book visits with this individual chosen, for a reader who books. */

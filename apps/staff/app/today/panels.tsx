@@ -8,8 +8,9 @@
 import { Progress } from "@wizeworks/silicaui-react";
 import type { ApprovalItem, ClientListItem, ContentToday, HoursReport, MyReportsDue, NotesOverdueReport, ReferralList, SupervisionReport, VisitSummary } from "@tendline/contracts";
 import { AlertTriangle, BookOpen, CalendarDays, CalendarX, ClipboardCheck, FileClock, Megaphone, NotebookPen, PhoneCall, Pin, Target, UserCheck, Users } from "@tendline/ui/icons";
-import { HomePanel, HomeRow, HomeRows, PANEL_ROWS, PanelEmpty, PanelLink } from "@/components/home-parts";
+import { TodayPanel, TodayRow, PANEL_ROWS, PanelEmpty, PanelLink } from "@/components/home-parts";
 import { StateLabel } from "@/components/state-label";
+import { BoardRows } from "@tendline/ui/today-board";
 import { UnitsBar } from "@/components/units-bar";
 import { ReferralClock } from "@/components/referral-clock";
 import { clientLabel, listName, seesAllNames } from "@/lib/clients";
@@ -43,11 +44,11 @@ export async function TodayVisits({ visits, total, tomorrow }: { visits: VisitSu
   const t = words.visits.today;
   const v = words.visits.table;
   return (
-    <HomePanel title={t.visits} icon={<CalendarDays />} count={total} all={allOf(total, "/visits", words.shared.home.seeAll)}>
+    <TodayPanel title={t.visits} icon={<CalendarDays />} count={total} all={allOf(total, "/visits", words.shared.home.seeAll)}>
       {visits.length ? (
-        <HomeRows>
+        <BoardRows>
           {visits.map((x) => (
-            <HomeRow
+            <TodayRow
               key={x.id}
               href={`/visits/${x.id}`}
               lead={<span className="w-16 shrink-0 text-sm font-semibold tabular-nums">{f.clock(x.scheduledStart.time)}</span>}
@@ -64,15 +65,15 @@ export async function TodayVisits({ visits, total, tomorrow }: { visits: VisitSu
               }
             />
           ))}
-        </HomeRows>
+        </BoardRows>
       ) : (
         <PanelEmpty>
           <span className="font-semibold text-base-content">{t.noVisitsTitle}</span>
           <span>{t.noVisitsText}</span>
         </PanelEmpty>
       )}
-      {tomorrow && <p className="border-t border-base-200 px-5 py-2.5 text-sm text-secondary">{tomorrow}</p>}
-    </HomePanel>
+      {tomorrow && <p className="text-sm text-secondary">{tomorrow}</p>}
+    </TodayPanel>
   );
 }
 
@@ -85,7 +86,7 @@ export async function ReferralsOnClock({ data }: { data: Promise<ReferralList | 
   const late = items.filter((r) => r.minutesLeft! < 0).length;
   const links = clockLinks(items.length, late);
   return (
-    <HomePanel
+    <TodayPanel
       title={late === items.length ? t.referralsLate : t.referrals}
       icon={<FileClock />}
       count={items.length}
@@ -99,12 +100,12 @@ export async function ReferralsOnClock({ data }: { data: Promise<ReferralList | 
         ) : undefined
       }
     >
-      <HomeRows>
+      <BoardRows>
         {items.slice(0, PANEL_ROWS).map((r) => (
-          <HomeRow key={r.id} href={`/referrals/${r.id}`} title={listName(r)} line={<ReferralClock r={r} />} />
+          <TodayRow key={r.id} href={`/referrals/${r.id}`} title={listName(r)} line={<ReferralClock r={r} />} />
         ))}
-      </HomeRows>
-    </HomePanel>
+      </BoardRows>
+    </TodayPanel>
   );
 }
 
@@ -114,14 +115,14 @@ export async function TeamHours({ data }: { data: Promise<HoursReport | null> })
   if (!report?.rows.length) return null;
   const t = words.visits.today;
   return (
-    <HomePanel title={t.team} icon={<Users />} count={report.rows.length} all={allOf(report.rows.length, "/reports/hours", words.shared.home.seeAll)}
+    <TodayPanel title={t.team} icon={<Users />} count={report.rows.length} all={allOf(report.rows.length, "/reports/hours", words.shared.home.seeAll)}
       more={report.rows.length <= PANEL_ROWS ? <PanelLink href="/reports/hours">{t.openReport}</PanelLink> : undefined}
     >
-      <HomeRows>
+      <BoardRows>
         {report.rows.slice(0, PANEL_ROWS).map((row) => {
           const figure = row.targetToDate === null ? hours(row.hours) : `${tenths(row.hours)} / ${hours(row.targetToDate)}`;
           return (
-            <HomeRow
+            <TodayRow
               key={row.key}
               href={`/reports/hours?staff=${row.key}`}
               title={row.label}
@@ -130,9 +131,9 @@ export async function TeamHours({ data }: { data: Promise<HoursReport | null> })
             />
           );
         })}
-      </HomeRows>
-      <p className="border-t border-base-200 px-5 py-2.5 text-sm text-secondary">{t.bar}</p>
-    </HomePanel>
+      </BoardRows>
+      <p className="text-sm text-secondary">{t.bar}</p>
+    </TodayPanel>
   );
 }
 
@@ -143,14 +144,14 @@ export async function TeamSupervision({ data }: { data: Promise<SupervisionRepor
   const rows = report?.rows.filter((x) => x.state !== "no_hours") ?? [];
   if (!report || !rows.length) return null;
   return (
-    <HomePanel title={w.team} icon={<UserCheck />} count={rows.length} all={allOf(rows.length, "/reports/supervision", words.shared.home.seeAll)}
+    <TodayPanel title={w.team} icon={<UserCheck />} count={rows.length} all={allOf(rows.length, "/reports/supervision", words.shared.home.seeAll)}
       more={rows.length <= PANEL_ROWS ? <PanelLink href="/reports/supervision">{words.visits.today.openReport}</PanelLink> : undefined}
     >
-      <HomeRows>
+      <BoardRows>
         {rows.slice(0, PANEL_ROWS).map((row) => {
           const figure = `${w.minutesOf(row.minutes, row.targetMinutes)} · ${w.meetingsOf(row.meetings, report.target.meetings)}`;
           return (
-            <HomeRow
+            <TodayRow
               key={row.person.id}
               href="/reports/supervision"
               title={row.person.name}
@@ -159,9 +160,9 @@ export async function TeamSupervision({ data }: { data: Promise<SupervisionRepor
             />
           );
         })}
-      </HomeRows>
-      <p className="border-t border-base-200 px-5 py-2.5 text-sm text-secondary">{w.teamBar}</p>
-    </HomePanel>
+      </BoardRows>
+      <p className="text-sm text-secondary">{w.teamBar}</p>
+    </TodayPanel>
   );
 }
 
@@ -172,18 +173,18 @@ export async function NotesOverdue({ data }: { data: Promise<NotesOverdueReport 
   if (!items.length) return null;
   const t = words.visits.today;
   return (
-    <HomePanel title={t.notesOverdue} icon={<NotebookPen />} count={items.length} all={allOf(items.length, "/visits/notes", words.shared.home.seeAll)}>
-      <HomeRows>
+    <TodayPanel title={t.notesOverdue} icon={<NotebookPen />} count={items.length} all={allOf(items.length, "/visits/notes", words.shared.home.seeAll)}>
+      <BoardRows>
         {items.slice(0, PANEL_ROWS).map((n) => (
-          <HomeRow
+          <TodayRow
             key={n.visitId}
             href={`/visits/${n.visitId}`}
             title={n.staff.name}
             line={`${t.checkedOut(n.client.name, f.shortDay(n.checkedOut.day), f.clock(n.checkedOut.time))}${n.sentBack ? t.sentBackMark : ""}`}
           />
         ))}
-      </HomeRows>
-    </HomePanel>
+      </BoardRows>
+    </TodayPanel>
   );
 }
 
@@ -194,10 +195,10 @@ export async function MyReportsDuePanel({ data, href, today }: { data: Promise<M
   const w = words.clinical.today;
   const full = seesAllNames(me?.roles ?? []);
   return (
-    <HomePanel title={w.reportsDue} icon={<Target />} count={mine.total} all={allOf(mine.total, href, words.shared.home.seeAll)}>
-      <HomeRows>
+    <TodayPanel title={w.reportsDue} icon={<Target />} count={mine.total} all={allOf(mine.total, href, words.shared.home.seeAll)}>
+      <BoardRows>
         {mine.items.slice(0, PANEL_ROWS).map((d) => (
-          <HomeRow
+          <TodayRow
             key={d.id}
             href={dueHref(d)}
             title={d.kind.name}
@@ -205,8 +206,8 @@ export async function MyReportsDuePanel({ data, href, today }: { data: Promise<M
             end={<StateLabel tone={dueTone(d, today)} text={terms.reportDueState[d.state]} />}
           />
         ))}
-      </HomeRows>
-    </HomePanel>
+      </BoardRows>
+    </TodayPanel>
   );
 }
 
@@ -215,10 +216,10 @@ export async function WaitingReview({ items, count }: { items: ApprovalItem[]; c
   const { lang, t: words, f } = await getWords();
   const t = words.visits.today;
   return (
-    <HomePanel title={t.waitingLongest} icon={<ClipboardCheck />} count={count} all={allOf(count, "/visits/list?view=review&month=all", words.shared.home.seeAll)}>
-      <HomeRows>
+    <TodayPanel title={t.waitingLongest} icon={<ClipboardCheck />} count={count} all={allOf(count, "/visits/list?view=review&month=all", words.shared.home.seeAll)}>
+      <BoardRows>
         {items.slice(0, PANEL_ROWS).map((v) => (
-          <HomeRow
+          <TodayRow
             key={v.id}
             href={`/visits/${v.id}?view=review`}
             title={listName(v.client)}
@@ -226,8 +227,8 @@ export async function WaitingReview({ items, count }: { items: ApprovalItem[]; c
             end={<StateLabel {...visitState(v, lang)} />}
           />
         ))}
-      </HomeRows>
-    </HomePanel>
+      </BoardRows>
+    </TodayPanel>
   );
 }
 
@@ -236,13 +237,13 @@ export async function AuthEnding({ items, count, today }: { items: ClientListIte
   const { t: words, f } = await getWords();
   const t = words.visits.today;
   return (
-    <HomePanel title={t.authEnding} icon={<CalendarX />} count={count} all={allOf(count, "/individuals?attention=ending&sort=ending", words.shared.home.seeAll)}>
-      <HomeRows>
+    <TodayPanel title={t.authEnding} icon={<CalendarX />} count={count} all={allOf(count, "/individuals?attention=ending&sort=ending", words.shared.home.seeAll)}>
+      <BoardRows>
         {items.slice(0, PANEL_ROWS).map((c) => {
           const a = c.nextAuthorization!;
           const left = daysUntil(a.endDate, today);
           return (
-            <HomeRow
+            <TodayRow
               key={c.id}
               href={`/individuals/${c.id}`}
               title={listName(c)}
@@ -251,8 +252,8 @@ export async function AuthEnding({ items, count, today }: { items: ClientListIte
             />
           );
         })}
-      </HomeRows>
-    </HomePanel>
+      </BoardRows>
+    </TodayPanel>
   );
 }
 
@@ -263,18 +264,18 @@ export async function FromOffice({ data }: { data: Promise<ContentToday> }) {
   const t = words.visits.today;
   const total = content.cards.length + content.more;
   return (
-    <HomePanel
+    <TodayPanel
       title={t.office}
       icon={<Megaphone />}
       count={total}
       all={allOf(total, "/library", words.shared.home.seeAll)}
       more={total <= PANEL_ROWS ? <PanelLink href="/library">{t.library}</PanelLink> : undefined}
     >
-      <HomeRows>
+      <BoardRows>
         {content.cards.slice(0, PANEL_ROWS).map((c) => {
           const Icon = c.kind === "announcement" ? Megaphone : BookOpen;
           return (
-            <HomeRow
+            <TodayRow
               key={c.id}
               href={`/library/${c.id}`}
               lead={<Icon aria-hidden className="size-5 shrink-0 text-primary" />}
@@ -289,7 +290,7 @@ export async function FromOffice({ data }: { data: Promise<ContentToday> }) {
             />
           );
         })}
-      </HomeRows>
-    </HomePanel>
+      </BoardRows>
+    </TodayPanel>
   );
 }

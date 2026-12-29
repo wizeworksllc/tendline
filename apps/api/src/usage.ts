@@ -47,7 +47,7 @@ export const visitsBy = (who: UsageWho) => sql`(
 interface Head extends Record<string, unknown> {
   id: string; number: string; start_date: string; end_date: string; units: string; status: string;
   client_id: string; first_name: string; last_name: string; uci: string | null;
-  service_id: string; service: string; code: string; sub_code: string | null; unit: ServiceUnit; kind: ClientService | null;
+  center_id: string; center: string; service_id: string; service: string; code: string; sub_code: string | null; unit: ServiceUnit; kind: ClientService | null;
 }
 interface VisitLine extends Record<string, unknown> {
   head: string; month: string; status: string; units: string | null; minutes: number | null; done: boolean; staff_id: string; staff: string; supervisor: boolean;
@@ -56,9 +56,10 @@ interface VisitLine extends Record<string, unknown> {
 const heads = (tx: Tx, where: SQL) =>
   tx.execute<Head>(sql`
     select a.id, a.number, a.start_date::text as start_date, a.end_date::text as end_date, a.units_authorized as units, a.status,
-      k.id as client_id, k.first_name, k.last_name, k.uci,
+      k.id as client_id, k.first_name, k.last_name, k.uci, r.id as center_id, coalesce(r.short_name, r.name) as center,
       s.id as service_id, s.name as service, s.service_code as code, s.sub_code, s.unit, s.kind
     from app.authorizations a join app.clients k on k.id = a.client_id join app.vendor_services s on s.id = a.vendor_service_id
+      join app.regional_centers r on r.id = s.regional_center_id
     where not exists (select 1 from app.authorizations n where n.supersedes_id = a.id) and ${where}`);
 
 const linesOf = (tx: Tx, where: SQL) =>
@@ -111,6 +112,29 @@ export async function monthWith(tx: Tx, a: { id: string; startDate: string; endD
   const lines = await linesOf(tx, sql`c.head = ${a.id} and ${VISIT_MONTH} = ${month} ${except ? sql`and v.id <> ${except}` : sql``}`);
   const scheduled = lines.reduce((sum, v) => sum + (v.units === null ? unitsFor(v.minutes ?? 0, unit) : Number(v.units)), 0);
   return { authorized: authorizedInMonth(a, month), scheduled: round2(scheduled) };
+}
+
+/** One authorization's month in hours, for Today (D-173). Days and visits are not hours, so services billed by them are left out. */
+export interface MonthHours {
+  client: { id: string; firstName: string; lastName: string };
+  center: { id: string; name: string };
+  done: number;
+  authorized: number;
+}
+
+/** VISIT-31: this month's hours done and authorized for every authorization that covers it, counted as on the usage cards. `ids`: only these individuals. */
+export async function hoursOfMonth(tx: Tx, today: string, ids: readonly string[] | null): Promise<MonthHours[]> {
+  const at = today.slice(0, 7);
+  const own = (col: SQL) => (ids ? sql`${col} = any (${sql.param(`{${ids.join(",")}}`)}::uuid[])` : sql`true`);
+  const found = await heads(tx, sql`s.unit in ('hour', '15min') and a.start_date < ${`${nextMonth(at)}-01`}::date and a.end_date >= ${`${at}-01`}::date and ${own(sql`a.client_id`)}`);
+  const lines = await linesOf(tx, sql`${VISIT_MONTH} = ${at} and ${own(sql`v.client_id`)}`);
+  return found.flatMap((h) => {
+    const n = numbersOf(h, lines.filter((l) => l.head === h.id), at);
+    // One ended early, as at discharge, has no target from then on.
+    if (h.status === "ended" && h.end_date >= today && !n.scheduled) return [];
+    const hours = (units: number) => (h.unit === "15min" ? units / 4 : units);
+    return [{ client: { id: h.client_id, firstName: h.first_name, lastName: h.last_name }, center: { id: h.center_id, name: h.center }, done: hours(n.completed), authorized: hours(n.authorized) }];
+  });
 }
 
 export function usageRoutes(db: Db) {

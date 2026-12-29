@@ -7,7 +7,7 @@ import { Navigation } from "@tendline/ui/icons";
 import { Facts } from "@/components/facts";
 import { PlaceMap } from "@/components/place-map";
 import { RecordSection } from "@/components/record-parts";
-import type { Words } from "@/components/today/top-card";
+import type { Words } from "@/components/today/next-card";
 import { addressText } from "@/lib/individual";
 
 /** CRISIS-01: nobody has written a crisis plan, so the page says what to do instead. */

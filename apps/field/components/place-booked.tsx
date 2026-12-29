@@ -6,7 +6,7 @@ import { entryOf } from "@/components/visits/entry";
 import { RecordSection } from "@/components/record-parts";
 import { ROW_ROOM, RowOpen, RowOpenHead } from "@/components/row-open";
 import { StateLabel } from "@/components/state-label";
-import type { Words } from "@/components/today/top-card";
+import type { Words } from "@/components/today/next-card";
 
 const whenOf = (b: Booked) => (b.kind === "visit" ? b.visit.scheduledStart : b.session.scheduledStart);
 const order = (b: Booked) => `${whenOf(b).day}T${whenOf(b).time}`;

@@ -15,7 +15,7 @@ import { PlanSteps } from "@/components/plan-steps";
 import { LogCosts } from "@/components/service-logs/log-costs";
 import { MessageButton } from "@/components/service-logs/message-button";
 import { StateLabel } from "@/components/state-label";
-import type { Words } from "@/components/today/top-card";
+import type { Words } from "@/components/today/next-card";
 import { ViewPanel } from "@/components/view-panel";
 import { api, getServiceLogLocation } from "@/lib/api";
 import { clientName } from "@/lib/format";

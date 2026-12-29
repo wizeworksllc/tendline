@@ -5,7 +5,7 @@ import { CircleCheck, Clock, Pencil } from "@tendline/ui/icons";
 import { clientText, kindName } from "@/app/incidents/kind";
 import { RecordColumns } from "@/components/record-parts";
 import { StateLabel } from "@/components/state-label";
-import type { Words } from "@/components/today/top-card";
+import type { Words } from "@/components/today/next-card";
 import { editIncidentHref } from "@/lib/incidents";
 
 const dim = (text: string) => <span className="text-secondary">{text}</span>;

@@ -65,6 +65,7 @@
     "./view-menu": "./src/components/index-filters/view-menu.tsx",
     "./index-parts": "./src/components/index-filters/index-parts.tsx",
     "./home-parts": "./src/components/home-parts/home-parts.tsx",
+    "./today-board": "./src/components/today-board/index.ts",
     "./record-tabs": "./src/components/record-tabs/record-tabs.tsx",
     "./record-parts": "./src/components/record-parts/record-parts.tsx",
     "./settings-parts": "./src/components/settings-parts/settings-parts.tsx",

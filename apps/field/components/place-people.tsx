@@ -6,7 +6,7 @@ import type { SortColumn } from "@tendline/ui/list-sort";
 import { SortHead } from "@/components/list-parts";
 import { PersonAvatar } from "@/components/person-avatar";
 import { ROW_ROOM, RowOpen, RowOpenHead } from "@/components/row-open";
-import type { Words } from "@/components/today/top-card";
+import type { Words } from "@/components/today/next-card";
 import { clientName } from "@/lib/format";
 
 export const PLACE_CLIENT_START: PlaceClientSort = "name";

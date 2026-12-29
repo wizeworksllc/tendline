@@ -4446,6 +4446,7 @@ import type { MyTravel } from "./my-work.ts";
 import type { MyVisitContext, PlaceCheck } from "./visit-context.ts";
 export * from "./incidents.ts";
 export * from "./trends.ts";
+export * from "./today-board.ts";
 export * from "./courses.ts";
 export { readMinutesOf } from "./read-minutes.ts";
 
@@ -5493,6 +5494,8 @@ export interface MyDay {
 export interface MyUnitsLeft {
   visitId: string;
   left: number;
+  /** All the units of the authorization. */
+  authorized: number;
   unit: ServiceUnit;
   endDate: string;
 }

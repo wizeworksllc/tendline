@@ -2,7 +2,7 @@
 // Reading only: adding, new terms and renewal requests are under /clients/:id/authorizations.
 // Row-level security keeps a BCBA to their own individuals.
 import { Hono, type Context } from "hono";
-import { asc, eq, sql, type SQL } from "drizzle-orm";
+import { asc, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { auditEvents, authorizations, clients, regionalCenters, staff, vendorServices, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   AUTH_ENDING_ALERT_DAYS,
@@ -69,6 +69,13 @@ function rowsOf(tx: Tx, where?: SQL): Promise<AuthorizationRow[]> {
 
 /** NAV-06: what the sidebar counts for those who can ask for a renewal, or whose individuals they are. */
 export const authorizationsToRenew = async (tx: Tx) => (await rowsOf(tx, LIVE)).filter(needsRenewalRequest).length;
+
+/** AUTH-04: what still runs, ends within this many days and has nothing later on file, what ends first on top. */
+export const authorizationsEnding = (tx: Tx, days: number) => rowsOf(tx, sql`${LIVE} and ${authorizations.endDate} <= current_date + ${days}::int`);
+
+/** VISIT-01: the authorizations these individuals' visits count on today. */
+export const authorizationsNow = (tx: Tx, clientIds: readonly string[]) =>
+  clientIds.length ? rowsOf(tx, sql`${authorizations.status} <> 'ended' and current_date between ${authorizations.startDate} and ${authorizations.endDate} and ${inArray(authorizations.clientId, [...clientIds])}`) : Promise.resolve([]);
 
 export function authorizationsCsv(items: readonly AuthorizationRow[], today: string): string {
   const head = ["Last name", "First name", "UCI", "BCBA", "Regional Center", "Service", "Unit", "Authorization", "Start date", "End date", "Units authorized", "Units used", "Units left", "Status", "Renewal requested"];

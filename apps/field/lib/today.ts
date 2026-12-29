@@ -144,3 +144,37 @@ export function todayJobs(day: MyDay, tasks: Task[]): TodayJob[] {
 
 /** D-132, TASK-04: Due soon on Today: the tasks due after today and within a week. Overdue and today's are in To do. */
 export const dueLater = (tasks: Task[], today: string): Task[] => dueSoon(tasks, today).filter((t) => t.dueOn > today);
+
+export interface DayStrip {
+  /** The first and the last hour the line shows, "08:00". */
+  from: string;
+  to: string;
+  /** Each stop's place on the line in percent, with the drive before it. */
+  blocks: { stop: Stop; at: number; width: number; drive: { at: number; width: number } | null }[];
+  /** The time now in percent; null outside the line. */
+  now: number | null;
+}
+
+const clockAt = (minutes: number) => `${String(Math.min(23, Math.floor(minutes / 60))).padStart(2, "0")}:${minutes >= 24 * 60 ? "59" : "00"}`;
+
+/** VISIT-01 (D-173): the day on one line, from the hour before the first drive to the hour after the last stop. */
+export function dayStrip(stops: Stop[], now: LocalTime): DayStrip {
+  const times = stops.map((s) => {
+    const start = minutesOf(s.start.time);
+    return { stop: s, start, end: start + bookedMinutes(s), drive: s.drive?.minutes ?? 0 };
+  });
+  const at = minutesOf(now.time);
+  const from = Math.floor(Math.min(at, ...times.map((x) => x.start - x.drive)) / 60) * 60;
+  const to = Math.min(24 * 60, Math.ceil(Math.max(at, ...times.map((x) => x.end)) / 60) * 60);
+  const pct = (m: number) => ((Math.min(to, m) - from) / (to - from || 1)) * 100;
+  return {
+    from: clockAt(from),
+    to: clockAt(to),
+    blocks: times.map((x, i) => {
+      // The drive ends where the stop starts, and never runs under the stop before it.
+      const leaves = Math.max(x.start - x.drive, i ? times[i - 1]!.end : from);
+      return { stop: x.stop, at: pct(x.start), width: pct(x.end) - pct(x.start), drive: x.drive && leaves < x.start ? { at: pct(leaves), width: pct(x.start) - pct(leaves) } : null };
+    }),
+    now: at >= from && at <= to ? pct(at) : null,
+  };
+}

@@ -174,6 +174,15 @@ export async function fieldGoalsOf(tx: Tx, clientId: string): Promise<MyClientGo
   };
 }
 
+/** GOAL-04, VISIT-01: the goals these individuals work on now, the one with the newest value first, each with its last visits. One value is no line yet. */
+export async function goalsForToday(tx: Tx, clientIds: readonly string[], visitsShown: number) {
+  const { items } = await chartedGoals(tx, clientIds, MY_CLIENT_GOAL_MONTHS, eq(goals.status, "active"));
+  return items
+    .filter((g) => g.points.length > 1)
+    .sort((a, b) => b.points.at(-1)!.day.localeCompare(a.points.at(-1)!.day))
+    .map(({ goal, clientId, points }) => ({ ...goal, clientId, values: points.slice(-visitsShown).map((p) => p.value) }));
+}
+
 /** Active and met goals with their values and changes over the last months, active ones first. */
 async function chartedGoals(tx: Tx, clientIds: readonly string[], months: number, only?: SQL) {
   const [row] = await tx.execute<{ today: string; since: string }>(

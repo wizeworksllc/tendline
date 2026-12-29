@@ -265,7 +265,7 @@ test.describe("flow 2: a field visit", () => {
     const { visitId } = await bookAVisit();
     const page = await consultantPage(browser);
     await page.goto(`${ORIGINS.field}/`);
-    // Its row in Your day. The top card may hold it too, when it is the next one.
+    // Its row in Next visit, which holds the next three.
     const visit = page.getByRole("listitem").filter({ has: page.locator(`a[href="/visits/${visitId}"]`) });
     const left = /\b40 (hours|units) left\b/;
     await expect(visit.getByText(left)).toBeVisible();
