@@ -31,6 +31,21 @@ afterAll(async () => {
   await db?.drop();
 });
 
+describe("VISIT-01 visits on dev", () => {
+  it("VISIT-01 no visit is checked into later than now", async () => {
+    const [row] = await run<{ ahead: number }>(sql`select count(*)::int as ahead from app.visits where check_in_at > now()`);
+    expect(row!.ahead).toBe(0);
+  });
+
+  it("VISIT-01 nobody has two visits at once", async () => {
+    const clashes = await run<{ who: string; one: string; other: string }>(sql`
+      select p.name as who, to_char(a.scheduled_start, 'MM-DD HH24:MI') || to_char(a.scheduled_end, '-HH24:MI ') || a.status as one, to_char(b.scheduled_start, 'HH24:MI') || to_char(b.scheduled_end, '-HH24:MI ') || b.status as other
+      from app.visits a join app.visits b on b.staff_id = a.staff_id and b.id > a.id and b.scheduled_start < a.scheduled_end and b.scheduled_end > a.scheduled_start join app.staff p on p.id = a.staff_id
+      where a.status not in ('cancelled', 'missed') and b.status not in ('cancelled', 'missed')`);
+    expect(clashes.map((c) => ({ ...c }))).toEqual([]);
+  });
+});
+
 describe("VISIT-31 a supervisor service on dev", () => {
   it("VISIT-31 gives the supervisor's work its own code, with authorizations and this month's visits by BCBAs", async () => {
     const [row] = await run<{ services: number; authorizations: number; visits: number; others: number; clashes: number }>(sql`

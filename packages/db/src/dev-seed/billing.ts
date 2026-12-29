@@ -38,10 +38,16 @@ export async function seedBilling(tx: Tx): Promise<number> {
     .where(and(eq(authorizations.status, "ended"), eq(clients.status, "active"), lt(authorizations.endDate, monthStart(twoBack))))
     .orderBy(asc(authorizations.number))
     .limit(1);
-  const [consultant] = await tx.select({ id: staff.id }).from(staff).where(sql`'consultant' = any(${staff.roles}) and ${staff.active}`).limit(1);
+  const day = workingDay(last, 3);
+  const at = (clock: string) => sql`(${day}::date + ${clock}::time)::timestamp::timestamptz`;
+  // Someone with nothing else booked then, when there is anyone.
+  const [consultant] = await tx
+    .select({ id: staff.id })
+    .from(staff)
+    .where(sql`'consultant' = any(${staff.roles}) and ${staff.active}`)
+    .orderBy(sql`exists (select 1 from app.visits v where v.staff_id = ${staff.id} and v.status <> 'cancelled' and v.scheduled_start < ${at("11:30")} and v.scheduled_end > ${at("10:00")})`, asc(staff.name))
+    .limit(1);
   if (old && consultant) {
-    const day = workingDay(last, 3);
-    const at = (clock: string) => sql`(${day}::date + ${clock}::time)::timestamp::timestamptz`;
     await tx.insert(visits).values({
       clientId: old.clientId,
       staffId: consultant.id,
