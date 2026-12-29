@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { PLAIN_PAGES, plainPage } from "@/lib/plain-pages";
+import { opensPanel, PANEL_RECORDS, PLAIN_PAGES, plainPage } from "@/lib/plain-pages";
 
 const app = fileURLToPath(new URL("../app", import.meta.url)).replaceAll("\\", "/");
 const routes = readdirSync(app, { recursive: true, encoding: "utf8" })
@@ -23,6 +23,15 @@ describe("PLAT-08 D-152 what opens over a page", () => {
 
   it("PLAT-08 every address that opens over a page is also a page", () => {
     expect(over.filter((o) => !pages.includes(o))).toEqual([]);
+  });
+
+  it("PLAT-08 D-172 a click on the page knows every record that opens in the side panel, and no other page", () => {
+    const panels = routes.filter((p) => p.startsWith("/@panel/(.)")).map((p) => p.replace(OVER, "/"));
+    expect([...PANEL_RECORDS].sort()).toEqual(panels.sort());
+    expect(panels.filter((p) => !opensPanel(p.replace(/\[\w+\]/g, "a1")))).toEqual([]);
+    const addresses = pages.map((p) => p.replace("/~", ""));
+    expect(addresses.filter((p) => !p.includes("[") && opensPanel(p))).toEqual([]);
+    for (const other of ["/visits/a1/edit", "/visits/new", "/individuals/a1"]) expect(opensPanel(other), other).toBe(false);
   });
 
   it("TASK-04 a task opens in its place on Tasks, and beside any other page", () => {
