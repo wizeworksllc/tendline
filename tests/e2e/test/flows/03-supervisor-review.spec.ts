@@ -7,7 +7,7 @@
 // the check-in by hand on screen. Each run makes its own client.
 import { expect, test } from "@playwright/test";
 import { ORIGINS } from "../../src/places.ts";
-import { atDesk, bookToday, finishVisit, newClient, onDevice, runMark, staffApi, staffId } from "../../src/flows.ts";
+import { atDesk, bookToday, finishVisit, newClient, onDevice, runMark, said, staffApi, staffId } from "../../src/flows.ts";
 
 /** A visit Nhia checked into by hand, checked out of and submitted: waiting for review. */
 async function flaggedVisit(): Promise<{ visitId: string; client: string }> {
@@ -61,7 +61,7 @@ test.describe("flow 3: supervisor review", () => {
     await fix.getByRole("button", { name: "Submit again" }).click();
     const confirm = fix.getByRole("alertdialog", { name: /^Submit the visit with / });
     await confirm.getByRole("button", { name: /^Submit (log|again)$/ }).click();
-    await expect(fix.getByRole("status").filter({ hasText: "Submitted for review" })).toBeVisible();
+    await expect(said(fix, "Submitted for review")).toBeVisible();
     await field.close();
 
     // Back in the queue: the BCBA approves it, and the history keeps the send-back.

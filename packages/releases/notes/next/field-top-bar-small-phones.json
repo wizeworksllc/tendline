@@ -1,0 +1,18 @@
+{
+  "kind": "fixed",
+  "apps": {
+    "field": {}
+  },
+  "requirements": [
+    "CRISIS-07",
+    "PLAT-08"
+  ],
+  "en": {
+    "title": "The top bar fits the smallest phones",
+    "text": "In Spanish on a very small phone, the bar at the top of the page was wider than the screen. Now it fits."
+  },
+  "es": {
+    "title": "La barra de arriba cabe en los teléfonos más pequeños",
+    "text": "En un teléfono muy pequeño, la barra de arriba era más ancha que la pantalla. Ahora cabe."
+  }
+}

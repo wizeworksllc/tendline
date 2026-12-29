@@ -13,7 +13,7 @@
 // final FBS plan; each run books 5 more minutes on that FBS authorization.
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { ORIGINS } from "../../src/places.ts";
-import { atDesk, bookToday, cardCamera, newClient, onDevice, runMark, showChecks, showCode, staffApi, staffId, standAt, type NewClient } from "../../src/flows.ts";
+import { atDesk, bookToday, cardCamera, newClient, onDevice, runMark, said, showChecks, showCode, staffApi, staffId, standAt, type NewClient } from "../../src/flows.ts";
 
 /**
  * 5 minutes today for Harpreet Mann with a client of Tomás Herrera, booked by
@@ -91,7 +91,7 @@ async function checkOutAndSubmit(page: Page, visitId: string): Promise<void> {
   await confirmNote.getByRole("button", { name: "Submit note" }).click();
   await expect(confirmNote).toBeHidden();
   await expect(page.getByText("can't change now")).toBeVisible();
-  await page.getByRole("link", { name: "Open service log" }).click();
+  await page.getByRole("link", { name: "Open visit" }).click();
   await expect(page).toHaveURL(new RegExp(`/visits/${visitId}$`));
   // D-128: Submit log sends the service log on. The consultant is told what it does: a flagged visit goes to the office.
   // VISIT-26: the log says where the service took place before it is submitted.
@@ -103,8 +103,10 @@ async function checkOutAndSubmit(page: Page, visitId: string): Promise<void> {
   const confirm = page.getByRole("alertdialog", { name: /^Submit the visit with / });
   await expect(confirm.getByText("The visit goes to the office for review")).toBeVisible();
   await confirm.getByRole("button", { name: "Submit log" }).click();
+  // A message says it is sent. The panel stays open and reads as in review (D-169).
+  await expect(said(page, "Submitted for review")).toBeVisible();
   await expect(confirm).toBeHidden();
-  await expect(page.locator("[data-side-panel]").getByText("Submitted for review")).toBeVisible();
+  await expect(page.locator("[data-side-panel]").getByText("In review", { exact: true })).toBeVisible();
   await expect(page.locator("[data-side-panel]").getByText("Practised asking for a break at snack time.")).toBeVisible();
   await expect(page.locator("[data-side-panel]").getByText("The afternoon session starts later next week.")).toBeVisible();
 }
@@ -147,7 +149,6 @@ test.describe("flow 2: a field visit", () => {
 
     // VISIT-03, VISIT-07, VISIT-09.
     await checkOutAndSubmit(page, visitId);
-    await expect(page.getByRole("status").filter({ hasText: "Submitted for review" })).toBeVisible();
     await page.context().close();
 
     // APPR-02: not every check passed, so the visit waits for the supervisor, with the reason.
@@ -173,7 +174,6 @@ test.describe("flow 2: a field visit", () => {
     await expect(page.getByText(/Code not scanned/).filter({ visible: true })).toBeVisible();
 
     await checkOutAndSubmit(page, visitId);
-    await expect(page.getByRole("status").filter({ hasText: "Submitted for review" })).toBeVisible();
     await page.context().close();
     await inReview(browser, visitId, /Code not scanned: manual check-in/);
 
@@ -205,10 +205,11 @@ test.describe("flow 2: a field visit", () => {
 
     // VISIT-21: one card holds everything to record, with the plan's target behaviors. Taps save a moment after the last one.
     await expect(page.getByRole("heading", { name: "Record", level: 2 })).toBeVisible();
-    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: `One more: ${first}` }).click();
-    await page.getByRole("button", { name: `One more: ${second}` }).click();
-    await page.getByRole("button", { name: `One more: ${second}` }).click();
-    await page.getByRole("button", { name: `One fewer: ${second}` }).click();
+    // A goal can have the same name as a target behavior: the behaviors come after the goals.
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: `One more: ${first}` }).last().click();
+    await page.getByRole("button", { name: `One more: ${second}` }).last().click();
+    await page.getByRole("button", { name: `One more: ${second}` }).last().click();
+    await page.getByRole("button", { name: `One fewer: ${second}` }).last().click();
     // The taps reach the office, then a fresh load shows them.
     const bcba = await staffApi("tkBcba");
     const saved = async () => {
@@ -240,24 +241,26 @@ test.describe("flow 2: a field visit", () => {
     await page.getByRole("textbox", { name: "Narrative" }).fill("Practised asking for a break. Two short episodes ended with the calm-down routine.");
     await page.getByRole("button", { name: "Submit note" }).click();
     await page.getByRole("alertdialog", { name: /^Submit the note about / }).getByRole("button", { name: "Submit note" }).click();
-    await page.getByRole("link", { name: "Open service log" }).click();
+    await page.getByRole("link", { name: "Open visit" }).click();
     // VISIT-26: the log says where the service took place before it is submitted.
     await page.getByRole("combobox", { name: "Location", exact: true }).selectOption({ label: "On-Site" });
     // VISIT-27: a service log is never submitted without what was done.
     await page.getByRole("textbox", { name: "Services performed" }).fill("Worked on the plan's replacement behaviors at home.");
     await page.getByRole("button", { name: "Submit log" }).click();
     await page.getByRole("alertdialog", { name: /^Submit the visit with / }).getByRole("button", { name: "Submit log" }).click();
-    await expect(page.getByRole("status").filter({ hasText: /Submitted (for review|and approved)/ })).toBeVisible();
+    await expect(said(page, /^Submitted (for review|and approved)$/)).toBeVisible();
     await context.close();
 
-    // The counts saved with the visit: the BCBA's visit record lists them.
+    // D-140: the counts are clinical, so the BCBA reads them on the visit's note.
     const staff = await atDesk(browser, "tkBcba");
     const record = await staff.newPage();
     await record.goto(`${ORIGINS.staffTk}/visits/${visitId}`);
-    const behaviors = record.getByRole("region", { name: "Behaviors" });
+    await record.locator('[data-side-panel] a[href^="/notes/"]').click();
+    await expect(record).toHaveURL(/\/notes\/[0-9a-f-]{36}$/);
+    const behaviors = record.getByRole("region", { name: "Goals and behaviors" });
     await expect(behaviors).toContainText(new RegExp(`${first}\\s*3 times`));
     await expect(behaviors).toContainText(new RegExp(`${second}\\s*Once`));
-    await expect(behaviors).toContainText("Counted by Harpreet Mann during the visit");
+    await expect(record.getByText(/^Clinical note for .+ by Harpreet Mann$/)).toBeVisible();
     await staff.close();
   });
   test("VISIT-01 Today shows the units left on each visit's authorization, on a phone, a tablet and a laptop", async ({ browser }) => {

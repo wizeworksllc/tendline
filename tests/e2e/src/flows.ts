@@ -468,3 +468,6 @@ export async function inEnglish(context: BrowserContext, ...origins: string[]): 
     }),
   );
 }
+
+/** A message in the corner of the screen, such as "Submitted for review". */
+export const said = (page: Page, text: string | RegExp) => page.getByRole("region", { name: "Notifications" }).getByText(text).first();
