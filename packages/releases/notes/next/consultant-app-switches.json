@@ -1,0 +1,25 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations"
+      ],
+      "place": "settings"
+    }
+  },
+  "requirements": [
+    "PLAT-07",
+    "VISIT-22",
+    "EXP-01"
+  ],
+  "en": {
+    "title": "Choose what the consultant app shows",
+    "text": "In Settings, Consultant app, turn drive times on or off, and say whether you pay for miles. Expenses stay either way."
+  },
+  "es": {
+    "title": "Elija qué muestra la app de consultores",
+    "text": "En Configuración, Aplicación de consultores, active o desactive los tiempos de manejo e indique si paga las millas. Los gastos siguen igual."
+  }
+}

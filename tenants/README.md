@@ -26,4 +26,6 @@ Rules:
 
 `settings/holidays.json` lists the agency's days off (REF-04): a day (`YYYY-MM-DD`) and a name. The 24-hour referral clock skips them and weekends. Re-running the import adds new days only. T&K's list is a placeholder until T&K confirms its own.
 
+`settings/rules.json` says how two switches on Settings: Consultant app start (D-175): `driveTimes` (show drive time and when to leave) and `payMiles` (pay for miles). Both are on when the file or the line is not there. Re-running the import fills only a switch nobody at the agency has chosen yet.
+
 `settings/eligibility.json` lists the youngest age each service takes (REF-07). A referral for someone younger is flagged for a case-by-case review; it is never refused. Re-running the import adds services not listed yet.

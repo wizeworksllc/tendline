@@ -14,6 +14,8 @@ import { getPersonTravel, getTeamTravel } from "./data";
 import { monthPeriod, tabFilter, travelColumns } from "./filters";
 import type { Words } from "./parts";
 
+/** The columns that say nothing where no miles are paid. */
+const MILES_COLUMNS = new Set<TeamTravelSort>(["trips", "miles", "mileage"]);
 /** Trips shown in the panel before "See all". */
 const TRIPS_SHOWN = 8;
 
@@ -42,6 +44,8 @@ export async function MilesTab({ q, waiting, roles, words }: { q: Q; waiting: nu
   });
   const shown = picked ?? team.people.find((p) => p.toCheck > 0) ?? team.people[0];
   const trips = shown ? await getPersonTravel(shown.id, team.month) : null;
+  // D-175: a month with miles from when the agency paid for them still shows them.
+  const withMiles = team.milesPaid || team.totals.miles > 0;
   const total = team.totals.mileageCents + team.totals.expensesCents;
   const settings = roleCan(roles, "settings", "read");
   const dot = <span aria-label={o.noDay} className="text-secondary">·</span>;
@@ -52,13 +56,17 @@ export async function MilesTab({ q, waiting, roles, words }: { q: Q; waiting: nu
   const dollars = (cents: number) => f.money(Math.round(cents / 100) * 100).replace(/[.,]00$/, "");
   const tiles: ListTile[] = [
     { key: "total", label: o.total, value: dollars(total), sub: o.tile.people(team.people.length), tone: "main", empty: !total, href: href({ month }), on: !q.sort },
-    { key: "miles", label: o.miles, value: f.number(team.totals.miles, 1), tone: "step", empty: !team.totals.miles, ...sorted("miles") },
-    { key: "mileage", label: o.mileage, value: dollars(team.totals.mileageCents), tone: "step", empty: !team.totals.mileageCents, ...sorted("mileage") },
+    ...(withMiles
+      ? [
+          { key: "miles", label: o.miles, value: f.number(team.totals.miles, 1), tone: "step" as const, empty: !team.totals.miles, ...sorted("miles") },
+          { key: "mileage", label: o.mileage, value: dollars(team.totals.mileageCents), tone: "step" as const, empty: !team.totals.mileageCents, ...sorted("mileage") },
+        ]
+      : []),
     { key: "expenses", label: o.expenses, value: dollars(team.totals.expensesCents), tone: "step", empty: !team.totals.expensesCents, ...sorted("expenses") },
   ];
   const top = (
     <div className={`flex flex-col gap-page ${picked ? "max-xl:hidden" : ""}`}>
-      <IndexFilters period={monthPeriod(team.month, team.today, words)} filters={[tabFilter(waiting, lang)]} sorts={{ columns: Object.values(columns), start: TEAM_SORT_START }} />
+      <IndexFilters period={monthPeriod(team.month, team.today, words)} filters={[tabFilter(waiting, lang)]} sorts={{ columns: Object.values(columns).filter((x) => withMiles || !MILES_COLUMNS.has(x.key)), start: TEAM_SORT_START }} />
       <ListTiles label={o.tabMiles} tiles={tiles} />
     </div>
   );
@@ -66,10 +74,10 @@ export async function MilesTab({ q, waiting, roles, words }: { q: Q; waiting: nu
   const list = (
     <>
       <p className="text-sm text-secondary">
-        {team.rateMills !== null && team.rateSince ? o.rateLine(f.money(team.rateMills / 10), f.dateShort(team.rateSince)) : o.noRateLine}{" "}
+        {!team.milesPaid ? o.milesOff : team.rateMills !== null && team.rateSince ? o.rateLine(f.money(team.rateMills / 10), f.dateShort(team.rateSince)) : o.noRateLine}{" "}
         {settings && (
           <>
-            <Link href="/settings/mileage" className="link link-primary">{o.changeRate}</Link>.{" "}
+            <Link href={team.milesPaid ? "/settings/mileage" : "/settings/consultant-app"} className="link link-primary">{team.milesPaid ? o.changeRate : o.changeMilesOff}</Link>.{" "}
           </>
         )}
         {o.onVisit}
@@ -82,9 +90,9 @@ export async function MilesTab({ q, waiting, roles, words }: { q: Q; waiting: nu
             <thead>
               <tr>
                 {head("name")}
-                {head("trips", "hidden text-end @3xl:table-cell")}
-                {head("miles", "text-end")}
-                {head("mileage", "hidden text-end @2xl:table-cell")}
+                {withMiles && head("trips", "hidden text-end @3xl:table-cell")}
+                {withMiles && head("miles", "text-end")}
+                {withMiles && head("mileage", "hidden text-end @2xl:table-cell")}
                 {head("expenses", "hidden text-end @2xl:table-cell")}
                 {head("total", "text-end")}
               </tr>
@@ -108,9 +116,13 @@ export async function MilesTab({ q, waiting, roles, words }: { q: Q; waiting: nu
                     </span>
                     </span>
                   </th>
-                  <td data-label={o.trips} className="hidden text-end tabular-nums @3xl:table-cell">{p.trips}</td>
-                  <td data-label={o.miles} className="text-end tabular-nums">{p.miles ? f.number(p.miles, 1) : dot}</td>
-                  <td data-label={o.mileage} className="hidden text-end tabular-nums @2xl:table-cell">{p.mileageCents ? f.money(p.mileageCents) : dot}</td>
+                  {withMiles && (
+                    <>
+                      <td data-label={o.trips} className="hidden text-end tabular-nums @3xl:table-cell">{p.trips}</td>
+                      <td data-label={o.miles} className="text-end tabular-nums">{p.miles ? f.number(p.miles, 1) : dot}</td>
+                      <td data-label={o.mileage} className="hidden text-end tabular-nums @2xl:table-cell">{p.mileageCents ? f.money(p.mileageCents) : dot}</td>
+                    </>
+                  )}
                   <td data-label={o.expenses} className="hidden text-end tabular-nums @2xl:table-cell">{f.money(p.expensesCents)}</td>
                   <td data-label={o.total} className="text-end font-semibold tabular-nums">{f.money(p.mileageCents + p.expensesCents)}</td>
                 </tr>

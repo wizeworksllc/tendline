@@ -239,6 +239,13 @@ describe("VISIT-01 the whole day on the consultant's Today (D-92)", () => {
     expect(day.week.booked).toBe(60);
     expect(day.next).toBeNull();
 
+    // VISIT-22 D-175: an agency that keeps drive times out of the app sends none, and the stops stay.
+    await run(sql`insert into app.agency_settings (drive_times) values (false) on conflict (tenant_id) do update set drive_times = false`);
+    const quiet = await mine<MyDay>("/me/day", dia);
+    expect(quiet.drives).toEqual([]);
+    expect(quiet.stops).toEqual(day.stops);
+    await run(sql`update app.agency_settings set drive_times = true`);
+
     // Both done: the addresses go, and the next visit on a later day takes the top, with its units.
     await run(sql`update app.visits set status = 'submitted', check_in_at = scheduled_start - interval '1 day', check_out_at = scheduled_start - interval '23 hours' where id = ${v!.id}`);
     await run(sql`update app.facility_sessions set status = 'done', check_in_at = scheduled_start - interval '1 day', check_out_at = scheduled_start - interval '23 hours' where id = ${s!.id}`);

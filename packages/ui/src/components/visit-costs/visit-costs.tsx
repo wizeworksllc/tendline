@@ -3,11 +3,10 @@
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Button, Card, CardBody, FieldStatus, List, ListRow, Progress } from "@wizeworks/silicaui-react";
 import type { VisitDetail, VisitTrip } from "@tendline/contracts";
-import { mayChangeCosts } from "@tendline/domain";
-import { costsLockText, fieldFormat, milesSource, milesText, overlayWords, terms, visitCostWords, type Lang } from "@tendline/i18n";
+import { fieldFormat, milesSource, milesText, overlayWords, terms, visitCostWords, type Lang } from "@tendline/i18n";
 import { AlertTriangle, Pencil, Plus, Trash2 } from "../../icons";
 import { FormModal, FormModalBody, FormModalFoot, useFormModal } from "../form-modal/form-modal";
-import { afterChange, costChanges, costsOf, NO_COSTS, sendCost, type CostChange, type CostExpense, type Costs } from "./costs";
+import { afterChange, costChanges, costsOf, NO_COSTS, sendCost, visitAt, type CostChange, type CostExpense, type Costs } from "./costs";
 import { enterHere, ExpenseFields, MilesFields, type CostFields } from "./fields";
 
 /** The line that is open: the miles, an expense by its key, or a new expense. */
@@ -23,12 +22,14 @@ interface Shown {
   claimed: number | null;
   /** The consultant's changed miles wait for the office. */
   flagged?: boolean;
+  /** The agency pays for miles, so they can be added (D-175). */
+  milesPaid: boolean;
 }
 
 const spent = (e: CostExpense, lang: Lang) => `${terms(lang).expenseCategory[e.category]} · ${fieldFormat(lang).money(e.amountCents)}`;
 
 /** The lines, each with its pencil and bin, and the buttons for a new one. `open`: a line opened in place. */
-function Lines({ lang, costs, trip, from, claimed, flagged = false, on, bare = false, line, open }: Shown & { on: { open: (line: Line) => void; remove: (line: Line) => void } | null; /** The buttons for a new line are somewhere else: `CostAdd`. */ bare?: boolean; line?: Line | null; open?: ReactNode }) {
+function Lines({ lang, costs, trip, from, claimed, flagged = false, milesPaid, milesOnly = false, on, bare = false, line, open }: Shown & { /** A facility session has no expenses. */ milesOnly?: boolean; on: { open: (line: Line) => void; remove: (line: Line) => void } | null; /** The buttons for a new line are somewhere else: `CostAdd`. */ bare?: boolean; line?: Line | null; open?: ReactNode }) {
   const w = visitCostWords(lang);
   const f = fieldFormat(lang);
   const miles = claimed ? milesText(claimed, lang) : null;
@@ -46,7 +47,7 @@ function Lines({ lang, costs, trip, from, claimed, flagged = false, on, bare = f
     );
   const newMiles = line?.kind === "miles" && !costs.miles;
   const any = miles !== null || costs.expenses.length > 0;
-  const hint = !costs.miles && trip ? (trip.from === "none" ? w.firstVisit : trip.from !== "typed" && trip.calculatedMiles === null ? w.noRoad : null) : null;
+  const hint = milesPaid && !costs.miles && trip ? (trip.from === "none" ? w.firstVisit : trip.from !== "typed" && trip.calculatedMiles === null ? w.noRoad : null) : null;
   return (
     <div className="flex flex-col gap-3">
       {(any || open) && (
@@ -94,16 +95,18 @@ function Lines({ lang, costs, trip, from, claimed, flagged = false, on, bare = f
       {hint ? <p className="text-sm text-secondary">{hint}</p> : !any && !open && on && <p className="text-sm text-secondary">{w.none}</p>}
       {on && !bare && (
         <div className="flex flex-wrap gap-2">
-          {!costs.miles && !newMiles && (
+          {milesPaid && !costs.miles && !newMiles && (
             <Button type="button" onClick={() => on.open({ kind: "miles" })}>
               <Plus aria-hidden />
               {w.addMiles}
             </Button>
           )}
-          <Button type="button" onClick={() => on.open({ kind: "expense", key: null })}>
-            <Plus aria-hidden />
-            {w.addExpense}
-          </Button>
+          {!milesOnly && (
+            <Button type="button" onClick={() => on.open({ kind: "expense", key: null })}>
+              <Plus aria-hidden />
+              {w.addExpense}
+            </Button>
+          )}
         </div>
       )}
     </div>
@@ -163,7 +166,7 @@ export function useCostDraft(visit: Pick<VisitDetail, "trip" | "expenses"> | nul
     settle,
     save: async (visitId) => {
       for (const x of costChanges(saved.current, now.current)) {
-        const error = await sendCost(visitId, x, visitCostWords(lang).notSaved);
+        const error = await sendCost(visitAt(visitId), x, visitCostWords(lang).notSaved);
         if (error) return error;
         saved.current = afterChange(saved.current, x);
       }
@@ -187,7 +190,7 @@ export function useCostDraft(visit: Pick<VisitDetail, "trip" | "expenses"> | nul
 }
 
 /** The lines of a form's draft: a new or changed one opens in place, so nobody leaves the form. */
-export function CostsDraft({ draft, lang, trip, from }: { draft: CostDraft; lang: Lang; trip: VisitTrip | null; from: string | null }) {
+export function CostsDraft({ draft, lang, trip, from, milesPaid }: { draft: CostDraft; lang: Lang; trip: VisitTrip | null; from: string | null; milesPaid: boolean }) {
   const w = visitCostWords(lang);
   const id = useId();
   const { line, go, commit, drop, miles, expense } = draft.parts;
@@ -208,11 +211,11 @@ export function CostsDraft({ draft, lang, trip, from }: { draft: CostDraft; lang
   // The miles as saved have the commute off; changed ones show as typed.
   const typed = costs.miles?.typed ?? null;
   const claimed = typed !== null && trip && trip.claimedMiles > 0 && typed === costsOf({ trip, expenses: [] }).miles?.typed ? trip.claimedMiles : typed;
-  return <Lines lang={lang} costs={costs} trip={trip} from={from} claimed={claimed} on={{ open: go, remove: drop }} bare line={line} open={well} />;
+  return <Lines lang={lang} costs={costs} trip={trip} from={from} claimed={claimed} milesPaid={milesPaid} on={{ open: go, remove: drop }} bare line={line} open={well} />;
 }
 
 /** The links that open a new line of a `CostsDraft`, for the heading over it. */
-export function CostAdd({ draft, lang }: { draft: CostDraft; lang: Lang }) {
+export function CostAdd({ draft, lang, milesPaid }: { draft: CostDraft; lang: Lang; milesPaid: boolean }) {
   const w = visitCostWords(lang);
   const { line, go } = draft.parts;
   const add = (label: string, at: Line) => (
@@ -223,7 +226,7 @@ export function CostAdd({ draft, lang }: { draft: CostDraft; lang: Lang }) {
   );
   return (
     <span className="flex flex-wrap gap-x-4">
-      {!draft.costs.miles && line?.kind !== "miles" && add(w.addMiles, { kind: "miles" })}
+      {milesPaid && !draft.costs.miles && line?.kind !== "miles" && add(w.addMiles, { kind: "miles" })}
       {add(w.addExpense, { kind: "expense", key: null })}
     </span>
   );
@@ -233,18 +236,47 @@ export function CostAdd({ draft, lang }: { draft: CostDraft; lang: Lang }) {
  * D-164: the miles and expenses of an open log, saved one at a time: the pencil opens a small box, the bin asks first.
  * `can`: this person may change this visit's, and `own`: it is their visit. What closes them is said, never only a missing button.
  */
-export function VisitCosts({ visit: v, lang, can, own, from, onChanged }: { visit: Pick<VisitDetail, "id" | "trip" | "expenses" | "costsLock" | "status" | "flags">; lang: Lang; can: boolean; own: boolean; from: string | null; onChanged: () => void }) {
+export function VisitCosts({ visit: v, ...rest }: Pick<CostLinesProps, "lang" | "can" | "own" | "from" | "onChanged"> & { visit: Pick<VisitDetail, "id" | "trip" | "expenses" | "costsLock" | "status" | "flags" | "milesPaid"> }) {
+  const w = visitCostWords(rest.lang);
+  return <CostLines {...rest} at={visitAt(v.id)} costsOn={v} locked={w.paid} note={rest.own && v.status === "approved" ? w.goesBack : null} checked={rest.own && v.status !== "billed"} />;
+}
+
+/** EXP-02, D-175: the miles to a facility session, which the person who drove changes as on a visit. A session has no expenses. */
+export function SessionMiles({ id, session, lang, from, onChanged }: { id: string; session: Pick<VisitDetail, "trip" | "costsLock" | "flags" | "milesPaid">; lang: Lang; from: string | null; onChanged: () => void }) {
+  return (
+    <CostLines at={`/sessions/${encodeURIComponent(id)}`} costsOn={{ ...session, expenses: [] }} milesOnly locked={visitCostWords(lang).paidSession} note={null} checked lang={lang} can own from={from} onChanged={onChanged} />
+  );
+}
+
+interface CostLinesProps {
+  /** The address the changes go to. */
+  at: string;
+  costsOn: Pick<VisitDetail, "trip" | "expenses" | "costsLock" | "flags" | "milesPaid">;
+  milesOnly?: boolean;
+  /** What to say once they are paid, and what else a change does. */
+  locked: string;
+  note: string | null;
+  /** The office looks at miles changed by a lot. */
+  checked: boolean;
+  lang: Lang;
+  can: boolean;
+  own: boolean;
+  from: string | null;
+  onChanged: () => void;
+}
+
+function CostLines({ at: address, costsOn: v, milesOnly = false, locked, note, checked, lang, can, from, onChanged }: CostLinesProps) {
   const w = visitCostWords(lang);
   const [box, setBox] = useState<{ line: Line; asks: boolean } | null>(null);
   const costs = costsOf(v);
-  const open = can && mayChangeCosts(v.costsLock, own);
-  const said = can && !open ? costsLockText(v.costsLock, lang) : open && own && v.status === "approved" ? w.goesBack : null;
+  const open = can && v.costsLock === null;
+  const said = can && !open ? locked : open ? note : null;
   const at = box?.line.kind === "expense" ? (costs.expenses.find((e) => e.key === (box.line as { key: string | null }).key) ?? null) : null;
   const words = overlayWords(lang);
   const close = () => setBox(null);
   const what = box?.line.kind === "miles" ? milesText(v.trip?.claimedMiles ?? 0, lang) : at ? spent(at, lang).replace(" · ", ", ") : "";
   const save = async (x: CostChange, onProgress?: (n: number) => void) => {
-    const error = await sendCost(v.id, x, w.notSaved, onProgress);
+    const error = await sendCost(address, x, w.notSaved, onProgress);
     if (!error) onChanged();
     return error;
   };
@@ -256,7 +288,9 @@ export function VisitCosts({ visit: v, lang, can, own, from, onChanged }: { visi
         trip={v.trip}
         from={from}
         claimed={v.trip?.claimedMiles ?? null}
-        flagged={own && v.flags.some((x) => x.code === "MILEAGE_EDITED")}
+        milesPaid={v.milesPaid}
+        milesOnly={milesOnly}
+        flagged={checked && v.flags.some((x) => x.code === "MILEAGE_EDITED")}
         on={open ? { open: (line) => setBox({ line, asks: false }), remove: (line) => setBox({ line, asks: true }) } : null}
       />
       {!open && costs.miles === null && !costs.expenses.length && <p className="text-secondary">{w.nothing}</p>}

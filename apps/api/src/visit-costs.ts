@@ -5,7 +5,6 @@
 import { eq, sql } from "drizzle-orm";
 import { approvals, authorizations, staff, visits, type Tx } from "@tendline/db";
 import { VISIT_COSTS_OFFICE_ROLES, type StaffRole, type VisitCostsLock } from "@tendline/contracts";
-import { mayChangeCosts } from "@tendline/domain";
 import type { Context } from "hono";
 import type { Env } from "./http.ts";
 import { Invalid } from "./parse.ts";
@@ -14,8 +13,8 @@ const OFFICE: readonly StaffRole[] = VISIT_COSTS_OFFICE_ROLES;
 /** Kept with the decision, so the reviewer reads why the log came back. */
 const CHANGED = "Miles or expenses changed after approval";
 
-/** What closes a visit's miles and expenses: the pay period it was paid in, else the invoice it is on. */
-export const costsLockOf = (v: { payPeriodId: string | null; invoiceLineId: string | null }): VisitCostsLock | null => (v.payPeriodId ? "paid" : v.invoiceLineId ? "invoiced" : null);
+/** What closes the miles and expenses of a visit or a session: the pay period it was paid in. An invoice does not: neither is on it (D-175). */
+export const costsLockOf = (v: { payPeriodId: string | null }): VisitCostsLock | null => (v.payPeriodId ? "paid" : null);
 
 /** The visit, held until the change is saved, when the signed-in person may change its costs. Throws Invalid with what to do otherwise. */
 export async function visitForCosts(c: Context<Env>, tx: Tx, id: string) {
@@ -43,15 +42,13 @@ export async function visitForCosts(c: Context<Env>, tx: Tx, id: string) {
   }
   // D-170: before the visit too. One that did not happen has none.
   if (!v.checkInAt && v.status !== "scheduled") throw new Invalid("This visit did not take place, so it has no miles or expenses");
-  const lock = costsLockOf(v);
-  if (lock === "paid") throw new Invalid("This visit is already in a payroll file, so its miles and expenses can't change");
-  if (!mayChangeCosts(lock, own)) throw new Invalid("This visit is already billed. Ask the office to change its miles or expenses");
+  if (costsLockOf(v)) throw new Invalid("This visit is already in a payroll file, so its miles and expenses can't change");
   return { ...v, own };
 }
 
-/** After a change: the consultant's own change to an approved log puts it back in review. The office's leaves it approved. */
+/** After a change: the consultant's own change to an approved log puts it back in review. The office's leaves it approved, and so does one to a billed visit: its invoice keeps it. */
 export async function costsChanged(c: Context<Env>, tx: Tx, v: NonNullable<Awaited<ReturnType<typeof visitForCosts>>>): Promise<boolean> {
-  if (!v.own || v.status !== "approved") return false;
+  if (!v.own || v.status !== "approved" || v.invoiceLineId) return false;
   await tx.update(visits).set({ status: "submitted", updatedAt: new Date(), updatedBy: c.var.userId }).where(eq(visits.id, v.id));
   await tx.insert(approvals).values({ visitId: v.id, decision: "reopened", comment: CHANGED, decidedBy: c.var.userId });
   // The authorization counts approved units only.

@@ -1116,7 +1116,9 @@ export function parseHolidayYear(raw: unknown): number {
 
 /** PLAT-07: the agency's rules. Only the fields sent change. */
 /** The words for each rule in an error message. */
-const RULE_NAMES: Record<NumberRule | "holidaysLowerTargets" | "holidayCrisisVisits" | "mileageDeductCommute" | "autoApprove" | "mileageFacilitySessions" | "contentBcbaPublish" | "trainingBcbaBuild", string> = {
+const RULE_NAMES: Record<NumberRule | "holidaysLowerTargets" | "holidayCrisisVisits" | "mileageDeductCommute" | "autoApprove" | "mileageFacilitySessions" | "driveTimes" | "payMiles" | "contentBcbaPublish" | "trainingBcbaBuild", string> = {
+  driveTimes: "Show drive times",
+  payMiles: "Pay for miles",
   trainingBcbaBuild: "BCBAs build training courses",
   contentBcbaPublish: "BCBAs publish news and library items",
   holidaysLowerTargets: "Lower hour targets for holidays",
@@ -1137,7 +1139,7 @@ const RULE_NAMES: Record<NumberRule | "holidaysLowerTargets" | "holidayCrisisVis
 export function parseRules(raw: unknown): Partial<AgencyRules> {
   const b = asBody(raw);
   const out: Record<string, unknown> = {};
-  for (const key of ["holidaysLowerTargets", "holidayCrisisVisits", "mileageDeductCommute", "autoApprove", "mileageFacilitySessions", "contentBcbaPublish", "trainingBcbaBuild"] as const) {
+  for (const key of ["holidaysLowerTargets", "holidayCrisisVisits", "mileageDeductCommute", "autoApprove", "mileageFacilitySessions", "driveTimes", "payMiles", "contentBcbaPublish", "trainingBcbaBuild"] as const) {
     if (b[key] === undefined) continue;
     if (typeof b[key] !== "boolean") throw new Invalid(`${RULE_NAMES[key]} must be on or off`);
     out[key] = b[key];

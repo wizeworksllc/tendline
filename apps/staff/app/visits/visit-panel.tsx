@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AlertContent, AlertDescription, AlertTitle, Collapse, CollapseContent, CollapseTitle } from "@wizeworks/silicaui-react";
 import { VISIT_CHECK_FLAGS, VISIT_CHECKS, type ApprovalView, type VisitDetail, type VisitFlag, type VisitGoalValues } from "@tendline/contracts";
 import { logAnswers, visitStage, visitSteps } from "@tendline/domain";
-import { logFieldLabel, logPlaceText, visitCostWords, visitFormWords, visitPlaceText, type StaffWords } from "@tendline/i18n";
+import { logFieldLabel, logPlaceText, visitCostsTitle, visitFormWords, visitPlaceText, type StaffWords } from "@tendline/i18n";
 import { Download, NotebookPen } from "@tendline/ui/icons";
 import { LogTemplate } from "@tendline/ui/log-template";
 import { PageNote } from "@tendline/ui/page-note";
@@ -95,7 +95,7 @@ export async function VisitPanel({
       </div>
     );
   const costs = v.checkIn && (
-    <SidePanelSection title={visitCostWords(lang).title}>
+    <SidePanelSection title={visitCostsTitle(v, lang)}>
       <LogCosts visit={v} can={can.approve || can.schedule} own={mine} />
     </SidePanelSection>
   );

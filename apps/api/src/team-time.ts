@@ -222,7 +222,8 @@ export function teamTimeRoutes(db: Db) {
       const ids = all.map((p) => p.id);
       const idList = `{${ids.join(",")}}`;
       const [rate] = await tx.execute<{ mills: number; since: string }>(sql`select mr.rate_mills as mills, mr.effective_from::text as since from app.mileage_rates mr where mr.effective_from <= ${now}::date order by mr.effective_from desc limit 1`);
-      const empty = { month, today: now, people: [], totals: { trips: 0, miles: 0, mileageCents: 0, expensesCents: 0 }, rateMills: rate?.mills ?? null, rateSince: rate?.since ?? null };
+      const rules = await agencyRules(tx);
+      const empty = { month, today: now, people: [], totals: { trips: 0, miles: 0, mileageCents: 0, expensesCents: 0 }, rateMills: rate?.mills ?? null, rateSince: rate?.since ?? null, milesPaid: rules.payMiles };
       if (!ids.length) return empty;
       await tx.insert(auditEvents).values(audit(c, "view", "staff", null, null, { list: "team_travel", month, count: ids.length }));
       const from = `${month}-01`;
@@ -243,12 +244,11 @@ export function teamTimeRoutes(db: Db) {
           from app.facility_sessions s left join app.trips t on t.session_id = s.id
           where s.staff_id = any(${idList}::uuid[]) and s.status <> 'cancelled' and s.check_in_at is not null and ${within(sql`s.scheduled_start`)}
         ) x group by 1`);
-      const rules = await agencyRules(tx);
       const people: TeamTravelRow[] = all.flatMap((p) => {
         const s = sums.find((x) => x.staff_id === p.id);
         // Someone with no miles and no expenses this month stays off the list.
         if (!s || (!Number(s.miles) && !s.ex)) return [];
-        return [{ id: p.id, name: p.name, roles: p.roles, trips: s.trips, miles: Math.round(Number(s.miles) * 10) / 10, mileageCents: s.cents, expensesCents: s.ex, toCheck: s.to_check, noStart: rules.mileageStart === "home" && !p.startSet }];
+        return [{ id: p.id, name: p.name, roles: p.roles, trips: s.trips, miles: Math.round(Number(s.miles) * 10) / 10, mileageCents: s.cents, expensesCents: s.ex, toCheck: s.to_check, noStart: rules.payMiles && rules.mileageStart === "home" && !p.startSet }];
       });
       return {
         ...empty,
@@ -277,7 +277,7 @@ export function teamTimeRoutes(db: Db) {
       const out = await travelOf(tx, id, month, now);
       const rules = await agencyRules(tx);
       await tx.insert(auditEvents).values(audit(c, "view", "visit", null, null, { list: "staff_travel", staff: id, count: out.items.length }));
-      return { ...out, person: { ...person(p), noStart: rules.mileageStart === "home" && !p.startSet }, flagPercent: rules.mileageFlagPercent };
+      return { ...out, person: { ...person(p), noStart: rules.payMiles && rules.mileageStart === "home" && !p.startSet }, flagPercent: rules.mileageFlagPercent };
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   });

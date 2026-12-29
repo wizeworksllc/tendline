@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { AlertContent, AlertDescription, AlertTitle, Button, Collapse, CollapseContent, CollapseTitle, EmptyState, Heading } from "@wizeworks/silicaui-react";
 import { VISIT_OPEN_STATUSES, type IndividualNotePage, type MyDay, type MyVisit } from "@tendline/contracts";
 import { logAnswers, visitSteps } from "@tendline/domain";
-import { logFieldLabel, logPlaceText, visitCostWords, visitFormWords, visitPlaceText } from "@tendline/i18n";
+import { logFieldLabel, logPlaceText, visitCostsTitle, visitFormWords, visitPlaceText } from "@tendline/i18n";
 import { CrisisCallButton } from "@tendline/ui/crisis-call";
 import { CalendarRange, CircleAlert, Clock, Download, MapPin, Pencil, QrCode, ShieldAlert, UserRound } from "@tendline/ui/icons";
 import { LogTemplateSection } from "@tendline/ui/log-template";
@@ -197,7 +197,7 @@ async function After({ mine, today, words }: { mine: MyVisit; today: string; wor
 
   const costs = (
     // D-164: open to change after the log is submitted too, until they are paid.
-    <SidePanelSection title={visitCostWords(lang).title}>
+    <SidePanelSection title={visitCostsTitle(v, lang)}>
       <LogCosts visit={v} />
     </SidePanelSection>
   );

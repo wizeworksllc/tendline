@@ -5,16 +5,16 @@
 // behind them. Location is kept only at these two moments.
 import { Hono, type Context } from "hono";
 import { eq, sql } from "drizzle-orm";
-import { auditEvents, authorizations, cards, clientPlaces, clients, facilities, staff, trips, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, authorizations, cards, clientPlaces, clients, facilities, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import type { MyVisit, StaffRole, VisitDetail } from "@tendline/contracts";
-import { checkInFlags, checkOutFlags, mileageEdited, minutesBetween, unitsFor, type AddressPoint, type CheckLimits } from "@tendline/domain";
+import { checkInFlags, checkOutFlags, minutesBetween, unitsFor, type AddressPoint, type CheckLimits } from "@tendline/domain";
 import type { RoutingAdapter } from "@tendline/adapter-routing";
 import { audit } from "./audit.ts";
 import { agencyRules } from "./holidays.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { dayOf, local, split, viewerToday } from "./time.ts";
-import { Invalid, parseCheckIn, parseCheckOut, parseMileageClaim } from "./parse.ts";
-import { recordTrip, typedTrip } from "./trips.ts";
+import { Invalid, parseCheckIn, parseCheckOut } from "./parse.ts";
+import { claimMiles, recordTrip } from "./trips.ts";
 import { costsChanged, visitForCosts } from "./visit-costs.ts";
 import { visitDetail } from "./visits.ts";
 import { behaviorsFor } from "./behavior.ts";
@@ -283,34 +283,14 @@ export function checkInRoutes(db: Db, routing: RoutingAdapter) {
     const body = await inTenant(c, async (tx): Promise<VisitDetail | null> => {
       const v = await visitForCosts(c, tx, id);
       if (!v) return null;
-      const [had] = await tx.select().from(trips).where(eq(trips.visitId, id));
-      const claim = parseMileageClaim(raw, had?.calculatedMiles ?? null);
-      const trip = had ?? (await typedTrip(tx, id, c.var.userId!));
       const rules = await agencyRules(tx);
-      // EXP-01: miles typed for a first trip from home whose road distance is unknown are the whole drive, so the usual commute comes off them as it would off a worked-out distance.
-      let commuteOff = trip.commuteMiles;
-      if (trip.fromKind === "home" && trip.roadMiles === null) {
-        const [person] = await tx.select({ commute: staff.commuteMiles }).from(staff).where(eq(staff.id, v.staffId));
-        commuteOff = rules.mileageDeductCommute ? Math.min(person?.commute ?? 0, claim.claimedMiles) : 0;
-        claim.claimedMiles = Math.round((claim.claimedMiles - commuteOff) * 10) / 10;
-      }
-      // The flag asks the office to look, so miles the office typed carry none, nor do none at all.
-      const edited = v.own && trip.fromKind !== "typed" && claim.claimedMiles > 0 && mileageEdited(trip.calculatedMiles, claim.claimedMiles, rules);
-      const flags = [
-        ...v.flags.filter((f) => f.code !== "MILEAGE_EDITED"),
-        ...(edited ? [{ code: "MILEAGE_EDITED" as const, workedOutMiles: trip.calculatedMiles, claimedMiles: claim.claimedMiles }] : []),
-      ];
-      const now = new Date();
-      await tx
-        .update(trips)
-        .set({ claimedMiles: claim.claimedMiles, commuteMiles: commuteOff, editReason: claim.reason, updatedAt: now, updatedBy: c.var.userId })
-        .where(eq(trips.id, trip.id));
+      const { flags, said } = await claimMiles(tx, { kind: "visit", id, staffId: v.staffId }, raw, { rules, paid: rules.payMiles, own: v.own, by: c.var.userId!, flags: v.flags });
       await tx
         .update(visits)
-        .set({ flags, ...(v.checkInAt ? { verification: flags.length ? ("flagged" as const) : ("verified" as const) } : {}), updatedAt: now, updatedBy: c.var.userId })
+        .set({ flags, ...(v.checkInAt ? { verification: flags.length ? ("flagged" as const) : ("verified" as const) } : {}), updatedAt: new Date(), updatedBy: c.var.userId })
         .where(eq(visits.id, id));
       const reopened = await costsChanged(c, tx, v);
-      await tx.insert(auditEvents).values(audit(c, "update", "visit", id, v.clientId, { mileage: claim.claimedMiles, was: had?.claimedMiles ?? null, flagged: edited, reasonGiven: Boolean(claim.reason), ...(reopened ? { decision: "reopened" } : {}) }));
+      await tx.insert(auditEvents).values(audit(c, "update", "visit", id, v.clientId, { ...said, ...(reopened ? { decision: "reopened" } : {}) }));
       return visitDetail(tx, id);
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", "Not found");

@@ -35,6 +35,7 @@ export function who(e: AuditEntry, lang: Lang): string {
 
 /** The settings page that changes these agency settings fields. Entries from before fields were kept are the holiday rule. */
 function settingsPage(fields: string[]): string {
+  if (fields.includes("driveTimes") || fields.includes("payMiles")) return "/settings/consultant-app";
   if (fields.some((f) => f.startsWith("mileage"))) return "/settings/mileage";
   // CAL-01: calendar sync's switch and providers.
   if (fields.some((f) => f.startsWith("calendar"))) return "/settings/calendar-sync";

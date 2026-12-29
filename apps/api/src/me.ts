@@ -6,6 +6,7 @@ import { and, asc, eq, inArray, isNotNull, ne, sql } from "drizzle-orm";
 import { auditEvents, clients, domainsOf, staff, userPinnedClients, userPreferences, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import { MAX_PINS, TITLE_FORMS, type Me, type MyDay, type MyPreferences, type MyPreferencesInput, type PinnedClientRow, type TitleForm } from "@tendline/contracts";
 import { audit } from "./audit.ts";
+import { agencyRules } from "./holidays.ts";
 import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
 import { dayStart, viewerToday } from "./time.ts";
 import { rowsQuery, summaryOut } from "./visits.ts";
@@ -27,7 +28,7 @@ export function meRoutes(db: Db, routing: RoutingAdapter, fieldOrigin = "https:/
     const support = c.var.support;
     if (support) {
       const { operatorId, ...access } = support;
-      return c.json({ id: operatorId, name: support.operatorName, email: "", title: "Tendline support", roles: [...c.var.roles], support: access } satisfies Me);
+      return c.json({ id: operatorId, name: support.operatorName, email: "", title: "Tendline support", roles: [...c.var.roles], milesPaid: (await inTenant(c, agencyRules)).payMiles, support: access } satisfies Me);
     }
     const me = c.var.userId;
     if (!me) return fail(c, 401, "AUTH_REQUIRED", "Sign in required");
@@ -41,7 +42,7 @@ export function meRoutes(db: Db, routing: RoutingAdapter, fieldOrigin = "https:/
     // VISIT-11: a consultant is invited to the staff app; Today points them on to the app they check in with.
     const field = (await domainsOf(db, c.var.tenantId)).find((d) => d.kind === "field" && d.is_primary);
     const photoId = (await inTenant(c, (tx) => photosOf(tx, "staffId", [person.id]))).get(person.id) ?? null;
-    return c.json({ ...person, visitApp: field ? fieldOrigin.replace("{host}", field.host) : null, photoId } satisfies Me);
+    return c.json({ ...person, visitApp: field ? fieldOrigin.replace("{host}", field.host) : null, milesPaid: (await inTenant(c, agencyRules)).payMiles, photoId } satisfies Me);
   });
 
   r.get("/me/day", async (c) => {
@@ -80,7 +81,8 @@ export function meRoutes(db: Db, routing: RoutingAdapter, fieldOrigin = "https:/
         today: day,
         person,
         visits: todays.map(summaryOut),
-        drives: await drivesFor(tx, routing, me, places),
+        // D-175: an agency may keep drive times out of the consultant app.
+        drives: (await agencyRules(tx)).driveTimes ? await drivesFor(tx, routing, me, places) : [],
         stops: [...places, ...(await placesFor(tx, next, []))].map((p) => p.stop),
         next: next[0] ? summaryOut(next[0]) : null,
         newAddress: await newAddressFor(tx, me, todays),

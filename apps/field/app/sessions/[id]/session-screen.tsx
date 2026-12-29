@@ -5,12 +5,16 @@ import { useState } from "react";
 import { Button, Card, CardBody } from "@wizeworks/silicaui-react";
 import { facilityMapHref, type MapTiles } from "@tendline/adapter-map";
 import type { MySession, PlaceCheck } from "@tendline/contracts";
+import { visitCostWords } from "@tendline/i18n";
 import { AlertTriangle, Building2, CircleCheck, Clock, MapPin, PhoneCall } from "@tendline/ui/icons";
 import { SidePanelBody, SidePanelFoot } from "@tendline/ui/side-panel";
+import { SessionMiles } from "@tendline/ui/visit-costs";
 import { ActionFooter } from "@/components/action-footer";
 import { PAGE } from "@/components/app-bar";
+import { CardHead } from "@/components/card-head";
 import { useWords } from "@/components/lang";
 import { PlaceMap } from "@/components/place-map";
+import { cameFrom } from "@/components/service-logs/log-costs";
 import { LateLine } from "@/components/state-label";
 import { CheckCard } from "@/components/visit/check-rows";
 import { FOOTER_MAIN } from "@/components/visit/footer";
@@ -33,7 +37,7 @@ type Step = "idle" | "locating" | "sending";
  */
 export function SessionScreen({ mine, tiles, panel = false }: { mine: MySession; tiles: MapTiles | null; panel?: boolean }) {
   const s = mine.session;
-  const { t, terms, f } = useWords();
+  const { t, terms, f, lang } = useWords();
   const router = useRouter();
   const [step, setStep] = useState<Step>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -120,6 +124,16 @@ export function SessionScreen({ mine, tiles, panel = false }: { mine: MySession;
         {mine.placeCheck && <Before mine={mine} check={mine.placeCheck} address={address} place={place} />}
 
         {s.status !== "scheduled" && <Checks mine={mine} />}
+
+        {/* EXP-02, D-175: the miles we worked out may miss a detour, so the person who drove changes them here. */}
+        {s.checkIn && s.status !== "cancelled" && (mine.milesPaid || Boolean(mine.trip?.claimedMiles)) && (
+          <Card>
+            <CardBody className="gap-3">
+              <CardHead title={visitCostWords(lang).milesLabel} />
+              <SessionMiles id={s.id} session={{ ...mine, flags: s.flags }} lang={lang} from={cameFrom(mine.trip)} onChanged={() => router.refresh()} />
+            </CardBody>
+          </Card>
+        )}
 
         <Problem text={error} className="md:col-span-2" />
       </>

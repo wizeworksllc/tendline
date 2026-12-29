@@ -11,6 +11,7 @@ import { addDays } from "@/lib/days";
 import { listHref } from "@/lib/index-list";
 import { getWords } from "@/lib/lang";
 import { read } from "@/lib/read";
+import { signedIn } from "@/lib/session";
 import { entryFormHref, HOUR_SHOWS, HOUR_START, hourRows } from "@/lib/time";
 import { hourColumns, HoursList, workName } from "./hours-list";
 
@@ -24,7 +25,7 @@ export async function TimeScreen({ q }: { q: { week?: string | undefined; show?:
   const words = await getWords();
   const { lang, t, f } = words;
   const w = t.travel;
-  const mine = await read<MyTime>(q.week ? `/me/time?week=${q.week}` : "/me/time");
+  const [mine, { milesPaid }] = await Promise.all([read<MyTime>(q.week ? `/me/time?week=${q.week}` : "/me/time"), signedIn()]);
   const wk = mine.week;
   const isNow = wk.monday === wk.current;
   // The week in the address only when it is not this week.
@@ -42,7 +43,7 @@ export async function TimeScreen({ q }: { q: { week?: string | undefined; show?:
 
   return (
     <ListSearch>
-      <AppBar title={w.tabs} sync />
+      <AppBar title={milesPaid ? w.tabs : w.noMiles.tabs} sync />
       <main className={`${PAGE} flex flex-1 flex-col gap-page pb-28 lg:pb-12`}>
         <PageLede
           actions={
@@ -69,7 +70,7 @@ export async function TimeScreen({ q }: { q: { week?: string | undefined; show?:
               filters={[{ key: "show", label: w.show, icon: "show", start: "all", options: HOUR_SHOWS.map((x) => ({ value: x, label: w.shows[x] })) }]}
               sorts={{ columns: Object.values(hourColumns(t)), start: HOUR_START }}
             >
-              <TimeViews now="time" t={t} sentBack={mine.sentBack.length} />
+              <TimeViews now="time" t={t} milesPaid={milesPaid} sentBack={mine.sentBack.length} />
             </IndexFilters>
           }
           numbers={

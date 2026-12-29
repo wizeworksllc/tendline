@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Card, CardBody, EmptyState, Table } from "@wizeworks/silicaui-react";
 import type { MileagePage, MileageRate } from "@tendline/contracts";
 import { Car } from "@tendline/ui/icons";
+import { PageNote } from "@tendline/ui/page-note";
 import { Definitions } from "@/components/definitions";
 import { RuleSwitch } from "@/components/settings/rule-switch";
 import { SettingsSection, SwitchCard, Used } from "@/components/settings/section";
@@ -26,6 +28,13 @@ export default async function MileageSettingsPage() {
 
   return (
     <SettingsPage title={t.shared.settingsNav.pages.mileage.label} description={w.lede}>
+      {!rules.payMiles && (
+        <PageNote color="info">
+          <p>
+            {w.notPaid} <Link href="/settings/consultant-app" className="link font-semibold">{w.notPaidLink}</Link>
+          </p>
+        </PageNote>
+      )}
       <SettingsSection id="mileage-rates" title={w.rate} actions={page.rates.length > 0 ? <AddRateDialog first={false} /> : undefined}>
         {page.rates.length ? (
           <>

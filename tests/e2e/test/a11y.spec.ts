@@ -99,6 +99,7 @@ const GROUPS: Group[] = [
       { path: "/settings/record-retention" },
       { path: "/settings/payroll-file" },
       { path: "/settings/mileage" },
+      { path: "/settings/consultant-app" },
       { path: "/settings/profile" },
     ],
   },

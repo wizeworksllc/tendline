@@ -1,18 +1,22 @@
 // The trip that arrived at a visit or a facility session, and its miles
 // (EXP-01, EXP-02, EXP-04, Q-29). Recorded at check-in from the routing
-// adapter; the consultant or the office may claim different miles on a visit
-// until they are paid (D-164). A session's trip is paid as worked out.
+// adapter; the consultant may claim different miles until they are paid, and
+// the office may on a visit (D-164, D-175).
 import { and, desc, eq, isNotNull, lte, ne, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { clients, facilities, facilitySessions, mileageRates, staff, trips, visits, type Tx } from "@tendline/db";
 import type { AgencyRules, GeoPoint, VisitFlag, VisitTrip } from "@tendline/contracts";
 import { commuteOff, mileageCents, mileageEdited, tripStart, workedOutMiles } from "@tendline/domain";
 import type { RoutingAdapter } from "@tendline/adapter-routing";
+import { Invalid, parseMileageClaim } from "./parse.ts";
 
 const fromSession = alias(facilitySessions, "from_session");
 
-/** The trip for one visit, as the visit screens and the visit record show it. */
-export async function tripOf(tx: Tx, visitId: string): Promise<VisitTrip | null> {
+type StopId = Pick<Stop, "kind" | "id">;
+const tripAt = (stop: StopId) => eq(stop.kind === "visit" ? trips.visitId : trips.sessionId, stop.id);
+
+/** The trip to one visit or facility session, as its screens show it. */
+export async function tripOf(tx: Tx, stop: StopId): Promise<VisitTrip | null> {
   const [row] = await tx
     .select({ t: trips, first: clients.firstName, last: clients.lastName, facility: facilities.name })
     .from(trips)
@@ -20,7 +24,7 @@ export async function tripOf(tx: Tx, visitId: string): Promise<VisitTrip | null>
     .leftJoin(clients, eq(clients.id, visits.clientId))
     .leftJoin(fromSession, eq(fromSession.id, trips.fromSessionId))
     .leftJoin(facilities, eq(facilities.id, fromSession.facilityId))
-    .where(eq(trips.visitId, visitId));
+    .where(tripAt(stop));
   if (!row) return null;
   const t = row.t;
   return {
@@ -98,6 +102,8 @@ export async function recordTrip(tx: Tx, routing: RoutingAdapter, stop: Stop, to
     stop.kind === "visit"
       ? sql`(select vv.check_in_at from app.visits vv where vv.id = ${stop.id})`
       : sql`(select ss.check_in_at from app.facility_sessions ss where ss.id = ${stop.id})`;
+  // D-175: an agency that does not pay for miles has none worked out.
+  if (!rules.payMiles) return null;
   const prev = await earlierStop(tx, stop, checkedIn, rules);
   const [person] = await tx
     .select({ lat: staff.startLat, lng: staff.startLng, commute: staff.commuteMiles })
@@ -157,9 +163,44 @@ async function rateOnDay(tx: Tx, checkedIn: SQL): Promise<number | null> {
   return rate?.mills ?? null;
 }
 
-/** D-164: a visit whose times were typed has no trip worked out. This is where its typed miles go. */
-export async function typedTrip(tx: Tx, visitId: string, by: string) {
-  const rateMills = await rateOnDay(tx, sql`(select coalesce(vv.check_in_at, vv.scheduled_start) from app.visits vv where vv.id = ${visitId})`);
-  const [trip] = await tx.insert(trips).values({ visitId, fromKind: "typed", claimedMiles: 0, rateMills, updatedBy: by }).returning();
+/** D-164: a visit whose times were typed, or one booked ahead, has no trip worked out. This is where its typed miles go. */
+async function typedTrip(tx: Tx, stop: StopId, by: string) {
+  const day =
+    stop.kind === "visit"
+      ? sql`(select coalesce(vv.check_in_at, vv.scheduled_start) from app.visits vv where vv.id = ${stop.id})`
+      : sql`(select coalesce(ss.check_in_at, ss.scheduled_start) from app.facility_sessions ss where ss.id = ${stop.id})`;
+  const at = stop.kind === "visit" ? { visitId: stop.id } : { sessionId: stop.id };
+  const [trip] = await tx.insert(trips).values({ ...at, fromKind: "typed", claimedMiles: 0, rateMills: await rateOnDay(tx, day), updatedBy: by }).returning();
   return trip!;
+}
+
+/**
+ * EXP-02, D-164: claims different miles for a stop, adds them where none were
+ * worked out, or takes them off (0). `paid`: the agency pays for this drive;
+ * when it does not, only miles recorded before can change (D-175). `own`: the
+ * person who drove. Gives back the stop's flags with the change in them.
+ */
+export async function claimMiles(tx: Tx, stop: Stop, raw: unknown, x: { rules: AgencyRules; paid: boolean; own: boolean; by: string; flags: VisitFlag[] }) {
+  const [had] = await tx.select().from(trips).where(tripAt(stop));
+  if (!x.paid && !had?.claimedMiles) throw new Invalid("The agency does not pay for these miles");
+  const claim = parseMileageClaim(raw, had?.calculatedMiles ?? null);
+  const trip = had ?? (await typedTrip(tx, stop, x.by));
+  // EXP-01: miles typed for a first trip from home whose road distance is unknown are the whole drive, so the usual commute comes off them as it would off a worked-out distance.
+  let commuteMiles = trip.commuteMiles;
+  if (trip.fromKind === "home" && trip.roadMiles === null) {
+    const [person] = await tx.select({ commute: staff.commuteMiles }).from(staff).where(eq(staff.id, stop.staffId));
+    commuteMiles = x.rules.mileageDeductCommute ? Math.min(person?.commute ?? 0, claim.claimedMiles) : 0;
+    claim.claimedMiles = Math.round((claim.claimedMiles - commuteMiles) * 10) / 10;
+  }
+  // The flag asks the office to look, so miles the office typed carry none, nor do none at all.
+  const flagged = x.own && trip.fromKind !== "typed" && claim.claimedMiles > 0 && mileageEdited(trip.calculatedMiles, claim.claimedMiles, x.rules);
+  await tx
+    .update(trips)
+    .set({ claimedMiles: claim.claimedMiles, commuteMiles, editReason: claim.reason, updatedAt: new Date(), updatedBy: x.by })
+    .where(eq(trips.id, trip.id));
+  const flags: VisitFlag[] = [
+    ...x.flags.filter((f) => f.code !== "MILEAGE_EDITED"),
+    ...(flagged ? [{ code: "MILEAGE_EDITED" as const, workedOutMiles: trip.calculatedMiles, claimedMiles: claim.claimedMiles }] : []),
+  ];
+  return { flags, said: { mileage: claim.claimedMiles, was: had?.claimedMiles ?? null, flagged, reasonGiven: Boolean(claim.reason) } };
 }

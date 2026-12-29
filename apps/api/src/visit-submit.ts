@@ -147,7 +147,7 @@ export function visitSubmitRoutes(db: Db) {
       const w = submitImpactWords(lang, v.staff.id === c.var.userId);
       const auto = await approvesItself(tx, v);
       const units = v.units ? w.units(v.units, v.service.unit) : null;
-      const trip = await tripOf(tx, id);
+      const trip = await tripOf(tx, { kind: "visit", id });
       const note = (await noteStateOf(tx, [id])).get(id);
       const lines: ImpactLine[] = [
         { tone: "main", result: w.locks, detail: v.status === "sent_back" ? w.resubmits : w.cantChange },

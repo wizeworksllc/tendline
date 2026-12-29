@@ -2,12 +2,12 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { VisitDetail, VisitTrip } from "@tendline/contracts";
-import { milesSource } from "@tendline/i18n";
+import { milesSource, visitCostsTitle } from "@tendline/i18n";
 import { afterChange, costChanges, costsOf, NO_COSTS, type CostExpense } from "../src/components/visit-costs/costs";
-import { VisitCosts } from "../src/components/visit-costs/visit-costs";
+import { SessionMiles, VisitCosts } from "../src/components/visit-costs/visit-costs";
 
 const trip = (over: Partial<VisitTrip> = {}): VisitTrip => ({ from: "home", fromClient: null, fromFacility: null, roadMiles: 12.7, estimated: false, commuteMiles: 0, calculatedMiles: 12.7, claimedMiles: 12.7, editReason: null, rateMills: 700, amountCents: 889, ...over });
-const visit = (over: Partial<VisitDetail> = {}) => ({ id: "v1", trip: trip(), expenses: [{ id: "e1", category: "parking", amountCents: 800, note: null, receipt: { type: "image/jpeg", bytes: 8 } }], costsLock: null, status: "submitted", flags: [], ...over }) as VisitDetail;
+const visit = (over: Partial<VisitDetail> = {}) => ({ id: "v1", trip: trip(), expenses: [{ id: "e1", category: "parking", amountCents: 800, note: null, receipt: { type: "image/jpeg", bytes: 8 } }], costsLock: null, milesPaid: true, status: "submitted", flags: [], ...over }) as VisitDetail;
 const show = (v: VisitDetail, own = true, can = true) => renderToStaticMarkup(<VisitCosts visit={v} lang="en" can={can} own={own} from={null} onChanged={() => {}} />);
 const text = (html: string) => html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 
@@ -27,12 +27,28 @@ describe("EXP-02 EXP-03 D-164 miles and expenses", () => {
     expect(out).toContain("Add miles");
   });
 
-  it("EXP-02 only reads once billed for the consultant and once paid for everyone, and says why", () => {
-    expect(show(visit({ costsLock: "invoiced" }))).not.toContain("<button");
-    expect(text(show(visit({ costsLock: "invoiced" })))).toContain("Ask the office to change these");
-    expect(show(visit({ costsLock: "invoiced" }), false)).toContain("Add expense");
-    expect(show(visit({ costsLock: "paid" }), false)).not.toContain("<button");
+  it("EXP-02 D-175 stays open for the consultant once billed, and only reads once paid, and says why", () => {
+    expect(show(visit({ status: "billed" }))).toContain('aria-label="Change: 12.7 miles"');
+    expect(text(show(visit({ status: "billed" })))).not.toContain("goes back to review");
+    for (const own of [true, false]) expect(show(visit({ costsLock: "paid" }), own)).not.toContain("<button");
+    expect(text(show(visit({ costsLock: "paid" })))).toContain("in a payroll file");
     expect(show(visit(), false, false)).not.toContain("<button");
+  });
+
+  it("EXP-02 D-175 never offers miles where the agency does not pay for them, but keeps the ones recorded before", () => {
+    const none = text(show(visit({ trip: null, expenses: [], milesPaid: false })));
+    expect(none).toContain("Add expense");
+    expect(none).not.toMatch(/miles/i);
+    expect(show(visit({ milesPaid: false }))).toContain('aria-label="Change: 12.7 miles"');
+    expect([visitCostsTitle({ milesPaid: false, trip: null }, "en"), visitCostsTitle({ milesPaid: false, trip: trip() }, "en"), visitCostsTitle({ milesPaid: true, trip: null }, "es")]).toEqual(["Expenses", "Miles and expenses", "Millas y gastos"]);
+  });
+
+  it("EXP-02 D-175 a facility session has miles to change and no expenses", () => {
+    const session = (over: object = {}) => renderToStaticMarkup(<SessionMiles id="s1" session={{ trip: trip(), costsLock: null, flags: [], milesPaid: true, ...over }} lang="en" from={null} onChanged={() => {}} />);
+    expect(session()).toContain('aria-label="Change: 12.7 miles"');
+    expect(session()).not.toContain("Add expense");
+    expect(session({ trip: null })).toContain("Add miles");
+    expect(text(session({ costsLock: "paid" }))).toContain("This session is in a payroll file");
   });
 
   it("APPR-03 tells the consultant that a change sends an approved log back to review, never the office", () => {

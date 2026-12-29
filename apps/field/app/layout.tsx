@@ -160,7 +160,7 @@ async function sidebarData(branding: Branding, lang: "en" | "es"): Promise<Field
   ]);
   const nav = (key: Parameters<typeof navText>[0]) => navText(key, lang, branding.terminology);
   const role = me?.roles.includes("consultant") ? "consultant" : me?.roles[0];
-  const places = placesFor(me?.roles ?? []);
+  const places = placesFor(me?.roles ?? [], me?.milesPaid);
   return {
     tenant: {
       name: branding.displayName,

@@ -6,11 +6,12 @@
 import { Hono, type Context } from "hono";
 import { and, asc, eq, isNotNull, ne, sql, type SQL } from "drizzle-orm";
 import { auditEvents, facilities, facilitySessions, privateInvoiceLines, staff, timeEntries, visits, withTenant, type Db, type Tx } from "@tendline/db";
-import { BOOKABLE_ROLES, type FacilitySession, type FacilitySessionList, type MySession, type SessionToBill } from "@tendline/contracts";
+import { BOOKABLE_ROLES, type AgencyRules, type FacilitySession, type FacilitySessionList, type MySession, type SessionToBill } from "@tendline/contracts";
 import { checkInFlags, checkOutFlags, minutesBetween, type AddressPoint, type CheckLimits } from "@tendline/domain";
 import type { RoutingAdapter } from "@tendline/adapter-routing";
 import { audit } from "./audit.ts";
-import { recordTrip } from "./trips.ts";
+import { claimMiles, recordTrip, tripOf } from "./trips.ts";
+import { costsLockOf } from "./visit-costs.ts";
 import { agencyRules, holidayRule } from "./holidays.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { Invalid, NeedsOk, parseCheckOut, parseSession, parseSessionHeld, type SessionChanges } from "./parse.ts";
@@ -192,6 +193,9 @@ async function load(tx: Tx, id: string) {
   const address: AddressPoint | null = row.lat !== null && row.lng !== null ? { lat: row.lat, lng: row.lng, radiusMeters: row.radius } : null;
   return { s: row.s, address, place: row.place, limits, rules, today: row.today };
 }
+
+/** Q-29, D-175: the agency pays for miles, and for the drive to a session. */
+const drivePaid = (rules: AgencyRules) => rules.payMiles && rules.mileageFacilitySessions;
 
 /** Done sessions no live invoice bills yet, oldest first: one customer's, or every customer's (D-109). */
 export async function sessionsToBill(tx: Tx, customerId?: string): Promise<(SessionToBill & { customerId: string })[]> {
@@ -394,6 +398,9 @@ export function facilitySessionRoutes(db: Db, routing: RoutingAdapter) {
         placeCheck: session.status === "scheduled" || session.status === "in_progress" ? { address: l.address, places: [], radiusMeters: l.limits.radiusMeters } : null,
         place: l.place,
         point: l.address ? { lat: l.address.lat, lng: l.address.lng } : null,
+        trip: await tripOf(tx, { kind: "session", id }),
+        milesPaid: drivePaid(l.rules),
+        costsLock: costsLockOf(l.s),
       };
     });
     return body ? c.json(body) : none(c);
@@ -437,8 +444,33 @@ export function facilitySessionRoutes(db: Db, routing: RoutingAdapter) {
         })
         .where(eq(facilitySessions.id, id));
       // Q-29: the drive here is paid as mileage, and the next trip starts here.
-      if (l.rules.mileageFacilitySessions) await recordTrip(tx, routing, { kind: "session", id, staffId: l.s.staffId }, input.point, l.rules, c.var.userId!);
+      if (drivePaid(l.rules)) await recordTrip(tx, routing, { kind: "session", id, staffId: l.s.staffId }, input.point, l.rules, c.var.userId!);
       await tx.insert(auditEvents).values(audit(c, "update", "facility_session", id, null, { checkIn: "site", flags: flags.map((f) => f.code) }));
+      return oneSession(tx, id);
+    });
+    return body ? c.json(body) : none(c);
+  });
+
+  // EXP-02, D-175: the person who drove changes the miles, as on a visit, until they are paid.
+  r.put("/facility-sessions/:id/mileage", async (c) => {
+    if (!c.var.userId) return fail(c, 401, "AUTH_REQUIRED", "Sign in to change miles");
+    const id = param(c);
+    if (!id) return none(c);
+    const raw = await c.req.json().catch(() => null);
+    const body = await inTenant(c, async (tx) => {
+      // Held until the change is saved, so a payroll export waits for it.
+      await tx.select({ id: facilitySessions.id }).from(facilitySessions).where(eq(facilitySessions.id, id)).for("update");
+      const l = await load(tx, id);
+      if (!l) return null;
+      if (l.s.staffId !== c.var.userId) throw new Invalid("Only the person booked for this session can change its miles");
+      if (!l.s.checkInAt || l.s.status === "cancelled") throw new Invalid("This session has not started, so it has no miles");
+      if (costsLockOf(l.s)) throw new Invalid("This session is already in a payroll file, so its miles can't change");
+      const { flags, said } = await claimMiles(tx, { kind: "session", id, staffId: l.s.staffId }, raw, { rules: l.rules, paid: drivePaid(l.rules), own: true, by: c.var.userId!, flags: l.s.flags });
+      await tx
+        .update(facilitySessions)
+        .set({ flags, verification: flags.length ? "flagged" : "verified", updatedAt: new Date(), updatedBy: c.var.userId })
+        .where(eq(facilitySessions.id, id));
+      await tx.insert(auditEvents).values(audit(c, "update", "facility_session", id, null, said));
       return oneSession(tx, id);
     });
     return body ? c.json(body) : none(c);

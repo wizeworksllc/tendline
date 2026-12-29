@@ -1,11 +1,13 @@
 // EXP-01 to EXP-03 (D-164): a service log's miles and expenses, the same words
 // in the office and the consultant app. Names arrive already as that app shows them.
-import type { VisitCostsLock, VisitTrip } from "@tendline/contracts";
+import type { VisitTrip } from "@tendline/contracts";
 import { fieldFormat } from "./field/format.ts";
 import type { Lang } from "./index.ts";
 
 const en = {
   title: "Miles and expenses",
+  /** D-175: the agency does not pay for miles. */
+  expensesOnly: "Expenses",
   none: "None yet",
   nothing: "None",
   addMiles: "Add miles",
@@ -59,12 +61,13 @@ const en = {
   notSaved: "This was not saved. Check the connection and try again.",
   someNotSaved: (why: string) => `The log is saved, but not all of its miles and expenses. ${why}`,
   goesBack: "This log is approved. If you change these, it goes back to review.",
-  invoiced: "This visit is billed. Ask the office to change these.",
   paid: "This visit is in a payroll file, so these can’t change.",
+  paidSession: "This session is in a payroll file, so its miles can’t change.",
 };
 
 const es: typeof en = {
   title: "Millas y gastos",
+  expensesOnly: "Gastos",
   none: "Ninguno todavía",
   nothing: "Ninguno",
   addMiles: "Agregar millas",
@@ -117,8 +120,8 @@ const es: typeof en = {
   notSaved: "No se guardó. Revise la conexión e intente de nuevo.",
   someNotSaved: (why) => `El registro se guardó, pero no todas sus millas y gastos. ${why}`,
   goesBack: "Este registro está aprobado. Si cambia esto, vuelve a revisión.",
-  invoiced: "Esta visita está facturada. Pida a la oficina que cambie esto.",
   paid: "Esta visita está en un archivo de nómina, así que esto no puede cambiar.",
+  paidSession: "Esta sesión está en un archivo de nómina, así que sus millas no pueden cambiar.",
 };
 
 export type VisitCostWords = typeof en;
@@ -129,8 +132,11 @@ export function milesText(n: number, lang: Lang): string {
   return visitCostWords(lang).miles(fieldFormat(lang).number(n, 1), n === 1);
 }
 
-/** Why the miles and expenses only read now; null when nothing closes them. */
-export const costsLockText = (lock: VisitCostsLock | null, lang: Lang): string | null => (lock ? visitCostWords(lang)[lock] : null);
+/** The heading over a visit's costs. Without miles to add or to show, they are only expenses (D-175). */
+export const visitCostsTitle = (v: { milesPaid: boolean; trip?: Pick<VisitTrip, "claimedMiles"> | null }, lang: Lang): string => {
+  const w = visitCostWords(lang);
+  return v.milesPaid || v.trip?.claimedMiles ? w.title : w.expensesOnly;
+};
 
 /** The small line under the miles: where the drive began, or what was worked out when other miles are claimed. `from`: the individual or facility before, as this app names it. */
 export function milesSource(trip: Pick<VisitTrip, "from" | "roadMiles" | "calculatedMiles" | "commuteMiles"> | null, claimed: number, reason: string | null, from: string | null, lang: Lang): string {

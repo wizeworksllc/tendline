@@ -9,6 +9,7 @@ import { audit } from "./audit.ts";
 import { authorizationsNow } from "./authorizations.ts";
 import { busyOf, monthOf, shareOfMonth, trendOf } from "./board-parts.ts";
 import { goalsForToday } from "./goals.ts";
+import { agencyRules } from "./holidays.ts";
 import { type Env, fail, zoneOf } from "./http.ts";
 import { myClientIds } from "./my-clients.ts";
 import { localToday } from "./reports.ts";
@@ -79,7 +80,7 @@ export function myBoardRoutes(db: Db) {
       return {
         today,
         now,
-        trend: await trendOf(tx, today, range, [me], ["hours", "visits", "on_time", "miles"]),
+        trend: await trendOf(tx, today, range, [me], (await agencyRules(tx)).payMiles ? ["hours", "visits", "on_time", "miles"] : ["hours", "visits", "on_time"]),
         month,
         busy: await busyOf(tx, today, [me], "weeks"),
         people: people.sort((a, b) => a.done / a.byToday - b.done / b.byToday),

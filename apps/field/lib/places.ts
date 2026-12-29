@@ -62,8 +62,9 @@ export const SECTIONS: readonly { id: PlaceSection; labelKey?: NavKey }[] = [
   { id: "myJob", labelKey: "myJob" },
 ];
 
-/** The places a person with these roles has. */
-export const placesFor = (roles: readonly StaffRole[]): FieldPlace[] => PLACES.filter((p) => !p.roles || p.roles.some((r) => roles.includes(r)));
+/** The places a person with these roles has. Time and mileage is Time and expenses where the agency does not pay for miles (D-175). */
+export const placesFor = (roles: readonly StaffRole[], milesPaid = true): FieldPlace[] =>
+  PLACES.filter((p) => !p.roles || p.roles.some((r) => roles.includes(r))).map((p) => (p.id === "time" && !milesPaid ? { ...p, labelKey: "timeAndExpenses" } : p));
 
 const under = (path: string, base: string) => path === base || path.startsWith(`${base}/`);
 

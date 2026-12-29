@@ -5,7 +5,7 @@ import { PAGE } from "@/components/app-bar";
 import { Fact } from "@/components/fact";
 import { CheckCard } from "@/components/visit/check-rows";
 import { Card, CardBody } from "@wizeworks/silicaui-react";
-import { visitCostWords } from "@tendline/i18n";
+import { visitCostsTitle } from "@tendline/i18n";
 import { CardHead } from "@/components/card-head";
 import { LogCosts } from "@/components/service-logs/log-costs";
 import { FACTS } from "@/components/visit/facts";
@@ -67,7 +67,7 @@ export default async function CheckOutPage({ params }: { params: Promise<{ id: s
             <div className="min-w-0 max-md:order-4">
               <Card>
                 <CardBody className="gap-3">
-                  <CardHead title={visitCostWords(words.lang).title} />
+                  <CardHead title={visitCostsTitle(v, words.lang)} />
                   <LogCosts visit={v} />
                 </CardBody>
               </Card>

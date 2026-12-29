@@ -45,6 +45,8 @@ export const SETTINGS_NAV: readonly SettingsGroup[] = [
       { slug: "onboarding", req: "STAFF-06", sprint: "", need: { cap: "staff_records", level: "write" } },
       // CAL-01 (D-86): whether staff may connect a calendar, and with which providers.
       { slug: "calendar-sync", req: "CAL-01", sprint: "", need: AGENCY, flag: "calendar_sync" },
+      // D-175: what the agency switches on and off in the app consultants use.
+      { slug: "consultant-app", req: "PLAT-07", sprint: "", need: AGENCY },
     ],
   },
   {
@@ -113,7 +115,7 @@ export const SET_UP = {
   incidents: ["incident-kinds"],
   staff: ["users", "onboarding", "supervision"],
   calendar: ["holidays", "calendar-sync"],
-  time: ["time-kinds", "mileage"],
+  time: ["time-kinds", "mileage", "consultant-app"],
   timeOff: ["time-off-kinds", "holidays"],
   payroll: ["payroll-file", "mileage", "time-kinds"],
   reports: ["report-deadlines", "supervision"],

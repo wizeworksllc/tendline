@@ -32,6 +32,8 @@ export function costsOf(v: Pick<VisitDetail, "trip" | "expenses">): Costs {
   };
 }
 
+export const visitAt = (id: string) => `/visits/${encodeURIComponent(id)}`;
+
 export type CostChange =
   | { kind: "miles"; miles: Costs["miles"] }
   | { kind: "delete"; id: string }
@@ -61,9 +63,8 @@ export function afterChange(was: Costs, x: CostChange): Costs {
   return { ...was, expenses: was.expenses.some((e) => e.key === saved.key) ? was.expenses.map((e) => (e.key === saved.key ? saved : e)) : [...was.expenses, saved] };
 }
 
-/** Null when it is saved, else what to say. `failed`: what to say when there is no answer to read. */
-export function sendCost(visitId: string, x: CostChange, failed: string, onProgress?: (percent: number) => void): Promise<string | null> {
-  const at = `/visits/${encodeURIComponent(visitId)}`;
+/** Null when it is saved, else what to say. `at`: the address of the visit or session. `failed`: what to say when there is no answer to read. */
+export function sendCost(at: string, x: CostChange, failed: string, onProgress?: (percent: number) => void): Promise<string | null> {
   const [method, url] = // slop-ok: HTTP methods
     x.kind === "miles" ? ["PUT", `${at}/mileage`] : x.kind === "delete" ? ["DELETE", `${at}/expenses/${x.id}`] : x.expense.id ? ["PUT", `${at}/expenses/${x.expense.id}`] : ["POST", `${at}/expenses`];
   let body: FormData | string | null = null;

@@ -1213,6 +1213,9 @@ export const agencySettings = app.table("agency_settings", {
   payrollExpenseCode: text("payroll_expense_code").notNull().default("REIMB"),
   /** 0056 (Q-29): the drive to a facility session is paid, and the next trip starts there. */
   mileageFacilitySessions: boolean("mileage_facility_sessions").notNull().default(true),
+  /** 0193 (D-175): what the consultant app shows. Null: never chosen, which counts as on. */
+  driveTimes: boolean("drive_times"),
+  payMiles: boolean("pay_miles"),
   /** 0058 (CONTENT-08): BCBAs may write and publish news and library items. */
   contentBcbaPublish: boolean("content_bcba_publish").notNull().default(false),
   /** 0179 (LMS-05): BCBAs may build training courses. */

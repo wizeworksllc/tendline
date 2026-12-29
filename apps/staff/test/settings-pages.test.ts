@@ -56,7 +56,7 @@ describe("settings pages follow the settings standard (D-132)", () => {
   });
 
   it("PLAT-07 D-132 switches sit in one card, one row each, and save with a toast", () => {
-    for (const name of ["general", "holidays", "mileage", "visit-verification", "sidebar"]) {
+    for (const name of ["general", "holidays", "mileage", "consultant-app", "visit-verification", "sidebar"]) {
       const src = read(`app/settings/${name}/page.tsx`);
       expect(src, name).toContain("<SwitchCard>");
       expect(src, name).not.toMatch(/<div className="py-4">\s*<RuleSwitch/);
