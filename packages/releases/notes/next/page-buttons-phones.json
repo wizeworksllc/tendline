@@ -1,0 +1,18 @@
+{
+  "kind": "fixed",
+  "apps": {
+    "staff": {},
+    "field": {}
+  },
+  "requirements": [
+    "PLAT-08"
+  ],
+  "en": {
+    "title": "Page buttons fit on a phone",
+    "text": "Under a long list, the page buttons were wider than a small phone. Now they fit."
+  },
+  "es": {
+    "title": "Los botones de página caben en el teléfono",
+    "text": "Debajo de una lista larga, los botones de página eran más anchos que un teléfono pequeño. Ahora caben."
+  }
+}

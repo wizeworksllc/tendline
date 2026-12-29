@@ -294,7 +294,7 @@ export const flowPassword = (mark: string) => `flow test ${mark.toLowerCase()} s
 // Field visits (flows 2, 3 and 8): a booked visit, a card to scan and a place to stand.
 
 /** Today and the time now on the browser's clock: "2026-12-11" and minutes since midnight. */
-function clockNow(): { day: string; minutes: number } {
+export function clockNow(): { day: string; minutes: number } {
   const now = new Date();
   const day = now.toLocaleDateString("en-CA", { timeZone: ZONE });
   const [h, m] = now.toLocaleTimeString("en-GB", { timeZone: ZONE, hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).split(":").map(Number);

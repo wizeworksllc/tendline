@@ -1,10 +1,11 @@
 "use client";
 
-import { Pagination, Select } from "@wizeworks/silicaui-react";
+import { Select } from "@wizeworks/silicaui-react";
 import { LIST_SIZES, listSize, sortValue, type ListSort } from "@tendline/contracts";
 import type { ListPageWords } from "@tendline/i18n";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "../../icons";
 import { barHref } from "../filter-bar/filter-bar";
+import { PageButtons } from "./page-buttons";
 import { nextSort, type SortColumn } from "./sort";
 
 export { firstSort, nextSort, sortOptions, type SortColumn } from "./sort";
@@ -67,12 +68,11 @@ export function ListFoot({ page, total, at, turn, words: w }: { page: number; to
         )}
       </div>
       {pages > 1 && (
-        <Pagination
+        <PageButtons
           page={page}
           count={pages}
-          onValueChange={(next: number) => turn(barHref(at.path, at.params, next > 1 ? { page: String(next) } : {}))}
-          color="primary"
-          aria-label={w.pages}
+          onTurn={(next) => turn(barHref(at.path, at.params, next > 1 ? { page: String(next) } : {}))}
+          label={w.pages}
           className="max-sm:mx-auto"
         />
       )}

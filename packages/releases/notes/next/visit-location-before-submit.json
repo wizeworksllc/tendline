@@ -1,0 +1,20 @@
+{
+  "kind": "fixed",
+  "apps": {
+    "staff": {
+      "place": "visits"
+    }
+  },
+  "requirements": [
+    "VISIT-30",
+    "VISIT-35"
+  ],
+  "en": {
+    "title": "An open visit always shows its location",
+    "text": "After check-in, or with typed times, the location was missing until the log was submitted. Now you see it the whole time."
+  },
+  "es": {
+    "title": "Una visita abierta siempre muestra su ubicación",
+    "text": "Después de la entrada, o con horas escritas a mano, la ubicación no se veía hasta enviar el registro. Ahora se ve todo el tiempo."
+  }
+}
