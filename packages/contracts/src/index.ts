@@ -1223,6 +1223,121 @@ export interface ImportResult {
   updated: number;
 }
 
+/**
+ * D-176: where each of the file's own columns goes, by the name in its first row. null is "Do not import".
+ * Sent as the form field `map` (JSON) beside the file; with no map the file uses the template's names.
+ */
+export type ImportMap = Record<string, ImportColumn | null>;
+
+/** How a column's match was found, strongest first: the last import's choice, the template's name, the same letters, another name for it. */
+export const IMPORT_MATCH_HOW = ["remembered", "template", "similar", "alias"] as const;
+export type ImportMatchHow = (typeof IMPORT_MATCH_HOW)[number];
+
+/**
+ * D-176: other names a spreadsheet gives a Tendline column. Compared like the column names, without
+ * case, spaces or punctuation, and only among the columns of the kind being imported.
+ */
+export const IMPORT_ALIASES: Partial<Record<ImportColumn, readonly string[]>> = {
+  first_name: ["first", "given name", "fname"],
+  last_name: ["last", "surname", "family name", "lname"],
+  preferred_name: ["nickname", "goes by"],
+  date_of_birth: ["dob", "birth date", "birthday", "born"],
+  uci: ["uci #", "uci number", "uci no"],
+  client_uci: ["uci", "uci #", "uci number", "individual uci"],
+  regional_center: ["rc", "center", "regional centre"],
+  services: ["service"],
+  language: ["primary language", "lang"],
+  address: ["street", "street address", "address 1", "address line 1"],
+  zip: ["zip code", "postal code"],
+  coordinator_name: ["service coordinator", "sc", "sc name", "coordinator"],
+  coordinator_email: ["sc email"],
+  coordinator_phone: ["sc phone"],
+  name: ["full name", "contact name", "staff name", "employee name"],
+  relationship: ["relation", "relationship to individual"],
+  who_they_are: ["detail", "description"],
+  phone: ["phone number", "telephone", "mobile", "cell"],
+  email: ["email address"],
+  contact_by: ["contact method", "reach by", "preferred contact"],
+  release_ends: ["release expires", "release end date", "roi expires"],
+  job_title: ["title", "position"],
+  roles: ["role"],
+  languages: ["language", "languages spoken"],
+  start_date: ["start", "hire date", "date hired", "auth start"],
+  end_date: ["end", "auth end"],
+  payroll_id: ["employee id", "employee number", "payroll number"],
+  service_code: ["service", "code"],
+  authorization_number: ["authorization", "auth #", "auth number", "authorization #"],
+  units: ["units authorized", "authorized units"],
+  customer_name: ["customer", "name", "agency", "facility"],
+  contact: ["attention", "attn"],
+  invoice_email: ["email", "billing email"],
+  days_to_pay: ["terms", "net days", "payment terms"],
+};
+
+/** "First Name", "first_name" and "FIRST-NAME" are the same letters. */
+export const importKey = (name: string): string =>
+  name
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "");
+
+/**
+ * D-176: Tendline's match for each of the file's columns, in the file's order: the last import's choice
+ * first, then the template's name, then the same letters, then another name for it. A Tendline column
+ * goes to one file column only, the strongest match; the others get none and wait for a pick.
+ */
+export function suggestImportMatches(kind: ImportKind, headers: readonly string[], remembered: ImportMap = {}): { column: ImportColumn | null; how: ImportMatchHow | null }[] {
+  const columns: readonly ImportColumn[] = IMPORT_COLUMNS[kind];
+  const found = headers.map((raw, i) => {
+    const header = raw.trim();
+    const key = importKey(header);
+    const kept = Object.hasOwn(remembered, header) ? remembered[header] : undefined;
+    if (kept === null) return { i, column: null, how: "remembered" as const, rank: 0 };
+    if (kept && columns.includes(kept)) return { i, column: kept, how: "remembered" as const, rank: 0 };
+    const exact = columns.find((col) => col === header);
+    if (exact) return { i, column: exact, how: "template" as const, rank: 1 };
+    const similar = columns.find((col) => key && importKey(col) === key);
+    if (similar) return { i, column: similar, how: "similar" as const, rank: 2 };
+    const alias = columns.find((col) => key && IMPORT_ALIASES[col]?.some((a) => importKey(a) === key));
+    if (alias) return { i, column: alias, how: "alias" as const, rank: 3 };
+    return { i, column: null, how: null, rank: 4 };
+  });
+  const taken = new Set<ImportColumn>();
+  const out: { column: ImportColumn | null; how: ImportMatchHow | null }[] = headers.map(() => ({ column: null, how: null }));
+  for (const f of [...found].sort((a, b) => a.rank - b.rank || a.i - b.i)) {
+    if (f.column === null) {
+      out[f.i] = { column: null, how: f.how };
+      continue;
+    }
+    if (taken.has(f.column)) continue;
+    taken.add(f.column);
+    out[f.i] = { column: f.column, how: f.how };
+  }
+  return out;
+}
+
+/** One of the file's columns, with its first few values and Tendline's match. */
+export interface ImportHeader {
+  /** The name in the file's first row. */
+  header: string;
+  /** Up to 3 of its first values that are not empty, for the person to see what the column holds. Never kept. */
+  samples: string[];
+  column: ImportColumn | null;
+  /** How the match was found; null when there is none. "remembered" with column null is "Do not import" chosen last time. */
+  how: ImportMatchHow | null;
+}
+
+/** POST /api/v1/settings/import/:kind/columns: the file's columns, matched where Tendline can. Nothing is saved. */
+export interface ImportColumns {
+  kind: ImportKind;
+  headers: ImportHeader[];
+  /** Rows under the first row. */
+  rows: number;
+  /** Problems with the file itself: empty, a column name twice, too many rows. */
+  fileProblems: string[];
+}
+
 /** GET /api/v1/clients/:id/plans: every version of every plan, newest version first within each plan. */
 export interface ClientPlans {
   items: PlanSummary[];

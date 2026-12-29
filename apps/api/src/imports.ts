@@ -7,7 +7,7 @@
 import { Hono, type Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { and, eq, inArray, isNull, sql } from "drizzle-orm";
-import { auditEvents, authorizations, clientContacts, clients, customers, facilities, regionalCenters, staff, vendorServices, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, authorizations, clientContacts, clients, customers, facilities, importMatches, regionalCenters, staff, vendorServices, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   IMPORT_COLUMNS,
   IMPORT_KINDS,
@@ -16,7 +16,11 @@ import {
   IMPORT_REQUIRED,
   PRIVATE_PAY_SERVICES,
   PRIVATE_PAY_USUAL_UNIT,
+  suggestImportMatches,
+  type ImportColumn,
+  type ImportColumns,
   type ImportKind,
+  type ImportMap,
   type ImportPreview,
   type ImportResult,
   type ImportRow,
@@ -82,20 +86,71 @@ interface Ctx {
   cardPrefix: string | null;
 }
 
+/** The file's own column names as written in its first row, and the problems a name can have. */
+function namesOf(table: string[][]): { names: string[]; problems: string[] } {
+  const problems: string[] = [];
+  const names = (table[0] ?? []).map((h) => h.trim());
+  if (!table.length) problems.push("The file is empty. Its first row must name the columns");
+  const seen = new Set<string>();
+  for (const h of names) {
+    if (h && seen.has(h)) problems.push(`Column "${h}" is in the file twice. Give each column its own name`);
+    seen.add(h);
+  }
+  return { names, problems };
+}
+
+/**
+ * D-176: the Tendline column each of the file's columns goes into ("" for none), by the person's matches.
+ * Every column of the file needs a match, a Tendline column takes one file column at most, and a required
+ * one needs a column.
+ */
+function mapped(kind: ImportKind, names: string[], map: ImportMap, problems: string[]): string[] {
+  const columns: readonly string[] = IMPORT_COLUMNS[kind];
+  const header: string[] = names.map((h) => {
+    if (!h) return "";
+    if (!Object.hasOwn(map, h)) {
+      problems.push(`Column "${h}" has no match. Choose where it goes, or Do not import`);
+      return "";
+    }
+    const col = map[h];
+    if (col === null) return "";
+    if (typeof col !== "string" || !columns.includes(col)) {
+      problems.push(`Column "${h}" goes into "${String(col)}", which is not one Tendline takes for ${kind}`);
+      return "";
+    }
+    return col;
+  });
+  const into = new Set<string>();
+  for (const col of header) {
+    if (col && into.has(col)) problems.push(`Two columns go into "${col}". Choose one`);
+    into.add(col);
+  }
+  for (const col of IMPORT_REQUIRED[kind] as readonly string[]) if (names.length && !header.includes(col)) problems.push(`Nothing goes into "${col}", which every row needs`);
+  return header;
+}
+
 /** The file read and checked. Saving runs `save` for every row, only when nothing has a problem. */
-async function check(tx: Tx, kind: ImportKind, text: string, ctx: Ctx): Promise<{ preview: ImportPreview; saves: Save[] }> {
+async function check(tx: Tx, kind: ImportKind, text: string, ctx: Ctx, map: ImportMap | null): Promise<{ preview: ImportPreview; saves: Save[] }> {
   const columns: readonly string[] = IMPORT_COLUMNS[kind];
   const required: readonly string[] = IMPORT_REQUIRED[kind];
   const table = parseCsv(text);
   const fileProblems: string[] = [];
-  const header = (table[0] ?? []).map(columnName);
-  if (!table.length) fileProblems.push("The file is empty. Start from the template, which has the column names in its first row");
-  for (const h of header) if (h && !columns.includes(h)) fileProblems.push(`Column "${h}" is not one Tendline takes for ${kind}. Use the template's column names`);
-  for (const col of required) if (table.length && !header.includes(col)) fileProblems.push(`The file has no "${col}" column, which every row needs`);
-  const seen = new Set<string>();
-  for (const h of header) {
-    if (h && seen.has(h)) fileProblems.push(`Column "${h}" is in the file twice`);
-    seen.add(h);
+  let header: string[];
+  if (map) {
+    const { names, problems } = namesOf(table);
+    fileProblems.push(...problems);
+    header = mapped(kind, names, map, fileProblems);
+  } else {
+    // No matches sent: the file uses the template's names, as before D-176.
+    header = (table[0] ?? []).map(columnName);
+    if (!table.length) fileProblems.push("The file is empty. Start from the template, which has the column names in its first row");
+    for (const h of header) if (h && !columns.includes(h)) fileProblems.push(`Column "${h}" is not one Tendline takes for ${kind}. Use the template's column names`);
+    for (const col of required) if (table.length && !header.includes(col)) fileProblems.push(`The file has no "${col}" column, which every row needs`);
+    const seen = new Set<string>();
+    for (const h of header) {
+      if (h && seen.has(h)) fileProblems.push(`Column "${h}" is in the file twice`);
+      seen.add(h);
+    }
   }
   const body = table.slice(1);
   if (body.length > IMPORT_MAX_ROWS) fileProblems.push(`The file has ${body.length} rows. Import at most ${IMPORT_MAX_ROWS} at a time`);
@@ -367,16 +422,29 @@ const CHECKERS: Record<ImportKind, Checker> = {
   },
 };
 
+/** D-176: the file's matches added to the kind's earlier ones, the file's own winning. Answers what this file used. */
+async function remember(tx: Tx, c: Context<Env>, kind: ImportKind, map: ImportMap, names: string[]): Promise<ImportMap> {
+  const used: ImportMap = Object.fromEntries(names.filter((h) => h && Object.hasOwn(map, h)).map((h) => [h, map[h] as ImportColumn | null]));
+  const [had] = await tx.select({ matches: importMatches.matches }).from(importMatches).where(eq(importMatches.kind, kind));
+  const matches = { ...had?.matches, ...used };
+  await tx
+    .insert(importMatches)
+    .values({ kind, matches, updatedBy: c.var.userId })
+    .onConflictDoUpdate({ target: [importMatches.tenantId, importMatches.kind], set: { matches, updatedAt: new Date(), updatedBy: c.var.userId } });
+  return used;
+}
+
 export function importRoutes(db: Db, geocoding: GeocodingAdapter, cardPlace?: CardPlaceOf) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
   const limit = bodyLimit({ maxSize: IMPORT_MAX_BYTES + 64 * 1024, onError: (c) => fail(c, 400, "TOO_LARGE", "The file must be 2 MB or smaller") });
 
-  /** The kind from the path and the file's text, read in memory only. */
-  async function read(c: Context<Env>): Promise<{ kind: ImportKind; text: string } | null> {
+  /** The kind from the path, the file's text, read in memory only, and the column matches sent with it (D-176). */
+  async function read(c: Context<Env>): Promise<{ kind: ImportKind; text: string; name: string; map: ImportMap | null } | null> {
     const kind = IMPORT_KINDS.find((k) => k === c.req.param("kind"));
     if (!kind) return null;
     const form = await c.req.parseBody().catch(() => null);
+    const map = mapOf(form?.map);
     const file = form?.file;
     if (!(file instanceof File) || file.size === 0) throw new Invalid("Choose a CSV file to import");
     if (file.size > IMPORT_MAX_BYTES) throw new Invalid("The file must be 2 MB or smaller");
@@ -388,17 +456,55 @@ export function importRoutes(db: Db, geocoding: GeocodingAdapter, cardPlace?: Ca
       throw new Invalid("The file is not UTF-8 text. Save it from the spreadsheet as CSV UTF-8");
     }
     if (text.includes("\u0000")) throw new Invalid("This file is not a CSV. Save it from the spreadsheet as CSV UTF-8");
-    return { kind, text };
+    return { kind, text, name: file.name, map };
   }
 
+  /** The matches as sent: an object of column names to a Tendline column name or null. The values are checked with the file. */
+  function mapOf(sent: unknown): ImportMap | null {
+    if (sent === undefined) return null;
+    let map: unknown;
+    try {
+      map = typeof sent === "string" ? JSON.parse(sent) : null;
+    } catch {
+      map = null;
+    }
+    const fine = typeof map === "object" && map !== null && !Array.isArray(map) && Object.values(map).every((v) => v === null || typeof v === "string");
+    if (!fine) throw new Invalid("The column matches could not be read. Match the columns again");
+    return map as ImportMap;
+  }
+
+  /** The last matches for this kind, to match the next file of the same layout (D-176). */
+  const rememberedOf = async (tx: Tx, kind: ImportKind): Promise<ImportMap> =>
+    (await tx.select({ matches: importMatches.matches }).from(importMatches).where(eq(importMatches.kind, kind)))[0]?.matches ?? {};
+
   const ctxOf = async (c: Context<Env>): Promise<Ctx> => ({ c, geocoding, cardPrefix: cardPlace ? (await cardPlace(c)).prefix : null });
+
+  // D-176: the file's own columns, a few of their first values, and Tendline's match for each. Nothing is saved
+  // and nothing is audited: the values are the person's own file, read back to them, and no record was opened.
+  r.post("/settings/import/:kind/columns", limit, async (c) => {
+    const got = await read(c);
+    if (!got) return fail(c, 404, "NOT_FOUND", "No such import");
+    const table = parseCsv(got.text);
+    const { names, problems } = namesOf(table);
+    const body = table.slice(1);
+    if (body.length > IMPORT_MAX_ROWS) problems.push(`The file has ${body.length} rows. Import at most ${IMPORT_MAX_ROWS} at a time`);
+    const remembered = await inTenant(c, (tx) => rememberedOf(tx, got.kind));
+    const kept = names.filter(Boolean);
+    const matches = suggestImportMatches(got.kind, kept, remembered);
+    const headers = kept.map((header, i) => {
+      const at = names.indexOf(header);
+      const samples = body.map((cells) => (cells[at] ?? "").trim()).filter(Boolean).slice(0, 3).map((v) => (v.length > 60 ? `${v.slice(0, 59)}…` : v));
+      return { header, samples, ...matches[i]! };
+    });
+    return c.json({ kind: got.kind, headers, rows: body.length, fileProblems: problems } satisfies ImportColumns);
+  });
 
   // Every row with its problems. Nothing is saved, and nothing is written to the audit log: no record was opened.
   r.post("/settings/import/:kind/preview", limit, async (c) => {
     const got = await read(c);
     if (!got) return fail(c, 404, "NOT_FOUND", "No such import");
     const ctx = await ctxOf(c);
-    const { preview } = await inTenant(c, (tx) => check(tx, got.kind, got.text, ctx));
+    const { preview } = await inTenant(c, (tx) => check(tx, got.kind, got.text, ctx, got.map));
     return c.json(preview);
   });
 
@@ -408,12 +514,15 @@ export function importRoutes(db: Db, geocoding: GeocodingAdapter, cardPlace?: Ca
     if (!got) return fail(c, 404, "NOT_FOUND", "No such import");
     const ctx = await ctxOf(c);
     const result = await inTenant(c, async (tx): Promise<ImportResult | ImportPreview> => {
-      const { preview, saves } = await check(tx, got.kind, got.text, ctx);
+      const { preview, saves } = await check(tx, got.kind, got.text, ctx, got.map);
       if (preview.fileProblems.length || preview.withProblems || !preview.rows.length) return preview;
       for (const save of saves) await save(tx);
       const updated = preview.rows.filter((row) => row.action === "update").length;
       const added = preview.rows.length - updated;
-      await tx.insert(auditEvents).values(audit(c, "create", "import", null, null, { kind: got.kind, count: preview.rows.length, added, updated }));
+      // D-176: the matches are kept for the next file of the same layout, and named in the import's audit row.
+      // Column names and codes only, never a cell.
+      const matches = got.map ? await remember(tx, c, got.kind, got.map, namesOf(parseCsv(got.text)).names) : null;
+      await tx.insert(auditEvents).values(audit(c, "create", "import", null, null, { kind: got.kind, count: preview.rows.length, added, updated, ...(matches ? { matches } : {}) }));
       return { kind: got.kind, added, updated };
     });
     if ("rows" in result) {

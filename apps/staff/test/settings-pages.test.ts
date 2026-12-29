@@ -15,13 +15,22 @@ const pages = readdirSync(`${here}../app/settings`, { withFileTypes: true })
 /** Pages refitted to the index page standard (D-131), which keep their own heading rows. */
 const OWN_HEADINGS = ["users", "audit-log"];
 
+/** Step-by-step pages (D-174): the title, the step line and one card a step, never the settings sub-menu. */
+const STEP_PAGES = ["import"];
+
 /** D-132, the settings page standard (layout.md, Settings pages). */
 describe("settings pages follow the settings standard (D-132)", () => {
   it("PLAT-07 D-132 every page sits in the settings frame or the person's own frame", () => {
-    for (const name of pages) {
+    for (const name of pages.filter((p) => !STEP_PAGES.includes(p))) {
       const src = read(`app/settings/${name}/page.tsx`);
       expect(src.includes("<SettingsPage") || src.includes("<YouPage"), name).toBe(true);
     }
+  });
+
+  it("PLAT-08 PLAT-13 D-174 a step-by-step settings page uses the step parts, with the breadcrumb back to Settings", () => {
+    const src = read("app/settings/import/import-wizard.tsx");
+    for (const part of ["<WizardTitle", "<WizardSteps", "<WizardCard", "<WizardFoot", "<WizardProblems", "<WizardReview", "<WizardDone", "<Breadcrumb"]) expect(src).toContain(part);
+    expect(src).toContain(`href="/settings"`);
   });
 
   it("PLAT-07 D-132 a page's sections use the shared section, never a heading row of their own", () => {

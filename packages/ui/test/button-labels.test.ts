@@ -44,6 +44,7 @@ const MAX_WORDS: Record<Lang, number> = { en: 3, es: 4 };
  */
 const ALLOW: Record<string, string> = {
   "apps/field/app/visits/[id]/check-in/scanner.tsx w.byHand": "“Check in by hand” is the name of the step, as on its own screen (D-95)",
+  "apps/staff/app/settings/import/import-wizard.tsx w.importN": "D-174: the last step of a step-by-step page names what happens, with the count (“Import 42 individuals”)",
 };
 
 function sources(dir: string, out: string[] = []): string[] {

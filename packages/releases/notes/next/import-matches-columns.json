@@ -1,0 +1,25 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations"
+      ],
+      "place": "settings"
+    }
+  },
+  "website": true,
+  "requirements": [
+    "PLAT-13",
+    "PLAT-08"
+  ],
+  "en": {
+    "title": "Import your own spreadsheet, step by step",
+    "text": "Settings: Import now takes your own column names. Match each column to Tendline's, check every row, then import. Next time, the same layout is matched already."
+  },
+  "es": {
+    "title": "Importe su propia hoja de cálculo, paso a paso",
+    "text": "Configuración: Importar ahora acepta sus propios nombres de columna. Una cada columna con las de Tendline, revise cada fila e importe. La próxima vez, el mismo formato ya viene unido."
+  }
+}
