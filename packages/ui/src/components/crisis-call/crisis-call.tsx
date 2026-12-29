@@ -121,7 +121,7 @@ export function CrisisCallButton({ place }: { place: "sidebar" | "rail" | "bar" 
   const { w, open, link: Link } = shared;
   const rail = place === "rail";
   const words = clock === null ? w.title : `${place === "bar" ? w.backShort : w.back} · ${clock}`;
-  const look = { sidebar: "w-full shrink-0", rail: "mx-auto shrink-0", bar: "shrink-0 px-3 whitespace-nowrap lg:hidden", panel: "whitespace-nowrap lg:hidden" }[place];
+  const look = { sidebar: "w-full shrink-0", rail: "mx-auto shrink-0", bar: "shrink-0 px-3 whitespace-nowrap max-[359px]:px-2 lg:hidden", panel: "whitespace-nowrap lg:hidden" }[place];
   const toCall = () => document.querySelector("[data-crisis-frame]")?.scrollIntoView({ block: "start" });
   const button = (
     <Button
@@ -133,7 +133,8 @@ export function CrisisCallButton({ place }: { place: "sidebar" | "rail" | "bar" 
       aria-label={rail ? (clock === null ? w.title : w.back) : undefined}
       {...(call?.href ? { render: <Link href={call.href} /> } : { onClick: call ? toCall : open })}
     >
-      <Phone aria-hidden />
+      {/* The smallest phones have no room for the icon and the Spanish words: the words stay. */}
+      <Phone aria-hidden className={place === "bar" ? "max-[359px]:hidden" : undefined} />
       {!rail && <span className={clock === null ? undefined : "tabular-nums"}>{words}</span>}
     </Button>
   );

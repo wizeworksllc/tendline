@@ -34,7 +34,7 @@ export function AppBar({
 }) {
   return (
     <>
-      <Navbar data-app-bar className="sticky top-0 z-20 shrink-0 gap-2 lg:hidden">
+      <Navbar data-app-bar className="sticky top-0 z-20 shrink-0 gap-1 min-[360px]:gap-2 lg:hidden">
         {start ?? <BarTenant />}
         <span className="flex-1" />
         <CrisisCallButton place="bar" />

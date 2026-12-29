@@ -20,7 +20,7 @@ Every app people work in has this sidebar on a laptop or desktop: it says "you a
 
 ### The Crisis call button (NAV-16, CRISIS-07, D-162)
 
-The office and consultant apps have one red button, first in the sidebar, above Search and outside the part that scrolls. In the rail it is its icon with a tooltip; under 1024 px it is in the top bar of every page. It is `CrisisCallButton` from `@tendline/ui/crisis-call`, drawn by `AppSidebar` and by the consultant app's bars, and it shows only inside that app's `CrisisCall` provider, so the console and the portal have none. No other button in the navigation is red. While a call is open it says "Back to call" with the time. Crisis mode dims the navigation, but not this button.
+The office and consultant apps have one red button, first in the sidebar, above Search and outside the part that scrolls. In the rail it is its icon with a tooltip; under 1024 px it is in the top bar of every page, and under 360 px there it has its words without the icon, so the Spanish ones fit. It is `CrisisCallButton` from `@tendline/ui/crisis-call`, drawn by `AppSidebar` and by the consultant app's bars, and it shows only inside that app's `CrisisCall` provider, so the console and the portal have none. No other button in the navigation is red. While a call is open it says "Back to call" with the time. Crisis mode dims the navigation, but not this button.
 
 ## 2. Where the code goes
 
