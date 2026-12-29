@@ -4,6 +4,7 @@
 import { randomUUID } from "node:crypto";
 import { eq, sql } from "drizzle-orm";
 import {
+  importMatches,
   agencySettings,
   specialReportEntries,
   specialReports,
@@ -576,6 +577,14 @@ export const fixtures: Record<string, Fixture> = {
       .insert(noteTemplates)
       .values({ service: "fbs", version: 99, name: "Fixture note", fields: [], ...withTenantId(tenantId) })
       .returning({ id: noteTemplates.id });
+    return r!.id;
+  },
+  // D-176: column names and codes only, never a cell.
+  import_matches: async (tx, tenantId) => {
+    const [r] = await tx
+      .insert(importMatches)
+      .values({ kind: "clients", matches: { "First Name": "first_name", Notes: null }, ...withTenantId(tenantId) })
+      .returning({ id: importMatches.id });
     return r!.id;
   },
   service_log_templates: async (tx, tenantId) => {
