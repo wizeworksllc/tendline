@@ -31,6 +31,21 @@ afterAll(async () => {
   await db?.drop();
 });
 
+describe("VISIT-01 visits on dev", () => {
+  it("VISIT-01 no visit is checked into later than now", async () => {
+    const [row] = await run<{ ahead: number }>(sql`select count(*)::int as ahead from app.visits where check_in_at > now()`);
+    expect(row!.ahead).toBe(0);
+  });
+
+  it("VISIT-01 nobody has two visits at once", async () => {
+    const clashes = await run<{ who: string; one: string; other: string }>(sql`
+      select p.name as who, to_char(a.scheduled_start, 'MM-DD HH24:MI') || to_char(a.scheduled_end, '-HH24:MI ') || a.status as one, to_char(b.scheduled_start, 'HH24:MI') || to_char(b.scheduled_end, '-HH24:MI ') || b.status as other
+      from app.visits a join app.visits b on b.staff_id = a.staff_id and b.id > a.id and b.scheduled_start < a.scheduled_end and b.scheduled_end > a.scheduled_start join app.staff p on p.id = a.staff_id
+      where a.status not in ('cancelled', 'missed') and b.status not in ('cancelled', 'missed')`);
+    expect(clashes.map((c) => ({ ...c }))).toEqual([]);
+  });
+});
+
 describe("VISIT-31 a supervisor service on dev", () => {
   it("VISIT-31 gives the supervisor's work its own code, with authorizations and this month's visits by BCBAs", async () => {
     const [row] = await run<{ services: number; authorizations: number; visits: number; others: number; clashes: number }>(sql`
@@ -169,10 +184,12 @@ describe("GOAL-06 full charts for the portal's family login on dev (D-87)", () =
       select g.id, count(d.id)::int as n
       from app.goals g join app.client_contacts k on k.client_id = g.client_id left join app.visit_goal_data d on d.goal_id = g.id
       where k.email = ${PORTAL_FAMILY_EMAIL} and k.archived_at is null and g.status = 'active' group by g.id`;
-    // Dev as it was: only the first two visits have goal data, and the days of the rest are free.
+    // Dev as it was: only the first two visits have goal data. The rest used hours, which can be
+    // nearly all of the authorization, so the count starts again and the new ones have room.
     await withTenant(db.owner.db, { tenantId: tk }, async (tx) => {
       const later = sql`(select v.id from app.visits v join app.client_contacts k on k.client_id = v.client_id where k.email = ${PORTAL_FAMILY_EMAIL} and v.check_in_at is not null order by v.check_in_at offset 2)`;
       await tx.execute(sql`delete from app.visit_goal_data where visit_id in ${later}`);
+      await tx.execute(sql`update app.authorizations set units_used = 0 where client_id in (select client_id from app.client_contacts where email = ${PORTAL_FAMILY_EMAIL} and archived_at is null)`);
     });
     const before = await run<{ n: number }>(points);
     expect(before.length).toBeGreaterThan(0);

@@ -126,6 +126,8 @@ export async function seedVisits(tx: Tx, slug: string): Promise<number> {
   for (const d of days) {
     if (d.dow > 5) continue;
     const taken = new Map<string, number>();
+    /** When each consultant's visit before ends: a long one that started late runs past the next start time. */
+    const busyUntil = new Map<string, number>();
     for (const p of plan) {
       if (!p.weekdays.includes(d.dow)) continue;
       if (d.day < p.auth.startDate || d.day > p.auth.endDate) continue;
@@ -133,7 +135,8 @@ export async function seedVisits(tx: Tx, slug: string): Promise<number> {
       if (slotIndex >= SLOTS.length) continue;
       taken.set(p.consultant.id, slotIndex + 1);
 
-      const startMin = SLOTS[slotIndex]! + r.pick([0, 0, 15, 30]);
+      const startMin = Math.max(SLOTS[slotIndex]! + r.pick([0, 0, 15, 30]), busyUntil.get(p.consultant.id) ?? 0);
+      busyUntil.set(p.consultant.id, startMin + p.minutes);
       const start = instant(d.noon, startMin);
       const end = instant(d.noon, startMin + p.minutes);
       const base: Insert = {
@@ -166,6 +169,11 @@ export async function seedVisits(tx: Tx, slug: string): Promise<number> {
       const manual = flag?.code === "MANUAL_CHECKIN";
       const late = flag?.code === "OFF_SCHEDULE" ? flag.minutes! : r.int(-6, 12);
       const checkIn = new Date(start.getTime() + late * 60_000);
+      // Late, and not there yet: still booked.
+      if (checkIn.getTime() > now.getTime()) {
+        rows.push(base);
+        continue;
+      }
       const length = flag?.code === "DURATION_UNUSUAL" ? flag.minutes! : p.minutes + r.int(-12, 10);
       const checkOut = new Date(checkIn.getTime() + length * 60_000);
       const ongoing = checkOut.getTime() > now.getTime();

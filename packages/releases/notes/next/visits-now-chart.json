@@ -1,0 +1,17 @@
+{
+  "kind": "fixed",
+  "apps": {
+    "staff": {}
+  },
+  "requirements": [
+    "VISIT-01"
+  ],
+  "en": {
+    "title": "Visits right now counts a new check-in at once",
+    "text": "The small chart on Today now adds a visit the moment somebody checks in, the same as the number above it."
+  },
+  "es": {
+    "title": "Las visitas de ahora cuentan al instante",
+    "text": "La gráfica pequeña de Hoy suma la visita en cuanto alguien registra su llegada, igual que el número de arriba."
+  }
+}

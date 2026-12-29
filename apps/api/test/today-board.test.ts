@@ -8,6 +8,7 @@ import { seedDev } from "@tendline/db/dev-seed";
 import { BOARD_NOW_MINUTES, BOARD_REFERRAL_DAYS, type HoursReport, type MyBoard, type StaffRole, type TodayBoard, type UsageMonth } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 import { boardDays } from "../src/board-parts.ts";
+import { nowBars } from "../src/today-board.ts";
 
 let t: TestDatabase;
 const host = "app.tk.localhost";
@@ -59,6 +60,15 @@ describe("Today's numbers for the office (DASH-01, D-173)", () => {
     expect(last(b.month.done)).toBeCloseTo(hours.rows.reduce((a, r) => a + r.hours, 0), 0);
     expect(b.month.days).toHaveLength(b.month.needed!.length);
     expect(b.month.booked[0]).toBeGreaterThanOrEqual(last(b.month.done));
+  });
+
+  it("VISIT-01 the last bar counts a visit from the moment of its check-in, and one that just ended", () => {
+    const lastTwo = (since: number, until: number | null) => nowBars([{ since, until }]).slice(-2);
+    expect(lastTwo(0, null)).toEqual([0, 1]);
+    expect(lastTwo(40, null)).toEqual([1, 1]);
+    expect(lastTwo(40, 5)).toEqual([1, 1]);
+    expect(lastTwo(40, BOARD_NOW_MINUTES)).toEqual([1, 0]);
+    expect(nowBars([{ since: null, until: null }])).toEqual(nowBars([]));
   });
 
   it("VISIT-01 APPR-01 DASH-02 each card counts what its page counts", async () => {

@@ -65,6 +65,15 @@ export function hoursBy<T>(rows: readonly T[], share: number, of: (row: T) => { 
   return [...out.values()].map((x) => ({ ...x, done: round1(x.done), authorized: round1(x.authorized), byToday: round1(x.authorized * share) })).filter((x) => x.authorized > 0);
 }
 
+/** VISIT-01: how many visits were under way in each quarter hour, the last one ending now. `since` and `until` are the minutes since check-in and check-out. */
+export function nowBars(rows: readonly { since: number | null; until: number | null }[]): number[] {
+  return Array.from({ length: BOARD_NOW_BARS }, (_, i) => {
+    const ends = (BOARD_NOW_BARS - 1 - i) * BOARD_NOW_MINUTES;
+    // A visit checked into this minute is 0 minutes in, and counts.
+    return rows.filter((r) => r.since !== null && r.since >= ends && (r.until ?? -1) < ends + BOARD_NOW_MINUTES).length;
+  });
+}
+
 /** VISIT-01: the visits under way, the one that ends first on top, and how many there were in the last hours. */
 async function rightNow(tx: Tx, day: string): Promise<TodayBoard["rightNow"]> {
   const rows = await tx.execute<{ id: string; first_name: string; last_name: string; staff: string; since: number | null; until: number | null; booked: number; left: number; open: boolean }>(sql`
@@ -74,16 +83,11 @@ async function rightNow(tx: Tx, day: string): Promise<TodayBoard["rightNow"]> {
     from app.visits v join app.clients k on k.id = v.client_id join app.staff p on p.id = v.staff_id
     where v.status not in ('cancelled', 'missed') and v.scheduled_start >= ${dayStart(day)} and v.scheduled_start < ${dayStart(day, 1)}
     order by v.scheduled_end`);
-  const bars = Array.from({ length: BOARD_NOW_BARS }, (_, i) => {
-    // The bar's quarter hour, as minutes before now; the last one ends now.
-    const ends = (BOARD_NOW_BARS - 1 - i) * BOARD_NOW_MINUTES;
-    return rows.filter((r) => r.since !== null && r.since > ends && (r.until ?? -1) < ends + BOARD_NOW_MINUTES).length;
-  });
   const under = rows.filter((r) => r.open);
   return {
     underWay: under.length,
     ofToday: rows.length,
-    bars,
+    bars: nowBars(rows),
     visits: under.slice(0, ROWS).map((r) => ({ id: r.id, client: { firstName: r.first_name, lastName: r.last_name }, staff: r.staff, minutes: Math.max(0, r.since ?? 0), booked: r.booked, left: r.left })),
   };
 }

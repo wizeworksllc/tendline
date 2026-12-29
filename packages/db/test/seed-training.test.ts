@@ -104,7 +104,12 @@ describe("VISIT-01 the browser tests' consultant", () => {
         where s.name = ${FIELD_LOGIN} and a.scheduled_start::date = current_date and a.status <> 'cancelled' and b.status <> 'cancelled'`),
     );
     expect(overlaps.length).toBe(0);
-    expect(await withTenant(db.app.db, { tenantId: tk }, (tx) => seedFieldDay(tx, "tk"))).toBe(0);
+    // Both runs at one moment (a transaction has one now()): a minute later there can be room for a visit under way.
+    const again = await withTenant(db.app.db, { tenantId: tk }, async (tx) => {
+      await seedFieldDay(tx, "tk");
+      return seedFieldDay(tx, "tk");
+    });
+    expect(again).toBe(0);
   });
 });
 
