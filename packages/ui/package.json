@@ -69,6 +69,7 @@
     "./today-board": "./src/components/today-board/index.ts",
     "./record-tabs": "./src/components/record-tabs/record-tabs.tsx",
     "./record-parts": "./src/components/record-parts/record-parts.tsx",
+    "./wizard-parts": "./src/components/wizard-parts/wizard-parts.tsx",
     "./settings-parts": "./src/components/settings-parts/settings-parts.tsx",
     "./week-hours": "./src/components/week-hours/week-hours.tsx",
     "./week-lines": "./src/components/week-hours/week-lines.ts",

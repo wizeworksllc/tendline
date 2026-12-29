@@ -1,0 +1,5 @@
+{
+  "kind": "internal",
+  "requirements": ["PLAT-08"],
+  "en": { "title": "One set of parts and rules for step-by-step pages (D-174)" }
+}
