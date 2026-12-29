@@ -73,12 +73,12 @@ export function WizardCard({ title, lede, children, foot }: { title: string; led
 /**
  * Back at the left, with when the draft was saved; one primary button at the right that names the next step
  * ("Next: Check rows"), or on the last step what happens ("Import 42 individuals"). Next is never disabled:
- * pressing it checks the step. On a phone the two sit side by side, each half the width.
+ * pressing it checks the step. On a phone the two sit side by side, each half the width; with no Back, Next is the whole width.
  */
 export function WizardFoot({ onBack, saved, next, words: w }: { onBack?: (() => void) | undefined; saved?: string | null | undefined; next: ReactNode; words: WizardWords }) {
   return (
     <div className="flex items-center justify-between gap-4 border-t border-base-300 px-(--card-edge) py-3.5 max-sm:gap-3">
-      <div className="flex min-w-0 items-center gap-4 max-sm:flex-1">
+      <div className={`flex min-w-0 items-center gap-4 ${onBack ? "max-sm:flex-1" : "max-sm:hidden"}`}>
         {onBack && (
           <Button type="button" onClick={onBack} className="max-sm:flex-1">
             <ChevronLeft aria-hidden />
@@ -147,21 +147,29 @@ export function WizardReview({ parts, go, words: w }: { parts: readonly ReviewPa
   );
 }
 
-/** After the last step: what happened, with numbers, and one or two buttons for what comes next. Never only a toast. */
-export function WizardDone({ title, text, actions, more }: { title: string; text?: ReactNode; actions: ReactNode; more?: ReactNode }) {
+/**
+ * After the last step: what happened, with numbers, and one or two buttons for what comes next. Never only a toast.
+ * `bare`: inside a frame that is already a card and has no heading of its own (the sign-in frame), so no card,
+ * and the title is the page's heading.
+ */
+export function WizardDone({ title, text, actions, more, bare = false }: { title: string; text?: ReactNode; actions: ReactNode; more?: ReactNode; bare?: boolean }) {
+  const body = (
+    <>
+      <span className="flex size-12 items-center justify-center rounded-full bg-success/15 text-success">
+        <CircleCheck aria-hidden className="size-6" />
+      </span>
+      <div className="flex flex-col gap-1.5">
+        <Heading level={bare ? 1 : 2} size={4}>{title}</Heading>
+        {text && <p className="max-w-prose text-secondary">{text}</p>}
+      </div>
+      <div className="flex flex-wrap gap-3">{actions}</div>
+      {more}
+    </>
+  );
+  if (bare) return <div className="flex flex-col items-start gap-4">{body}</div>;
   return (
     <Card>
-      <CardBody className="items-start gap-4">
-        <span className="flex size-12 items-center justify-center rounded-full bg-success/15 text-success">
-          <CircleCheck aria-hidden className="size-6" />
-        </span>
-        <div className="flex flex-col gap-1.5">
-          <Heading level={2} size={4}>{title}</Heading>
-          {text && <p className="max-w-prose text-secondary">{text}</p>}
-        </div>
-        <div className="flex flex-wrap gap-3">{actions}</div>
-        {more}
-      </CardBody>
+      <CardBody className="items-start gap-4">{body}</CardBody>
     </Card>
   );
 }

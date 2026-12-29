@@ -115,10 +115,8 @@ export interface AuthWords {
   stepPassword: string;
   stepScan: string;
   stepCodes: string;
-  stepOf: (n: number, total: number) => string;
   confirmLede: string;
   wrongPassword: string;
-  start: string;
   scanLede: string;
   qrLabel: string;
   manualKey: string;
@@ -130,13 +128,18 @@ export interface AuthWords {
   copyKey: string;
   keyCopied: string;
   appCodeLabel: string;
-  turnOn: string;
+  /** Next was pressed before all six digits were typed. */
+  codeMissing: string;
   codesLede: string;
   copyCodes: string;
   copied: string;
   downloadCodes: string;
   codesFile: string;
   codesDone: string;
+  /** D-174: after the last step, what happened and the button to go on. */
+  onTitle: string;
+  onText: string;
+  onGo: string;
 
   signOut: string;
 
@@ -245,10 +248,8 @@ const en: AuthWords = {
   stepPassword: "Confirm your password",
   stepScan: "Scan the code",
   stepCodes: "Save backup codes",
-  stepOf: (n, total) => `Step ${n} of ${total}`,
   confirmLede: "Type your password to start.",
   wrongPassword: "That password is not right. Try again.",
-  start: "Continue",
   scanLede: "Open an authenticator app, such as Google Authenticator, Microsoft Authenticator or 1Password. Add an account, then scan this code.",
   qrLabel: "QR code to add this account to your authenticator app",
   manualKey: "Can't scan it? Type this key in the app:",
@@ -259,13 +260,16 @@ const en: AuthWords = {
   copyKey: "Copy key",
   keyCopied: "Copied",
   appCodeLabel: "Code from the app",
-  turnOn: "Turn on",
+  codeMissing: "Type the 6-digit code from your app.",
   codesLede: "If you lose your phone, each of these codes lets you sign in once. Keep them somewhere safe, away from this computer. You will not see them again.",
   copyCodes: "Copy codes",
   copied: "Copied",
   downloadCodes: "Download",
   codesFile: "backup-codes.txt",
   codesDone: "I saved them",
+  onTitle: "Two-step sign-in is on",
+  onText: "Each time you sign in, type your password, then the code from your app. If you lose your phone, use one of your backup codes.",
+  onGo: "Continue",
 
   signOut: "Sign out",
 
@@ -376,10 +380,8 @@ const es: AuthWords = {
   stepPassword: "Confirme su contraseña",
   stepScan: "Escanee el código",
   stepCodes: "Guarde los códigos de respaldo",
-  stepOf: (n, total) => `Paso ${n} de ${total}`,
   confirmLede: "Escriba su contraseña para empezar.",
   wrongPassword: "Esa contraseña no es correcta. Inténtelo de nuevo.",
-  start: "Continuar",
   scanLede: "Abra una aplicación de autenticación, como Google Authenticator, Microsoft Authenticator o 1Password. Agregue una cuenta y escanee este código.",
   qrLabel: "Código QR para agregar esta cuenta a su aplicación de autenticación",
   manualKey: "¿No puede escanearlo? Escriba esta clave en la aplicación:",
@@ -390,13 +392,16 @@ const es: AuthWords = {
   copyKey: "Copiar clave",
   keyCopied: "Copiada",
   appCodeLabel: "Código de la aplicación",
-  turnOn: "Activar",
+  codeMissing: "Escriba el código de 6 dígitos de su aplicación.",
   codesLede: "Si pierde su teléfono, cada uno de estos códigos le permite entrar una vez. Guárdelos en un lugar seguro, lejos de esta computadora. No los volverá a ver.",
   copyCodes: "Copiar códigos",
   copied: "Copiados",
   downloadCodes: "Descargar",
   codesFile: "codigos-de-respaldo.txt",
   codesDone: "Ya los guardé",
+  onTitle: "El acceso en dos pasos está activado",
+  onText: "Cada vez que entre, escriba su contraseña y luego el código de su aplicación. Si pierde su teléfono, use uno de sus códigos de respaldo.",
+  onGo: "Continuar",
 
   signOut: "Salir",
 

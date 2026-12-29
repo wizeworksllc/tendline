@@ -242,6 +242,7 @@ Status: **Locked** (D-174). Brandon signed off [step-by-step pages](https://clau
 - **The last step** lists every answer, with Change for each part. Change goes to that step, and its Next comes back to the last step.
 - **After:** a page that says what happened, with numbers, and one or two buttons for what comes next. Never only a toast.
 - **On a phone:** the whole screen, no dock. The bar holds the X, the title, "Step 2 of 3" and the red Crisis call button (D-162). A phone cannot scan its own screen, so a QR code gives way to a button that opens the app (two-step sign-in does this today).
+- **Inside the sign-in frame** (two-step sign-in), the frame is already the card: the steps sit in it with no card of their own, and the end (`WizardDone bare`) has the page's heading. **No Back** on a step where going back would run a server step again (a new two-step key) or show a secret again; the done steps are then not links, and Next takes the whole width on a phone.
 - The parts are `wizard-parts` in `@tendline/ui` (`WizardTitle`, `WizardSteps`, `WizardCard`, `WizardFoot`, `WizardProblems`, `WizardReview`, `WizardDone`), and their words are `wizardParts` in `@tendline/i18n`. The page keeps which step is open; a done step goes back by its address or by a function.
 
 ## Pages that fill the window

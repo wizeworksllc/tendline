@@ -277,7 +277,7 @@ export async function firstSignIn(page: Page, email: string, password: string): 
   await expect(page.getByRole("heading", { name: "Turn on two-step sign-in" })).toBeVisible();
   await page.waitForLoadState("networkidle");
   await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Next: Scan the code" }).click();
   const shown = page.locator("code").first();
   await expect(shown).toBeVisible();
   const key = (await shown.innerText()).replace(/\s/g, "");
@@ -285,6 +285,8 @@ export async function firstSignIn(page: Page, email: string, password: string): 
   // The code goes in by itself once all six digits are typed.
   await page.keyboard.type(totp(key));
   await page.getByRole("button", { name: "I saved them" }).click();
+  await expect(page.getByRole("heading", { name: "Two-step sign-in is on" })).toBeVisible();
+  await page.getByRole("button", { name: "Continue" }).click();
   await page.waitForLoadState("networkidle");
 }
 
