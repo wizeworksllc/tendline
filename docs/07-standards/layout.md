@@ -227,6 +227,23 @@ Status: **Locked** (D-131, D-152), board "Full page: a form". Only for work peop
 - Errors: each field says its own under it, and a summary at the top links to each one when the page is long.
 - The parts are `record-parts` in `@tendline/ui` (`PageCrumbs`, `RecordHeader`, `RecordColumns`, `RecordSection`, `FormColumn`, `FormSection`, `FieldPair`, `FormActions`). Each app wraps the ones that need a link once with its own `Link`.
 
+## Step-by-step pages
+
+Status: **Locked** (D-174). Brandon signed off [step-by-step pages](https://claude.ai/artifact/YGpnYp6KKwGyevzNBEH7hV) on Dec 29, 2026. The example is the office's Import individuals, in 4 steps, and two-step sign-in, in 3.
+
+- **Only when the steps must go in order**, and a later step needs an earlier answer. 3 to 5 steps. Anything else is one form, in a modal or on a page, with sections.
+- **Where:** short (3 steps or fewer, 4 fields or fewer a step) opens in the 460 px modal of [where things open](#where-things-open). Longer, or with a file or a table, is a full page in the app, with the sidebar and a breadcrumb.
+- **Title and step:** the title, then "Step 2 of 4: Match columns". No Leave button: the sidebar and the breadcrumb leave, and they ask first when something was typed (Keep draft or Throw away). On a phone the bar has an X at its left.
+- **Step line:** every step, named, in order. A done step has a tick and is a link back. The current step is outlined. A later step is grey and is not a link. In a modal the line is thin bars with the names under them; on a phone it is one thin line across the top.
+- **One step, one card:** a heading with the step's name and one line that says what to do, then the fields. Only what this step needs; Tendline fills what it can and says so ("We matched 6 of 7 for you"). `gap-page` between the parts of the page.
+- **Buttons** at the bottom of the card: Back at the left, with the time the draft was saved. One primary button at the right that names the next step ("Next: Check rows"). The last one names what happens ("Import 42 individuals"). On a phone, Back and Next sit side by side at the bottom, each half the width.
+- **Problems:** Next is never disabled. Pressing it checks the step. A `PageNote` (`color="error"`) at the top of the step says how many things need a fix, and each one is marked at its field (D-158). Never the dark pill.
+- **Drafts:** each Next saves a draft. A draft shows where the job starts, with Continue and Throw away.
+- **The last step** lists every answer, with Change for each part. Change goes to that step, and its Next comes back to the last step.
+- **After:** a page that says what happened, with numbers, and one or two buttons for what comes next. Never only a toast.
+- **On a phone:** the whole screen, no dock. The bar holds the X, the title, "Step 2 of 3" and the red Crisis call button (D-162). A phone cannot scan its own screen, so a QR code gives way to a button that opens the app (two-step sign-in does this today).
+- The parts are `wizard-parts` in `@tendline/ui` (`WizardTitle`, `WizardSteps`, `WizardCard`, `WizardFoot`, `WizardProblems`, `WizardReview`, `WizardDone`), and their words are `wizardParts` in `@tendline/i18n`. The page keeps which step is open; a done step goes back by its address or by a function.
+
 ## Pages that fill the window
 
 Status: **Locked** (D-134). Team messages and Tasks (D-137) are the pages that never scroll as a whole: from 1024 px they fill the window, and their own boxes scroll. Drawings: [All apps: Team messages](https://claude.ai/artifact/EXJdbcZHeXRrzqtpMp3s6x#page-msg). Its root carries `data-fill-screen`, so the canvas drops its bottom padding to 24 px and stops scrolling (`tendline.css`).
