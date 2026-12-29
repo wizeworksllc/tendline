@@ -109,7 +109,9 @@ export async function VisitPanel({
             { label: r.checkedIn, value: `${f.clock(v.checkIn.time)}${v.checkInMethod ? ` · ${terms.checkInMethod[v.checkInMethod]}` : ""}` },
             { label: p.soFar, value: p.of(f.duration(minutesSince(v.checkIn, now)), f.duration(v.scheduledMinutes)) },
           ]
-        : [{ label: r.location, value: visitPlaceText(v, lang) }]),
+        : []),
+    // A submitted log says where it was. Until then the visit does, also when its times were typed.
+    ...(submitted && v.serviceLogLocation ? [] : [{ label: r.location, value: visitPlaceText(v, lang) }]),
     ...(v.checkIn ? [{ label: p.booked, value: `${day}, ${f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)}` }] : []),
     ...(v.series
       ? [

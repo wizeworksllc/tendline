@@ -6,7 +6,7 @@
 // The new question is optional, so the other flows still submit their logs.
 import { expect, test } from "@playwright/test";
 import { ORIGINS } from "../../src/places.ts";
-import { atDesk, newClient, onDevice, runMark, staffApi } from "../../src/flows.ts";
+import { atDesk, clockNow, newClient, onDevice, runMark, said, staffApi, staffId } from "../../src/flows.ts";
 
 const QUESTION = "Who else was there";
 
@@ -16,6 +16,12 @@ test.describe("flow 11: add a service log", () => {
   test("VISIT-27 VISIT-28 VISIT-29 VISIT-30 EXP-02 EXP-03 VISIT-37 a visit that is over is added by the office, its log finished by the consultant, and waits for review", async ({ browser }) => {
     const owner = await staffApi("owner");
     const client = await newClient(owner, runMark());
+    // Early in the morning today, at a minute Nhia has free: a person cannot be in two places at once.
+    const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+    const { items } = await owner.get<{ items: { scheduledStart: { time: string } }[] }>(`/visits?day=${clockNow().day}&staff=${await staffId(owner, "Nhia Vue")}`);
+    const taken = new Set(items.map((x) => x.scheduledStart.time.slice(0, 5)));
+    const free = Array.from({ length: 230 }, (_, m) => m).filter((m) => !taken.has(clock(m)));
+    const minute = free[Date.now() % free.length]!;
     await owner.dispose();
 
     const desk = await atDesk(browser, "owner");
@@ -39,9 +45,6 @@ test.describe("flow 11: add a service log", () => {
     await expect(page).toHaveURL(/\/visits\/new\?/);
     await expect(page.getByRole("combobox", { name: "Individual" })).toHaveValue(new RegExp(client.name.split(" ").at(-1)!));
     await page.getByRole("combobox", { name: "Consultant" }).selectOption({ label: await page.getByRole("option", { name: /^Nhia Vue/ }).first().innerText() });
-    // Early in the morning today, at a minute of its own for each run: a person cannot be in two places at once.
-    const minute = Date.now() % 230;
-    const clock = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
     await page.getByLabel("Start", { exact: true }).fill(clock(minute));
     await page.getByLabel("End", { exact: true }).fill(clock(minute + 1));
     // VISIT-29: a community outing asks where.
@@ -75,23 +78,28 @@ test.describe("flow 11: add a service log", () => {
     // The consultant finds it under To do and cannot submit it with nothing written.
     const phone = await onDevice(browser, "consultant");
     const log = await phone.newPage();
-    await log.goto(`${ORIGINS.field}/visits?month=all`);
+    await log.goto(`${ORIGINS.field}/visits?month=all&size=100`);
     await expect(log.locator(`a[href*="${visitId}"]`).first()).toBeVisible();
     await log.goto(`${ORIGINS.field}/visits/${visitId}`);
     // D-169: the log is written in the visit itself.
     const done = log.getByRole("textbox", { name: /^Services performed/ });
-    await done.fill("Practised crossing at the light and asking for help.");
+    const did = "Practised crossing at the light and asking for help.";
+    // Words typed before the page has started are cleared when it does: type until they stay.
+    await expect(async () => {
+      await done.fill(did);
+      await log.waitForTimeout(300);
+      await expect(done).toHaveValue(did, { timeout: 100 });
+    }).toPass({ timeout: 15_000 });
     await log.getByRole("textbox", { name: new RegExp(`^${QUESTION}`) }).fill("A cousin.");
-    // D-164: the consultant changes the expense in place.
-    const edit = log.locator("[data-side-panel]");
-    await edit.getByRole("button", { name: "Change: Parking · $8.00" }).click();
-    await edit.getByRole("textbox", { name: "Amount" }).fill("9.50");
-    await edit.getByRole("button", { name: "Done" }).click();
-    await edit.getByRole("button", { name: "Save", exact: true }).click();
+    // D-164: the consultant changes the expense in a small box, which saves it on its own.
+    await log.getByRole("button", { name: "Change: Parking · $8.00" }).click();
+    const expense = log.getByRole("dialog", { name: "Change expense" });
+    await expense.getByRole("textbox", { name: "Amount" }).fill("9.50");
+    await expense.getByRole("button", { name: "Save" }).click();
     await expect(log.getByText("Parking · $9.50")).toBeVisible();
     await log.getByRole("button", { name: "Submit log" }).click();
     await log.getByRole("alertdialog").getByRole("button", { name: "Submit log" }).click();
-    await expect(log.getByRole("status").filter({ hasText: "Submitted for review" })).toBeVisible();
+    await expect(said(log, "Submitted for review")).toBeVisible();
     // D-164: they stay open to change after it is submitted. Deleting asks first.
     await log.goto(`${ORIGINS.field}/visits/${visitId}`);
     await log.getByRole("button", { name: "Delete: Parking · $9.50" }).click();

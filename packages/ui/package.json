@@ -40,6 +40,7 @@
     "./messages": "./src/components/messages/index.ts",
     "./tasks": "./src/components/tasks/index.ts",
     "./usage": "./src/components/usage/index.ts",
+    "./page-buttons": "./src/components/list-page/page-buttons.tsx",
     "./list-page": "./src/components/list-page/list-page.tsx",
     "./list-sort": "./src/components/list-page/sort.ts",
     "./filter-months": "./src/components/filter-bar/months.ts",

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { usePageAddress } from "@/components/page-behind";
-import { Pagination } from "@wizeworks/silicaui-react";
+import { PageButtons } from "@tendline/ui/page-buttons";
 import { useWords } from "./lang";
 
 /** "Showing 51–64 of 64" with page controls. The page lives in the URL. Hidden when everything fits on one page, or only the count when `always`. drops: what a new page leaves behind (a row chosen on the old one). */
@@ -26,7 +26,7 @@ export function Pager({ page, pageSize, total, drops = [], always = false }: { p
       <p className="text-secondary tabular-nums" aria-live="polite">
         {t.shared.pager.showing(`${from}–${to}`, total)}
       </p>
-      {total > pageSize && <Pagination page={page} count={Math.ceil(total / pageSize)} onValueChange={go} color="primary" aria-label={t.shared.pager.pages} />}
+      {total > pageSize && <PageButtons page={page} count={Math.ceil(total / pageSize)} onTurn={go} label={t.shared.pager.pages} />}
     </div>
   );
 }
