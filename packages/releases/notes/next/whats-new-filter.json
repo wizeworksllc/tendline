@@ -1,0 +1,18 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {}
+  },
+  "requirements": [
+    "REL-18",
+    "PLAT-08"
+  ],
+  "en": {
+    "title": "What's new has a filter, as every list does",
+    "text": "Pick For you or Every change in the search bar at the top of What's new. The page still starts on For you."
+  },
+  "es": {
+    "title": "Novedades tiene un filtro, como cada lista",
+    "text": "Elija Para usted o Todos los cambios en la barra de búsqueda de Novedades. La página sigue empezando en Para usted."
+  }
+}

@@ -7,7 +7,8 @@ export interface WhatsNewWords {
   title: string;
   lede: string;
   /** Names the two tabs for a screen reader. */
-  tabs: string;
+  /** The filter that picks For you or Every change (D-159). */
+  show: string;
   forYou: string;
   every: string;
   unread: string;
@@ -29,7 +30,7 @@ export interface WhatsNewWords {
 const en: WhatsNewWords = {
   title: "What’s new",
   lede: "What changed in Tendline, newest first.",
-  tabs: "Which changes",
+  show: "Which changes",
   forYou: "For you",
   every: "Every change",
   unread: "Unread",
@@ -48,7 +49,7 @@ const en: WhatsNewWords = {
 const es: WhatsNewWords = {
   title: "Novedades",
   lede: "Lo que cambió en Tendline, lo más nuevo primero.",
-  tabs: "Qué cambios",
+  show: "Qué cambios",
   forYou: "Para usted",
   every: "Todos los cambios",
   unread: "Sin leer",
