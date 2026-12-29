@@ -247,6 +247,8 @@ const en = {
     tabs: "Time and mileage",
     week: "Hours",
     travel: "Mileage and expenses",
+    /** D-175: the same places when the agency does not pay for miles. */
+    noMiles: { tabs: "Time and expenses", travel: "Expenses", lede: "What you spent for your visits. Paid with the pay period the visit is in. Change expenses on the visit.", noneText: "Add an expense when you check out of a visit." },
     lede: "From your check-ins and check-outs. Paid with the pay period the visit is in.",
     miles: "Miles",
     mileage: "Mileage",
@@ -574,6 +576,7 @@ const es: typeof en = {
     tabs: "Tiempo y millaje",
     week: "Horas",
     travel: "Millaje y gastos",
+    noMiles: { tabs: "Tiempo y gastos", travel: "Gastos", lede: "Lo que gastó en sus visitas. Se paga con el período de pago de la visita. Cambie los gastos en la visita.", noneText: "Agregue un gasto al registrar la salida de una visita." },
     lede: "De sus llegadas y salidas. Se paga con el período de pago de la visita.",
     miles: "Millas",
     mileage: "Millaje",

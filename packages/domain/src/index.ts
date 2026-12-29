@@ -15,7 +15,7 @@ export type { CopiedHoliday } from "./holidays.ts";
 export { cleanNoteAnswers, needsAnswer, sentenceCount, shortFields, tooShort, unansweredFields } from "./individual-notes.ts";
 export { checkInFlags, checkOutFlags, clockFlags, locationFlags, metersBetween, usualMinutes } from "./check-in.ts";
 export type { AddressPoint, CheckInFacts, CheckLimits, CheckOutFacts } from "./check-in.ts";
-export { commuteOff, mayChangeCosts, mileageCents, mileageEdited, tripStart, workedOutMiles } from "./mileage.ts";
+export { commuteOff, mileageCents, mileageEdited, tripStart, workedOutMiles } from "./mileage.ts";
 export type { TripRules } from "./mileage.ts";
 export { authorizedInMonth, monthsCovered, usageResult, usageTotals } from "./usage.ts";
 export type { AuthorizationTerms, CardUnit, UsageTotal } from "./usage.ts";

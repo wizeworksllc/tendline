@@ -132,6 +132,8 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
 
   // VISIT-10: sessions at a facility. The office books them; the person booked checks in and out.
   [["POST"], p("/facility-sessions/:id/(check-in|check-out)"), need("check_in", "write")],
+  // D-175: and changes the miles they drove to it.
+  [["PUT"], p("/facility-sessions/:id/mileage"), need("check_in", "write")],
   [READ, p("/facility-sessions(/.*)?"), need("schedule", "read")],
   [WRITE, p("/facility-sessions(/.*)?"), need("settings", "write")],
 

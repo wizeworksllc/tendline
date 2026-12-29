@@ -14,11 +14,13 @@ import { shortName } from "@/lib/format";
 import { listHref } from "@/lib/index-list";
 import { getWords } from "@/lib/lang";
 import { read } from "@/lib/read";
+import { currentUser, signedIn } from "@/lib/session";
 import { PAY_SHOWS, payCents, TRAVEL_START, travelColumns, travelRows } from "@/lib/travel";
 import { TimeViews } from "../../views";
 
 export async function generateMetadata() {
-  return { title: (await getWords()).t.travel.travel };
+  const [{ t }, me] = await Promise.all([getWords(), currentUser()]);
+  return { title: me?.milesPaid === false ? t.travel.noMiles.travel : t.travel.travel };
 }
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
@@ -31,7 +33,7 @@ const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 export default async function MileagePage({ searchParams }: { searchParams: Promise<{ month?: string; show?: string; sort?: string; size?: string }> }) {
   const raw = await searchParams;
   const asked = raw.month;
-  const [travel, { t, terms, f }] = await Promise.all([read<MyTravel>(`/me/travel${asked && MONTH.test(asked) ? `?month=${asked}` : ""}`), getWords()]);
+  const [travel, { t, terms, f }, { milesPaid }] = await Promise.all([read<MyTravel>(`/me/travel${asked && MONTH.test(asked) ? `?month=${asked}` : ""}`), getWords(), signedIn()]);
   const w = t.travel;
   const now = travel.today.slice(0, 7);
   const isNow = travel.month === now;
@@ -42,6 +44,8 @@ export default async function MileagePage({ searchParams }: { searchParams: Prom
   const rows = travelRows(travel.items, show, raw.sort);
   const href = (s: string) => listHref("/time/mileage", { month: isNow ? undefined : travel.month, sort: raw.sort, size: raw.size }, { show: s === "all" ? undefined : s });
   const { miles, mileageCents, expensesCents } = travel.totals;
+  // D-175: a month with miles from when the agency paid for them still shows them.
+  const withMiles = milesPaid || miles > 0;
   const open = (x: TravelRow) => (x.kind === "visit" ? `/visits/${x.id}` : `/sessions/${x.id}`);
   const nameOf = (x: TravelRow) => (x.kind === "visit" ? shortName(x.name) : x.name);
   const service = (x: TravelRow) => x.serviceName ?? (x.sessionService ? terms.service[x.sessionService] : null);
@@ -49,9 +53,9 @@ export default async function MileagePage({ searchParams }: { searchParams: Prom
 
   return (
     <ListSearch>
-      <AppBar title={w.tabs} />
+      <AppBar title={milesPaid ? w.tabs : w.noMiles.tabs} />
       <main className={`${PAGE} flex flex-col gap-page pb-28 lg:pb-12`}>
-        <PageLede>{`${w.lede} ${travel.rateMills === null ? w.noRateLine : w.rateLine(f.money(travel.rateMills / 10))}`}</PageLede>
+        <PageLede>{milesPaid ? `${w.lede} ${travel.rateMills === null ? w.noRateLine : w.rateLine(f.money(travel.rateMills / 10))}` : w.noMiles.lede}</PageLede>
         <IndexList
           toolbar={
             <IndexFilters
@@ -65,10 +69,10 @@ export default async function MileagePage({ searchParams }: { searchParams: Prom
                   { label: w.lastMonth, changes: to(last), on: travel.month === last },
                 ],
               }}
-              filters={[{ key: "show", label: w.showPay, icon: "show", start: "all", options: PAY_SHOWS.map((x) => ({ value: x, label: w.pay[x] })) }]}
-              sorts={{ columns: Object.values(c), start: TRAVEL_START }}
+              filters={withMiles ? [{ key: "show", label: w.showPay, icon: "show", start: "all", options: PAY_SHOWS.map((x) => ({ value: x, label: w.pay[x] })) }] : []}
+              sorts={{ columns: Object.values(c).filter((x) => withMiles || x.key !== "miles"), start: TRAVEL_START }}
             >
-              <TimeViews now="travel" t={t} />
+              <TimeViews now="travel" t={t} milesPaid={milesPaid} />
             </IndexFilters>
           }
           numbers={
@@ -76,15 +80,19 @@ export default async function MileagePage({ searchParams }: { searchParams: Prom
               label={f.month(travel.month)}
               tiles={[
                 { key: "all", label: w.pay.all, value: f.money(mileageCents + expensesCents), sub: w.payText, tone: "main", href: href("all"), on: show === "all" },
-                { key: "miles", label: w.pay.miles, value: f.money(mileageCents), sub: f.miles(miles), empty: !miles, tone: "approved", href: href("miles"), on: show === "miles" },
-                { key: "expenses", label: w.pay.expenses, value: f.money(expensesCents), empty: !expensesCents, tone: "step", href: href("expenses"), on: show === "expenses" },
+                ...(withMiles
+                  ? [
+                      { key: "miles", label: w.pay.miles, value: f.money(mileageCents), sub: f.miles(miles), empty: !miles, tone: "approved" as const, href: href("miles"), on: show === "miles" },
+                      { key: "expenses", label: w.pay.expenses, value: f.money(expensesCents), empty: !expensesCents, tone: "step" as const, href: href("expenses"), on: show === "expenses" },
+                    ]
+                  : []),
               ]}
             />
           }
         >
           <ListRows
             rows={rows.map((x) => ({ id: x.id, text: [nameOf(x), service(x), f.shortDay(x.day), ...x.expenses.map((e) => `${terms.expenseCategory[e.category]} ${e.note ?? ""}`)].filter(Boolean).join(" ") }))}
-            empty={travel.items.length ? <NoneFound title={t.index.noMatch} text={t.index.noMatchText} /> : <NoneFound icon={<Car aria-hidden />} title={w.none} text={w.noneText} />}
+            empty={travel.items.length ? <NoneFound title={t.index.noMatch} text={t.index.noMatchText} /> : <NoneFound icon={<Car aria-hidden />} title={w.none} text={milesPaid ? w.noneText : w.noMiles.noneText} />}
           >
             <Card>
               <Table size="sm" stack="xl">
@@ -92,7 +100,7 @@ export default async function MileagePage({ searchParams }: { searchParams: Prom
                   <tr>
                     <SortHead column={c.work} start={TRAVEL_START} />
                     <SortHead column={c.day} start={TRAVEL_START} />
-                    <SortHead column={c.miles} start={TRAVEL_START} />
+                    {withMiles && <SortHead column={c.miles} start={TRAVEL_START} />}
                     <SortHead column={c.expenses} start={TRAVEL_START} />
                     <SortHead column={c.pays} start={TRAVEL_START} />
                     <RowOpenHead label={t.index.open} />
@@ -118,9 +126,11 @@ export default async function MileagePage({ searchParams }: { searchParams: Prom
                           </span>
                         </th>
                         <td data-label={w.day} className="whitespace-nowrap @max-xl:order-2">{f.label(f.shortDay(x.day))}</td>
-                        <td data-label={w.miles} className="whitespace-nowrap tabular-nums @max-xl:order-2">
-                          {!x.miles ? <span className="text-secondary">–</span> : x.mileageCents === null ? `${f.miles(x.miles)} · ${w.noRate}` : f.miles(x.miles)}
-                        </td>
+                        {withMiles && (
+                          <td data-label={w.miles} className="whitespace-nowrap tabular-nums @max-xl:order-2">
+                            {!x.miles ? <span className="text-secondary">–</span> : x.mileageCents === null ? `${f.miles(x.miles)} · ${w.noRate}` : f.miles(x.miles)}
+                          </td>
+                        )}
                         <td data-label={w.expenses} className={`@max-xl:order-3 @max-xl:basis-full ${x.expenses.length ? "" : "@max-xl:hidden"}`}>
                           {x.expenses.length ? (
                             <ul className="flex flex-col gap-1">

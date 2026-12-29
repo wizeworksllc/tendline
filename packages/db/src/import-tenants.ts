@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { isNull, sql } from "drizzle-orm";
 import { connect } from "./client.ts";
 import {
+  agencySettings,
   credentialTypes,
   holidays,
   noteTemplates,
@@ -31,6 +32,8 @@ import {
   type SignerRole,
   type StaffRole,
   isReservedSlug,
+  CONSULTANT_APP_RULES,
+  type ConsultantAppRule,
 } from "@tendline/contracts";
 import { cleanNoteFields } from "@tendline/domain";
 import { withTenant } from "./tenant.ts";
@@ -108,6 +111,9 @@ interface HolidayFile {
   day: string;
   name: string;
 }
+
+/** D-175: how an agency starts. Each is on when the file does not say. */
+type RulesFile = Partial<Record<ConsultantAppRule, boolean>>;
 
 interface EligibilityFile {
   service: ClientService;
@@ -338,6 +344,24 @@ export async function importTenants(opts: {
             .insert(holidays)
             .values(days.map((h) => ({ day: h.day, name: h.name })))
             .onConflictDoNothing({ target: [holidays.tenantId, holidays.day] });
+        });
+      }
+
+      // D-175. What the consultant app shows. Only a switch nobody has chosen in the app is filled.
+      const switchFile = join(dir, "settings", "rules.json");
+      const switches = await readJson<RulesFile>(switchFile);
+      if (switches) {
+        for (const [key, on] of Object.entries(switches)) {
+          if (!(CONSULTANT_APP_RULES as readonly string[]).includes(key) || typeof on !== "boolean") throw new Error(`${switchFile}: ${key} must be one of ${CONSULTANT_APP_RULES.join(", ")}, true or false`);
+        }
+        await withTenant(db, { tenantId }, async (tx) => {
+          await tx
+            .insert(agencySettings)
+            .values({ driveTimes: switches.driveTimes ?? null, payMiles: switches.payMiles ?? null })
+            .onConflictDoUpdate({
+              target: agencySettings.tenantId,
+              set: { driveTimes: sql`coalesce(${agencySettings.driveTimes}, excluded.drive_times)`, payMiles: sql`coalesce(${agencySettings.payMiles}, excluded.pay_miles)` },
+            });
         });
       }
 

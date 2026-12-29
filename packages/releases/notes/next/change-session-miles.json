@@ -1,0 +1,17 @@
+{
+  "kind": "new",
+  "apps": {
+    "field": {}
+  },
+  "requirements": [
+    "EXP-02"
+  ],
+  "en": {
+    "title": "Change the miles of a facility session",
+    "text": "If you took a detour, change the miles and say why. You can do it on visits and sessions until the miles are paid."
+  },
+  "es": {
+    "title": "Cambie las millas de una sesión en un centro",
+    "text": "Si tomó un desvío, cambie las millas y diga por qué. Puede hacerlo en visitas y sesiones hasta que se paguen."
+  }
+}

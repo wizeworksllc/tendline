@@ -611,8 +611,22 @@ const en = {
     crisisVisitsText: "Crisis visits can be booked on a holiday set to Crisis only. Off, every holiday is closed. Booking a visit the day does not allow asks first.",
   },
 
+  /** D-175: what the agency switches on and off in the consultant app. */
+  consultantApp: {
+    lede: "What consultants see in their app. A change shows the next time they open a page.",
+    drive: "Drive times",
+    driveTimes: "Show drive time and when to leave",
+    driveTimesText: "The next visit shows how long the drive takes and when to leave. Off, it shows only when the visit starts.",
+    miles: "Miles",
+    payMiles: "Pay for miles",
+    payMilesText: "Miles are worked out at check-in, and the consultant can change them until they are paid. Off, no miles are worked out or added. Miles recorded before stay and are paid. Expenses stay.",
+    rates: "Rate and mileage rules",
+  },
+
   /** EXP-01, EXP-02, EXP-04: mileage. */
   mileage: {
+    notPaid: "Your agency does not pay for miles, so nothing here is used.",
+    notPaidLink: "Change it in Consultant app",
     lede: "How mileage is paid: the miles from each check-out to the next check-in.",
     rate: "Rate per mile",
     pastKeep: "Past visits keep the rate on their date. A rate that has started can't be changed or removed.",
@@ -1643,7 +1657,20 @@ const es: Words = {
     crisisVisitsText: "Se pueden programar visitas de crisis en un día festivo marcado como Solo crisis. Desactivado, todos los días festivos están cerrados. Programar una visita que el día no permite pide confirmación.",
   },
 
+  consultantApp: {
+    lede: "Lo que ven los consultores en su aplicación. Un cambio se ve la próxima vez que abren una página.",
+    drive: "Tiempos de manejo",
+    driveTimes: "Mostrar el tiempo de manejo y la hora de salir",
+    driveTimesText: "La próxima visita muestra cuánto se tarda en llegar y a qué hora salir. Si está desactivado, muestra solo la hora en que empieza la visita.",
+    miles: "Millas",
+    payMiles: "Pagar las millas",
+    payMilesText: "Las millas se calculan al llegar, y el consultor puede cambiarlas hasta que se paguen. Si está desactivado, no se calculan ni se agregan millas. Las ya registradas se quedan y se pagan. Los gastos siguen igual.",
+    rates: "Tarifa y reglas de millaje",
+  },
+
   mileage: {
+    notPaid: "Su agencia no paga millas, así que nada de esta página se usa.",
+    notPaidLink: "Cámbielo en Aplicación de consultores",
     lede: "Cómo se paga el millaje: las millas de cada salida a la siguiente llegada.",
     rate: "Tarifa por milla",
     pastKeep: "Las visitas anteriores conservan la tarifa de su fecha. Una tarifa que ya empezó no se puede cambiar ni quitar.",

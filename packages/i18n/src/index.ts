@@ -11,7 +11,7 @@ export { indexToolbar, type IndexToolbarWords } from "./index-toolbar.ts";
 export { overlayWords, type OverlayWords } from "./overlays.ts";
 export { crisisCallWords, type CrisisCallWords } from "./crisis-call.ts";
 export { usageWords, type UsageWords } from "./usage.ts";
-export { costsLockText, milesSource, milesText, visitCostWords, type VisitCostWords } from "./visit-costs.ts";
+export { milesSource, milesText, visitCostsTitle, visitCostWords, type VisitCostWords } from "./visit-costs.ts";
 export { listPageWords, type ListPageWords } from "./list-page.ts";
 export { homeParts, type HomeWords } from "./home-parts.ts";
 export { wizardParts, type WizardWords } from "./wizard-parts.ts";
@@ -116,6 +116,7 @@ const nav = {
     team: "Team",
     myJob: "My job",
     timeAndMileage: "Time and mileage",
+    timeAndExpenses: "Time and expenses",
     mySupervision: "My supervision",
     visitUnderWay: "Visit under way",
     sessionUnderWay: "Session under way",
@@ -194,6 +195,7 @@ const nav = {
     team: "Equipo",
     myJob: "Mi trabajo",
     timeAndMileage: "Tiempo y millaje",
+    timeAndExpenses: "Tiempo y gastos",
     mySupervision: "Mi supervisión",
     visitUnderWay: "Visita en curso",
     sessionUnderWay: "Sesión en curso",

@@ -128,12 +128,15 @@ export async function settingsHome(groups: SettingsGroup[]): Promise<SettingsHom
   }
   if (mileage) {
     const rate = mileage.rates.find((r) => r.id === mileage.currentRateId);
-    if (rate) now.mileage = n.mileage(perMileDollars(rate.rateMills), f.date(rate.effectiveFrom));
+    // D-175: an agency that does not pay for miles needs no rate.
+    if (!mileage.rules.payMiles) now.mileage = n.mileageOff;
+    else if (rate) now.mileage = n.mileage(perMileDollars(rate.rateMills), f.date(rate.effectiveFrom));
     else {
       now.mileage = n.mileageNone;
       flag("mileage", a.mileage, a.mileageAct, a.mileageBadge);
     }
   }
+  if (mileage) now["consultant-app"] = n.consultantApp(mileage.rules.driveTimes, mileage.rules.payMiles);
   if (payroll) {
     now["payroll-file"] = n.payrollFile(payroll.missing.length);
     if (payroll.missing.length) flag("payroll-file", a.payroll(payroll.missing.length), a.payrollAct, a.payrollBadge);

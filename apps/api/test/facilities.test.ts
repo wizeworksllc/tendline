@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
-import type { AuditLog, ApprovalList, ClientDetail, CustomerDetail, CustomerList, FacilityAdded, FacilityList, FacilitySession, FacilitySessionList, MyDay, HoursReport, MySession, PartnerDetail, PartnerPlaces, PayPeriodDetail, PrivateInvoiceDetail, PrivatePayOverview, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, VisitDetail, VisitOptions } from "@tendline/contracts";
+import type { AuditLog, ApprovalList, ClientDetail, CustomerDetail, CustomerList, FacilityAdded, FacilityList, FacilitySession, FacilitySessionList, MyDay, HoursReport, Me, MyBoard, MySession, PartnerDetail, PartnerPlaces, PayPeriodDetail, PrivateInvoiceDetail, PrivatePayOverview, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, VisitDetail, VisitOptions } from "@tendline/contracts";
 import type { GeocodingAdapter } from "@tendline/adapter-geocoding";
 import { memoryStorage } from "@tendline/adapter-storage";
 import { createApp } from "../src/app.ts";
@@ -433,6 +433,17 @@ describe("visit expenses (EXP-03)", () => {
     const other = (await json<StaffDetail>(await call("/staff", { method: "POST", body: { name: "Other Consultant", email: "other-costs@demo.example.test", roles: ["consultant"], title: "Consultant" } }))).id;
     expect((await miles(3, other)).status).toBeGreaterThanOrEqual(400);
 
+    // D-175: billed is not paid. The consultant still adds the miles of a detour, and the visit stays on its invoice.
+    const [invoice] = await db<{ id: string }>(sql`insert into app.invoices (regional_center_id, month, lines, units, amount_cents, entered_on)
+      select k.regional_center_id, '2020-01-01', 1, 1, 100, current_date from app.clients k where k.id = ${clientId} returning id`);
+    const [line] = await db<{ id: string }>(sql`insert into app.invoice_lines (invoice_id, client_id, authorization_id, days, units, amount_cents)
+      values (${invoice!.id}, ${clientId}, ${authorizationId}, '[{"day":"2020-01-03","units":1}]'::jsonb, 1, 100) returning id`);
+    await db(sql`update app.visits set invoice_line_id = ${line!.id} where id = ${made.id}`);
+    const usedBilled = await used();
+    const detour = await json<VisitDetail>(await miles(22.7, consultant));
+    expect(detour).toMatchObject({ status: "billed", costsLock: null, trip: { claimedMiles: 22.7 } });
+    expect(await used()).toBe(usedBilled);
+
     // Paid: nobody, neither here nor straight in the database.
     const [period] = await db<{ id: string }>(sql`insert into app.pay_periods (starts_on, ends_on) values ('2020-01-01', '2020-01-14') returning id`);
     await db(sql`update app.visits set pay_period_id = ${period!.id} where id = ${made.id}`);
@@ -484,12 +495,63 @@ describe("facility session mileage (Q-29)", () => {
     expect(checkedIn.trip).toMatchObject({ from: "session", fromFacility: "Oak Street Home", fromClient: null });
     expect(await tripTo("visit_id", visit.id)).toMatchObject({ from_kind: "session", from_session_id: first });
 
+    // EXP-02 D-175: a detour. The person who drove changes the session's miles with a reason, and a big change is flagged.
+    const claim = (id: string, input: object, staff = driver) => call(`/facility-sessions/${id}/mileage`, { method: "PUT", staff, body: input });
+    const before = await json<MySession>(await call(`/me/facility-sessions/${first}`, { staff: driver }));
+    expect(before).toMatchObject({ milesPaid: true, costsLock: null, trip: { from: "home", editReason: null } });
+    expect((await claim(first, { claimedMiles: 25 })).status).toBe(400);
+    expect((await claim(first, { claimedMiles: 25, reason: "The road was closed" }, consultant)).status).toBe(400);
+    const changed = await json<FacilitySession>(await claim(first, { claimedMiles: 25, reason: "The road was closed" }));
+    expect(changed.flags.map((f) => f.code)).toContain("MILEAGE_EDITED");
+    expect((await json<MySession>(await call(`/me/facility-sessions/${first}`, { staff: driver }))).trip).toMatchObject({ claimedMiles: 25, editReason: "The road was closed" });
+
+    // Paid: closed, in the database too.
+    await withTenant(t.app.db, { tenantId }, async (tx) => {
+      const [period] = await tx.execute<{ id: string }>(sql`insert into app.pay_periods (starts_on, ends_on) values ('2020-02-01', '2020-02-14') returning id`);
+      await tx.execute(sql`update app.facility_sessions set pay_period_id = ${period!.id} where id = ${first}`);
+    });
+    expect((await claim(first, { claimedMiles: 30, reason: "Another road" })).status).toBe(400);
+    await expect(withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.trips set claimed_miles = 1 where session_id = ${first}`))).rejects.toThrow();
+
     // Off: a session pays hours only, and makes no trip.
     expect((await call("/settings/rules", { method: "PATCH", body: { mileageFacilitySessions: false } })).status).toBe(200);
     const second = await session("13:00");
     await call(`/facility-sessions/${second}/check-in`, { method: "POST", staff: driver, body });
     expect(await tripTo("session_id", second)).toBeNull();
+    expect((await claim(second, { claimedMiles: 5 })).status).toBe(400);
     await call("/settings/rules", { method: "PATCH", body: { mileageFacilitySessions: true } });
+    // On again: miles nobody worked out can be typed.
+    expect((await claim(second, { claimedMiles: 5 })).status).toBe(200);
+    expect(Number((await tripTo("session_id", second))!.claimed_miles)).toBe(5);
+  });
+
+  it("EXP-01 EXP-02 D-175 an agency that does not pay for miles works none out and takes none, and keeps the ones recorded before", async () => {
+    const off = (payMiles: boolean) => call("/settings/rules", { method: "PATCH", body: { payMiles } });
+    const driver = (
+      await json<StaffDetail>(await call("/staff", { method: "POST", body: { name: "No Miles Consultant", email: "nomiles@demo.example.test", roles: ["consultant"], title: "Consultant" } }))
+    ).id;
+    await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.staff set start_lat = ${PLACE.lat - 0.1}, start_lng = ${PLACE.lng} where id = ${driver}`));
+    const booked = async (start: string) => {
+      const v = await json<VisitDetail>(
+        await call("/visits", { method: "POST", body: { clientId, authorizationId, staffId: driver, day: inDays(9), start: `${start}:00`, end: `${start}:45`, location: "facility", facilityId } }),
+      );
+      await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.visits set scheduled_start = now() - interval '5 minutes', scheduled_end = now() + interval '40 minutes' where id = ${v.id}`));
+      return v.id;
+    };
+    const miles = (id: string, input: object) => call(`/visits/${id}/mileage`, { method: "PUT", staff: driver, body: input });
+    const checkIn = async (id: string) =>
+      json<VisitDetail>(await call(`/visits/${id}/check-in`, { method: "POST", staff: driver, body: { method: "site", point: near(30), deviceTime: new Date().toISOString() } }));
+    const earlier = await booked("08");
+    expect((await miles(earlier, { claimedMiles: 4 })).status).toBe(200);
+
+    expect((await off(false)).status).toBe(200);
+    expect((await json<Me>(await call("/me", { staff: driver }))).milesPaid).toBe(false);
+    const visit = await booked("09");
+    expect((await miles(visit, { claimedMiles: 4 })).status).toBe(400);
+    expect(await checkIn(visit)).toMatchObject({ trip: null, milesPaid: false });
+    expect(await json<VisitDetail>(await miles(earlier, { claimedMiles: 6 }))).toMatchObject({ milesPaid: false, trip: { claimedMiles: 6 } });
+    expect((await json<MyBoard>(await call("/me/board", { staff: driver }))).trend.series.map((s) => s.metric)).toEqual(["hours", "visits", "on_time"]);
+    await off(true);
   });
 });
 

@@ -45,7 +45,7 @@ import {
   type Weekday,
 } from "@tendline/contracts";
 import { logAnswers, logDetails, placeNeedsWords } from "@tendline/domain";
-import { fieldFormat, terms as termsOf, visitCostWords, visitFormWords, type Lang } from "@tendline/i18n";
+import { fieldFormat, terms as termsOf, visitCostsTitle, visitCostWords, visitFormWords, type Lang } from "@tendline/i18n";
 import { ClientTimes } from "../week-hours/client-times";
 import { FacilityOpen } from "../week-hours/facility-open";
 import { DateField } from "../date-field/date-field";
@@ -438,9 +438,9 @@ export function VisitForm({ lang, options, visit, start = {}, now, self, templat
           </div>
         </FormSection>
         {!each && (
-          <FormSection id={`${id}-costs`} title={visitCostWords(lang).title} action={<CostAdd draft={draft} lang={lang} />}>
+          <FormSection id={`${id}-costs`} title={visitCostsTitle({ milesPaid: options.milesPaid, trip: visit?.trip ?? null }, lang)} action={<CostAdd draft={draft} lang={lang} milesPaid={options.milesPaid} />}>
             <div className="-mt-3">
-              <CostsDraft draft={draft} lang={lang} trip={visit?.trip ?? null} from={null} />
+              <CostsDraft draft={draft} lang={lang} trip={visit?.trip ?? null} from={null} milesPaid={options.milesPaid} />
             </div>
           </FormSection>
         )}

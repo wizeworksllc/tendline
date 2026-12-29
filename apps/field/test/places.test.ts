@@ -37,6 +37,12 @@ describe("the consultant app's places", () => {
     expect(ids.slice(ids.indexOf("clients"), ids.indexOf("clients") + 3)).toEqual(["clients", "regionalCenters", "communityPartners"]);
   });
 
+  it("EXP-02 D-175 Time and mileage is Time and expenses where the agency does not pay for miles", () => {
+    const label = (milesPaid?: boolean) => placesFor(["consultant"], milesPaid).find((p) => p.id === "time")!.labelKey;
+    expect([label(), label(true), label(false)]).toEqual(["timeAndMileage", "timeAndMileage", "timeAndExpenses"]);
+    expect([nav.en.timeAndExpenses, nav.es.timeAndExpenses]).toEqual(["Time and expenses", "Tiempo y gastos"]);
+  });
+
   it("SUP-03 only a consultant has My supervision", () => {
     expect(placesFor(["consultant"]).some((p) => p.id === "supervision")).toBe(true);
     expect(placesFor(["bcba", "crisis"]).some((p) => p.id === "supervision")).toBe(false);

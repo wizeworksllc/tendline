@@ -2,10 +2,12 @@ import { redirect } from "next/navigation";
 import { TimeScreen } from "@/components/time/time-screen";
 import { dayParam } from "@/lib/days";
 import { getWords } from "@/lib/lang";
+import { currentUser } from "@/lib/session";
 import { entryHref } from "@/lib/time";
 
 export async function generateMetadata() {
-  return { title: (await getWords()).t.travel.tabs };
+  const [{ t }, me] = await Promise.all([getWords(), currentUser()]);
+  return { title: me?.milesPaid === false ? t.travel.noMiles.tabs : t.travel.tabs };
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

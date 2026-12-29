@@ -1474,6 +1474,11 @@ export interface MySession {
   place: { addressLine: string; city: string; zip: string; phone: string | null };
   /** The facility as a map point, for the small map on the session screen; null until its address is geocoded. */
   point: { lat: number; lng: number } | null;
+  /** EXP-02 (D-175): the drive here and its miles, to change until they are paid. Null while there is none. */
+  trip: VisitTrip | null;
+  /** The agency pays the drive to a session, so miles can be added. */
+  milesPaid: boolean;
+  costsLock: VisitCostsLock | null;
 }
 /** A done session not billed yet, offered on a draft private-pay invoice of the facility's customer. */
 export interface SessionToBill {
@@ -1833,6 +1838,8 @@ export interface VisitDetail extends VisitSummary {
   expenses: VisitExpense[];
   /** D-164: null while the miles and expenses can change. */
   costsLock: VisitCostsLock | null;
+  /** D-175: miles can be added. False when the agency does not pay for them; ones recorded before still show and change. */
+  milesPaid: boolean;
   /** A manual check-in's reason, and the consultant's own words (optional). */
   manualReasonCode: ManualReason | null;
   manualReason: string | null;
@@ -1897,8 +1904,8 @@ export interface VisitTrip {
   amountCents: number | null;
 }
 
-/** What closes a visit's miles and expenses: it is on an entered invoice (the office may still change them), or in a payroll file (nobody may). */
-export type VisitCostsLock = "invoiced" | "paid";
+/** What closes a visit's miles and expenses: it is in a payroll file, so nobody may change them (D-164, D-175). */
+export type VisitCostsLock = "paid";
 /** The office roles that change the miles and expenses of anyone's visit (EXP-02, EXP-03, D-164). */
 export const VISIT_COSTS_OFFICE_ROLES = ["owner", "operations", "bcba"] as const satisfies readonly StaffRole[];
 
@@ -2516,6 +2523,8 @@ export interface TeamTravel {
   rateMills: number | null;
   /** The day today's rate took effect. */
   rateSince: string | null;
+  /** D-175: the agency pays for miles. */
+  milesPaid: boolean;
 }
 
 /** GET /api/v1/travel/people/:id: one person's month, as the consultant app shows their own. */
@@ -2675,6 +2684,8 @@ export interface VisitOptions {
   timesZone: string | null;
   /** VISIT-34, VISIT-37: the service log form of each kind of service, as it is now. */
   logForms: Record<ClientService, ServiceLogForm>;
+  /** D-175: the agency pays for miles, so they can be added. */
+  milesPaid: boolean;
 }
 
 // Plans (CLIENT-02, CLIENT-03, CLIENT-04). Each plan is built from the agency's
@@ -4090,6 +4101,10 @@ export interface HolidayInput {
   policy?: HolidayPolicy;
 }
 
+/** D-175: the rules on Settings: Consultant app, each on or off. */
+export const CONSULTANT_APP_RULES = ["driveTimes", "payMiles"] as const;
+export type ConsultantAppRule = (typeof CONSULTANT_APP_RULES)[number];
+
 /** The rules the settings pages switch (PATCH /api/v1/settings/rules, only the fields sent change). */
 export interface AgencyRules {
   /** DASH-04: a holiday lowers a month's hour target by its share of the working days. */
@@ -4118,6 +4133,10 @@ export interface AgencyRules {
   submitOverdueHours: number;
   /** Q-29: the drive to a facility session is paid as mileage, and the next trip starts at the facility. */
   mileageFacilitySessions: boolean;
+  /** D-175: the consultant app shows how long the drive to the next stop takes, and when to leave. */
+  driveTimes: boolean;
+  /** D-175: the agency pays for miles. Off: none are worked out or added; ones recorded before stay and are paid. */
+  payMiles: boolean;
   /** PAY-01 (Q-09): how the payroll file is laid out. */
   payrollLayout: PayrollLayout;
   /** PAY-01: the earning codes the payroll system uses for mileage and for expenses. */
@@ -5380,6 +5399,8 @@ export interface Me {
   roles: StaffRole[];
   /** VISIT-11: the address of this agency's consultant app, where visits are checked in on a phone. Null when it has none. */
   visitApp?: string | null;
+  /** D-175: whether the agency pays for miles, so the consultant app knows what to name and show. */
+  milesPaid: boolean;
   /** PLAT-12: their own photo; null shows their initials. Support access has none. */
   photoId?: string | null;
   /** TEN-10: set when a Tendline operator is in the agency under support access, not a staff member. */

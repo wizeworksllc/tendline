@@ -48,7 +48,7 @@ import { credentialWarning } from "./staff.ts";
 import { clashFor } from "./facility-sessions.ts";
 import { expensesOf } from "./expenses.ts";
 import { costsLockOf } from "./visit-costs.ts";
-import { holidayRule } from "./holidays.ts";
+import { agencyRules, holidayRule } from "./holidays.ts";
 import { recordedBehaviors } from "./behavior.ts";
 import { availabilityWarnings, facilityWarning } from "./availability.ts";
 import { hoursOf } from "./facilities.ts";
@@ -357,9 +357,10 @@ export async function visitDetail(tx: Tx, id: string): Promise<VisitDetail | nul
       unitsUsed: auth!.unitsUsed,
       status: auth!.status,
     },
-    trip: await tripOf(tx, id),
+    trip: await tripOf(tx, { kind: "visit", id }),
     expenses: await expensesOf(tx, id),
     costsLock: costsLockOf(row.v),
+    milesPaid: (await agencyRules(tx)).payMiles,
     checkInMethod: row.v.checkInMethod,
     manualReasonCode: row.v.manualReasonCode,
     manualReason: row.v.manualReason,
@@ -763,7 +764,7 @@ export function visitRoutes(db: Db) {
       const [z] = await tx.execute<{ zone: string }>(sql`select ${agencyZone} as zone`);
       const reader = zoneOf(c);
       await tx.insert(auditEvents).values(audit(c, "view", "client", null, null, { list: "visit-booking", count: byClient.size }));
-      return { clients: [...byClient.values()], staff: people, facilities: places.map((p) => ({ ...p, hours: open.get(p.id)! })), timesZone: reader && reader !== z!.zone ? z!.zone : null, logForms: await logForms(tx) };
+      return { clients: [...byClient.values()], staff: people, facilities: places.map((p) => ({ ...p, hours: open.get(p.id)! })), timesZone: reader && reader !== z!.zone ? z!.zone : null, logForms: await logForms(tx), milesPaid: (await agencyRules(tx)).payMiles };
     });
     return c.json(body);
   });
