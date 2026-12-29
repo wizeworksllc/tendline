@@ -32,6 +32,8 @@ import {
   type SignerRole,
   type StaffRole,
   isReservedSlug,
+  CONSULTANT_APP_RULES,
+  type ConsultantAppRule,
 } from "@tendline/contracts";
 import { cleanNoteFields } from "@tendline/domain";
 import { withTenant } from "./tenant.ts";
@@ -111,11 +113,7 @@ interface HolidayFile {
 }
 
 /** D-175: how an agency starts. Each is on when the file does not say. */
-interface RulesFile {
-  driveTimes?: boolean;
-  payMiles?: boolean;
-}
-const RULE_KEYS = ["driveTimes", "payMiles"] as const satisfies readonly (keyof RulesFile)[];
+type RulesFile = Partial<Record<ConsultantAppRule, boolean>>;
 
 interface EligibilityFile {
   service: ClientService;
@@ -354,7 +352,7 @@ export async function importTenants(opts: {
       const switches = await readJson<RulesFile>(switchFile);
       if (switches) {
         for (const [key, on] of Object.entries(switches)) {
-          if (!(RULE_KEYS as readonly string[]).includes(key) || typeof on !== "boolean") throw new Error(`${switchFile}: ${key} must be one of ${RULE_KEYS.join(", ")}, true or false`);
+          if (!(CONSULTANT_APP_RULES as readonly string[]).includes(key) || typeof on !== "boolean") throw new Error(`${switchFile}: ${key} must be one of ${CONSULTANT_APP_RULES.join(", ")}, true or false`);
         }
         await withTenant(db, { tenantId }, async (tx) => {
           await tx

@@ -4101,6 +4101,10 @@ export interface HolidayInput {
   policy?: HolidayPolicy;
 }
 
+/** D-175: the rules on Settings: Consultant app, each on or off. */
+export const CONSULTANT_APP_RULES = ["driveTimes", "payMiles"] as const;
+export type ConsultantAppRule = (typeof CONSULTANT_APP_RULES)[number];
+
 /** The rules the settings pages switch (PATCH /api/v1/settings/rules, only the fields sent change). */
 export interface AgencyRules {
   /** DASH-04: a holiday lowers a month's hour target by its share of the working days. */

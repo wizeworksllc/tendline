@@ -1,6 +1,6 @@
 // PLAT-03: an audit entry in words, in the reader's language. Client data shows as initials only.
 import type { AuditEntry, LocalTime, ReportName, WebsiteBlockKind } from "@tendline/contracts";
-import { CLIENT_SERVICES, IMPORT_KINDS, PLAN_TYPES, REPORTS, type ImportKind, type PlanType } from "@tendline/contracts";
+import { CLIENT_SERVICES, CONSULTANT_APP_RULES, IMPORT_KINDS, PLAN_TYPES, REPORTS, type ImportKind, type PlanType } from "@tendline/contracts";
 import { staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
 import { shiftDay } from "@/lib/visits";
 
@@ -35,7 +35,7 @@ export function who(e: AuditEntry, lang: Lang): string {
 
 /** The settings page that changes these agency settings fields. Entries from before fields were kept are the holiday rule. */
 function settingsPage(fields: string[]): string {
-  if (fields.includes("driveTimes") || fields.includes("payMiles")) return "/settings/consultant-app";
+  if (CONSULTANT_APP_RULES.some((rule) => fields.includes(rule))) return "/settings/consultant-app";
   if (fields.some((f) => f.startsWith("mileage"))) return "/settings/mileage";
   // CAL-01: calendar sync's switch and providers.
   if (fields.some((f) => f.startsWith("calendar"))) return "/settings/calendar-sync";
