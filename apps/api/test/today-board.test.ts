@@ -5,7 +5,7 @@ import { sql } from "drizzle-orm";
 import { importTenants, resolveTenant, withTenant } from "@tendline/db";
 import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
 import { seedDev } from "@tendline/db/dev-seed";
-import type { HoursReport, MyBoard, StaffRole, TodayBoard, UsageMonth } from "@tendline/contracts";
+import { BOARD_NOW_MINUTES, BOARD_REFERRAL_DAYS, type HoursReport, type MyBoard, type StaffRole, type TodayBoard, type UsageMonth } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 import { boardDays } from "../src/board-parts.ts";
 
@@ -62,16 +62,25 @@ describe("Today's numbers for the office (DASH-01, D-173)", () => {
   });
 
   it("VISIT-01 APPR-01 DASH-02 each card counts what its page counts", async () => {
+    // The seed has a referral about 28 days old, so the count can drop by one between the board's now() and ours:
+    // the board's count must lie between the counts at the times before and after it was asked for.
+    const [before] = await rows<{ at: string }>(sql`select now()::text as at`);
     const b = await get<TodayBoard>("/today/board?range=7", person.owner!);
     expect(b.trend.days).toHaveLength(7);
-    const [n] = await rows<{ waiting: number; under: number; referrals: number }>(sql`select
+    const [n] = await rows<{ waiting: number; under: number; referrals: number; referralsBefore: number; justEnded: number }>(sql`select
       (select count(*)::int from app.visits where status = 'submitted' and staff_id <> ${person.owner!}) as waiting,
       (select count(*)::int from app.visits where status = 'in_progress' and check_out_at is null and scheduled_start::date = current_date) as under,
-      (select count(*)::int from app.referrals where received_at >= now() - interval '28 days') as referrals`);
+      (select count(*)::int from app.visits where status not in ('cancelled', 'missed') and scheduled_start::date = current_date and check_in_at < now()
+        and check_out_at <= now() and check_out_at > ${before!.at}::timestamptz - ${BOARD_NOW_MINUTES}::int * interval '1 minute') as "justEnded",
+      (select count(*)::int from app.referrals where received_at >= now() - ${BOARD_REFERRAL_DAYS}::int * interval '1 day') as referrals,
+      (select count(*)::int from app.referrals where received_at >= ${before!.at}::timestamptz - ${BOARD_REFERRAL_DAYS}::int * interval '1 day') as "referralsBefore"`);
     expect(b.waiting!.reduce((a, x) => a + x, 0)).toBe(n!.waiting);
     expect(b.rightNow!.underWay).toBe(n!.under);
-    expect(last(b.rightNow!.bars)).toBe(n!.under);
-    expect(b.referrals!.received).toBe(n!.referrals);
+    // The last bar is the last quarter hour: the visits under way now, and those that ended in it.
+    expect(last(b.rightNow!.bars)).toBeGreaterThanOrEqual(n!.under);
+    expect(last(b.rightNow!.bars)).toBeLessThanOrEqual(n!.under + n!.justEnded);
+    expect(b.referrals!.received).toBeGreaterThanOrEqual(n!.referrals);
+    expect(b.referrals!.received).toBeLessThanOrEqual(n!.referralsBefore);
     expect(b.referrals!.answered).toBeLessThanOrEqual(b.referrals!.received);
     expect(b.centers.length).toBeGreaterThan(0);
   });
