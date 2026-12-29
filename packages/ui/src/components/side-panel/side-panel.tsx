@@ -45,10 +45,10 @@ const rowLinks = (path: string) => {
  * D-152 (components.md, Overlays): one record to read, beside the page it was opened from, with no backdrop. From
  * 1280 px the page gets narrower and nothing is covered (tendline.css); under that it lies over the right side, and on
  * a phone it fills the screen. The heading stays at the top and `SidePanelFoot` at the bottom while `SidePanelBody`
- * scrolls. The row it belongs to is marked; Previous, Next and a click on another row change the record in place.
- * `path`: the address of the record that is open. `go`: open another in its place. Changing a record is a `FormModal`.
+ * scrolls. The row it belongs to is marked; Previous, Next and a click on any other record on the page change the record
+ * in place. `path`: the address of the record that is open. `opens`: the addresses that open a panel. `go`: open another in its place. Changing a record is a `FormModal`.
  */
-export function SidePanel({ title, badge, sub, words: w, path, go, onClose, children }: { title: ReactNode; badge?: ReactNode; sub?: ReactNode; words: SidePanelWords; path: string; go: (href: string) => void; onClose: () => void; children: ReactNode }) {
+export function SidePanel({ title, badge, sub, words: w, path, opens, go, onClose, children }: { title: ReactNode; badge?: ReactNode; sub?: ReactNode; words: SidePanelWords; path: string; opens: (path: string) => boolean; go: (href: string) => void; onClose: () => void; children: ReactNode }) {
   const typed = useRef(false);
   const [asking, setAsking] = useState(false);
   const [near, setNear] = useState<{ previous: string | null; next: string | null } | null>(null);
@@ -106,15 +106,16 @@ export function SidePanel({ title, badge, sub, words: w, path, go, onClose, chil
   }, [path]);
 
   useEffect(() => {
-    // Another row opens in place of this one, so closing goes back to the list in one step.
+    // D-172: a record on the page opens in place of this one, whatever its kind, so records never pile up behind it
+    // and closing goes back to the page in one step. A link in the panel or in a dialog opens on top.
     const click = (e: MouseEvent) => {
       if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      const link = (e.target as Element).closest?.<HTMLAnchorElement>("a.row-link");
-      if (!link || !rowLinks(path).includes(link)) return;
+      const link = (e.target as Element).closest?.<HTMLAnchorElement>(".app-canvas a[href]");
+      if (!link || link.target || link.origin !== location.origin || link.closest("[data-side-panel], [role=dialog], [role=alertdialog]") || !opens(link.pathname)) return;
       e.preventDefault();
       e.stopPropagation();
       if (typed.current) return panel.leave();
-      if (link.pathname !== path) go(link.pathname + link.search);
+      if (link.pathname !== location.pathname) go(link.pathname + link.search);
     };
     const key = (e: KeyboardEvent) => {
       if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("[role=dialog], [role=alertdialog], [role=menu], [role=listbox]")) return;
@@ -126,7 +127,7 @@ export function SidePanel({ title, badge, sub, words: w, path, go, onClose, chil
       document.removeEventListener("click", click, true);
       document.removeEventListener("keydown", key);
     };
-  }, [path, go, panel]);
+  }, [opens, go, panel]);
 
   const step = (to: string | null, label: string, icon: ReactNode) => (
     <Button type="button" variant="ghost" shape="square" aria-label={label} disabled={!to} onClick={() => (typed.current ? panel.leave() : to && go(to))}>

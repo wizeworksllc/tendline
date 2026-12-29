@@ -3,8 +3,9 @@
 import { useCallback, useMemo, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { overlayWords } from "@tendline/i18n";
-import { hostedBack, useHosted } from "@tendline/ui/page-behind";
+import { hostedBack, openInPlace, useHosted } from "@tendline/ui/page-behind";
 import { SidePanel } from "@tendline/ui/side-panel";
+import { opensPanel } from "@/lib/plain-pages";
 import { useWords } from "./lang";
 import { useOverPage, usePageAddress } from "./page-behind";
 
@@ -32,10 +33,10 @@ export function ViewPanel({ path, back, ...panel }: { path: string; back: string
   const words = useMemo(() => overlayWords(lang), [lang]);
   useHosted(over ? null : back);
   const close = useClosePanel(back);
-  const go = useCallback((href: string) => router.replace(href, { scroll: false }), [router]);
+  const go = useCallback((href: string) => openInPlace(href, (to) => router.replace(to, { scroll: false })), [router]);
   // Another record of the same kind took this one's place, over the page that drew this one.
   if (!over && page.over && now !== path && now.split("/").length === path.split("/").length && now.split("/")[1] === path.split("/")[1]) return null;
-  return <SidePanel {...panel} path={path} go={go} words={words} onClose={close} />;
+  return <SidePanel {...panel} path={path} opens={opensPanel} go={go} words={words} onClose={close} />;
 }
 
 /** After a decision or a save: the next address in place of this one, or, with null, back to the page behind. */

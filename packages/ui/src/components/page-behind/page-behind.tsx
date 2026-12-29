@@ -11,6 +11,25 @@ export const refreshAfterClose = () => {
 /** On the server a page kept in `~` is known by where its files are; the browser knows it by its address. Both must read the same. */
 const plain = (path: string) => path.replace("/~/", "/");
 
+/** Where the page itself is in the browser's history. What is after it was opened over it. */
+let page: { path: string; at: number } | null = null;
+/** Not in every browser yet: without it, a record takes the place of the last one only. */
+const historyAt = () => window.navigation?.currentEntry?.index ?? null;
+
+/**
+ * D-172: a record opened from the page takes the place of all that is open over it: the last record, and the ones that
+ * one was opened from. `replace`: the app router's.
+ */
+export function openInPlace(to: string, replace: (to: string) => void): void {
+  const now = historyAt();
+  const over = page && now !== null ? now - page.at : 0;
+  // A record opened by its own address is the page's own place, so none is kept over it.
+  const extra = hosted === null ? over - 1 : over;
+  if (extra < 1) return replace(to);
+  window.addEventListener("popstate", () => replace(to), { once: true });
+  history.go(-extra);
+}
+
 const Behind = createContext<{ path: string; query: URLSearchParams | null } | null>(null);
 
 /**
@@ -27,6 +46,12 @@ export function PageBehind({ segments, now: at, params, refresh, children }: { s
   }, [now, refresh]);
   // `~` holds pages whose address looks like a record's (each app's lib/plain-pages.ts); it is not in the address.
   const path = `/${segments.filter((s) => s !== "~" && !s.startsWith("(") && !s.startsWith("__")).join("/")}`;
+  useEffect(() => {
+    const at = historyAt();
+    if (now === path && at !== null) page = { path, at };
+    // Not seen at its own address, so its place is not known.
+    else if (page?.path !== path) page = null;
+  }, [now, path, params]);
   const [seen, setSeen] = useState<{ path: string; params: string } | null>(null);
   // What the page's own address said last, kept while something is open over it.
   if (now === path && (seen?.path !== path || seen.params !== params)) setSeen({ path, params });

@@ -1,0 +1,19 @@
+{
+  "kind": "fixed",
+  "apps": {
+    "staff": {},
+    "field": {}
+  },
+  "requirements": [
+    "PLAT-08",
+    "VISIT-01"
+  ],
+  "en": {
+    "title": "One record open at a time",
+    "text": "Opening another visit from the calendar or the map now takes the place of the one that is open. Close brings you back to the page in one step."
+  },
+  "es": {
+    "title": "Un solo registro abierto a la vez",
+    "text": "Al abrir otra visita desde el calendario o el mapa, ahora toma el lugar de la que está abierta. Cerrar le regresa a la página en un paso."
+  }
+}

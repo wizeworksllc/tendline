@@ -22,3 +22,18 @@ export function plainPage(path: string, from: string | null): string | null {
   if (VISIT.test(path) && (at === null || VISIT_SCREEN.test(at))) return path.replace("/visits/", "/visits/~/");
   return PLAIN_PAGES.includes(path) ? path.replace(/\/([^/]+)$/, "/~/$1") : null;
 }
+
+/** D-172: the records that open in the side panel, the folders of `app/@panel` (test/open-over.test.ts). */
+export const PANEL_RECORDS = [ // slop-ok: this app's own paths
+  "/library/questions/[id]",
+  "/notes/[id]",
+  "/sessions/[id]",
+  "/tasks/[id]",
+  "/time/[id]",
+  "/visits/[id]",
+  "/visits/usage/[id]",
+];
+const RECORD = new RegExp(`^(${PANEL_RECORDS.map((p) => p.replace(/\[\w+\]/g, "(?!new(/|$))[^/]+")).join("|")})$`);
+
+/** A link to this address opens a record in the side panel. */
+export const opensPanel = (path: string): boolean => RECORD.test(path) && !PLAIN_PAGES.includes(path);
