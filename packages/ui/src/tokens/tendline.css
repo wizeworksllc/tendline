@@ -540,6 +540,8 @@
   --tile-main-content: var(--color-primary-content);
   --tile-main-soft: color-mix(in srgb, var(--color-primary) 82%, black);
   --tile-main-text: var(--color-primary);
+  /* D-173: the darkest step of the brand colour, for the busiest hour and the bar under Today's chart. White reads on it for any brand. */
+  --tile-main-deep: color-mix(in srgb, var(--color-primary) 48%, black);
   --tile-step: color-mix(in srgb, var(--color-primary) 16%, white);
   --tile-step-content: color-mix(in srgb, var(--color-primary) 80%, black);
   --tile-approved: color-mix(in srgb, var(--color-primary) 34%, white);
@@ -554,6 +556,7 @@
   --color-tile-main-content: var(--tile-main-content);
   --color-tile-main-soft: var(--tile-main-soft);
   --color-tile-main-text: var(--tile-main-text);
+  --color-tile-main-deep: var(--tile-main-deep);
   --color-tile-step: var(--tile-step);
   --color-tile-step-content: var(--tile-step-content);
   --color-tile-now: var(--tile-now);

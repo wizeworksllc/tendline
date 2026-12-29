@@ -3,7 +3,7 @@ import { Button, Card, CardBody, List } from "@wizeworks/silicaui-react";
 import type { MyVisit, IndividualNotePage } from "@tendline/contracts";
 import { CardHead } from "@/components/card-head";
 import { PANEL_ROWS } from "@/components/home-parts";
-import type { Words } from "@/components/today/top-card";
+import type { Words } from "@/components/today/next-card";
 import { progress } from "@/lib/note";
 import { FactRow } from "./check-rows";
 

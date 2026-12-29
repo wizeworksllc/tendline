@@ -5,6 +5,7 @@
 import { possessive } from "../possessive.ts";
 import { indexToolbar } from "../index-toolbar.ts";
 import { homeParts } from "../home-parts.ts";
+import { todayBoardWords } from "../today-board.ts";
 import type { PrivatePayUnit, ServiceUnit } from "@tendline/contracts";
 
 const en = {
@@ -189,6 +190,8 @@ const en = {
   index: indexToolbar.en,
   /** D-132: the home page parts (To do, See all), the same on every home and app. */
   home: homeParts.en,
+  /** D-173: Today's numbers. */
+  board: todayBoardWords("en"),
 
   /** D-26: a spreadsheet's clock when the device sent none. */
   agencyTime: "agency time",
@@ -606,6 +609,7 @@ const es: Words = {
   filterPills: "filtros",
   index: indexToolbar.es,
   home: homeParts.es,
+  board: todayBoardWords("es"),
 
   agencyTime: "hora de la agencia",
   actions: {

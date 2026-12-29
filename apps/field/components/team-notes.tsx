@@ -1,7 +1,7 @@
 import type { TeamNoteRow, TeamNotes } from "@tendline/contracts";
 import type { Tone } from "@/components/state-label";
 import { clientName } from "@/lib/format";
-import type { Words } from "@/components/today/top-card";
+import type { Words } from "@/components/today/next-card";
 
 /** The person by name when the reader works with them, else by initials (D-91). */
 export const noteAbout = (n: Pick<TeamNoteRow, "client" | "initials">) => (n.client ? clientName(n.client) : n.initials);

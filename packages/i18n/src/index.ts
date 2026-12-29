@@ -14,6 +14,7 @@ export { usageWords, type UsageWords } from "./usage.ts";
 export { costsLockText, milesSource, milesText, visitCostWords, type VisitCostWords } from "./visit-costs.ts";
 export { listPageWords, type ListPageWords } from "./list-page.ts";
 export { homeParts, type HomeWords } from "./home-parts.ts";
+export { todayBoardWords, type TodayBoardWords } from "./today-board.ts";
 export { fileDropWords, type FileDropWords } from "./file-drop.ts";
 export { courseBuilderWords, type CourseBuilderWords } from "./course-builder.ts";
 export { domainSetupWords, type DomainSetupWords } from "./domain-setup.ts";

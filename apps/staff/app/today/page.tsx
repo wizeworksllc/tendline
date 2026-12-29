@@ -1,14 +1,16 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { CardBody, Heading } from "@wizeworks/silicaui-react";
-import { roleCan } from "@tendline/contracts";
+import { boardRange, roleCan, seesWholeAgency } from "@tendline/contracts";
 import { PenLine, PhoneCall, Smartphone } from "@tendline/ui/icons";
 import { PageHeader } from "@tendline/ui/page-header";
 import { StatStrip } from "@tendline/ui/stat-strip";
-import { HomeNumber, HomePanelLoading, HomePanels, HomeTodo, PANEL_ROWS, TODO_ICON, TodoLink, todoAll, type TodoItem } from "@/components/home-parts";
-import { listName } from "@/lib/clients";
+import { BoardCardLoading, BoardPanels, BoardRangeSwitch } from "@tendline/ui/today-board";
+import { HomeNumber, HomeTodo, PANEL_ROWS, TODO_ICON, TodoLink, todoAll, type TodoItem } from "@/components/home-parts";
+import { listName, clientLabel, seesAllNames } from "@/lib/clients";
 import { shiftDay } from "@/lib/visits";
-import { sortTasks, stripTiles, todaySummary, type TaskTone } from "@/lib/today";
+import { sortTasks, stripTiles, taskGroup, todaySummary, type TaskTone } from "@/lib/today";
 import { soon } from "@/lib/crisis";
 import { getWords } from "@/lib/lang";
 import { listApprovals } from "@/app/visits/log-data";
@@ -31,6 +33,7 @@ import { listQuestions } from "@/app/library/questions/data";
 import { incidentCounts } from "@/app/incidents/data";
 import { AddVisitLink } from "@/app/visits/add-visit-link";
 import { getBranding } from "@/lib/api";
+import { getBoard, TodayNumbers } from "./board";
 import { PrintScheduleButton } from "./print-button";
 import { VisitsTable } from "@/app/visits/visits-table";
 import { AgencyLockup } from "@tendline/ui/agency-mark";
@@ -66,6 +69,8 @@ interface Task {
   detail: string;
   href: string;
   action: string;
+  /** The link's whole name for a screen reader, when the button alone does not say it. */
+  label?: string;
 }
 
 /**
@@ -81,10 +86,14 @@ interface Task {
  * referrals on the clock, visits waiting for review and authorizations ending
  * have their own panels, each with its count, its first three and "See all".
  *
- * D-132, the home page standard: To do first (the "Needs you" lines, five, then
- * "See all N"), the day's numbers (to start, under way, done, who is on call),
- * then the panels two across, Today's visits first. A gap in the on-call roster
- * is a To do line. A panel whose data is its own loads on its own Suspense.
+ * D-173: for the roles that read dashboards the page is its numbers: the large
+ * chart, the visits right now, To do, the month and a card for each part of the
+ * work (`TodayNumbers`). The panels under them hold what no card shows: news to
+ * confirm, the team, notes and reports due. Any other role gets the home page
+ * standard (D-132): To do, the day's numbers, then the panels.
+ *
+ * A gap in the on-call roster is a To do line. A panel whose data is its own
+ * loads on its own Suspense.
  */
 export default async function TodayPage({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const raw = await searchParams;
@@ -94,6 +103,9 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const roles = user?.roles ?? [];
   const supervises = roles.includes("bcba");
   const may = {
+    // D-173: the page of numbers.
+    board: roleCan(roles, "dashboards", "read"),
+    centers: seesWholeAgency(roles),
     schedule: roleCan(roles, "schedule", "read"),
     book: roleCan(roles, "schedule", "write"),
     review: roleCan(roles, "approve_visits", "approve"),
@@ -127,6 +139,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     // QA-02, QA-03: incidents to review (the office, a supervisor), and late corrective actions (the office).
     incidents: roleCan(roles, "incidents", "approve") && !!user?.id,
   };
+  const range = boardRange(raw.range);
+  const numbers = started(may.board ? getBoard(range) : Promise.resolve(null));
   // The panels' own data starts first and is awaited inside each panel's Suspense.
   const panelData = {
     news: started(getTodayContent()),
@@ -134,7 +148,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     supervision: started(may.supervision ? getReport("supervision", { team: "me" }) : Promise.resolve(null)),
     notes: started(may.notes ? overdueNotes(!roles.includes("owner")) : Promise.resolve(null)),
     reportsDue: started(may.reportsDue ? myReportsDue() : Promise.resolve(null)),
-    referrals: started(may.referrals ? listReferrals({ view: "open", size: "100" }) : Promise.resolve(null)),
+    referrals: started(may.referrals && !may.board ? listReferrals({ view: "open", size: "100" }) : Promise.resolve(null)),
   };
   const [day, review, clients, staff, onCall, billing, calls, toSign, toReview, noPlan, myPlans, myTasks, questions, incidents] = await Promise.all([
     may.schedule ? listVisits({}).then(withoutCancelled) : null,
@@ -177,7 +191,9 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     : [];
   const nextStep = setupSteps.find((s) => !s.done);
 
-  const late = day?.items.filter((v) => v.late).length ?? 0;
+  const lateVisits = day?.items.filter((v) => v.late) ?? [];
+  const late = lateVisits.length;
+  const board = await numbers;
 
   const tasks: Task[] = [];
   if (nextStep) {
@@ -230,7 +246,19 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       action: words.work.questions.today.action,
     });
   }
-  if (late) {
+  // One late visit: its line names the person to call. More: the line opens the list.
+  const only = late === 1 ? lateVisits[0]! : null;
+  if (only?.staff.phone) {
+    tasks.push({
+      key: "late",
+      tone: "warning",
+      title: words.shared.board.office.notIn(only.staff.name),
+      detail: words.shared.board.office.dueAt(f.clock(only.scheduledStart.time), clientLabel(only.client, seesAllNames(roles))),
+      href: `tel:${only.staff.phone.replace(/[^\d+]/g, "")}`,
+      action: words.shared.board.office.call,
+      label: words.visits.table.callName(only.staff.name),
+    });
+  } else if (late) {
     tasks.push({
       key: "late",
       tone: "warning",
@@ -410,7 +438,13 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     why: x.detail || undefined,
     tone: TONE[x.tone],
     icon: x.tone === "sign" ? <PenLine /> : x.key === "crisis-calls" ? <PhoneCall /> : TODO_ICON[TONE[x.tone]],
-    action: <TodoLink href={x.href}>{x.action}</TodoLink>,
+    action: x.href.startsWith("tel:") ? (
+      <a href={x.href} aria-label={x.label} className="btn btn-sm whitespace-nowrap max-sm:min-h-11">
+        {x.action}
+      </a>
+    ) : (
+      <TodoLink href={x.href}>{x.action}</TodoLink>
+    ),
   }));
   // VISIT-11: a consultant's invitation opens this app; their visits are checked in on the consultant app.
   if (roles.includes("consultant") && user?.visitApp) {
@@ -429,7 +463,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   }
 
   const ending = clients?.items.slice(0, PANEL_ROWS) ?? [];
-  const today = day?.today ?? onCall?.today.day ?? null;
+  const today = day?.today ?? onCall?.today.day ?? board?.today ?? null;
   const branding = await getBranding();
   const nextVisits = day
     ? [...day.items].sort((a, b) => visitRank(a) - visitRank(b)).slice(0, PANEL_ROWS).sort((a, b) => a.scheduledStart.time.localeCompare(b.scheduledStart.time))
@@ -452,27 +486,45 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     ? t.tomorrow(tomorrow.counts.all, tomorrow.items.length ? f.clock([...tomorrow.items].sort((a, b) => a.scheduledStart.time.localeCompare(b.scheduledStart.time))[0]!.scheduledStart.time) : "")
     : null;
 
-  const loading = <HomePanelLoading label={t.loading} />;
+  const b = words.shared.board;
+  const says = late ? b.office.late(late) : todaySummary(ordered, lang);
+  const onCallNow = onCall && crisisLine ? (onCall.now ? b.office.onCall(onCall.now.staff.name, soon(onCall.now.end, onCall.today.day, lang)) : b.office.nobody) : null;
+  const loading = <BoardCardLoading label={t.loading} />;
   const reportsAll = user?.id ? `/reports/deadlines?writer=${encodeURIComponent(user.id)}` : "/reports/deadlines";
 
   return (
     <div className="flex flex-col gap-page">
       <PageHeader
         title={t.title}
-        description={today ? `${f.label(f.longDay(today))} · ${todaySummary(ordered, lang)}` : todaySummary(ordered, lang)}
+        description={today ? `${f.label(f.longDay(today))}. ${says}` : says}
         actions={
-          (day?.items.length || may.book) ? (
+          (board || day?.items.length || may.book) ? (
             <>
-              {day && day.items.length > 0 && <PrintScheduleButton label={t.printSchedule} />}
+              {board && <BoardRangeSwitch range={range} words={b} path="/today" link={Link} />}
+              {day && day.items.length > 0 && <PrintScheduleButton label={b.office.print} says={t.printSchedule} />}
               {may.book && <AddVisitLink start={{ from: "today" }} />}
             </>
           ) : undefined
         }
       />
 
-      <HomeTodo items={todo} total={todo.length} allHref={todoAll("/today")} expanded={raw.todo === "all"} words={words.shared.home} />
+      {board ? (
+        <TodayNumbers
+          board={board}
+          todo={todo}
+          urgent={ordered.filter((x) => taskGroup(x) === "urgent").length}
+          expanded={raw.todo === "all"}
+          fullNames={seesAllNames(roles)}
+          visits={may.schedule}
+          centers={may.centers}
+          onCall={onCallNow}
+          tomorrow={tomorrowLine}
+        />
+      ) : (
+        <HomeTodo items={todo} total={todo.length} allHref={todoAll("/today")} expanded={raw.todo === "all"} words={words.shared.home} />
+      )}
 
-      {tiles.length > 0 && (
+      {!board && tiles.length > 0 && (
         <StatStrip label={t.strip.label}>
           {tiles.map((x) => (
             <HomeNumber key={x.key} href={x.href} title={x.label} value={x.value} desc={x.note} wrap={x.key === "on_call"} />
@@ -480,9 +532,9 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         </StatStrip>
       )}
 
-      {/* D-132: the panels in the order the work runs: the day's visits, news to confirm, the team, notes, reports, referrals, review, renewals. A panel with nothing in it does not show. */}
-      <HomePanels>
-        {day && <TodayVisits visits={nextVisits} total={day.items.length} tomorrow={tomorrowLine} />}
+      {/* D-132: the panels in the order the work runs. What a card above shows has no panel, and a panel with nothing in it does not show. */}
+      <BoardPanels close={!!board}>
+        {day && !board && <TodayVisits visits={nextVisits} total={day.items.length} tomorrow={tomorrowLine} />}
         <Suspense fallback={loading}>
           <FromOffice data={panelData.news} />
         </Suspense>
@@ -506,14 +558,14 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             <MyReportsDuePanel data={panelData.reportsDue} href={reportsAll} today={today0} />
           </Suspense>
         )}
-        {may.referrals && (
+        {may.referrals && !board && (
           <Suspense fallback={loading}>
             <ReferralsOnClock data={panelData.referrals} />
           </Suspense>
         )}
-        {review?.counts.review ? <WaitingReview items={review.items} count={review.counts.review} /> : null}
-        {clients?.attention.ending && ending.length ? <AuthEnding items={ending} count={clients.attention.ending} today={today0} /> : null}
-      </HomePanels>
+        {!board && review?.counts.review ? <WaitingReview items={review.items} count={review.counts.review} /> : null}
+        {!board && clients?.attention.ending && ending.length ? <AuthEnding items={ending} count={clients.attention.ending} today={today0} /> : null}
+      </BoardPanels>
 
       {/* "Print schedule" prints only this: every visit of the day, under the agency's logo (WEB-08) and a line naming the agency and the day. */}
       {day && day.items.length > 0 && (

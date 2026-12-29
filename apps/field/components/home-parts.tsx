@@ -3,6 +3,7 @@
 import type { ComponentProps, ReactNode } from "react";
 import Link from "next/link";
 import * as Parts from "@tendline/ui/home-parts";
+import * as Board from "@tendline/ui/today-board";
 import type { TodoItem } from "@tendline/ui/home-parts";
 import { AlertTriangle, CircleX, Clock } from "@tendline/ui/icons";
 
@@ -24,6 +25,15 @@ export function HomeNumber(props: NoLink<ComponentProps<typeof Parts.HomeNumber>
 
 export function HomeTodo(props: NoLink<ComponentProps<typeof Parts.HomeTodo>>) {
   return <Parts.HomeTodo {...props} link={Link} />;
+}
+
+/** D-173: a panel and its rows in the look of Today's cards. */
+export function TodayPanel(props: NoLink<ComponentProps<typeof Board.BoardPanel>>) {
+  return <Board.BoardPanel {...props} link={Link} />;
+}
+
+export function TodayRow(props: NoLink<ComponentProps<typeof Board.BoardPanelRow>>) {
+  return <Board.BoardPanelRow {...props} link={Link} />;
 }
 
 /** A To do job's one button: a plain small button that opens the page where the job is done. */

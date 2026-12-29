@@ -4,7 +4,7 @@ import { CrisisCallButton } from "@tendline/ui/crisis-call";
 import { BackLink } from "@/components/back-link";
 import { SyncState } from "@/components/outbox-sync";
 import { PageCrumbs } from "@/components/record-parts";
-import type { Words } from "@/components/today/top-card";
+import type { Words } from "@/components/today/next-card";
 import { clientName } from "@/lib/format";
 import { visitLine } from "./visit-bar";
 import { PAGE_TITLE } from "@/lib/title";

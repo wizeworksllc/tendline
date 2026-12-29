@@ -27,6 +27,7 @@ import { work } from "./work.ts";
 import { people } from "../staff/people.ts";
 import { indexToolbar } from "../index-toolbar.ts";
 import { homeParts } from "../home-parts.ts";
+import { todayBoardWords } from "../today-board.ts";
 
 const pick = (lang: Lang) => ({
   ...frame[lang],
@@ -60,6 +61,8 @@ const pick = (lang: Lang) => ({
   index: indexToolbar[lang],
   /** D-132: the home page parts (To do, See all), the same on every home and app. Today's own words are `home`. */
   homeParts: homeParts[lang],
+  /** D-173: Today's numbers. */
+  board: todayBoardWords(lang),
 });
 
 export type FieldWords = ReturnType<typeof pick>;

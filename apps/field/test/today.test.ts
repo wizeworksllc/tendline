@@ -1,7 +1,7 @@
 // VISIT-01 (D-92): what Today makes of the day the API sends. Synthetic people only.
 import { describe, expect, it } from "vitest";
 import type { FacilitySession, MyDay, Task, TimeOff, VisitSummary } from "@tendline/contracts";
-import { bookedMinutes, dayEnd, dayStops, dueLater, dueSoon, nextDays, todayJobs, visitsToSubmit, topStop } from "@/lib/today";
+import { bookedMinutes, dayEnd, dayStops, dayStrip, dueLater, dueSoon, nextDays, todayJobs, visitsToSubmit, topStop } from "@/lib/today";
 
 const TODAY = "2026-12-18";
 const at = (time: string, day = TODAY) => ({ day, time });
@@ -118,5 +118,28 @@ describe("D-132 Today follows the home page standard", () => {
 
   it("D-132 nothing to do is an empty To do, so the home says it looked", () => {
     expect(todayJobs(day({}), [])).toEqual([]);
+  });
+});
+
+describe("VISIT-01 the day on one line (D-173)", () => {
+  const drive = (stopId: string, minutes: number) => ({ stopId, minutes, miles: 5, estimated: true, leaveBy: "09:00", done: false });
+
+  it("VISIT-01 runs in whole hours around the first drive, the last stop and the time now", () => {
+    const stops = dayStops(day({ visits: [visit("a", "09:30", "10:30"), visit("b", "12:00", "14:15")], drives: [drive("a", 20)] }));
+    const strip = dayStrip(stops, at("11:00"));
+    expect([strip.from, strip.to]).toEqual(["09:00", "15:00"]);
+    expect(strip.blocks.map((b) => Math.round(b.at))).toEqual([8, 50]);
+    expect(Math.round(strip.now!)).toBe(33);
+    expect(strip.blocks[0]!.drive!.at).toBeCloseTo((10 / 360) * 100);
+    expect(strip.blocks[1]!.drive).toBeNull();
+  });
+
+  it("VISIT-01 a drive never runs under the stop before it, and a stop past midnight ends at the end of the day", () => {
+    const stops = dayStops(day({ visits: [visit("a", "20:00", "22:00"), { ...visit("b", "22:10", "01:00"), scheduledEnd: at("01:00", "2026-12-19") } as VisitSummary], drives: [drive("b", 45)] }));
+    const strip = dayStrip(stops, at("20:30"));
+    const [a, b] = strip.blocks;
+    expect(b!.drive!.at).toBeCloseTo(a!.at + a!.width);
+    expect(b!.at + b!.width).toBeCloseTo(100);
+    expect(strip.to).toBe("23:59");
   });
 });

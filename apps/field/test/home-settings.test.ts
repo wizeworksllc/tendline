@@ -13,8 +13,8 @@ const read = (file: string) => readFileSync(new URL(`../${file}`, import.meta.ur
 describe("D-132 Today is a home", () => {
   const page = read("app/page.tsx");
 
-  it("VISIT-01 D-132 has its parts in the standard's order: To do, the stop to act on, the numbers, the panels", () => {
-    const order = ["<TodayTodo", "<TopCard", "<StatStrip", "<HomePanels"].map((part) => page.indexOf(part));
+  it("VISIT-01 D-173 has its numbers with the stop to act on and To do in them, then the panels", () => {
+    const order = ["<TodayNumbers", "<NextCard", "<TodayTodo", "<BoardPanels"].map((part) => page.indexOf(part));
     expect(order.every((i) => i > 0)).toBe(true);
     expect([...order].sort((a, b) => a - b)).toEqual(order);
     expect(page).toContain('className={`${PAGE} @container flex flex-col gap-page');
@@ -26,11 +26,11 @@ describe("D-132 Today is a home", () => {
     expect(read("components/today/panels.tsx")).not.toMatch(/<Card\b/);
   });
 
-  it("VISIT-01 D-132 keeps Check in, Report incident and Log time", () => {
+  it("VISIT-01 D-173 keeps Check in, Report incident and Add visit", () => {
     expect(page).toContain("<Link href={reportHref()} scroll={false} />");
     expect(reportHref()).toBe("/incidents/new");
-    expect(page).toContain('href="/time"');
-    expect(read("components/today/top-card.tsx")).toContain("/check-in");
+    expect(page).toContain("<AddVisitLink");
+    expect(read("components/today/next-card.tsx")).toContain("/check-in");
   });
 
   it("D-132 the new words read in both languages", () => {
@@ -39,8 +39,7 @@ describe("D-132 Today is a home", () => {
       expect(t.homeParts.todo).toBeTruthy();
       expect(t.home.fixLog("KH")).toContain("KH");
       expect(t.home.submitLog("KH")).toContain("KH");
-      expect(t.home.andSessions(2)).toContain("2");
-      for (const word of [t.home.fix, t.home.finish, t.home.openTask, t.home.numbers, t.home.visitsToday, t.home.milesWeek, t.home.onCall]) expect(word).toBeTruthy();
+      for (const word of [t.home.fix, t.home.finish, t.home.openTask, t.board.month.title, t.board.mine.next, t.board.mine.logs, t.home.onCall]) expect(word).toBeTruthy();
     }
   });
 });

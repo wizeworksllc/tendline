@@ -131,7 +131,7 @@ export async function unitsLeftFor(tx: Tx, todays: Row[]): Promise<MyUnitsLeft[]
   const byId = new Map(auths.map((a) => [a.id, a]));
   return toDo.flatMap((r) => {
     const a = byId.get(r.v.authorizationId);
-    return a ? [{ visitId: r.v.id, left: Math.max(0, a.authorized - a.used), unit: a.unit, endDate: a.endDate }] : [];
+    return a ? [{ visitId: r.v.id, left: Math.max(0, a.authorized - a.used), authorized: a.authorized, unit: a.unit, endDate: a.endDate }] : [];
   });
 }
 

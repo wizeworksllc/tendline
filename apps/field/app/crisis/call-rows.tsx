@@ -2,7 +2,7 @@ import { List, ListRow } from "@wizeworks/silicaui-react";
 import type { CrisisCall } from "@tendline/contracts";
 import { initials } from "@tendline/ui";
 import { StateLabel } from "@/components/state-label";
-import type { Words } from "@/components/today/top-card";
+import type { Words } from "@/components/today/next-card";
 import { clientName, fullName } from "@/lib/format";
 
 /** CRISIS-02, CRISIS-04: calls the reader took: who it was about, when, and how its next step stands. `whole`: with how it ended and what happened. */

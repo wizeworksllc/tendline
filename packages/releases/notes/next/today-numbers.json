@@ -1,0 +1,28 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations",
+        "billing",
+        "bcba"
+      ],
+      "place": "today"
+    },
+    "field": {}
+  },
+  "website": true,
+  "requirements": [
+    "DASH-01",
+    "VISIT-01"
+  ],
+  "en": {
+    "title": "Today shows your numbers",
+    "text": "Open Today to see hours, visits and service logs in one chart, with what needs you next to it. Choose 7 days, 28 days or a year."
+  },
+  "es": {
+    "title": "Hoy muestra sus números",
+    "text": "Abra Hoy para ver horas, visitas y registros de servicio en una gráfica, junto a lo que le espera. Elija 7 días, 28 días o un año."
+  }
+}

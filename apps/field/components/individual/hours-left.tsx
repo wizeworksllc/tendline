@@ -3,7 +3,7 @@ import type { MyClient } from "@tendline/contracts";
 import { FACT_LINES } from "@/components/facts";
 import { RecordSection } from "@/components/record-parts";
 import { StateLabel } from "@/components/state-label";
-import type { Words } from "@/components/today/top-card";
+import type { Words } from "@/components/today/next-card";
 import { unitsText, unitsUsed } from "@/lib/individual";
 
 /** AUTH-03, D-161: what is used of each open authorization, the one that ends first on top. No authorization numbers. */

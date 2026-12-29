@@ -3,7 +3,8 @@ import type { MyVisit } from "@tendline/contracts";
 import { AlertTriangle, CircleCheck, Clock, Hourglass } from "@tendline/ui/icons";
 import { CardHead } from "@/components/card-head";
 import { LateLine, StateLabel } from "@/components/state-label";
-import { Fact, type Words } from "@/components/today/top-card";
+import { Fact } from "@/components/fact";
+import type { Words } from "@/components/today/next-card";
 import { flagLine } from "@/lib/visit-flag";
 
 /** Facts side by side where there is room, one under the other where there is not. */

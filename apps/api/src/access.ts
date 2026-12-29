@@ -218,6 +218,8 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
   // SUP-01: logging supervision.
   [WRITE, p("/supervision(/:id)?"), need("supervision", "write")],
   [READ, p("/reports(/.*)?"), need("dashboards", "read")],
+  // D-173: Today's numbers. The handler leaves out each part the reader's roles do not open.
+  [READ, p("/today/board"), need("dashboards", "read")],
 
   // Training courses (LMS-01, LMS-02). Assigning follows the client's scope.
   [READ, p("/courses(/.*)?"), need("training", "read")],

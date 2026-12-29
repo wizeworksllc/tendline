@@ -6,7 +6,7 @@ import { CardHead } from "@/components/card-head";
 import { PersonAvatar } from "@/components/person-avatar";
 import { PANEL_ROWS } from "@/components/home-parts";
 import { RecordSection } from "@/components/record-parts";
-import type { Words } from "@/components/today/top-card";
+import type { Words } from "@/components/today/next-card";
 import type { CallRow } from "@/lib/individual";
 
 /** People to ring: their initials, who they are, and a call button. */

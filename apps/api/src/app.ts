@@ -58,6 +58,8 @@ import { referralRoutes } from "./referrals.ts";
 import { billingRoutes } from "./billing.ts";
 import { reportRoutes } from "./reports.ts";
 import { reportTrendRoutes } from "./report-trends.ts";
+import { todayBoardRoutes } from "./today-board.ts";
+import { myBoardRoutes } from "./my-board.ts";
 import { reportDeadlineRoutes } from "./report-deadlines.ts";
 import { goalRoutes } from "./goals.ts";
 import { serviceLogRoutes } from "./service-log.ts";
@@ -388,6 +390,9 @@ export function createApp(opts: AppOptions) {
   // RPT-01 to RPT-04: ahead of the reports, whose own routes end in a 404 for an unknown name.
   app.route("/", reportDeadlineRoutes(db));
   app.route("/", reportTrendRoutes(db));
+  // DASH-01, VISIT-01 (D-173): the numbers on Today, in the office and in the consultant app.
+  app.route("/", todayBoardRoutes(db));
+  app.route("/", myBoardRoutes(db));
   // GOAL-01 to GOAL-05.
   app.route("/", goalRoutes(db, { art, agencyName: async (c) => (await portal(c)).agency }));
   // VISIT-16: a visit's service log as a PDF.

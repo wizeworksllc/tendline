@@ -9,7 +9,7 @@ import { SortHead } from "@/components/list-parts";
 import { PersonAvatar } from "@/components/person-avatar";
 import { ROW_ROOM, RowOpen, RowOpenHead } from "@/components/row-open";
 import { StateLabel } from "@/components/state-label";
-import type { Words } from "@/components/today/top-card";
+import type { Words } from "@/components/today/next-card";
 import { incidentsHref } from "@/lib/incidents";
 
 /** D-159: what the incidents can be sorted by, for the table's column names and a phone's Sort. */

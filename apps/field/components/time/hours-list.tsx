@@ -10,7 +10,7 @@ import { NoneFound } from "@/components/none-found";
 import { PersonAvatar } from "@/components/person-avatar";
 import { ROW_ROOM, RowOpen, RowOpenHead } from "@/components/row-open";
 import { StateLabel, type Tone } from "@/components/state-label";
-import type { Words } from "@/components/today/top-card";
+import type { Words } from "@/components/today/next-card";
 import { shortName } from "@/lib/format";
 import { entryFormHref, entryHref, HOUR_START, type HourRow, type HourSort } from "@/lib/time";
 

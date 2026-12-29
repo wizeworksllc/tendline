@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Button } from "@wizeworks/silicaui-react";
 import type { MyClient } from "@tendline/contracts";
 import { AlertTriangle, ShieldAlert } from "@tendline/ui/icons";
-import type { Words } from "@/components/today/top-card";
+import type { Words } from "@/components/today/next-card";
 import { AddVisitLink } from "@/components/visits/add-visit-link";
 import { reportHref } from "@/lib/incidents";
 

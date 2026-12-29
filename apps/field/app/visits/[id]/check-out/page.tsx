@@ -2,7 +2,7 @@ import { redirect } from "next/navigation";
 import type { MyDay, IndividualNotePage } from "@tendline/contracts";
 import { Clock, Hourglass } from "@tendline/ui/icons";
 import { PAGE } from "@/components/app-bar";
-import { Fact } from "@/components/today/top-card";
+import { Fact } from "@/components/fact";
 import { CheckCard } from "@/components/visit/check-rows";
 import { Card, CardBody } from "@wizeworks/silicaui-react";
 import { visitCostWords } from "@tendline/i18n";

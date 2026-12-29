@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { IndividualNotePage } from "@tendline/contracts";
 import { NotebookPen } from "@tendline/ui/icons";
-import type { Words } from "@/components/today/top-card";
+import type { Words } from "@/components/today/next-card";
 
 /**
  * D-128, D-169: the visit's clinical note is a record of its own, so on the visit it is only a link: whether it is

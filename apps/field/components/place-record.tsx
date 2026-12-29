@@ -13,7 +13,7 @@ import { PLACE_CLIENT_START, placeClientColumns, placeClientRows, PlacePeople } 
 import { recentLogs, recentNotes, type RecordScope } from "@/components/record-lists/data";
 import { NoRows, ONE_PAGE, RecentLogs, RecentNotes, SHORT_ROWS, type Asked } from "@/components/record-lists/record-lists";
 import { RecordHeader, RecordPage, RecordSection } from "@/components/record-parts";
-import type { Words } from "@/components/today/top-card";
+import type { Words } from "@/components/today/next-card";
 import { clientName } from "@/lib/format";
 
 /** Which place, and where its pages are. */
