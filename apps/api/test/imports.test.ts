@@ -1,12 +1,13 @@
 // PLAT-13 (D-73): importing clients, contacts, staff, authorizations and customers from a
 // CSV: every row checked and shown first, all rows saved or none, nothing kept.
-// Synthetic, made-up rows only.
+// D-176: the file's own columns, matched to Tendline's. Synthetic, made-up rows only.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
-import { importTenants } from "@tendline/db";
-import { createTestDatabase, type TestDatabase } from "@tendline/db/testing";
+import { auditEvents, importMatches, importTenants, resolveTenant, withTenant } from "@tendline/db";
+import { createTestDatabase, failureOf, type TestDatabase } from "@tendline/db/testing";
 import { memoryStorage } from "@tendline/adapter-storage";
-import type { AuditLog, ClientContacts, CustomerDetail, CustomerList, ImportPreview, ImportResult, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, StaffList } from "@tendline/contracts";
+import { IMPORT_ALIASES, IMPORT_COLUMNS, IMPORT_KINDS, importKey, suggestImportMatches } from "@tendline/contracts";
+import type { AuditLog, ClientContacts, CustomerDetail, CustomerList, ImportColumns, ImportMap, ImportPreview, ImportResult, RegionalCenterDetail, RegionalCenterSummary, StaffDetail, StaffList } from "@tendline/contracts";
 import { createApp } from "../src/app.ts";
 import { parseCsv } from "../src/imports.ts";
 
@@ -17,9 +18,10 @@ const app = () => createApp({ db: t.app.db, trustForwardedHost: false, devNoAuth
 const call = (path: string, init?: RequestInit) => app().request(`http://x/api/v1${path}`, { ...init, headers: { host, ...init?.headers } });
 const json = (path: string, method: string, body: object) => call(path, { method, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
 const asStaff = (id: string) => ({ "x-tendline-dev-staff": id });
-const send = (path: string, csv: string, headers: Record<string, string> = {}) => {
+const send = (path: string, csv: string, headers: Record<string, string> = {}, map?: ImportMap | string) => {
   const form = new FormData();
   form.set("file", new File([csv], "import.csv", { type: "text/csv" }));
+  if (map !== undefined) form.set("map", typeof map === "string" ? map : JSON.stringify(map));
   return call(path, { method: "POST", body: form, headers });
 };
 
@@ -160,5 +162,127 @@ describe("CSV import (PLAT-13)", () => {
     const again = (await (await send("/settings/import/customers/preview", good.join("\n"), asStaff(owner))).json()) as ImportPreview;
     expect(again.rows[0]!.problems).toEqual(["willow day program is already a customer in Tendline"]);
     expect((await send("/settings/import/customers/preview", good.join("\n"), asStaff(consultant))).status).toBe(403);
+  });
+});
+
+describe("Tendline's match for a file's own columns (PLAT-13, D-176)", () => {
+  it("PLAT-13 D-176 matches the template's name, then the same letters, then another name, one file column to each Tendline column", () => {
+    expect(suggestImportMatches("clients", ["first_name", "Last Name", "DOB", "UCI #", "Shoe size", "FIRST"])).toEqual([
+      { column: "first_name", how: "template" },
+      { column: "last_name", how: "similar" },
+      { column: "date_of_birth", how: "alias" },
+      { column: "uci", how: "similar" },
+      { column: null, how: null },
+      // first_name went to the stronger match.
+      { column: null, how: null },
+    ]);
+    // A UCI on a contact is the individual's.
+    expect(suggestImportMatches("contacts", ["UCI #"])).toEqual([{ column: "client_uci", how: "alias" }]);
+  });
+
+  it("PLAT-13 D-176 the last import's choice comes first, Do not import too, and a choice of a column the kind does not take is dropped", () => {
+    const remembered: ImportMap = { Kid: "first_name", first_name: null, Extra: "payroll_id" as never };
+    expect(suggestImportMatches("clients", ["first_name", "Kid", "Extra"], remembered)).toEqual([
+      { column: null, how: "remembered" },
+      { column: "first_name", how: "remembered" },
+      { column: null, how: null },
+    ]);
+  });
+
+  it("PLAT-13 D-176 within one kind, another name never stands for two columns, or for a column of its own", () => {
+    for (const kind of IMPORT_KINDS) {
+      const owner = new Map<string, string>();
+      for (const col of IMPORT_COLUMNS[kind]) owner.set(importKey(col), col);
+      for (const col of IMPORT_COLUMNS[kind]) {
+        for (const alias of IMPORT_ALIASES[col as keyof typeof IMPORT_ALIASES] ?? []) {
+          const key = importKey(alias);
+          const had = owner.get(key);
+          expect(had === undefined || had === col, `${kind}: "${alias}" for ${col} and ${had}`).toBe(true);
+          owner.set(key, col);
+        }
+      }
+    }
+  });
+});
+
+describe("CSV import with the file's own columns (PLAT-13, D-176)", () => {
+  const file = () => {
+    const rc = center.shortName ?? center.name;
+    return ["First,Last,DOB,UCI #,RC,Service,Shoe size", `Lupe,Matchfixture,2015-03-04,9100101,${rc},fbs,7`, `Teo,Matchfixture,2016-05-06,9100102,${rc},fbs,9`].join("\n");
+  };
+  const map: ImportMap = { First: "first_name", Last: "last_name", DOB: "date_of_birth", "UCI #": "uci", RC: "regional_center", Service: "services", "Shoe size": null };
+
+  it("PLAT-13 D-176 reads the file's columns with their first values and Tendline's match, and saves nothing", async () => {
+    const got = (await (await send("/settings/import/clients/columns", file(), asStaff(owner))).json()) as ImportColumns;
+    expect(got.fileProblems).toEqual([]);
+    expect(got.rows).toBe(2);
+    expect(got.headers.map((h) => [h.header, h.column, h.how])).toEqual([
+      ["First", "first_name", "alias"],
+      ["Last", "last_name", "alias"],
+      ["DOB", "date_of_birth", "alias"],
+      ["UCI #", "uci", "similar"],
+      ["RC", "regional_center", "alias"],
+      ["Service", "services", "alias"],
+      ["Shoe size", null, null],
+    ]);
+    expect(got.headers[0]!.samples).toEqual(["Lupe", "Teo"]);
+    const twice = (await (await send("/settings/import/clients/columns", "Name,name,Name\nA,B,C\n", asStaff(owner))).json()) as ImportColumns;
+    expect(twice.fileProblems).toEqual(['Column "Name" is in the file twice. Give each column its own name']);
+    expect((await send("/settings/import/clients/columns", file(), asStaff(consultant))).status).toBe(403);
+  });
+
+  it("PLAT-13 D-176 refuses a required column with nothing in it, two columns into one, and a column with no match", async () => {
+    const preview = async (m: ImportMap) => ((await (await send("/settings/import/clients/preview", file(), asStaff(owner), m)).json()) as ImportPreview).fileProblems;
+    expect(await preview({ ...map, DOB: null })).toEqual(['Nothing goes into "date_of_birth", which every row needs']);
+    expect(await preview({ ...map, Last: "first_name" })).toEqual(['Two columns go into "first_name". Choose one', 'Nothing goes into "last_name", which every row needs']);
+    expect(await preview(Object.fromEntries(Object.entries(map).filter(([h]) => h !== "Shoe size")))).toEqual(['Column "Shoe size" has no match. Choose where it goes, or Do not import']);
+    expect((await send("/settings/import/clients/preview", file(), asStaff(owner), "{not json")).status).toBe(400);
+    expect((await send("/settings/import/clients/preview", file(), asStaff(owner), '["first_name"]')).status).toBe(400);
+    // Without matches the file must use the template's names, as before.
+    expect(((await (await send("/settings/import/clients/preview", file(), asStaff(owner))).json()) as ImportPreview).fileProblems[0]).toBe(
+      'Column "first" is not one Tendline takes for clients. Use the template\'s column names',
+    );
+  });
+
+  it("PLAT-13 D-176 imports by the matches, checks them again on save, keeps them for the next file, and never puts a value in the audit log", async () => {
+    const preview = (await (await send("/settings/import/clients/preview", file(), asStaff(owner), map)).json()) as ImportPreview;
+    expect([preview.fileProblems, preview.withProblems, preview.rows.length]).toEqual([[], 0, 2]);
+    expect(preview.rows[0]!.cells.slice(0, 5)).toEqual(["Lupe", "Matchfixture", "", "2015-03-04", "9100101"]);
+    // What was previewed is not trusted: a bad match sent on save saves nothing.
+    expect((await send("/settings/import/clients", file(), asStaff(owner), { ...map, DOB: null })).status).toBe(400);
+    const saved = await send("/settings/import/clients", file(), asStaff(owner), map);
+    expect(saved.status).toBe(201);
+    expect((await saved.json()) as ImportResult).toEqual({ kind: "clients", added: 2, updated: 0 });
+
+    const next = (await (await send("/settings/import/clients/columns", file(), asStaff(owner))).json()) as ImportColumns;
+    expect(next.headers.map((h) => [h.header, h.column, h.how])).toEqual(Object.entries(map).map(([h, col]) => [h, col, "remembered"]));
+
+    // The rows as kept, not as the audit page shows them.
+    const tenantId = (await resolveTenant(t.app.db, host))!.tenantId;
+    const rows = await withTenant(t.app.db, { tenantId }, (tx) => tx.select({ entity: auditEvents.entity, detail: auditEvents.detail }).from(auditEvents));
+    expect(rows.find((e) => e.entity === "import" && e.detail.matches)?.detail).toMatchObject({ kind: "clients", count: 2, added: 2, matches: map });
+    const all = JSON.stringify(rows.map((e) => e.detail));
+    for (const value of ["Lupe", "Teo", "Matchfixture", "9100101", "2015-03-04"]) expect(all).not.toContain(value);
+  });
+
+  it("TEN-01 PLAT-13 D-176 one agency's matches are never another's", async () => {
+    const tkCall = await app().request("http://x/api/v1/settings/import/clients/columns", {
+      method: "POST",
+      body: (() => {
+        const form = new FormData();
+        form.set("file", new File([file()], "import.csv", { type: "text/csv" }));
+        return form;
+      })(),
+      headers: { host: "app.tk.localhost" },
+    });
+    expect(tkCall.status).toBe(200);
+    expect(((await tkCall.json()) as ImportColumns).headers.map((h) => h.how)).not.toContain("remembered");
+
+    const demo = (await resolveTenant(t.app.db, host))!.tenantId;
+    const tk = (await resolveTenant(t.app.db, "app.tk.localhost"))!.tenantId;
+    expect((await withTenant(t.app.db, { tenantId: demo }, (tx) => tx.select().from(importMatches))).map((m) => m.kind)).toEqual(["clients"]);
+    expect(await withTenant(t.app.db, { tenantId: tk }, (tx) => tx.select().from(importMatches))).toEqual([]);
+    expect(await t.app.db.select().from(importMatches)).toEqual([]);
+    expect(await failureOf(withTenant(t.app.db, { tenantId: tk }, (tx) => tx.insert(importMatches).values({ tenantId: demo, kind: "staff", matches: {} })))).toMatch(/row-level security/);
   });
 });

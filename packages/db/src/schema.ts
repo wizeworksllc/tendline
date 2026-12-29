@@ -119,6 +119,8 @@ import {
   BRAND_IMAGE_TYPES,
   type SirWritten,
   PHOTO_CONSENT_FROM,
+  IMPORT_KINDS,
+  type ImportMap,
 } from "@tendline/contracts";
 
 export const platform = pgSchema("platform");
@@ -2146,4 +2148,14 @@ export const calendarEventLinks = app.table("calendar_event_links", {
   fingerprint: text("fingerprint").notNull(),
   endsAt: timestamp("ends_at", { withTimezone: true }).notNull(),
   syncedAt: timestamp("synced_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** 0194 (PLAT-13, D-176): the last column matches of an import, per kind. Column names and codes only, never a cell. */
+export const importMatches = app.table("import_matches", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  kind: text("kind", { enum: IMPORT_KINDS }).notNull(),
+  matches: jsonb("matches").$type<ImportMap>().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedBy: uuid("updated_by"),
 });

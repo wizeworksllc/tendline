@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { Card, Table } from "@wizeworks/silicaui-react";
+import { Heading, Table } from "@wizeworks/silicaui-react";
 import {
   CLIENT_SERVICES,
   CLIENT_STATUSES,
@@ -16,12 +16,9 @@ import {
   type ImportKind,
 } from "@tendline/contracts";
 import { Download } from "@tendline/ui/icons";
-import { SettingsSection } from "@/components/settings/section";
-import { SettingsPage } from "@/components/settings/settings-page";
-import { StatusTabs } from "@/components/status-tabs";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
-import { ImportPanel } from "./import-panel";
+import { ImportWizard } from "./import-wizard";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getWords();
@@ -29,8 +26,9 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * PLAT-13 (D-73): Owner and Operations bring in what they kept in spreadsheets.
- * One tab per kind: its columns, its template, and the file checked row by row.
+ * PLAT-13 (D-73, D-176): Owner and Operations bring in what they kept in spreadsheets, in five steps (D-174):
+ * what to import, the file, its columns matched to Tendline's, its rows checked, then the import.
+ * The kind stays in the address; the columns Tendline takes are drawn here, on the server, for step 1.
  */
 export default async function ImportPage({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {
   const [{ t, terms }, can] = await Promise.all([getWords(), rights()]);
@@ -40,7 +38,6 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
   const w = t.dataImport;
   const page = t.shared.settingsNav.pages.import;
   const required: readonly string[] = IMPORT_REQUIRED[kind];
-  const href = (k: ImportKind) => (k === "clients" ? "/settings/import" : `/settings/import?kind=${k}`);
 
   // The codes a column takes, each with its words, so the spreadsheet can be filled without guessing.
   const codes: Partial<Record<ImportColumn, [string, string][]>> = {
@@ -56,23 +53,22 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
   };
 
   return (
-    <SettingsPage title={page.label} description={w.lede}>
-      <StatusTabs phone="select" label={w.kinds} tabs={IMPORT_KINDS.map((k) => ({ label: terms.importKind[k], href: href(k), current: k === kind }))} />
-      <p className="max-w-prose text-secondary">{kind === "staff" ? w.staffNote : kind === "customers" ? w.customerNote : w.order}</p>
-
-      {/* A customer's row has no list and no date. */}
-      <SettingsSection
-        id="columns-title"
-        title={w.columns}
-        lede={kind !== "customers" ? w.listNote : undefined}
-        actions={
-          <a href={`/settings/import/template?kind=${kind}`} className="btn btn-sm max-sm:min-h-11" download>
-            <Download aria-hidden className="size-4" />
-            {w.template}
-          </a>
-        }
-      >
-        <Card>
+    <ImportWizard
+      key={kind}
+      kind={kind}
+      title={page.label}
+      settings={t.shared.settingsNav.title}
+      note={kind === "staff" ? w.staffNote : kind === "customers" ? w.customerNote : w.order}
+      columns={
+        <>
+          {kind !== "customers" && <p className="max-w-prose text-sm text-secondary">{w.listNote}</p>}
+          <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+            <Heading level={3} size={6}>{w.columns}</Heading>
+            <a href={`/settings/import/template?kind=${kind}`} className="btn btn-sm max-sm:min-h-11" download>
+              <Download aria-hidden className="size-4" />
+              {w.template}
+            </a>
+          </div>
           <Table size="sm" stack="xl">
             <thead>
               <tr>
@@ -94,10 +90,8 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
               ))}
             </tbody>
           </Table>
-        </Card>
-      </SettingsSection>
-
-      <ImportPanel key={kind} kind={kind} />
-    </SettingsPage>
+        </>
+      }
+    />
   );
 }
