@@ -73,6 +73,7 @@ const authOut = (a: AuthRow): Authorization => ({
   startDate: a.startDate,
   endDate: a.endDate,
   unitsAuthorized: a.unitsAuthorized,
+  unitsApproved: a.unitsApproved,
   unitsUsed: a.unitsUsed,
   unitsPeriod: a.unitsPeriod,
   status: a.status,
@@ -101,6 +102,7 @@ function summaryOut(row: ClientRow, center: CenterRow, bcba: { id: string; name:
           id: next.id,
           endDate: next.endDate,
           unitsAuthorized: next.unitsAuthorized,
+          unitsApproved: next.unitsApproved,
           unitsUsed: next.unitsUsed,
           unitsPeriod: next.unitsPeriod,
           status: next.status,
@@ -116,7 +118,7 @@ function summaryOut(row: ClientRow, center: CenterRow, bcba: { id: string; name:
 
 /** CLIENT-01: the clients list as CSV, in the reader's view: the same rows the page shows. */
 export function clientsCsv(items: ClientListItem[]): string {
-  const head = ["Last name", "First name", "Preferred name", "UCI", "Status", "City", "Regional Center", "Services", "BCBA", "Authorization", "Units used", "Units authorized", "Authorization ends", "Plan in use"];
+  const head = ["Last name", "First name", "Preferred name", "UCI", "Status", "City", "Regional Center", "Services", "BCBA", "Authorization", "Units used", "Units authorized", "Units approved", "Authorization ends", "Plan in use"];
   const lines = items.map((i) => {
     const a = i.nextAuthorization;
     return [
@@ -132,6 +134,7 @@ export function clientsCsv(items: ClientListItem[]): string {
       a?.serviceName ?? null,
       a?.unitsUsed ?? null,
       a?.unitsAuthorized ?? null,
+      a?.unitsApproved ?? null,
       a?.endDate ?? null,
       i.crisisOnly ? null : i.planInUse ? "yes" : "no",
     ]
@@ -369,7 +372,7 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
         name: (i) => `${i.firstName} ${i.lastName}`,
         center: (i) => i.regionalCenter.shortName ?? i.regionalCenter.name,
         bcba: (i) => i.bcba?.name,
-        used: (i) => i.nextAuthorization && i.nextAuthorization.unitsUsed / i.nextAuthorization.unitsAuthorized,
+        used: (i) => i.nextAuthorization && i.nextAuthorization.unitsUsed / i.nextAuthorization.unitsApproved,
         ending: (i) => i.nextAuthorization?.endDate,
         visit: (i) => {
           const at = upcoming?.get(i.id)?.start;
@@ -629,7 +632,8 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
         terms.number === old.number &&
         terms.startDate === old.startDate &&
         terms.endDate === old.endDate &&
-        terms.unitsAuthorized === old.unitsAuthorized
+        terms.unitsAuthorized === old.unitsAuthorized &&
+        terms.unitsApproved === old.unitsApproved
       ) {
         throw new Invalid("Change at least one term to add a new version");
       }

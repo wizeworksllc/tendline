@@ -55,7 +55,7 @@ export function RecordPeopleTable({ of, items, today, short = false }: { of: Peo
                   </span>
                 </th>
                 {of === "center" && (
-                  <td className={short ? "" : "@xl:@max-4xl:hidden"}>{next ? <UnitsBar used={next.unitsUsed} authorized={next.unitsAuthorized} unit={next.unit} period={next.unitsPeriod} short /> : <span className="text-secondary">{t.clients.list.noOpenAuth}</span>}</td>
+                  <td className={short ? "" : "@xl:@max-4xl:hidden"}>{next ? <UnitsBar used={next.unitsUsed} authorized={next.unitsApproved} unit={next.unit} period={next.unitsPeriod} short /> : <span className="text-secondary">{t.clients.list.noOpenAuth}</span>}</td>
                 )}
                 <td className="whitespace-nowrap">
                   {c.nextVisit ? (
@@ -78,7 +78,7 @@ export function RecordPeopleTable({ of, items, today, short = false }: { of: Peo
                     {/* A middle width: the units are under the badge, for they have no room of their own. */}
                     {of === "center" && !short && next && (
                       <span className="hidden @xl:@max-4xl:block">
-                        <UnitsBar used={next.unitsUsed} authorized={next.unitsAuthorized} unit={next.unit} period={next.unitsPeriod} short />
+                        <UnitsBar used={next.unitsUsed} authorized={next.unitsApproved} unit={next.unit} period={next.unitsPeriod} short />
                       </span>
                     )}
                   </span>

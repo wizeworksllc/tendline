@@ -67,7 +67,7 @@ export async function VisitPanel({
   const approved = [...v.history].reverse().find((h) => h.decision === "approved" || h.decision === "auto_approved");
   const answers = logAnswers(v.serviceLogDetails);
   const wrote = v.serviceLogForm.fields.some((x) => answerText(answers[x.key], words.common, x.kind));
-  const left = v.authorization.unitsAuthorized - v.authorization.unitsUsed;
+  const left = v.authorization.unitsApproved - v.authorization.unitsUsed;
   const day = f.label(f.shortDay(v.scheduledStart.day));
   const deciding = queue === "review" && can.approve && !mine;
   const over = can.schedule && hasPassed(v, now);
@@ -126,7 +126,7 @@ export async function VisitPanel({
           },
         ]
       : []),
-    { label: p.unitsLeft, value: <span className={left < 0 ? "font-semibold text-error" : undefined}>{v.authorization.unitsPeriod === "month" ? w.authLeftIn(left, f.units(v.authorization.unitsAuthorized, v.service.unit), f.month(v.scheduledStart.day.slice(0, 7))) : w.authLeft(left, f.units(v.authorization.unitsAuthorized, v.service.unit))}</span> },
+    { label: p.unitsLeft, value: <span className={left < 0 ? "font-semibold text-error" : undefined}>{v.authorization.unitsPeriod === "month" ? w.authLeftIn(left, f.units(v.authorization.unitsApproved, v.service.unit), f.month(v.scheduledStart.day.slice(0, 7))) : w.authLeft(left, f.units(v.authorization.unitsApproved, v.service.unit))}</span> },
     { label: r.authorization, value: <><span className="font-mono">{v.authorization.number}</span><span className="block text-secondary">{r.range(f.dateShort(v.authorization.startDate), f.dateShort(v.authorization.endDate))}</span></> },
     ...(v.client.uci ? [{ label: "UCI", value: <MaskedUci uci={v.client.uci} /> }] : []),
     ...(v.submittedAt && submitted ? [{ label: w.submittedOn, value: `${f.dateShort(v.submittedAt.day)}, ${f.clock(v.submittedAt.time)}` }] : []),

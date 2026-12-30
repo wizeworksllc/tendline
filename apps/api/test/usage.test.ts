@@ -167,7 +167,7 @@ describe("VISIT-31 D-153 the month's usage, units for all the dates", () => {
     const visit = { clientId: ben, authorizationId: benSupervisor, staffId: bea, day: `${MONTH}-17`, start: "09:00", end: "11:00", location: "home" };
     const asked = await send("/visits", "POST", visit);
     expect(asked.status).toBe(409);
-    expect(await asked.text()).toContain(`1 hour is authorized for March ${YEAR}. 2 would be scheduled with this visit.`);
+    expect(await asked.text()).toContain(`1 hour is approved for March ${YEAR}. 2 would be scheduled with this visit.`);
     expect((await send("/visits", "POST", { ...visit, acknowledge: true })).status).toBe(201);
   });
 });
@@ -214,7 +214,7 @@ describe("VISIT-31 AUTH-03 D-177 units for each month", () => {
     const asked = await send("/visits", "POST", visit);
     expect(asked.status).toBe(409);
     const words = await asked.text();
-    expect(words).toContain(`10 hours are authorized for March ${YEAR}. 11 would be scheduled with this visit.`);
+    expect(words).toContain(`10 hours are approved for March ${YEAR}. 11 would be scheduled with this visit.`);
     // The month's question says it once, so the old warning about units left on the authorization is not added to it.
     expect(words).not.toContain("has only");
     // The same visit in May fits: May has all 10 hours.
@@ -233,5 +233,47 @@ describe("VISIT-31 AUTH-03 D-177 units for each month", () => {
     expect(under.status).toBe(400);
     expect(await under.text()).toContain("Units must be at least 3, the units already used this month");
     expect((await send(`/clients/${dee}/authorizations/${auth}/versions`, "POST", { ...terms, unitsAuthorized: 4 })).status).toBe(201);
+  });
+});
+
+describe("AUTH-01 AUTH-03 AUTH-05 D-178 approved units", () => {
+  let eve: string;
+  let auth: string;
+  const add = (body: object) => send(`/clients/${eve}/authorizations`, "POST", { vendorServiceId: regular, number: "55500330", startDate: `${YEAR}-01-01`, endDate: `${YEAR}-12-31`, unitsAuthorized: 10, ...body });
+  beforeAll(async () => {
+    eve = (await json<ClientDetail>(send("/clients", "POST", { firstName: "Eve", lastName: "Fixture", dob: "2013-06-06", regionalCenterId: centerId, services: ["fbs"] }))).id;
+  });
+
+  it("AUTH-01 takes approved units up to the units authorized, and all of them when left out", async () => {
+    const over = await add({ unitsApproved: 12 });
+    expect(over.status).toBe(400);
+    expect(await over.text()).toContain("Approved units can be at most the units authorized, 10");
+    expect((await add({ unitsApproved: 0 })).status).toBe(400);
+    const made = await json<ClientDetail>(add({ unitsApproved: 8 }));
+    const a = made.authorizations.find((x) => x.number === "55500330")!;
+    expect([a.unitsAuthorized, a.unitsApproved]).toEqual([10, 8]);
+    auth = a.id;
+    const other = await json<ClientDetail>(send(`/clients/${eve}/authorizations`, "POST", { vendorServiceId: supervisor, number: "55500331", startDate: `${YEAR}-01-01`, endDate: `${YEAR}-12-31`, unitsAuthorized: 6 }));
+    expect(other.authorizations.find((x) => x.number === "55500331")!.unitsApproved).toBe(6);
+  });
+
+  it("AUTH-03 counts units left from the approved units", async () => {
+    await addVisit(auth, eve, cam, `${MONTH}-02`, "approved", 3);
+    const [x] = await run<{ left: string }>(sql`select app.units_for_month(${auth}, ${MONTH}) - app.units_used(${auth}, ${MONTH}) as left`);
+    expect(Number(x!.left)).toBe(5);
+  });
+
+  it("AUTH-05 asks before a visit takes its month over the approved units, not the units authorized", async () => {
+    const visit = { clientId: eve, authorizationId: auth, staffId: cam, day: `${MONTH}-20`, start: "09:00", end: "15:00", location: "home" };
+    const asked = await send("/visits", "POST", visit);
+    expect(asked.status).toBe(409);
+    expect(await asked.text()).toContain(`8 hours are approved for March ${YEAR}. 9 would be scheduled with this visit.`);
+  });
+
+  it("AUTH-07 a change of the approved units alone is a new version", async () => {
+    const changed = await send(`/clients/${eve}/authorizations/${auth}/versions`, "POST", { number: "55500330", startDate: `${YEAR}-01-01`, endDate: `${YEAR}-12-31`, unitsAuthorized: 10, unitsApproved: 10 });
+    expect(changed.status).toBe(201);
+    const now = (await json<ClientDetail>(changed)).authorizations.find((x) => x.number === "55500330" && x.status !== "ended")!;
+    expect([now.version, now.unitsApproved]).toEqual([2, 10]);
   });
 });

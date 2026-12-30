@@ -54,7 +54,7 @@ describe("clients list (page review S08)", () => {
     const table = read("app/individuals/clients-table.tsx");
     expect(table).toMatch(/<Table size="sm"/);
     expect(table).toContain("next.serviceKind ? words.service[next.serviceKind]");
-    expect(table).toContain("<UnitsBar used={next.unitsUsed} authorized={next.unitsAuthorized} unit={next.unit} period={next.unitsPeriod} short />");
+    expect(table).toContain("<UnitsBar used={next.unitsUsed} authorized={next.unitsApproved} unit={next.unit} period={next.unitsPeriod} short />");
   });
 
 });

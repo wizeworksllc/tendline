@@ -17,6 +17,7 @@ export interface MyClientRow {
   /** A final plan with crisis steps on the card. */
   plan: boolean;
   /** AUTH-03: the open authorization that ends first, and what is left on it; null with none open. */
+  /** `authorized` is the approved units, what the consultant works to (D-178). */
   service: { name: string; unit: ServiceUnit; left: number; authorized: number; unitsPeriod: UnitsPeriod } | null;
   /** Their BCBA's name; null when nobody is assigned. */
   bcba: string | null;

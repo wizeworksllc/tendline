@@ -40,7 +40,7 @@ export default async function ClientAuthorizationsPage({ params, searchParams }:
     service: (a) => a.service.name,
     number: (a) => a.number,
     dates: (a) => a.startDate,
-    used: (a) => (a.unitsAuthorized ? a.unitsUsed / a.unitsAuthorized : null),
+    used: (a) => (a.unitsApproved ? a.unitsUsed / a.unitsApproved : null),
     status: (a) => (replaced.has(a.id) ? 2 : a.status === "ended" ? 1 : 0),
   });
   const renewing: Authorization[] = [];

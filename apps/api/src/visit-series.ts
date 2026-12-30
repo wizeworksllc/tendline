@@ -156,9 +156,9 @@ export function seriesRoutes(db: Db) {
       const off = await timeOffWarning(tx, s.staffId, from, to);
       if (off) { skip("time_off", off.replace(/\.$/, "")); continue; }
       take(service.slice(0, 7), needs);
-      // VISIT-31: each month against its share of the authorization, with the dates already in this series.
+      // VISIT-31, D-178: each month against its approved units, with the dates already in this series.
       const month = service.slice(0, 7);
-      const had = byMonth.get(month) ?? (await monthWith(tx, auth, unit!.unit, month));
+      const had = byMonth.get(month) ?? (await monthWith(tx, { ...auth, unitsAuthorized: auth.unitsApproved }, unit!.unit, month));
       byMonth.set(month, { authorized: had.authorized, scheduled: had.scheduled + needs });
       if (usageResult({ authorized: had.authorized, scheduled: had.scheduled + needs }, unit!.unit).result === "over") overMonths.add(month);
       dates.push({ day, skip: null, why: null });
@@ -176,7 +176,7 @@ export function seriesRoutes(db: Db) {
       outside ? `${n(outside)} outside the hours ${person.name} can work.` : null,
       suits ? `${n(suits)} outside the times that suit the individual.` : null,
       avoid ? `${n(avoid)} at a time the individual asked to avoid.` : null,
-      overMonths.size ? `More is scheduled than authorized in ${[...overMonths].map(monthName).join(", ")}.` : null,
+      overMonths.size ? `More is scheduled than approved in ${[...overMonths].map(monthName).join(", ")}.` : null,
       closed ? `${n(closed)} at a time the facility is closed.` : null,
     ].filter((x): x is string => x !== null);
     return { dates, asks };

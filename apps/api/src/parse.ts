@@ -444,11 +444,18 @@ export function parseAuthorizationTerms(raw: unknown) {
   if (typeof units !== "number" || !Number.isFinite(units) || units <= 0 || units > 99_999 || Math.round(units * 100) !== units * 100) {
     throw new Invalid("Units must be more than 0, with at most 2 decimals");
   }
+  // D-178: the units staff may use, at most the units authorized. Left out, all of them.
+  const approved = b.unitsApproved ?? units;
+  if (typeof approved !== "number" || !Number.isFinite(approved) || approved <= 0 || Math.round(approved * 100) !== approved * 100) {
+    throw new Invalid("Approved units must be more than 0, with at most 2 decimals");
+  }
+  if (approved > units) throw new Invalid(`Approved units can be at most the units authorized, ${units}`);
   return {
     number: requiredText(b.number, "Authorization number", 1, 30),
     startDate,
     endDate,
     unitsAuthorized: units,
+    unitsApproved: approved,
   };
 }
 

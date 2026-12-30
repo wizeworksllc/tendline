@@ -538,6 +538,8 @@ export interface Authorization {
   endDate: string;
   /** D-177: for each month, or for all the dates together, as its Regional Center writes them (`unitsPeriod`). */
   unitsAuthorized: number;
+  /** D-178: what the office approves staff to use, at most `unitsAuthorized`, in the same unit and period. Units left count from it. */
+  unitsApproved: number;
   /** Approved units: this month's when they are for each month, else all of them. */
   unitsUsed: number;
   unitsPeriod: UnitsPeriod;
@@ -621,7 +623,7 @@ export interface ClientSummary {
   regionalCenter: { id: string; name: string; shortName: string | null };
   bcba: { id: string; name: string } | null;
   /** The open authorization that ends first, for the list's burn-down column. */
-  nextAuthorization: Pick<Authorization, "id" | "endDate" | "unitsAuthorized" | "unitsUsed" | "unitsPeriod" | "status"> & {
+  nextAuthorization: Pick<Authorization, "id" | "endDate" | "unitsAuthorized" | "unitsApproved" | "unitsUsed" | "unitsPeriod" | "status"> & {
     serviceName: string;
     /** The kind of service, for its short name in a narrow column ("Crisis", "FBS"). Null until the service is set up. */
     serviceKind: ClientService | null;
@@ -1380,6 +1382,8 @@ export interface AuthorizationInput {
   startDate: string;
   endDate: string;
   unitsAuthorized: number;
+  /** D-178: at most `unitsAuthorized`; left out, the same. */
+  unitsApproved?: number;
 }
 
 /**
@@ -1953,7 +1957,7 @@ export interface VisitDetail extends VisitSummary {
   /** VISIT-10: where a visit at a facility is. `mapped` is false until its address has a map point. */
   facility: { id: string; name: string; mapped: boolean } | null;
   /** Units used are the visit's month's when they are for each month (D-177). */
-  authorization: Pick<Authorization, "id" | "number" | "startDate" | "endDate" | "unitsAuthorized" | "unitsUsed" | "unitsPeriod" | "status">;
+  authorization: Pick<Authorization, "id" | "number" | "startDate" | "endDate" | "unitsAuthorized" | "unitsApproved" | "unitsUsed" | "unitsPeriod" | "status">;
   checkInMethod: CheckInMethod | null;
   /** The trip that arrived at this visit; null until check-in. */
   trip: VisitTrip | null;
@@ -4010,6 +4014,7 @@ export interface EndingAuthorization {
   endDate: string;
   daysLeft: number;
   unitsAuthorized: number;
+  unitsApproved: number;
   /** This month's when they are for each month (D-177). */
   unitsUsed: number;
   unitsPeriod: UnitsPeriod;

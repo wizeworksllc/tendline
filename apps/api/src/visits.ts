@@ -63,13 +63,13 @@ import { personAsked } from "./service-log-parts.ts";
 export const LATE_AFTER = sql`interval '15 minutes'`;
 
 
-/** VISIT-31: this visit takes its month over what is authorized for it. Null when it does not. */
+/** VISIT-31, D-178: this visit takes its month over the units approved for it. Null when it does not. */
 async function monthWarning(tx: Tx, auth: typeof authorizations.$inferSelect, unit: ServiceUnit, month: string, needs: number, self?: string): Promise<string | null> {
-  const { authorized, scheduled } = await monthWith(tx, auth, unit, month, self);
+  const { authorized, scheduled } = await monthWith(tx, { ...auth, unitsAuthorized: auth.unitsApproved }, unit, month, self);
   const total = Math.round((scheduled + needs) * 100) / 100;
   if (usageResult({ authorized, scheduled: total }, unit).result !== "over") return null;
   const said = authorized === 1 ? `1 ${UNIT_WORD[unit].slice(0, -1)} is` : `${authorized} ${UNIT_WORD[unit]} are`;
-  return `${said} authorized for ${monthName(month)}. ${total} would be scheduled with this visit.`;
+  return `${said} approved for ${monthName(month)}. ${total} would be scheduled with this visit.`;
 }
 
 export const UNIT_WORD = { "15min": "units", hour: "hours", day: "days", visit: "visits" } as const;
@@ -360,6 +360,7 @@ export async function visitDetail(tx: Tx, id: string): Promise<VisitDetail | nul
       startDate: auth!.startDate,
       endDate: auth!.endDate,
       unitsAuthorized: auth!.unitsAuthorized,
+      unitsApproved: auth!.unitsApproved,
       unitsUsed: Number(units!.used),
       unitsPeriod: units!.period,
       status: auth!.status,

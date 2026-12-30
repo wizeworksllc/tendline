@@ -52,6 +52,7 @@ function rowsOf(tx: Tx, where?: SQL): Promise<AuthorizationRow[]> {
       startDate: authorizations.startDate,
       endDate: authorizations.endDate,
       unitsAuthorized: authorizations.unitsAuthorized,
+      unitsApproved: authorizations.unitsApproved,
       // D-177: this month's when its center writes units for each month.
       unitsUsed: unitsUsedIn(authorizations.id),
       unitsPeriod: unitsPeriodOf(authorizations.vendorServiceId),
@@ -59,7 +60,7 @@ function rowsOf(tx: Tx, where?: SQL): Promise<AuthorizationRow[]> {
       renewalRequestedOn: dayOf(authorizations.renewalRequestedAt),
       open: sql<boolean>`${authorizations.status} <> 'ended' and ${authorizations.endDate} >= current_date`,
       ending: sql<boolean>`(${LIVE} and ${authorizations.endDate} <= current_date + ${AUTH_ENDING_ALERT_DAYS}::int)`,
-      low: sql<boolean>`(${LIVE} and ${unitsLeftIn(authorizations.id)} < ${authorizations.unitsAuthorized} * ${AUTH_UNITS_LOW_SHARE}::numeric)`,
+      low: sql<boolean>`(${LIVE} and ${unitsLeftIn(authorizations.id)} < ${authorizations.unitsApproved} * ${AUTH_UNITS_LOW_SHARE}::numeric)`,
     })
     .from(authorizations)
     .innerJoin(clients, eq(clients.id, authorizations.clientId))
@@ -81,9 +82,9 @@ export const authorizationsNow = (tx: Tx, clientIds: readonly string[]) =>
   clientIds.length ? rowsOf(tx, sql`${authorizations.status} <> 'ended' and current_date between ${authorizations.startDate} and ${authorizations.endDate} and ${inArray(authorizations.clientId, [...clientIds])}`) : Promise.resolve([]);
 
 export function authorizationsCsv(items: readonly AuthorizationRow[], today: string): string {
-  const head = ["Last name", "First name", "UCI", "BCBA", "Regional Center", "Service", "Unit", "Authorization", "Start date", "End date", "Units authorized", "Units used", "Units left", "Status", "Renewal requested"];
+  const head = ["Last name", "First name", "UCI", "BCBA", "Regional Center", "Service", "Unit", "Authorization", "Start date", "End date", "Units authorized", "Units approved", "Units used", "Units left", "Status", "Renewal requested"];
   const lines = items.map((a) =>
-    [a.client.lastName, a.client.firstName, a.client.uci, a.bcba?.name ?? null, a.center.shortName ?? a.center.name, a.service.name, a.service.unit, a.number, a.startDate, a.endDate, a.unitsAuthorized, a.unitsUsed, Math.max(0, a.unitsAuthorized - a.unitsUsed), authorizationMark(a, today), a.renewalRequestedOn]
+    [a.client.lastName, a.client.firstName, a.client.uci, a.bcba?.name ?? null, a.center.shortName ?? a.center.name, a.service.name, a.service.unit, a.number, a.startDate, a.endDate, a.unitsAuthorized, a.unitsApproved, a.unitsUsed, Math.max(0, a.unitsApproved - a.unitsUsed), authorizationMark(a, today), a.renewalRequestedOn]
       .map(cell)
       .join(","),
   );

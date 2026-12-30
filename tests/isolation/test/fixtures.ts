@@ -232,7 +232,7 @@ export const fixtures: Record<string, Fixture> = {
     const service = await fixtures.vendor_services!(tx, tenantId);
     const [r] = await tx
       .insert(authorizations)
-      .values({ clientId: client, vendorServiceId: service, number: "10000001", startDate: "2026-01-01", endDate: "2026-06-30", unitsAuthorized: 40, ...withTenantId(tenantId) })
+      .values({ clientId: client, vendorServiceId: service, number: "10000001", startDate: "2026-01-01", endDate: "2026-06-30", unitsAuthorized: 40, unitsApproved: 40, ...withTenantId(tenantId) })
       .returning({ id: authorizations.id });
     return r!.id;
   },

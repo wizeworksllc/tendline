@@ -1,0 +1,16 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": { "roles": ["owner", "operations"] },
+    "field": {}
+  },
+  "requirements": ["AUTH-01", "AUTH-03", "AUTH-05"],
+  "en": {
+    "title": "Approved units on authorizations",
+    "text": "Enter Approved units next to Units authorized. Units left, booking checks and the consultant app count from the approved units."
+  },
+  "es": {
+    "title": "Unidades aprobadas en las autorizaciones",
+    "text": "Escriba las unidades aprobadas junto a las autorizadas. Las restantes, las revisiones al reservar y la app del consultor cuentan desde las aprobadas."
+  }
+}

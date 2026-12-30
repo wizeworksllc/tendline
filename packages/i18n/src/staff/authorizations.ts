@@ -55,6 +55,8 @@ const en = {
     booked: (n: string): string => `${n} booked`,
     free: (n: string): string => `${n} free`,
     bookedOver: (n: string): string => `${n} booked over what is left`,
+    /** D-178: staff work to the approved units; the center authorized more. */
+    approvedOf: (approved: string, authorized: string): string => `${approved} approved of ${authorized} authorized`,
     details: "Details",
     number: "Number",
     code: "Service code",
@@ -136,6 +138,7 @@ const es: Words = {
     booked: (n) => `${n} reservadas`,
     free: (n) => `${n} libres`,
     bookedOver: (n) => `${n} reservadas de más`,
+    approvedOf: (approved, authorized) => `${approved} aprobadas de ${authorized} autorizadas`,
     details: "Detalles",
     number: "Número",
     code: "Código de servicio",

@@ -102,7 +102,7 @@ export function myClientRoutes(db: Db) {
         .where(and(inArray(clients.id, ids), ne(clients.status, "discharged")))
         .orderBy(asc(clients.firstName), asc(clients.lastName));
       const auths = await tx
-        .select({ clientId: authorizations.clientId, name: vendorServices.name, unit: vendorServices.unit, authorized: authorizations.unitsAuthorized, left: unitsLeftIn(authorizations.id), unitsPeriod: unitsPeriodOf(authorizations.vendorServiceId) })
+        .select({ clientId: authorizations.clientId, name: vendorServices.name, unit: vendorServices.unit, authorized: authorizations.unitsApproved, left: unitsLeftIn(authorizations.id), unitsPeriod: unitsPeriodOf(authorizations.vendorServiceId) })
         .from(authorizations)
         .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
         .where(and(inArray(authorizations.clientId, ids), ne(authorizations.status, "ended")))
@@ -154,7 +154,7 @@ export function myClientRoutes(db: Db) {
     const contacts = people ? shareableContacts(people, c.var.roles).items : [];
     const [bcba] = k.bcbaId ? await tx.select({ name: staff.name, phone: staff.phone }).from(staff).where(eq(staff.id, k.bcbaId)) : [];
     const auths = await tx
-      .select({ name: vendorServices.name, unit: vendorServices.unit, authorized: authorizations.unitsAuthorized, left: unitsLeftIn(authorizations.id), unitsPeriod: unitsPeriodOf(authorizations.vendorServiceId), endDate: authorizations.endDate })
+      .select({ name: vendorServices.name, unit: vendorServices.unit, authorized: authorizations.unitsApproved, left: unitsLeftIn(authorizations.id), unitsPeriod: unitsPeriodOf(authorizations.vendorServiceId), endDate: authorizations.endDate })
       .from(authorizations)
       .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
       .where(and(eq(authorizations.clientId, id), ne(authorizations.status, "ended")))

@@ -34,7 +34,7 @@ export default async function CenterAuthorizationsPage({ params, searchParams }:
   const rows = sortRows(list.items.filter(IN_VIEW[view]), sort, {
     client: (a) => fullName(a.client),
     service: (a) => a.service.name,
-    used: (a) => a.unitsUsed / a.unitsAuthorized,
+    used: (a) => a.unitsUsed / a.unitsApproved,
     // An ended one waits under the open ones, whichever way the days run.
     ends: (a) => a.endDate,
   });

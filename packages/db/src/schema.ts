@@ -482,6 +482,8 @@ export const authorizations = app.table("authorizations", {
   startDate: date("start_date").notNull(),
   endDate: date("end_date").notNull(),
   unitsAuthorized: numeric("units_authorized", { precision: 8, scale: 2, mode: "number" }).notNull(),
+  /** D-178: the units the office approves staff to use, at most the units authorized. */
+  unitsApproved: numeric("units_approved", { precision: 8, scale: 2, mode: "number" }).notNull(),
   unitsUsed: numeric("units_used", { precision: 8, scale: 2, mode: "number" }).notNull().default(0),
   status: text("status", { enum: AUTHORIZATION_STATUSES }).notNull().default("active"),
   renewalRequestedAt: timestamp("renewal_requested_at", { withTimezone: true }),

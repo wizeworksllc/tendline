@@ -45,12 +45,15 @@ export async function updateClient(id: string, prev: FormState, form: FormData):
 export async function addAuthorization(id: string, prev: FormState, form: FormData): Promise<FormState> {
   const units = Number(String(form.get("unitsAuthorized") ?? "").replace(/,/g, ""));
   if (!Number.isFinite(units) || units <= 0) return refused(prev, form, (await getWords()).t.clients.dialogs.unitsInvalid);
+  const approved = Number(String(form.get("unitsApproved") ?? "").replace(/,/g, ""));
+  if (!Number.isFinite(approved) || approved <= 0 || approved > units) return refused(prev, form, (await getWords()).t.clients.dialogs.approvedInvalid);
   const body = {
     vendorServiceId: form.get("vendorServiceId"),
     number: String(form.get("number") ?? "").trim(),
     startDate: form.get("startDate"),
     endDate: form.get("endDate"),
     unitsAuthorized: units,
+    unitsApproved: approved,
   };
   const path = `${BASE}/${encodeURIComponent(id)}/authorizations`;
   return (await submit(prev, form, { path, method: "POST", body, refresh: PAGE })).state;
@@ -60,11 +63,14 @@ export async function addAuthorization(id: string, prev: FormState, form: FormDa
 export async function changeAuthorization(id: string, authId: string, prev: FormState, form: FormData): Promise<FormState> {
   const units = Number(String(form.get("unitsAuthorized") ?? "").replace(/,/g, ""));
   if (!Number.isFinite(units) || units <= 0) return refused(prev, form, (await getWords()).t.clients.dialogs.unitsInvalid);
+  const approved = Number(String(form.get("unitsApproved") ?? "").replace(/,/g, ""));
+  if (!Number.isFinite(approved) || approved <= 0 || approved > units) return refused(prev, form, (await getWords()).t.clients.dialogs.approvedInvalid);
   const body = {
     number: String(form.get("number") ?? "").trim(),
     startDate: form.get("startDate"),
     endDate: form.get("endDate"),
     unitsAuthorized: units,
+    unitsApproved: approved,
   };
   const path = `${BASE}/${encodeURIComponent(id)}/authorizations/${encodeURIComponent(authId)}/versions`;
   return (await submit(prev, form, { path, method: "POST", body, refresh: PAGE })).state;
@@ -76,6 +82,8 @@ const renewalPath = (id: string, authId: string) => `${BASE}/${encodeURIComponen
 export async function saveRenewalRequest(id: string, authId: string, prev: FormState, form: FormData): Promise<FormState> {
   const units = Number(String(form.get("units") ?? "").replace(/,/g, ""));
   if (!Number.isFinite(units) || units <= 0) return refused(prev, form, (await getWords()).t.clients.dialogs.unitsInvalid);
+  const approved = Number(String(form.get("unitsApproved") ?? "").replace(/,/g, ""));
+  if (!Number.isFinite(approved) || approved <= 0 || approved > units) return refused(prev, form, (await getWords()).t.clients.dialogs.approvedInvalid);
   const body = { units, startDate: form.get("startDate"), endDate: form.get("endDate"), reason: String(form.get("reason") ?? "").trim() };
   return (await submit(prev, form, { path: renewalPath(id, authId), method: "POST", body, refresh: PAGE })).state;
 }

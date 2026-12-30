@@ -1130,7 +1130,7 @@ describe("visits (VISIT-01)", () => {
     const smallId = small.authorizations.find((a) => a.number === "55500078")!.id;
     const over = await book({ authorizationId: smallId, day: inDays(15), start: "06:00", end: "08:00" });
     expect(over.status).toBe(409);
-    expect(await error(over)).toMatch(/^1 unit is authorized for \w+ \d{4}\. 8 would be scheduled with this visit\./);
+    expect(await error(over)).toMatch(/^1 unit is approved for \w+ \d{4}\. 8 would be scheduled with this visit\./);
     const anyway = await book({ authorizationId: smallId, day: inDays(15), start: "06:00", end: "08:00", acknowledge: true });
     expect(anyway.status).toBe(201);
     for (const res of [ok, anyway]) await send(`/visits/${(await json<VisitDetail>(res)).id}`, "PATCH", { status: "cancelled", cancelReason: "Test clean-up" });

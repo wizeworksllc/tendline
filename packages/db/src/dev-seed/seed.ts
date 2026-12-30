@@ -214,6 +214,8 @@ async function seedTenant(tx: Tx, slug: string, clientCount: number, today: Date
       const used = round(units * 6 * elapsed * (0.55 + r.next() * 0.4));
       const endsSoon = end.getTime() - today.getTime() < 30 * DAY;
       const number = String(r.int(10_000_000, 99_999_999));
+      // D-178: the office approves all of the units, or for one in four a little less. No new draw, so the rest of the seed stays the same.
+      const approved = Number(number) % 4 === 0 ? Math.max(1, Math.round(units * 0.8)) : units;
 
       if (r.next() < 0.45) {
         await tx.insert(authorizations).values({
@@ -223,6 +225,7 @@ async function seedTenant(tx: Tx, slug: string, clientCount: number, today: Date
           startDate: isoDay(addDays(start, -182)),
           endDate: isoDay(addDays(start, -1)),
           unitsAuthorized: units,
+          unitsApproved: units,
           unitsUsed: round(units * 6 * (0.7 + r.next() * 0.3)),
           status: "ended",
         });
@@ -234,6 +237,7 @@ async function seedTenant(tx: Tx, slug: string, clientCount: number, today: Date
         startDate: isoDay(start),
         endDate: isoDay(end),
         unitsAuthorized: units,
+        unitsApproved: approved,
         unitsUsed: used,
         ...(status === "discharged"
           ? { status: "ended" as const }
