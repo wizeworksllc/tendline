@@ -67,7 +67,7 @@ const authorizationUnitsLow = (tx: Tx) =>
         join app.vendor_services s on s.id = a.vendor_service_id join app.regional_centers r on r.id = s.regional_center_id
         cross join lateral (${AUTHORIZATION_PEOPLE}) p(id)
         where ${LIVE_AUTHORIZATION} and a.units_authorized > 0
-          and app.units_for_month(a.id, m.month) - app.units_used(a.id, m.month) < a.units_authorized * ${AUTH_UNITS_LOW_SHARE}::numeric`,
+          and app.units_for_month(a.id, m.month) - app.units_used(a.id, m.month) < a.units_approved * ${AUTH_UNITS_LOW_SHARE}::numeric`,
   );
 
 /**

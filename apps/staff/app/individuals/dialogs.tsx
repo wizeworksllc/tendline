@@ -95,6 +95,7 @@ export function ChangeTermsDialog({ clientId, auth, full = false }: { clientId: 
             unit={auth.service.unit}
             period={auth.unitsPeriod}
             units={v?.unitsAuthorized ?? String(auth.unitsAuthorized)}
+            approved={v?.unitsApproved ?? String(auth.unitsApproved)}
             start={v?.startDate ?? auth.startDate}
             end={v?.endDate ?? auth.endDate}
             {...(auth.unitsUsed > 0 ? { hint: (auth.unitsPeriod === "month" ? w.unitsUsedMonth : w.unitsUsed)(f.number(auth.unitsUsed, 2)) } : {})}

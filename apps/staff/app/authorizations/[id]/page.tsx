@@ -116,9 +116,9 @@ async function UnitsCard({ one: { authorization: a, row, unitsBooked } }: { one:
   const { t, f } = await getWords();
   const w = t.authorizations.one;
   const { text, of, over } = leftText(row, t, f);
-  const free = a.unitsAuthorized - a.unitsUsed - unitsBooked;
+  const free = a.unitsApproved - a.unitsUsed - unitsBooked;
   const n = (x: number) => f.number(x, 2);
-  const wide = (x: number) => ({ width: `${Math.min(100, (Math.max(0, x) / Math.max(a.unitsAuthorized, a.unitsUsed + unitsBooked)) * 100)}%` });
+  const wide = (x: number) => ({ width: `${Math.min(100, (Math.max(0, x) / Math.max(a.unitsApproved, a.unitsUsed + unitsBooked)) * 100)}%` });
   const parts = [
     { key: "used", text: w.used(n(a.unitsUsed)), units: a.unitsUsed, color: "bg-primary" },
     { key: "booked", text: w.booked(n(unitsBooked)), units: unitsBooked, color: "bg-primary/35" },
@@ -143,6 +143,7 @@ async function UnitsCard({ one: { authorization: a, row, unitsBooked } }: { one:
           ))}
         </ul>
         {free < 0 && !over && <p className="text-sm font-semibold text-warning">{w.bookedOver(n(-free))}</p>}
+        {a.unitsApproved < a.unitsAuthorized && <p className="text-sm text-secondary tabular-nums">{w.approvedOf(n(a.unitsApproved), n(a.unitsAuthorized))}</p>}
       </CardBody>
     </Card>
   );

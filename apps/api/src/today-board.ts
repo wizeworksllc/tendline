@@ -49,8 +49,9 @@ export const authorizationOut = (a: Awaited<ReturnType<typeof authorizationsEndi
   client: { id: a.client.id, firstName: a.client.firstName, lastName: a.client.lastName },
   service: a.service.name,
   unit: a.service.unit,
-  authorized: a.unitsAuthorized,
-  left: Math.max(0, a.unitsAuthorized - a.unitsUsed),
+  // D-178: what staff may use.
+  authorized: a.unitsApproved,
+  left: Math.max(0, a.unitsApproved - a.unitsUsed),
   unitsPeriod: a.unitsPeriod,
   endDate: a.endDate,
   daysLeft: daysTo(today, a.endDate),

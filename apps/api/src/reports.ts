@@ -594,6 +594,7 @@ export function reportRoutes(db: Db) {
           endDate: x.a.endDate,
           daysLeft: daysBetween(today, x.a.endDate),
           unitsAuthorized: x.a.unitsAuthorized,
+          unitsApproved: x.a.unitsApproved,
           unitsUsed: Number(x.used),
           unitsPeriod: x.unitsPeriod,
           unit: x.unit,

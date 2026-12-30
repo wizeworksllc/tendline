@@ -17,7 +17,7 @@ export default async function ClientLogsPage({ params, searchParams }: { params:
   const client = await getClient(id);
   if (!client || client.crisisOnly || !can.see.visits) notFound();
   const open = client.authorizations.filter((a) => a.status !== "ended");
-  const usedOf = open.length === 1 ? t.clients.record.unitsUsedOf(String(open[0]!.unitsUsed), f.units(open[0]!.unitsAuthorized, open[0]!.service.unit)) : undefined;
+  const usedOf = open.length === 1 ? t.clients.record.unitsUsedOf(String(open[0]!.unitsUsed), f.units(open[0]!.unitsApproved, open[0]!.service.unit)) : undefined;
   // D-177: units for each month are this month's.
   const used = usedOf && open[0]!.unitsPeriod === "month" ? t.shared.thisMonth(usedOf) : usedOf;
   return (

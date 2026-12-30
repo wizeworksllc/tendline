@@ -12,6 +12,7 @@ const auth = (over: Partial<Authorization> = {}): Authorization => ({
   startDate: "2026-09-10",
   endDate: "2027-03-11",
   unitsAuthorized: 96,
+  unitsApproved: 96,
   unitsUsed: 40,
   unitsPeriod: "total",
   status: "active",

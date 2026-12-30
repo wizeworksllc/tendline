@@ -13,8 +13,9 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /**
  * AUTH-01, VISIT-31 (D-153, D-177): an authorization's units and dates. Its Regional Center writes the units for each
  * month, or for all the dates; for all the dates the form shows what they come to each month, so nobody types it.
+ * D-178: the approved units, at most the units authorized, are what staff may use.
  */
-export function AuthorizationTerms({ unit, period, units: startUnits, start: startDate, end: endDate, hint }: { unit: ServiceUnit | undefined; period: UnitsPeriod | undefined; units?: string | undefined; start?: string | undefined; end?: string | undefined; hint?: string }) {
+export function AuthorizationTerms({ unit, period, units: startUnits, approved, start: startDate, end: endDate, hint }: { unit: ServiceUnit | undefined; period: UnitsPeriod | undefined; units?: string | undefined; approved?: string | undefined; start?: string | undefined; end?: string | undefined; hint?: string }) {
   const { lang, t, f } = useWords();
   const w = t.clients.dialogs;
   const u = usageWords(lang);
@@ -27,7 +28,10 @@ export function AuthorizationTerms({ unit, period, units: startUnits, start: sta
   const said = unit ? (period === "month" ? w.unitsMonth(u.rowUnit[unit]) : w.unitsAll(u.rowUnit[unit])) : w.unitsHint;
   return (
     <>
-      <TextField label={w.unitsAuthorized} name="unitsAuthorized" defaultValue={startUnits} required mono inputMode="decimal" hint={hint ?? said} onChange={setUnits} />
+      <FieldPair>
+        <TextField label={w.unitsAuthorized} name="unitsAuthorized" defaultValue={startUnits} required mono inputMode="decimal" hint={hint ?? said} onChange={setUnits} />
+        <TextField label={w.unitsApproved} name="unitsApproved" defaultValue={approved} required mono inputMode="decimal" hint={w.unitsApprovedHint} />
+      </FieldPair>
       <FieldPair>
         <DateTextField mode="pick" label={w.startDate} name="startDate" defaultValue={startDate} required onChange={setStart} />
         <DateTextField mode="pick" label={w.endDate} name="endDate" defaultValue={endDate} required onChange={setEnd} />

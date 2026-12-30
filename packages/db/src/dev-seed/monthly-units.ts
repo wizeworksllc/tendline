@@ -15,8 +15,8 @@ const MOST_A_MONTH: Record<string, number> = { hour: 20, "15min": 88 };
  * 0 once all are monthly.
  */
 export async function repairMonthlyUnits(tx: Tx, slug: string): Promise<number> {
-  const rows = await tx.execute<{ id: string; unit: string; units: number; months: number[] | null }>(sql`
-    select a.id, s.unit, a.units_authorized::float8 as units,
+  const rows = await tx.execute<{ id: string; unit: string; units: number; approved: number; months: number[] | null }>(sql`
+    select a.id, s.unit, a.units_authorized::float8 as units, a.units_approved::float8 as approved,
       (select array_agg(m.units order by m.units) from (
         select sum(coalesce(v.units, extract(epoch from (v.scheduled_end - v.scheduled_start)) / case s.unit when '15min' then 900 else 3600 end))::float8 as units
         from app.visits v where v.authorization_id = a.id and v.status not in ('cancelled', 'missed')
@@ -37,7 +37,9 @@ export async function repairMonthlyUnits(tx: Tx, slug: string): Promise<number> 
     // Terms are append-only (migration 0004). This is synthetic dev data an older seed wrote wrong, so the
     // rule is off for this one update, inside this transaction, and back on before it ends.
     await tx.execute(sql`alter table app.authorizations disable trigger authorizations_protect`);
-    await tx.execute(sql`update app.authorizations set units_authorized = ${units} where id = ${a.id}`);
+    // D-178: the approved units keep their share of the units authorized.
+    const approved = Math.max(1, Math.min(units, Math.round((units * a.approved) / a.units)));
+    await tx.execute(sql`update app.authorizations set units_authorized = ${units}, units_approved = ${approved} where id = ${a.id}`);
     await tx.execute(sql`alter table app.authorizations enable trigger authorizations_protect`);
     changed += 1;
   }

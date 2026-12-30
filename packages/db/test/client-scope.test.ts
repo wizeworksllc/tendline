@@ -49,7 +49,7 @@ beforeAll(async () => {
       .returning();
     const [auth] = await tx
       .insert(authorizations)
-      .values({ clientId: kids.visited!, vendorServiceId: svc!.id, number: "SCOPE1", startDate: "2026-01-01", endDate: "2027-12-31", unitsAuthorized: 40 })
+      .values({ clientId: kids.visited!, vendorServiceId: svc!.id, number: "SCOPE1", startDate: "2026-01-01", endDate: "2027-12-31", unitsAuthorized: 40, unitsApproved: 40 })
       .returning();
     const soon = new Date(Date.now() + 2 * 86_400_000);
     await tx.insert(visits).values({

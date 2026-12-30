@@ -42,7 +42,7 @@ export const sortsBy = (today: string): Record<AuthorizationSort, (a: Authorizat
   client: (a) => fullName(a.client),
   service: (a) => a.service.name,
   center: (a) => centerName(a.center),
-  left: (a) => (a.unitsAuthorized - a.unitsUsed) / a.unitsAuthorized,
+  left: (a) => (a.unitsApproved - a.unitsUsed) / a.unitsApproved,
   ends: (a) => a.endDate,
   status: (a) => AUTHORIZATION_MARKS.indexOf(authorizationMark(a, today)),
 });

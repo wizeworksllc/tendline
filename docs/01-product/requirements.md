@@ -25,11 +25,11 @@ Acceptance criteria are written so T&K testers can check them in a sprint review
 
 | ID | Pri | Requirement | Acceptance criteria |
 | --- | --- | --- | --- |
-| AUTH-01 | M | Record an authorization | Fields: Regional Center, vendor number, service code, sub-code, authorization number, start and end dates, units authorized, unit type. The units are for each month, or for all the dates together, as the Regional Center is set (D-177) |
+| AUTH-01 | M | Record an authorization | Fields: Regional Center, vendor number, service code, sub-code, authorization number, start and end dates, units authorized, unit type. The units are for each month, or for all the dates together, as the Regional Center is set (D-177). Approved units, at most the units authorized, are what staff may use (D-178) |
 | AUTH-02 | M | Validate on entry | Warn when vendor number, service code or dates don't match the client's Regional Center setup |
-| AUTH-03 | M | Burn-down | Units used (approved visits), scheduled and left, per authorization, updated on approval. For units for each month, this month's (D-177) |
+| AUTH-03 | M | Burn-down | Units used (approved visits), scheduled and left, per authorization, updated on approval. For units for each month, this month's (D-177). Left counts from the approved units (D-178) |
 | AUTH-04 | M | Alerts | Operations and the client's BCBA are alerted when units left fall under a set threshold or 30 days before end date. For units for each month, the threshold is this month's, so the alert can come once a month (D-177) |
-| AUTH-05 | M | Block over-scheduling | Scheduling beyond remaining units or outside dates shows a warning that must be acknowledged |
+| AUTH-05 | M | Block over-scheduling | Scheduling beyond remaining units or outside dates shows a warning that must be acknowledged. Remaining units count from the approved units (D-178) |
 | AUTH-06 | M | Renewal tracking | "Renewal requested" status with date and who requested it. Each renewal request (units, dates, why) is kept on the authorization as draft, sent or answered, and downloaded as a PDF that staff send themselves (D-54) |
 | AUTH-07 | M | History | Authorizations are never overwritten; changes create a new version |
 | AUTH-08 | M | One list of every authorization | Owner, Operations, Billing and BCBA open Authorizations from the sidebar; a BCBA sees their own individuals. It starts on the open ones, what ends first on top, with filters for ending soon, low units, renewal requested and ended. One opens beside the list with what is left, its visits and, for Owner and Operations, the next step. The sidebar counts those that end within 30 days or have under a fifth left and no renewal request; Billing gets no count (D-171) |

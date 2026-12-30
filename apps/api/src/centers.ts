@@ -183,6 +183,7 @@ async function authorizationsOf(tx: Tx, id: string): Promise<CenterAuthorization
       startDate: authorizations.startDate,
       endDate: authorizations.endDate,
       unitsAuthorized: authorizations.unitsAuthorized,
+      unitsApproved: authorizations.unitsApproved,
       unitsUsed: unitsUsedIn(authorizations.id),
       unitsPeriod: unitsPeriodOf(authorizations.vendorServiceId),
       status: authorizations.status,

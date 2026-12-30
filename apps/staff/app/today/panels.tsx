@@ -248,7 +248,7 @@ export async function AuthEnding({ items, count, today }: { items: ClientListIte
               href={`/individuals/${c.id}`}
               title={listName(c)}
               line={`${a.serviceName} · ${t.ends(f.dateShort(a.endDate))}${left >= 0 ? t.left(left) : ""}`}
-              below={<UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.unit} period={a.unitsPeriod} sayUsed />}
+              below={<UnitsBar used={a.unitsUsed} authorized={a.unitsApproved} unit={a.unit} period={a.unitsPeriod} sayUsed />}
             />
           );
         })}

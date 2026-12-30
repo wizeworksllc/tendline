@@ -85,6 +85,8 @@ export interface CenterAuthorization {
   startDate: string;
   endDate: string;
   unitsAuthorized: number;
+  /** D-178: what staff may use. */
+  unitsApproved: number;
   /** This month's when they are for each month (D-177). */
   unitsUsed: number;
   unitsPeriod: UnitsPeriod;

@@ -286,7 +286,7 @@ describe("Intake and Export on Clients (CLIENT-01)", () => {
     expect(res.headers.get("content-disposition")).toBe('attachment; filename="clients-active.csv"');
     const csv = await res.text();
     const [head, ...rows] = csv.replace(/^\uFEFF/, "").trim().split("\r\n");
-    expect(head).toBe("Last name,First name,Preferred name,UCI,Status,City,Regional Center,Services,BCBA,Authorization,Units used,Units authorized,Authorization ends,Plan in use");
+    expect(head).toBe("Last name,First name,Preferred name,UCI,Status,City,Regional Center,Services,BCBA,Authorization,Units used,Units authorized,Units approved,Authorization ends,Plan in use");
     expect(rows.some((r) => r.startsWith("Fixture,Elsewhere,,7200002,active,"))).toBe(true);
     expect(rows.some((r) => r.startsWith("Fixture,Renewal,"))).toBe(false);
     const [row] = await withTenant(t.app.db, { tenantId }, (tx) =>

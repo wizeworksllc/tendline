@@ -129,7 +129,8 @@ export async function unitsLeftFor(tx: Tx, todays: Row[]): Promise<MyUnitsLeft[]
     .select({
       visitId: visits.id,
       left: sql<number>`greatest(0, ${unitsLeftIn(authorizations.id, monthOfVisit(visits.scheduledStart))})::float8`,
-      authorized: authorizations.unitsAuthorized,
+      // D-178: the consultant works to the approved units.
+      authorized: authorizations.unitsApproved,
       unitsPeriod: unitsPeriodOf(authorizations.vendorServiceId),
       unit: vendorServices.unit,
       endDate: authorizations.endDate,

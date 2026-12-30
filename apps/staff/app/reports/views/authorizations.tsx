@@ -86,7 +86,7 @@ export async function AuthorizationsView({ r, query }: { r: AuthorizationsReport
                         <span className={`text-sm whitespace-nowrap ${a.daysLeft <= 14 ? "font-semibold text-error" : "text-secondary"}`}>{a.daysLeft === 0 ? w.endsToday : w.left(a.daysLeft)}</span>
                       </span>
                     </td>
-                    <td data-label={w.units}><UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.unit} period={a.unitsPeriod} /></td>
+                    <td data-label={w.units}><UnitsBar used={a.unitsUsed} authorized={a.unitsApproved} unit={a.unit} period={a.unitsPeriod} /></td>
                     <td data-label={w.renewal} className="hidden @4xl:table-cell"><Renewal s={s} /></td>
                   </tr>
                 );
