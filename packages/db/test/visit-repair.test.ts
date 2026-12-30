@@ -8,6 +8,7 @@ import { metersBetween } from "@tendline/domain";
 import { createTestDatabase, type TestDatabase } from "../src/testing.ts";
 import { seedDev } from "../src/dev-seed/seed.ts";
 import { repairVisits } from "../src/dev-seed/visits.ts";
+import { repairMonthlyUnits } from "../src/dev-seed/monthly-units.ts";
 import { importTenants } from "../src/import-tenants.ts";
 import { tenants } from "../src/schema.ts";
 import { withTenant } from "../src/tenant.ts";
@@ -69,5 +70,28 @@ describe("VISIT-01 VISIT-02 VISIT-07 D-55 repairing synthetic visits", () => {
 
     // A second run finds nothing more to do.
     expect(await run((tx) => repairVisits(tx, "tk"))).toBe(0);
+  });
+});
+
+describe("AUTH-01 D-177 repairing synthetic units", () => {
+  it("AUTH-01 D-177 gives an authorization seeded with a total its units for each month, once", async () => {
+    const auth = await one<{ id: string; units: number }>(sql`
+      select a.id, a.units_authorized::float8 as units from app.authorizations a join app.visits v on v.authorization_id = a.id
+      join app.vendor_services s on s.id = a.vendor_service_id where s.unit = 'hour' and v.status = 'approved' limit 1`);
+    // As an older seed left it: the total for six months.
+    await run(async (tx) => {
+      await tx.execute(sql`alter table app.authorizations disable trigger authorizations_protect`);
+      await tx.execute(sql`update app.authorizations set units_authorized = ${auth.units * 6} where id = ${auth.id}`);
+      await tx.execute(sql`alter table app.authorizations enable trigger authorizations_protect`);
+    });
+    expect(await run((tx) => repairMonthlyUnits(tx, "tk"))).toBeGreaterThanOrEqual(1);
+    const months = await run((tx) =>
+      tx.execute<{ units: number }>(sql`select sum(units)::float8 as units from app.visits where authorization_id = ${auth.id} and status not in ('cancelled', 'missed') group by to_char(scheduled_start, 'YYYY-MM')`),
+    );
+    const fixed = await one<{ units: number }>(sql`select units_authorized::float8 as units from app.authorizations where id = ${auth.id}`);
+    expect(fixed.units).toBeLessThan(Math.max(...months.map((m) => m.units)) * 3);
+    expect(fixed.units).toBeGreaterThan(0);
+    // The next run changes nothing.
+    expect(await run((tx) => repairMonthlyUnits(tx, "tk"))).toBe(0);
   });
 });
