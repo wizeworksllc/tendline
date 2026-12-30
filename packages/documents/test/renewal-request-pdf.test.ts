@@ -8,7 +8,7 @@ const base: RenewalRequestPdfInput = {
   regionalCenter: "Central Valley Regional Center (fictional)",
   coordinator: { name: "Casey Coordinator", email: "casey@rc.example.test", phone: null },
   client: { name: "Gaps Fixture", uci: "7100001" },
-  authorization: { number: "4417-92", service: "Crisis behavior consultation", serviceCode: "612-PO5", vendorNumber: "PH0001", startDate: "2027-02-01", endDate: "2027-03-12", unitsAuthorized: 60, unitsUsed: 38.5 },
+  authorization: { number: "4417-92", service: "Crisis behavior consultation", serviceCode: "612-PO5", vendorNumber: "PH0001", startDate: "2027-02-01", endDate: "2027-03-12", unitsAuthorized: 60, unitsUsed: 38.5, unitsPeriod: "total" },
   unit: "15 min",
   ask: { units: 60, startDate: "2027-03-13", endDate: "2027-04-30", reason: "Crisis calls dropped from 3 a week to 1.\n\nPlan version 3 adds steps that need coaching." },
   requestedBy: "Renata Alvarez",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import type { ServiceUnit } from "@tendline/contracts";
+import type { ServiceUnit, UnitsPeriod } from "@tendline/contracts";
 import { monthsCovered } from "@tendline/domain";
 import { usageWords } from "@tendline/i18n";
 import { DateTextField, TextField } from "@/components/form-dialog";
@@ -11,10 +11,10 @@ import { FieldPair } from "@/components/record-parts";
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
- * AUTH-01, VISIT-31 (D-153): an authorization's units and dates, and what they come to each month. The units are all of
- * them from the start to the end date; nobody types the month's number.
+ * AUTH-01, VISIT-31 (D-153, D-177): an authorization's units and dates. Its Regional Center writes the units for each
+ * month, or for all the dates; for all the dates the form shows what they come to each month, so nobody types it.
  */
-export function AuthorizationTerms({ unit, units: startUnits, start: startDate, end: endDate, hint }: { unit: ServiceUnit | undefined; units?: string | undefined; start?: string | undefined; end?: string | undefined; hint?: string }) {
+export function AuthorizationTerms({ unit, period, units: startUnits, start: startDate, end: endDate, hint }: { unit: ServiceUnit | undefined; period: UnitsPeriod | undefined; units?: string | undefined; start?: string | undefined; end?: string | undefined; hint?: string }) {
   const { lang, t, f } = useWords();
   const w = t.clients.dialogs;
   const u = usageWords(lang);
@@ -23,10 +23,11 @@ export function AuthorizationTerms({ unit, units: startUnits, start: startDate, 
   const [end, setEnd] = useState(endDate ?? "");
   const total = Number(units.replace(/,/g, ""));
   const months = DAY.test(start) && DAY.test(end) && start <= end ? monthsCovered({ startDate: start, endDate: end }) : 0;
-  const known = Boolean(unit) && total > 0 && months > 0;
+  const known = period === "total" && Boolean(unit) && total > 0 && months > 0;
+  const said = unit ? (period === "month" ? w.unitsMonth(u.rowUnit[unit]) : w.unitsAll(u.rowUnit[unit])) : w.unitsHint;
   return (
     <>
-      <TextField label={w.unitsAuthorized} name="unitsAuthorized" defaultValue={startUnits} required mono inputMode="decimal" hint={hint ?? (unit ? w.unitsAll(u.rowUnit[unit]) : w.unitsHint)} onChange={setUnits} />
+      <TextField label={w.unitsAuthorized} name="unitsAuthorized" defaultValue={startUnits} required mono inputMode="decimal" hint={hint ?? said} onChange={setUnits} />
       <FieldPair>
         <DateTextField mode="pick" label={w.startDate} name="startDate" defaultValue={startDate} required onChange={setStart} />
         <DateTextField mode="pick" label={w.endDate} name="endDate" defaultValue={endDate} required onChange={setEnd} />

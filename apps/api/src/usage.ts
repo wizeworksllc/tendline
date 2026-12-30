@@ -5,12 +5,13 @@
 import { Hono, type Context } from "hono";
 import { sql, type SQL } from "drizzle-orm";
 import { auditEvents, withTenant, type Db, type Tx } from "@tendline/db";
-import { booksOnlyOwn, type ClientService, type ServiceUnit, type UsageDetail, type UsageMonth, type UsageNumbers, type UsageLine, type UsageWho } from "@tendline/contracts";
+import { booksOnlyOwn, type ClientService, type ServiceUnit, type UsageDetail, type UsageMonth, type UsageNumbers, type UsageLine, type UsageWho, type UnitsPeriod } from "@tendline/contracts";
 import { authorizedInMonth, monthsCovered, nextMonth, unitsFor, usageResult } from "@tendline/domain";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { myClientIds } from "./my-clients.ts";
 import { minutesApart, viewerToday } from "./time.ts";
+import { unitsPeriodOf } from "./units.ts";
 
 /** "December 2026", for the questions the API asks. */
 export const monthName = (month: string) => new Date(`${month}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
@@ -45,7 +46,7 @@ export const visitsBy = (who: UsageWho) => sql`(
   ) x where x.supervisor = ${who === "supervisor"})`;
 
 interface Head extends Record<string, unknown> {
-  id: string; number: string; start_date: string; end_date: string; units: string; status: string;
+  id: string; number: string; start_date: string; end_date: string; units: string; period: UnitsPeriod; status: string;
   client_id: string; first_name: string; last_name: string; uci: string | null;
   center_id: string; center: string; service_id: string; service: string; code: string; sub_code: string | null; unit: ServiceUnit; kind: ClientService | null;
 }
@@ -55,7 +56,7 @@ interface VisitLine extends Record<string, unknown> {
 
 const heads = (tx: Tx, where: SQL) =>
   tx.execute<Head>(sql`
-    select a.id, a.number, a.start_date::text as start_date, a.end_date::text as end_date, a.units_authorized as units, a.status,
+    select a.id, a.number, a.start_date::text as start_date, a.end_date::text as end_date, a.units_authorized as units, r.units_period as period, a.status,
       k.id as client_id, k.first_name, k.last_name, k.uci, r.id as center_id, coalesce(r.short_name, r.name) as center,
       s.id as service_id, s.name as service, s.service_code as code, s.sub_code, s.unit, s.kind
     from app.authorizations a join app.clients k on k.id = a.client_id join app.vendor_services s on s.id = a.vendor_service_id
@@ -70,11 +71,13 @@ const linesOf = (tx: Tx, where: SQL) =>
     from app.visits v join chain c on c.id = v.authorization_id join app.staff p on p.id = v.staff_id
     where v.status not in ('cancelled', 'missed') and ${where}`);
 
+const termsOf = (h: Head) => ({ startDate: h.start_date, endDate: h.end_date, unitsAuthorized: Number(h.units), unitsPeriod: h.period });
+
 const SUBMITTED = new Set(["submitted", "approved", "billed", "locked"]);
 const APPROVED = new Set(["approved", "billed", "locked"]);
 
 function numbersOf(h: Head, lines: VisitLine[], month: string): UsageNumbers {
-  const n: UsageNumbers = { authorized: authorizedInMonth({ startDate: h.start_date, endDate: h.end_date, unitsAuthorized: Number(h.units) }, month), scheduled: 0, completed: 0, used: 0, approved: 0 };
+  const n: UsageNumbers = { authorized: authorizedInMonth(termsOf(h), month), scheduled: 0, completed: 0, used: 0, approved: 0 };
   for (const v of lines) {
     if (v.month !== month) continue;
     const units = v.units === null ? unitsFor(v.minutes ?? 0, h.unit) : Number(v.units);
@@ -108,10 +111,11 @@ const ORDER = { short: 0, over: 1, on_track: 2 } as const;
 const asHours = (r: UsageLine) => (r.service.unit === "15min" ? r.gap / 4 : r.gap);
 
 /** The units the month would hold with one more visit, and its target. For the question before booking. */
-export async function monthWith(tx: Tx, a: { id: string; startDate: string; endDate: string; unitsAuthorized: number }, unit: ServiceUnit, month: string, except?: string): Promise<{ authorized: number; scheduled: number }> {
+export async function monthWith(tx: Tx, a: { id: string; startDate: string; endDate: string; unitsAuthorized: number; vendorServiceId: string }, unit: ServiceUnit, month: string, except?: string): Promise<{ authorized: number; scheduled: number }> {
+  const [found] = await tx.execute<{ period: UnitsPeriod }>(sql`select ${unitsPeriodOf(a.vendorServiceId)} as period`);
   const lines = await linesOf(tx, sql`c.head = ${a.id} and ${VISIT_MONTH} = ${month} ${except ? sql`and v.id <> ${except}` : sql``}`);
   const scheduled = lines.reduce((sum, v) => sum + (v.units === null ? unitsFor(v.minutes ?? 0, unit) : Number(v.units)), 0);
-  return { authorized: authorizedInMonth(a, month), scheduled: round2(scheduled) };
+  return { authorized: authorizedInMonth({ ...a, unitsPeriod: found!.period }, month), scheduled: round2(scheduled) };
 }
 
 /** One authorization's month in hours, for Today (D-173). Days and visits are not hours, so services billed by them are left out. */
@@ -188,7 +192,7 @@ export function usageRoutes(db: Db) {
       const [h] = await heads(tx, sql`a.id = ${id}`);
       if (!h || (mine && !(await myClientIds(tx, mine)).ids.includes(h.client_id))) return null;
       const lines = [...(await linesOf(tx, sql`c.head = ${id}`))];
-      const terms = { startDate: h.start_date, endDate: h.end_date, unitsAuthorized: Number(h.units) };
+      const terms = termsOf(h);
       const upTo = [at > today.slice(0, 7) ? at : today.slice(0, 7), h.end_date.slice(0, 7)].sort()[0]!;
       const months: UsageDetail["months"] = [];
       for (let m = h.start_date.slice(0, 7); m <= upTo; m = nextMonth(m)) {
@@ -199,7 +203,7 @@ export function usageRoutes(db: Db) {
       await tx.insert(auditEvents).values(audit(c, "view", "authorization", id, h.client_id, { usage: at }));
       const inMonth = lines.filter((l) => l.month === at);
       const row = rowOf(h, inMonth, at, services);
-      return { month: at, today, row, authorization: { number: h.number, startDate: h.start_date, endDate: h.end_date, units: terms.unitsAuthorized, months: round2(covers), perMonth: covers > 0 ? round2(terms.unitsAuthorized / covers) : 0 }, months };
+      return { month: at, today, row, authorization: { number: h.number, startDate: h.start_date, endDate: h.end_date, units: terms.unitsAuthorized, unitsPeriod: h.period, months: round2(covers), perMonth: h.period === "month" ? terms.unitsAuthorized : covers > 0 ? round2(terms.unitsAuthorized / covers) : 0 }, months };
     });
   }
 

@@ -18,6 +18,8 @@ const en = {
   othersPassed: (n: number): string => `The other ${n} checks passed.`,
   /** "38 of 80 hours left". */
   authLeft: (left: number, of: string): string => (left < 0 ? `${-left} over ${of}` : `${left} of ${of} left`),
+  /** D-177: units for each month, in the visit's month. */
+  authLeftIn: (left: number, of: string, month: string): string => (left < 0 ? `${-left} over ${of} in ${month}` : `${left} of ${of} left in ${month}`),
   nothingWritten: "Nothing written",
   timePlace: "Time and location",
   units: "Units",
@@ -65,6 +67,7 @@ const es: typeof en = {
   openVisit: "Abrir visita",
   othersPassed: (n) => `Las otras ${n} verificaciones están bien.`,
   authLeft: (left, of) => (left < 0 ? `${-left} más de ${of}` : `Quedan ${left} de ${of}`),
+  authLeftIn: (left, of, month) => (left < 0 ? `${-left} más de ${of} en ${month}` : `Quedan ${left} de ${of} en ${month}`),
   nothingWritten: "Nada escrito",
   timePlace: "Hora y ubicación",
   units: "Unidades",

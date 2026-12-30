@@ -202,14 +202,15 @@ async function seedTenant(tx: Tx, slug: string, clientCount: number, today: Date
         (s) => s.regionalCenterId === center.id && (svc === "crisis" ? /crisis/i : /focus/i).test(s.name),
       );
       if (!vendor) continue;
-      const units = vendor.unit === "15min" ? r.pick([96, 120, 160]) : r.pick([40, 60, 80]);
+      // D-177: units for each month, as the Regional Centers write them, with room for the 2 or so visits a week made below.
+      const units = vendor.unit === "15min" ? r.pick([64, 80, 96]) : r.pick([16, 20, 24]);
       const start = addDays(today, -r.int(8, 170));
       const end = addDays(start, 182);
       const elapsed = Math.min(1, (today.getTime() - start.getTime()) / (end.getTime() - start.getTime()));
       // 15-minute units are counted whole; hours in quarters.
       const steps = vendor.unit === "15min" ? 1 : 4;
       const round = (x: number) => Math.round(x * steps) / steps;
-      const used = Math.min(units, round(units * elapsed * (0.55 + r.next() * 0.6)));
+      const used = round(units * 6 * elapsed * (0.55 + r.next() * 0.4));
       const endsSoon = end.getTime() - today.getTime() < 30 * DAY;
       const number = String(r.int(10_000_000, 99_999_999));
 
@@ -221,7 +222,7 @@ async function seedTenant(tx: Tx, slug: string, clientCount: number, today: Date
           startDate: isoDay(addDays(start, -182)),
           endDate: isoDay(addDays(start, -1)),
           unitsAuthorized: units,
-          unitsUsed: round(units * (0.7 + r.next() * 0.3)),
+          unitsUsed: round(units * 6 * (0.7 + r.next() * 0.3)),
           status: "ended",
         });
       }

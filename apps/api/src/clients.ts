@@ -40,10 +40,12 @@ import {
   type ClientSearch,
   type ClientSummary,
   type RenewalRequest,
+  type UnitsPeriod,
 } from "@tendline/contracts";
 import { audit, changedFields } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { acknowledges, Invalid, parseAuthorization, parseAuthorizationTerms, parseClient } from "./parse.ts";
+import { unitsPeriodOf, unitsUsedIn } from "./units.ts";
 import { renewalRequestsFor } from "./renewal-requests.ts";
 import { guardAssignment, workingOn } from "./staff.ts";
 import { noGeocoder, type GeocodingAdapter } from "@tendline/adapter-geocoding";
@@ -55,7 +57,7 @@ import { clientPhoto, photosOf } from "./photos.ts";
 
 type ClientRow = typeof clients.$inferSelect;
 type CenterRow = Pick<typeof regionalCenters.$inferSelect, "id" | "name" | "shortName">;
-type AuthRow = typeof authorizations.$inferSelect & { service: typeof vendorServices.$inferSelect; renewalRequestedOn: string | null; renewalRequests: RenewalRequest[] };
+type AuthRow = typeof authorizations.$inferSelect & { service: typeof vendorServices.$inferSelect; unitsPeriod: UnitsPeriod; renewalRequestedOn: string | null; renewalRequests: RenewalRequest[] };
 
 const authOut = (a: AuthRow): Authorization => ({
   id: a.id,
@@ -72,6 +74,7 @@ const authOut = (a: AuthRow): Authorization => ({
   endDate: a.endDate,
   unitsAuthorized: a.unitsAuthorized,
   unitsUsed: a.unitsUsed,
+  unitsPeriod: a.unitsPeriod,
   status: a.status,
   renewalRequestedOn: a.renewalRequestedOn,
   renewalRequests: a.renewalRequests,
@@ -99,6 +102,7 @@ function summaryOut(row: ClientRow, center: CenterRow, bcba: { id: string; name:
           endDate: next.endDate,
           unitsAuthorized: next.unitsAuthorized,
           unitsUsed: next.unitsUsed,
+          unitsPeriod: next.unitsPeriod,
           status: next.status,
           serviceName: next.service.name,
           serviceKind: next.service.kind,
@@ -152,12 +156,19 @@ async function nextVisits(tx: Tx, clientIds: string[]): Promise<Map<string, Clie
 async function authsFor(tx: Tx, clientIds: string[]): Promise<AuthRow[]> {
   if (!clientIds.length) return [];
   const rows = await tx
-    .select({ a: authorizations, service: vendorServices, renewalRequestedOn: dayOf(authorizations.renewalRequestedAt) })
+    .select({
+      a: authorizations,
+      service: vendorServices,
+      // D-177: this month's when its center writes units for each month.
+      used: unitsUsedIn(authorizations.id),
+      period: unitsPeriodOf(authorizations.vendorServiceId),
+      renewalRequestedOn: dayOf(authorizations.renewalRequestedAt),
+    })
     .from(authorizations)
     .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
     .where(inArray(authorizations.clientId, clientIds));
   const requests = await renewalRequestsFor(tx, rows.map((r) => r.a.id));
-  return rows.map((r) => ({ ...r.a, service: r.service, renewalRequestedOn: r.renewalRequestedOn, renewalRequests: requests.get(r.a.id) ?? [] }));
+  return rows.map((r) => ({ ...r.a, unitsUsed: Number(r.used), unitsPeriod: r.period, service: r.service, renewalRequestedOn: r.renewalRequestedOn, renewalRequests: requests.get(r.a.id) ?? [] }));
 }
 
 /** AUTH-08: every version one individual has, for the panel of one of them. */
@@ -622,8 +633,10 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
       ) {
         throw new Invalid("Change at least one term to add a new version");
       }
-      if (terms.unitsAuthorized < old.unitsUsed) {
-        throw new Invalid(`Units must be at least ${old.unitsUsed}, the units already used`);
+      // D-177: by the month, against this month's.
+      const [used] = await tx.execute<{ n: number; period: UnitsPeriod }>(sql`select ${unitsUsedIn(old.id)} as n, ${unitsPeriodOf(old.vendorServiceId)} as period`);
+      if (terms.unitsAuthorized < Number(used!.n)) {
+        throw new Invalid(used!.period === "month" ? `Units must be at least ${used!.n}, the units already used this month` : `Units must be at least ${used!.n}, the units already used`);
       }
       const [outside] = await tx
         .select({ n: sql<number>`count(*)::int` })

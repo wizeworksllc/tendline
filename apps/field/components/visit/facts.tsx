@@ -12,7 +12,7 @@ export const FACTS = "flex flex-col gap-2 @xl:flex-row @xl:flex-wrap @xl:gap-x-7
 
 /** The units left on the visit's authorization, or a red badge with what to do. */
 export function UnitsFact({ mine, words: { t, f } }: { mine: MyVisit; words: Words }) {
-  if (mine.unitsLeft > 0) return <Fact icon={<Hourglass aria-hidden />}>{t.home.unitsLeft(f.units(mine.unitsLeft, mine.visit.service.unit))}</Fact>;
+  if (mine.unitsLeft > 0) return <Fact icon={<Hourglass aria-hidden />}>{(mine.unitsPeriod === "month" ? t.home.unitsLeftMonth : t.home.unitsLeft)(f.units(mine.unitsLeft, mine.visit.service.unit))}</Fact>;
   return (
     <span className="flex flex-wrap items-center gap-2 text-sm">
       <StateLabel text={t.home.noUnits} tone="error" />

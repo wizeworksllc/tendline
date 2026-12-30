@@ -51,7 +51,7 @@ T&K serves Madera, Fresno, Kings, Tulare, Kern and Los Angeles counties. Likely 
 
 - Bill only **approved** visits.
 - Bill only within the authorization's **dates**.
-- Never bill more **units** than authorized; the excess is held with a reason.
+- Never bill more **units** than authorized; the excess is held with a reason. When the center writes units for each month (D-177), the limit is the month's, and a month the dates cover only in part gets all of them.
 - Each invoice line is traceable to the visits behind it.
 - Once a month is billed, its visits lock. Corrections after lock are logged with who and why.
 

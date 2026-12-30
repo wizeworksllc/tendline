@@ -1,5 +1,5 @@
 // VISIT-21 (D-94): what the consultant's visit screen shows around the visit.
-import type { BehaviorTally, ContactRelationship, Language, LocalTime, VisitStatus } from "./index.ts";
+import type { BehaviorTally, ContactRelationship, Language, LocalTime, UnitsPeriod, VisitStatus } from "./index.ts";
 
 /** Someone to ring from the visit. Nobody without a phone is listed. */
 export type VisitCall =
@@ -53,8 +53,9 @@ export interface MyVisitContext {
   newAddress: boolean;
   /** The client's final plan with crisis steps; null when there is none. */
   crisisPlanId: string | null;
-  /** On the visit's authorization, never below 0. */
+  /** On the visit's authorization, never below 0: in the visit's month when they are for each month (D-177). */
   unitsLeft: number;
+  unitsPeriod: UnitsPeriod;
   /** GOAL-03, VISIT-08: each goal's value and each behavior's tally from the newest earlier visit that has one. */
   lastTime: { goals: { goalId: string; value: number }[]; behaviors: BehaviorTally[] };
   lastNote: LastNote | null;

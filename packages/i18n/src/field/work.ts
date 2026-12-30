@@ -118,6 +118,8 @@ const en = {
     outAt: "Checked out",
     typedTimes: "Times typed",
     unitsLeft: "Left on the authorization",
+    /** D-177: units for each month. */
+    unitsLeftMonth: "Left this month",
     /** A visit that did not happen. */
     why: "Why",
     markedBy: "Marked by",
@@ -458,6 +460,7 @@ const es: typeof en = {
     outAt: "Salida",
     typedTimes: "Horas escritas",
     unitsLeft: "Queda en la autorización",
+    unitsLeftMonth: "Queda este mes",
     why: "Por qué",
     markedBy: "Lo indicó",
     markedWhen: "Cuándo",

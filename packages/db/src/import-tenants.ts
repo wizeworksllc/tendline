@@ -78,6 +78,7 @@ interface RegionalCenterFile {
   invoiceMethod?: "ebilling" | "paper";
   worksheetGrouping?: "client_authorization" | "client" | "service";
   unitRounding?: "per_visit" | "per_month";
+  unitsPeriod?: "month" | "total";
   layoutCheckedOn?: string;
   vendorContactName?: string;
   vendorContactPhone?: string;
@@ -158,6 +159,7 @@ async function importCenter(tx: Tx, c: RegionalCenterFile) {
       invoiceMethod: c.invoiceMethod ?? "ebilling",
       worksheetGrouping: c.worksheetGrouping ?? "client_authorization",
       unitRounding: c.unitRounding ?? "per_visit",
+      unitsPeriod: c.unitsPeriod ?? "month",
       layoutCheckedOn: c.layoutCheckedOn ?? null,
       vendorContactName: c.vendorContactName ?? null,
       vendorContactPhone: c.vendorContactPhone ?? null,

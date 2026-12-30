@@ -26,6 +26,7 @@ const base: RegionalCenterSummary = {
   invoiceMethod: "ebilling",
   worksheetGrouping: "client_authorization",
   unitRounding: "per_visit",
+  unitsPeriod: "month",
   layoutCheckedOn: "2026-11-02",
   ebillingNotes: null,
   vendorContactName: null,
@@ -101,7 +102,7 @@ describe("Regional Centers: what to do next (PLAT-07, D-114)", () => {
   });
 
   it("AUTH-04 AUTH-06 counts only the authorizations nobody has asked to renew", () => {
-    const e = (id: string, endDate: string, asked: boolean) => ({ id, client: { id, firstName: "Sam", lastName: "Fixture" }, service: { name: "Parent support", unit: "hour" as const }, endDate, unitsLeft: 4, asked, coordinator: null });
+    const e = (id: string, endDate: string, asked: boolean) => ({ id, client: { id, firstName: "Sam", lastName: "Fixture" }, service: { name: "Parent support", unit: "hour" as const }, endDate, unitsLeft: 4, unitsPeriod: "month" as const, asked, coordinator: null });
     const ending = [e("1", "2026-12-24", true), e("2", "2026-12-28", false), e("3", "2027-01-04", false)];
     expect(centerTodo(page({ ending }), all, "en")).toEqual([
       { key: "ending-2", label: "2 authorizations end soon", text: "2 authorizations end by Jan 4, 2027. Ask for new ones now.", act: "Show them", href: "/regional-centers/frc/authorizations?view=ending" },

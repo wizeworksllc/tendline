@@ -64,6 +64,8 @@ const en = {
     crisisPlan: "Crisis plan",
     /** VISIT-01: the units left on the visit's authorization, such as "12.5 hours" or "6 units". */
     unitsLeft: (units: string) => `${units} left on the authorization`,
+    /** D-177: units for each month. */
+    unitsLeftMonth: (units: string) => `${units} left this month`,
     /** The same, short, after a row's service and place. */
     left: (units: string) => `${units} left`,
     /** A visit whose authorization has no units left: it cannot be billed. Badge, 1–2 words (D-62). */
@@ -189,6 +191,7 @@ const es: typeof en = {
     directions: "Cómo llegar",
     crisisPlan: "Plan de crisis",
     unitsLeft: (units) => `Quedan ${units} en la autorización`,
+    unitsLeftMonth: (units) => `Quedan ${units} este mes`,
     left: (units) => `Quedan ${units}`,
     noUnits: "Sin unidades",
     noUnitsText: "Llame a la oficina antes de esta visita.",

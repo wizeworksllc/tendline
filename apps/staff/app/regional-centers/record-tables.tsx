@@ -183,10 +183,10 @@ export async function AuthorizationsTable({ items, today }: { items: CenterAutho
                       <span className="truncate font-semibold" title={a.service.name}>{a.service.name}</span>
                       <span className="truncate text-sm text-secondary">{a.number}</span>
                       {/* A middle width: the units are here, for they have no room of their own. */}
-                      <span className="mt-1 hidden @xl:@max-4xl:block"><UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.service.unit} short /></span>
+                      <span className="mt-1 hidden @xl:@max-4xl:block"><UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.service.unit} period={a.unitsPeriod} short /></span>
                     </span>
                   </td>
-                  <td className="@xl:@max-4xl:hidden"><UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.service.unit} short /></td>
+                  <td className="@xl:@max-4xl:hidden"><UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.service.unit} period={a.unitsPeriod} short /></td>
                   <td>
                     <span className="flex flex-col items-start gap-0.5 @max-xl:flex-row @max-xl:items-center @max-xl:gap-2">
                       <StateLabel tone={a.open ? state.tone : "muted"} text={!a.open ? r.view.ended : a.ending ? r.endsSoon : t.office.records.people.open} />

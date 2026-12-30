@@ -2,8 +2,29 @@ import { describe, expect, it } from "vitest";
 import type { UsageLine } from "@tendline/contracts";
 import { authorizedInMonth, monthsCovered, usageResult, usageTotals } from "../src/index.ts";
 
-describe("VISIT-31 D-153 the month's target", () => {
-  const year = { startDate: "2026-07-01", endDate: "2027-06-30", unitsAuthorized: 480 };
+describe("VISIT-31 D-177 the month's target, units written for each month", () => {
+  const year = { startDate: "2026-07-01", endDate: "2027-06-30", unitsAuthorized: 40, unitsPeriod: "month" as const };
+
+  it("gives every month all of the units", () => {
+    expect(authorizedInMonth(year, "2026-07")).toBe(40);
+    expect(authorizedInMonth(year, "2027-02")).toBe(40);
+    expect(authorizedInMonth(year, "2027-06")).toBe(40);
+  });
+
+  it("gives a month the dates cover only in part all of the units too", () => {
+    const part = { startDate: "2026-12-15", endDate: "2027-03-14", unitsAuthorized: 30, unitsPeriod: "month" as const };
+    expect(authorizedInMonth(part, "2026-12")).toBe(30);
+    expect(authorizedInMonth(part, "2027-03")).toBe(30);
+  });
+
+  it("gives nothing before the first month or after the last one", () => {
+    expect(authorizedInMonth(year, "2026-06")).toBe(0);
+    expect(authorizedInMonth(year, "2027-07")).toBe(0);
+  });
+});
+
+describe("VISIT-31 D-153 the month's target, units written for all the dates", () => {
+  const year = { startDate: "2026-07-01", endDate: "2027-06-30", unitsAuthorized: 480, unitsPeriod: "total" as const };
 
   it("divides the authorized units by the months from the start date to the end date", () => {
     expect(monthsCovered(year)).toBe(12);
@@ -18,14 +39,14 @@ describe("VISIT-31 D-153 the month's target", () => {
   });
 
   it("gives a part of a month its share by days, and the months add up to the total", () => {
-    const part = { startDate: "2026-12-15", endDate: "2027-03-14", unitsAuthorized: 90 };
+    const part = { startDate: "2026-12-15", endDate: "2027-03-14", unitsAuthorized: 90, unitsPeriod: "total" as const };
     expect(authorizedInMonth(part, "2026-12")).toBeCloseTo(16.45, 2);
     expect(authorizedInMonth(part, "2027-01")).toBe(30);
     expect(["2026-12", "2027-01", "2027-02", "2027-03"].reduce((n, m) => n + authorizedInMonth(part, m), 0)).toBeCloseTo(90, 1);
   });
 
   it("is all of the units when the dates are inside one month", () => {
-    expect(authorizedInMonth({ startDate: "2026-12-05", endDate: "2026-12-20", unitsAuthorized: 12 }, "2026-12")).toBe(12);
+    expect(authorizedInMonth({ startDate: "2026-12-05", endDate: "2026-12-20", unitsAuthorized: 12, unitsPeriod: "total" }, "2026-12")).toBe(12);
   });
 });
 

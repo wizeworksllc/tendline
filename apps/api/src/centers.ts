@@ -11,6 +11,7 @@ import { audit } from "./audit.ts";
 import { agencyToday, centerMonths } from "./billing.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { centerOut, clientsWithOpenAuthorizations, loadDetail } from "./settings.ts";
+import { unitsLeftIn, unitsPeriodOf, unitsUsedIn } from "./units.ts";
 
 const NOT_FOUND = "No Regional Center with that ID";
 /** AUTH-04: an authorization is "ending" this many days ahead. */
@@ -82,7 +83,8 @@ async function endingFor(tx: Tx, centerIds: string[]): Promise<(CenterEnding & {
       client: { id: clients.id, firstName: clients.firstName, lastName: clients.lastName },
       service: { name: vendorServices.name, unit: vendorServices.unit },
       endDate: authorizations.endDate,
-      unitsLeft: sql<number>`greatest(0, ${authorizations.unitsAuthorized} - ${authorizations.unitsUsed})::float8`,
+      unitsLeft: sql<number>`greatest(0, ${unitsLeftIn(authorizations.id)})::float8`,
+      unitsPeriod: unitsPeriodOf(authorizations.vendorServiceId),
       asked: sql<boolean>`${authorizations.status} = 'renewal_requested'`,
       coordinator: clients.coordinatorName,
     })
@@ -181,7 +183,8 @@ async function authorizationsOf(tx: Tx, id: string): Promise<CenterAuthorization
       startDate: authorizations.startDate,
       endDate: authorizations.endDate,
       unitsAuthorized: authorizations.unitsAuthorized,
-      unitsUsed: authorizations.unitsUsed,
+      unitsUsed: unitsUsedIn(authorizations.id),
+      unitsPeriod: unitsPeriodOf(authorizations.vendorServiceId),
       status: authorizations.status,
     })
     .from(authorizations)
@@ -213,7 +216,7 @@ async function pageOf(tx: Tx, center: CenterRow, seesVisits: boolean): Promise<C
     ...(await loadDetail(tx, center.id))!,
     today: await agencyToday(tx),
     gaps: center.active ? (await gapsFor(tx, [center.id])).get(center.id)! : [],
-    ending: ending.map((e) => ({ id: e.id, client: e.client, service: e.service, endDate: e.endDate, unitsLeft: e.unitsLeft, asked: e.asked, coordinator: e.coordinator })),
+    ending: ending.map((e) => ({ id: e.id, client: e.client, service: e.service, endDate: e.endDate, unitsLeft: e.unitsLeft, unitsPeriod: e.unitsPeriod, asked: e.asked, coordinator: e.coordinator })),
     seen: seesVisits ? await seenAt(tx, center.id) : null,
     clientsWithOpenAuthorizations: await clientsWithOpenAuthorizations(tx, center.id),
     coordinators: await coordinatorsOf(tx, center.id),

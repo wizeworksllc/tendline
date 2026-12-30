@@ -309,7 +309,7 @@ function VisitFold({ mine, today, words }: { mine: MyVisit; today: string; words
             { label: w.bookedFor, value: `${f.label(f.shortDay(v.scheduledStart.day))}, ${f.clockRange(v.scheduledStart.time, v.scheduledEnd.time)}` },
             ...(v.checkIn ? [{ label: w.inAt, value: `${f.clock(v.checkIn.time)}${v.checkInMethod ? ` · ${terms.checkInMethod[v.checkInMethod]}` : ""}` }] : []),
             ...(v.checkOut ? [{ label: w.outAt, value: f.clock(v.checkOut.time) }] : []),
-            { label: w.unitsLeft, value: f.units(mine.unitsLeft, v.service.unit) },
+            { label: mine.unitsPeriod === "month" ? w.unitsLeftMonth : w.unitsLeft, value: f.units(mine.unitsLeft, v.service.unit) },
             ...(mine.submittedAt ? [{ label: w.submittedLabel, value: f.dayTime(mine.submittedAt, today) }] : []),
           ]}
         />

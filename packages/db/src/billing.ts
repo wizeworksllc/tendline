@@ -12,6 +12,9 @@ import { authorizations, invoiceLines, invoices, vendorServiceRates, vendorServi
 const served = sql`coalesce(${visits.checkInAt}, ${visits.scheduledStart})`;
 const localStamp = (col: ReturnType<typeof sql>) => sql<string>`to_char(${col}, 'YYYY-MM-DD"T"HH24:MI')`;
 const midnight = (day: string) => sql`(${day}::date)::timestamp::timestamptz`;
+/** D-177: how the authorization's Regional Center writes its units, for each month or for all the dates. */
+const PERIOD = sql`(select r.units_period from app.vendor_services s join app.regional_centers r on r.id = s.regional_center_id
+  where s.id = ${authorizations}.${sql.identifier("vendor_service_id")})`;
 
 /** One center's month, built from the visits not billed yet. */
 export async function worksheetFor(tx: Tx, centerId: string, month: string): Promise<{ lines: WorksheetLine[]; held: HeldVisit[] }> {
@@ -47,11 +50,20 @@ export async function worksheetFor(tx: Tx, centerId: string, month: string): Pro
       startDate: authorizations.startDate,
       endDate: authorizations.endDate,
       unitsAuthorized: authorizations.unitsAuthorized,
-      // Approved units before this month count against the limit first. The outer id is written in full:
-      // in a one-table select Drizzle writes a bare "id", which inside this sub-query is the visit's own id.
-      unitsBefore: sql<number>`(select coalesce(sum(v.units), 0)::float8 from app.visits v
-        where v.authorization_id = ${authorizations}.${sql.identifier("id")} and v.status = 'approved'
-          and coalesce(v.check_in_at, v.scheduled_start) < ${midnight(from)})`,
+      // What counts against the limit first. D-177: units written for each month are this month's, so only visits of
+      // this month already invoiced, on any version of it. Units for all the dates: approved units before this month.
+      // The outer id is written in full: in a one-table select Drizzle writes a bare "id", which inside these
+      // sub-queries is the visit's own id.
+      unitsBefore: sql<number>`(case when ${PERIOD} = 'month' then (
+          with recursive chain as (
+            select x.id, x.supersedes_id from app.authorizations x where x.id = ${authorizations}.${sql.identifier("id")}
+            union all select p.id, p.supersedes_id from chain c join app.authorizations p on p.id = c.supersedes_id)
+          select coalesce(sum(v.units), 0) from app.visits v join chain c on c.id = v.authorization_id
+          where v.invoice_line_id is not null
+            and coalesce(v.check_in_at, v.scheduled_start) >= ${midnight(from)} and coalesce(v.check_in_at, v.scheduled_start) < ${midnight(to)})
+        else (select coalesce(sum(v.units), 0) from app.visits v
+          where v.authorization_id = ${authorizations}.${sql.identifier("id")} and v.status = 'approved'
+            and coalesce(v.check_in_at, v.scheduled_start) < ${midnight(from)}) end)::float8`,
     })
     .from(authorizations)
     .where(inArray(authorizations.id, authIds));

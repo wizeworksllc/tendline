@@ -55,6 +55,8 @@ const en = {
   authorization: "Authorization",
   number: "Number",
   units: "Units authorized",
+  /** D-177: the center writes units for each month, so each month gets all of them, a part of a month too. */
+  unitsMonth: "Units each month",
   eachMonth: "Each month",
   divided: (units: string, months: string): string => `${units} ÷ ${months} ${months === "1" ? "month" : "months"}`,
   share: (units: string, months: string, each: string): string => `${units} ÷ ${months} months = ${each}`,
@@ -118,6 +120,7 @@ const es: UsageWords = {
   authorization: "Autorización",
   number: "Número",
   units: "Unidades autorizadas",
+  unitsMonth: "Unidades cada mes",
   eachMonth: "Cada mes",
   divided: (units, months) => `${units} ÷ ${months} ${months === "1" ? "mes" : "meses"}`,
   share: (units, months, each) => `${units} ÷ ${months} meses = ${each}`,

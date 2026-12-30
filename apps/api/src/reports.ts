@@ -74,6 +74,7 @@ import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { requiredCredentials } from "./staff.ts";
 import { agencyKinds, kindOut } from "./incidents.ts";
 import { dayOf, local, split, viewerToday } from "./time.ts";
+import { unitsUsedIn } from "./units.ts";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -558,6 +559,8 @@ export function reportRoutes(db: Db) {
       const rows = await tx
         .select({
           a: authorizations,
+          used: unitsUsedIn(authorizations.id),
+          unitsPeriod: regionalCenters.unitsPeriod,
           client: { id: clients.id, firstName: clients.firstName, lastName: clients.lastName },
           service: vendorServices.name,
           unit: vendorServices.unit,
@@ -591,7 +594,8 @@ export function reportRoutes(db: Db) {
           endDate: x.a.endDate,
           daysLeft: daysBetween(today, x.a.endDate),
           unitsAuthorized: x.a.unitsAuthorized,
-          unitsUsed: x.a.unitsUsed,
+          unitsUsed: Number(x.used),
+          unitsPeriod: x.unitsPeriod,
           unit: x.unit,
           service: x.service,
           client: x.client,

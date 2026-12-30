@@ -17,6 +17,7 @@ import { Invalid, parseCheckIn, parseCheckOut } from "./parse.ts";
 import { claimMiles, recordTrip } from "./trips.ts";
 import { costsChanged, visitForCosts } from "./visit-costs.ts";
 import { visitDetail } from "./visits.ts";
+import { monthOfVisit, unitsLeftIn, unitsPeriodOf } from "./units.ts";
 import { behaviorsFor } from "./behavior.ts";
 import { visitGoalsFor } from "./goals.ts";
 import { finalPlanSteps } from "./individual-notes.ts";
@@ -40,7 +41,9 @@ async function load(tx: Tx, id: string) {
       lng: sql<number | null>`(case when ${visits.facilityId} is null then ${clients.addressLng} else ${facilities.addressLng} end)::float8`,
       radius: sql<number | null>`case when ${visits.facilityId} is null then ${clients.addressRadiusM} else ${facilities.addressRadiusM} end`,
       today: viewerToday,
-      unitsLeft: sql<number>`(${authorizations.unitsAuthorized} - ${authorizations.unitsUsed})::float8`,
+      // D-177: by the month, the visit's own month.
+      unitsLeft: unitsLeftIn(authorizations.id, monthOfVisit(visits.scheduledStart)),
+      unitsPeriod: unitsPeriodOf(authorizations.vendorServiceId),
     })
     .from(visits)
     .innerJoin(clients, eq(clients.id, visits.clientId))
@@ -59,7 +62,7 @@ async function load(tx: Tx, id: string) {
   const places: AddressPoint[] = row!.v.facilityId
     ? []
     : (await tx.select({ lat: clientPlaces.lat, lng: clientPlaces.lng }).from(clientPlaces).where(eq(clientPlaces.clientId, row!.v.clientId))).map((p) => ({ ...p, radiusMeters: null }));
-  return { detail, v: row!.v, address, places, limits, rules, today: row!.today, unitsLeft: row!.unitsLeft };
+  return { detail, v: row!.v, address, places, limits, rules, today: row!.today, unitsLeft: Number(row!.unitsLeft), unitsPeriod: row!.unitsPeriod };
 }
 type Loaded = NonNullable<Awaited<ReturnType<typeof load>>>;
 
@@ -98,7 +101,7 @@ async function myVisit(tx: Tx, l: Loaded, now: Date, roles: readonly StaffRole[]
     plan: await planSteps(tx, l.detail),
     behaviors,
     goals,
-    ...(await visitContext(tx, l.v, l.unitsLeft, goals, behaviors.map((b) => b.behavior), roles)),
+    ...(await visitContext(tx, l.v, { left: l.unitsLeft, period: l.unitsPeriod }, goals, behaviors.map((b) => b.behavior), roles)),
   };
 }
 

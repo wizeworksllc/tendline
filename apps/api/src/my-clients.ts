@@ -33,6 +33,7 @@ import { readsWholeNote } from "./individual-notes.ts";
 import { submittedCount } from "./team-notes.ts";
 import { dayOf, dayStart, split, viewerToday, viewerTodayStart } from "./time.ts";
 import { HAS_SERVICE_LOG, rowsQuery, serviceLogLocation, summaryOut } from "./visits.ts";
+import { unitsLeftIn, unitsPeriodOf } from "./units.ts";
 
 const NOT_FOUND = "No individual of yours with that ID";
 const NOT_YOUR_ROLE = "Your role does not read this part of the record";
@@ -101,7 +102,7 @@ export function myClientRoutes(db: Db) {
         .where(and(inArray(clients.id, ids), ne(clients.status, "discharged")))
         .orderBy(asc(clients.firstName), asc(clients.lastName));
       const auths = await tx
-        .select({ clientId: authorizations.clientId, name: vendorServices.name, unit: vendorServices.unit, authorized: authorizations.unitsAuthorized, used: authorizations.unitsUsed })
+        .select({ clientId: authorizations.clientId, name: vendorServices.name, unit: vendorServices.unit, authorized: authorizations.unitsAuthorized, left: unitsLeftIn(authorizations.id), unitsPeriod: unitsPeriodOf(authorizations.vendorServiceId) })
         .from(authorizations)
         .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
         .where(and(inArray(authorizations.clientId, ids), ne(authorizations.status, "ended")))
@@ -119,7 +120,7 @@ export function myClientRoutes(db: Db) {
           ...x,
           plan: withPlan.has(x.id),
           nextVisit: split(next.find((n) => n.clientId === x.id)?.at ?? null),
-          service: open ? { name: open.name, unit: open.unit, left: Math.max(0, open.authorized - open.used), authorized: open.authorized } : null,
+          service: open ? { name: open.name, unit: open.unit, left: Math.max(0, Number(open.left)), authorized: open.authorized, unitsPeriod: open.unitsPeriod } : null,
         };
       });
       return { items, today };
@@ -153,7 +154,7 @@ export function myClientRoutes(db: Db) {
     const contacts = people ? shareableContacts(people, c.var.roles).items : [];
     const [bcba] = k.bcbaId ? await tx.select({ name: staff.name, phone: staff.phone }).from(staff).where(eq(staff.id, k.bcbaId)) : [];
     const auths = await tx
-      .select({ name: vendorServices.name, unit: vendorServices.unit, authorized: authorizations.unitsAuthorized, used: authorizations.unitsUsed, endDate: authorizations.endDate })
+      .select({ name: vendorServices.name, unit: vendorServices.unit, authorized: authorizations.unitsAuthorized, left: unitsLeftIn(authorizations.id), unitsPeriod: unitsPeriodOf(authorizations.vendorServiceId), endDate: authorizations.endDate })
       .from(authorizations)
       .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
       .where(and(eq(authorizations.clientId, id), ne(authorizations.status, "ended")))
@@ -186,7 +187,7 @@ export function myClientRoutes(db: Db) {
       coordinator: k.coordinatorName ? { name: k.coordinatorName, phone: k.coordinatorPhone } : null,
       crisisPlanId: reads("plans") ? ((await crisisPlans(tx, [id])).get(id)?.id ?? null) : null,
       next: next ? { visit: summaryOut(next), facility: site?.name ?? null, first: !seen } : null,
-      units: auths.map((a) => ({ service: a.name, unit: a.unit, left: Math.max(0, a.authorized - a.used), authorized: a.authorized, endDate: a.endDate })),
+      units: auths.map((a) => ({ service: a.name, unit: a.unit, left: Math.max(0, Number(a.left)), authorized: a.authorized, unitsPeriod: a.unitsPeriod, endDate: a.endDate })),
     };
   });
 

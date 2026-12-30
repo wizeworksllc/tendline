@@ -607,6 +607,8 @@ const en = {
     checkAgain: "Check again",
     lines: "Lines",
     rounding: "Rounding",
+    /** D-177: whether the center writes the units on an authorization for each month or for all its dates. */
+    unitsPeriod: "Authorized units",
     notes: "Notes for billing",
     noNotes: "None yet",
     editDetails: "Edit details",
@@ -677,6 +679,7 @@ const en = {
       invoicing: "How you invoice",
       invoicingText: "If you change where it goes, the lines or the rounding, check the layout again.",
       notesHint: "Billing sees these on the worksheet. Never name an individual.",
+      unitsPeriodHint: "As the center writes them on its authorizations. For each month, a month the dates cover only in part gets all of them too.",
       saveInvoicing: "Save",
       errors: {
         needed: "Fill this in",
@@ -2515,6 +2518,7 @@ const es: Words = {
     checkAgain: "Revisar otra vez",
     lines: "Líneas",
     rounding: "Redondeo",
+    unitsPeriod: "Unidades autorizadas",
     notes: "Notas para facturación",
     noNotes: "Aún ninguna",
     editDetails: "Editar datos",
@@ -2585,6 +2589,7 @@ const es: Words = {
       invoicing: "Cómo factura",
       invoicingText: "Si cambia por dónde va, las líneas o el redondeo, revise el formato otra vez.",
       notesHint: "Facturación las ve en la hoja. Nunca nombre a una persona atendida.",
+      unitsPeriodHint: "Como el centro las escribe en sus autorizaciones. Para cada mes, un mes que las fechas cubren solo en parte también las recibe todas.",
       saveInvoicing: "Guardar",
       errors: {
         needed: "Complete este campo",

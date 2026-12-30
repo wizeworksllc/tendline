@@ -23,6 +23,8 @@ const en = {
   noAuth: "No open authorization",
   /** "34 of 48 hours", from what is left and the whole ("34 hours", "48"). */
   unitsLeft: ({ left, of }: { left: string; of: string }) => left.replace(" ", ` of ${of} `),
+  /** D-177: after it, when the units are for each month. */
+  thisMonth: (words: string) => `${words} this month`,
   /** D-159: the list's tiles, and its filter. */
   numbers: "Your individuals",
   tileText: { all: "On your schedule", no_visit: "Book one", no_plan: "Ask the BCBA" },
@@ -176,6 +178,7 @@ const es: typeof en = {
   noBcba: "Sin asignar",
   noAuth: "Sin autorización abierta",
   unitsLeft: ({ left, of }) => left.replace(" ", ` de ${of} `),
+  thisMonth: (words) => `${words} este mes`,
   numbers: "Sus personas",
   tileText: { all: "En su agenda", no_visit: "Programe una", no_plan: "Pregunte al BCBA" },
   tileShort: { no_visit: "Sin visita", no_plan: "Sin plan" },

@@ -6,6 +6,7 @@
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { MUTED, RULE, right, text, wrap, type Fonts } from "./pdf-text.ts";
 import { accentOf, drawArt, embedArt, type AgencyArt } from "./agency-art.ts";
+import type { UnitsPeriod } from "@tendline/contracts";
 
 export interface RenewalRequestPdfInput {
   agency: { name: string; phone: string | null };
@@ -26,6 +27,8 @@ export interface RenewalRequestPdfInput {
     endDate: string;
     unitsAuthorized: number;
     unitsUsed: number;
+    /** D-177: units authorized and asked for are for each month, or for all the dates. */
+    unitsPeriod: UnitsPeriod;
   };
   /** What one unit is: "15 min", "Hour". */
   unit: string;
@@ -89,6 +92,7 @@ export async function renewalRequestPdf(r: RenewalRequestPdfInput): Promise<Uint
   y -= 12;
 
   // The facts, one label and value a row.
+  const monthly = r.authorization.unitsPeriod === "month";
   const rows: [string, string][] = [
     ["Client", r.client.name],
     ["UCI", r.client.uci ?? "Not on file"],
@@ -97,10 +101,10 @@ export async function renewalRequestPdf(r: RenewalRequestPdfInput): Promise<Uint
     ["Vendor number", r.authorization.vendorNumber],
     ["Unit", r.unit],
     ["Current authorization", `${day(r.authorization.startDate)} to ${day(r.authorization.endDate)}`],
-    ["Units authorized", units(r.authorization.unitsAuthorized)],
+    [monthly ? "Units authorized a month" : "Units authorized", units(r.authorization.unitsAuthorized)],
     ["Units used so far", units(r.authorization.unitsUsed)],
     ["Period asked for", `${day(r.ask.startDate)} to ${day(r.ask.endDate)}`],
-    ["Units asked for", units(r.ask.units)],
+    [monthly ? "Units asked for a month" : "Units asked for", units(r.ask.units)],
   ];
   for (const [label, value] of rows) {
     const lines = wrap(f.regular, 10.5, value, WIDTH - LABEL_WIDTH);

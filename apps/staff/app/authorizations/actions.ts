@@ -1,6 +1,6 @@
 "use server";
 
-import type { ServiceUnit } from "@tendline/contracts";
+import type { ServiceUnit, UnitsPeriod } from "@tendline/contracts";
 import { addAuthorization } from "@/app/individuals/actions";
 import { getClient } from "@/app/individuals/data";
 import { getRegionalCenter } from "@/app/regional-centers/data";
@@ -10,7 +10,7 @@ import { rights } from "@/lib/rights";
 
 export interface CenterServices {
   center: string;
-  services: { id: string; label: string; unit: ServiceUnit }[];
+  services: { id: string; label: string; unit: ServiceUnit; unitsPeriod: UnitsPeriod }[];
 }
 
 /** AUTH-02: what the individual's own Regional Center pays for, once the form knows whose authorization it is. */
@@ -20,7 +20,7 @@ export async function servicesFor(clientId: string): Promise<CenterServices | nu
   const center = await getRegionalCenter(client.regionalCenter.id);
   return {
     center: client.regionalCenter.shortName ?? client.regionalCenter.name,
-    services: (center?.services ?? []).filter((s) => s.active).map((s) => ({ id: s.id, label: t.clients.dialogs.serviceOption(s.name, `${s.serviceCode}${s.subCode ? `-${s.subCode}` : ""}`, terms.unit[s.unit]), unit: s.unit })),
+    services: (center?.services ?? []).filter((s) => s.active).map((s) => ({ id: s.id, label: t.clients.dialogs.serviceOption(s.name, `${s.serviceCode}${s.subCode ? `-${s.subCode}` : ""}`, terms.unit[s.unit]), unit: s.unit, unitsPeriod: center!.unitsPeriod })),
   };
 }
 

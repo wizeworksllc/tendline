@@ -27,7 +27,7 @@ export function HoursLeft({ units, words: { t, f } }: { units: MyClient["units"]
                 <MetadataItem label={w.used}>
                   <span className="flex flex-wrap items-center justify-end gap-2 tabular-nums">
                     {u.left <= 0 && <StateLabel text={t.home.noUnits} tone="error" size="sm" />}
-                    {w.usedOf(used, total)}
+                    {u.unitsPeriod === "month" ? t.clients.thisMonth(w.usedOf(used, total)) : w.usedOf(used, total)}
                   </span>
                 </MetadataItem>
                 <MetadataItem label={w.ends}>{f.date(u.endDate)}</MetadataItem>

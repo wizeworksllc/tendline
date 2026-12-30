@@ -83,6 +83,7 @@ import {
   SIGNER_ROLES,
   STAFF_ROLES,
   UNIT_ROUNDINGS,
+  UNITS_PERIODS,
   SERVICE_LOG_PLACES,
   SERVICE_LOG_PLACES_WITH_WORDS,
   SERVICE_LOG_PLACE_DETAIL_MAX,
@@ -118,6 +119,7 @@ import {
   type SignMethod,
   type StaffRole,
   type UnitRounding,
+  type UnitsPeriod,
   SERVICE_LOG_TEXT_MAX,
   type ServiceLogSearch,
   type ServiceLogDetails,
@@ -277,6 +279,7 @@ export interface CenterChanges {
   invoiceMethod?: InvoiceMethod;
   worksheetGrouping?: WorksheetGrouping;
   unitRounding?: UnitRounding;
+  unitsPeriod?: UnitsPeriod;
   layoutCheckedOn?: string | null;
   vendorContactName?: string | null;
   vendorContactPhone?: string | null;
@@ -300,6 +303,7 @@ export function parseCenter(raw: unknown, requireName: boolean): CenterChanges {
   if (b.invoiceMethod !== undefined) out.invoiceMethod = oneOf(b.invoiceMethod, INVOICE_METHODS, "Invoice method");
   if (b.worksheetGrouping !== undefined) out.worksheetGrouping = oneOf(b.worksheetGrouping, WORKSHEET_GROUPINGS, "Grouping");
   if (b.unitRounding !== undefined) out.unitRounding = oneOf(b.unitRounding, UNIT_ROUNDINGS, "Unit rounding");
+  if (b.unitsPeriod !== undefined) out.unitsPeriod = oneOf(b.unitsPeriod, UNITS_PERIODS, "Units on an authorization");
   if (b.layoutCheckedOn !== undefined) {
     out.layoutCheckedOn = b.layoutCheckedOn === null ? null : isoDate(b.layoutCheckedOn, "Layout checked on");
   }

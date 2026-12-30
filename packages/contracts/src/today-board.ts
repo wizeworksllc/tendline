@@ -1,6 +1,6 @@
 // DASH-01, VISIT-01 (D-173): the numbers on Today, in the office app and the
 // consultant app. Both pages have the same parts, so they share these shapes.
-import type { GoalMethod, LocalTime, ReferralStatus, ServiceUnit, StaffRole } from "./index.ts";
+import type { GoalMethod, LocalTime, ReferralStatus, ServiceUnit, StaffRole, UnitsPeriod } from "./index.ts";
 
 /** The roles whose numbers are the whole agency's, and who open its Regional Centers. A supervisor's are their team's. */
 export const WHOLE_AGENCY_ROLES = ["owner", "operations", "billing"] as const satisfies readonly StaffRole[];
@@ -72,7 +72,9 @@ export interface BoardAuthorization {
   service: string;
   unit: ServiceUnit;
   authorized: number;
+  /** This month's when they are for each month (D-177). */
   left: number;
+  unitsPeriod: UnitsPeriod;
   endDate: string;
   daysLeft: number;
 }

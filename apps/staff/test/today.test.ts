@@ -32,9 +32,12 @@ describe("Today's words (DASH-01, DASH-02)", () => {
   });
 
   it("DASH-01 AUTH-03 says units used where no heading does", () => {
-    expect(unitsOf(32, 160, "15min", "en", true)).toBe("32 of 160 units used");
-    expect(unitsOf(32, 160, "15min", "es", true)).toBe("32 de 160 unidades usadas");
-    expect(unitsOf(32, 160, "15min", "en")).toBe("32 of 160 units");
+    expect(unitsOf(32, 160, "15min", "total", "en", true)).toBe("32 of 160 units used");
+    expect(unitsOf(32, 160, "15min", "total", "es", true)).toBe("32 de 160 unidades usadas");
+    expect(unitsOf(32, 160, "15min", "total", "en")).toBe("32 of 160 units");
+    // D-177: units for each month are this month's.
+    expect(unitsOf(6, 12, "hour", "month", "en", true)).toBe("6 of 12 h used this month");
+    expect(unitsOf(6, 12, "hour", "month", "es")).toBe("6 de 12 h este mes");
   });
 
   it("DASH-02 D-62 Referrals on the clock has one link per list", () => {

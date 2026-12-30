@@ -1,6 +1,6 @@
 // VISIT-31 (D-153): how much of each authorization's month is booked, done and
 // approved. Units only, never money: consultants read it too.
-import type { ClientService, ServiceUnit } from "./index.ts";
+import type { ClientService, ServiceUnit, UnitsPeriod } from "./index.ts";
 
 /** Who does a service: the role of the person who does its visits. A BCBA is a supervisor. */
 export const USAGE_WHO = ["consultant", "supervisor"] as const;
@@ -51,7 +51,8 @@ export interface UsageDetail {
   month: string;
   today: string;
   row: UsageLine;
-  authorization: { number: string; startDate: string; endDate: string; units: number; months: number; perMonth: number };
+  /** D-177: `unitsPeriod` says how its center writes `units`. `perMonth` is the target of a whole month. */
+  authorization: { number: string; startDate: string; endDate: string; units: number; unitsPeriod: UnitsPeriod; months: number; perMonth: number };
   /** From its first month to this one, or to the month asked for when that is later. */
   months: { month: string; numbers: UsageNumbers; result: UsageResult; gap: number }[];
 }

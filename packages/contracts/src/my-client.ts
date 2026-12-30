@@ -1,7 +1,7 @@
 // The consultant app's individuals (VISIT-15, VISIT-23): the list, and one
 // person's page in its tabs. Only what the field needs: the age and never the
 // birth date, and no authorization numbers.
-import type { ClientContact, ClientDiagnosis, ClientService, CaseRole, FacilityType, Goal, GoalChange, GoalPoint, Language, LocalTime, PlanStep, PlanType, ServiceLogLocation, ServiceUnit, VisitLocation, VisitSummary } from "./index.ts";
+import type { ClientContact, ClientDiagnosis, ClientService, CaseRole, FacilityType, Goal, GoalChange, GoalPoint, Language, LocalTime, PlanStep, PlanType, ServiceLogLocation, ServiceUnit, UnitsPeriod, VisitLocation, VisitSummary } from "./index.ts";
 import type { IncidentSort } from "./incidents.ts";
 
 /**
@@ -17,7 +17,7 @@ export interface MyClientRow {
   /** A final plan with crisis steps on the card. */
   plan: boolean;
   /** AUTH-03: the open authorization that ends first, and what is left on it; null with none open. */
-  service: { name: string; unit: ServiceUnit; left: number; authorized: number } | null;
+  service: { name: string; unit: ServiceUnit; left: number; authorized: number; unitsPeriod: UnitsPeriod } | null;
   /** Their BCBA's name; null when nobody is assigned. */
   bcba: string | null;
   /** The next visit with this person, not cancelled. */
@@ -83,8 +83,8 @@ export interface MyClient {
    * after its booked end. `first`: nobody has visited this person before. `facility`: where it is, when it is at one.
    */
   next: { visit: VisitSummary; facility: string | null; first: boolean } | null;
-  /** What is left on each open authorization, the one that ends first on top. */
-  units: Array<{ service: string; unit: ServiceUnit; left: number; authorized: number; endDate: string }>;
+  /** What is left on each open authorization, the one that ends first on top: this month's when they are for each month (D-177). */
+  units: Array<{ service: string; unit: ServiceUnit; left: number; authorized: number; unitsPeriod: UnitsPeriod; endDate: string }>;
 }
 
 /** How far back a goal's values go on the page. */

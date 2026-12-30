@@ -180,6 +180,8 @@ const en = {
   /** AUTH-03: the same with "used", where no column heading says so: "32 of 160 units used" (DASH-01). */
   unitsUsedOf: (used: string, authorized: string, unit: ServiceUnit) =>
     `${used} of ${authorized} ${{ "15min": "units", hour: "h", day: "days", visit: "visits" }[unit]} used`,
+  /** D-177: after either of those when the units are for each month. */
+  thisMonth: (words: string) => `${words} this month`,
   /** AUTH-03: units used past the authorization, which are not billable under it. */
   unitsOver: (over: string, unit: ServiceUnit) => `${over} ${{ "15min": "units", hour: "h", day: "days", visit: "visits" }[unit]} over`,
   /** In a narrow column, after "123 of 96 units", which already names the unit. */
@@ -608,6 +610,7 @@ const es: Words = {
     `${used} de ${authorized} ${{ "15min": "unidades", hour: "h", day: "días", visit: "visitas" }[unit]}`,
   unitsUsedOf: (used, authorized, unit) =>
     `${used} de ${authorized} ${{ "15min": "unidades usadas", hour: "h usadas", day: "días usados", visit: "visitas usadas" }[unit]}`,
+  thisMonth: (words) => `${words} este mes`,
   unitsOver: (over, unit) => `${over} ${{ "15min": "unidades", hour: "h", day: "días", visit: "visitas" }[unit]} de más`,
   overShort: (over) => `${over} de más`,
   filterPills: "filtros",

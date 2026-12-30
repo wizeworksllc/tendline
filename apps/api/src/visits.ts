@@ -22,6 +22,7 @@ import {
   type ApprovalEntry,
   type VisitCounts,
   type ServiceUnit,
+  type UnitsPeriod,
   type VisitDetail,
   type VisitNoteLink,
   type VisitList,
@@ -43,6 +44,7 @@ import { Invalid, NeedsOk, parseMissed, parseVisit, type VisitChanges } from "./
 import { addDays, agencyZone, at, dayStart, local, minutesApart, split, viewerToday } from "./time.ts";
 import { metersBetween, unitsFor, usageResult } from "@tendline/domain";
 import { monthName, monthWith } from "./usage.ts";
+import { openIn, unitsLeftIn, unitsPeriodOf, unitsUsedIn } from "./units.ts";
 import { tripOf } from "./trips.ts";
 import { credentialWarning } from "./staff.ts";
 import { clashFor } from "./facility-sessions.ts";
@@ -322,6 +324,10 @@ export async function visitDetail(tx: Tx, id: string): Promise<VisitDetail | nul
   const [row] = await rowsQuery(tx, eq(visits.id, id));
   if (!row) return null;
   const [auth] = await tx.select().from(authorizations).where(eq(authorizations.id, row.v.authorizationId));
+  // D-177: by the month, the visit's own month.
+  const [units] = await tx.execute<{ used: number; period: UnitsPeriod }>(
+    sql`select ${unitsUsedIn(row.v.authorizationId, sql`to_char(${row.v.scheduledStart.toISOString()}::timestamptz, 'YYYY-MM')`)} as used, ${unitsPeriodOf(auth!.vendorServiceId)} as period`,
+  );
   const [card] = row.v.checkInCardId
     ? await tx.select({ shortCode: cards.shortCode }).from(cards).where(eq(cards.id, row.v.checkInCardId))
     : [];
@@ -354,7 +360,8 @@ export async function visitDetail(tx: Tx, id: string): Promise<VisitDetail | nul
       startDate: auth!.startDate,
       endDate: auth!.endDate,
       unitsAuthorized: auth!.unitsAuthorized,
-      unitsUsed: auth!.unitsUsed,
+      unitsUsed: Number(units!.used),
+      unitsPeriod: units!.period,
       status: auth!.status,
     },
     trip: await tripOf(tx, { kind: "visit", id }),
@@ -460,19 +467,13 @@ export function visitRoutes(db: Db) {
     // The service date is the agency's day the visit starts on (D-26): the day it is billed for.
     const outside = when!.service < auth.startDate || when!.service > auth.endDate;
     const [unit] = await tx.select({ unit: vendorServices.unit }).from(vendorServices).where(eq(vendorServices.id, auth.vendorServiceId));
-    const booked = await tx
-      // Booked and not yet approved: approval moves a visit's units into units used.
-      .select({ units: visits.units, minutes: minutesApart(visits.scheduledStart, visits.scheduledEnd) })
-      .from(visits)
-      .where(and(eq(visits.authorizationId, auth.id), inArray(visits.status, ["scheduled", "in_progress", "submitted", "sent_back"]), self ? ne(visits.id, self) : undefined));
     const [length] = await tx.execute<{ minutes: number }>(sql`select ${minutesApart(at(v.day, v.start), at(v.day, v.end))} as minutes`);
-    const open = auth.unitsAuthorized - auth.unitsUsed;
-    const held = booked.reduce((sum, b) => sum + (b.units ?? unitsFor(b.minutes ?? 0, unit!.unit)), 0);
-    const left = open - held;
+    // D-177: units written by the month are counted in the visit's own month, and the month's question below asks it.
+    const { open, held, period } = await openIn(tx, auth, unit!.unit, when!.service.slice(0, 7), self);
     const needs = unitsFor(length!.minutes, unit!.unit);
     const warnings = [
       outside ? `Authorization ${auth.number} covers ${shortDate(auth.startDate)} to ${shortDate(auth.endDate)}, and this visit is outside it, so it can't be billed on it.` : null,
-      needs > left
+      period === "total" && needs > open - held
         ? held > 0
           ? `This visit needs ${needs} ${UNIT_WORD[unit!.unit]}. Authorization ${auth.number} has ${Math.max(0, open)} left, but visits already booked hold ${Math.min(held, Math.max(0, open))} of them.`
           : `This visit needs ${needs} ${UNIT_WORD[unit!.unit]}, but authorization ${auth.number} has only ${Math.max(0, open)} left.`
@@ -711,6 +712,8 @@ export function visitRoutes(db: Db) {
             homeOnFile: sql<boolean>`${clients.addressLine} is not null`,
           },
           auth: authorizations,
+          left: unitsLeftIn(authorizations.id),
+          unitsPeriod: unitsPeriodOf(authorizations.vendorServiceId),
           serviceName: vendorServices.name,
           unit: vendorServices.unit,
           kind: vendorServices.kind,
@@ -731,7 +734,8 @@ export function visitRoutes(db: Db) {
           unit: x.unit,
           startDate: x.auth.startDate,
           endDate: x.auth.endDate,
-          unitsLeft: Math.max(0, x.auth.unitsAuthorized - x.auth.unitsUsed),
+          unitsLeft: Math.max(0, Number(x.left)),
+          unitsPeriod: x.unitsPeriod,
           kind: x.kind,
           regionalCenterId: x.regionalCenterId,
         });

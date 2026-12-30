@@ -49,7 +49,7 @@ export async function seedSupervisorVisits(tx: Tx, slug: string): Promise<number
         number: String(r.int(10_000_000, 99_999_999)),
         startDate: sql`date_trunc('month', current_date)::date`,
         endDate: sql`(date_trunc('month', current_date) + interval '6 months' - interval '1 day')::date`,
-        unitsAuthorized: MONTHLY * 6,
+        unitsAuthorized: MONTHLY,
         status: "active",
       });
     }

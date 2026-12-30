@@ -1,7 +1,7 @@
 // PLAT-07 (D-114): Regional Centers as the office works with them: what each
 // one still needs, whose authorizations end soon, and where its months stand.
 // The settings themselves (RegionalCenter, VendorService) are in index.ts.
-import type { AuthorizationStatus, BillingCenterMonth, RegionalCenterDetail, RegionalCenterInput, RegionalCenterSummary, ServiceUnit, VendorServiceInput } from "./index.ts";
+import type { AuthorizationStatus, BillingCenterMonth, RegionalCenterDetail, RegionalCenterInput, RegionalCenterSummary, ServiceUnit, UnitsPeriod, VendorServiceInput } from "./index.ts";
 
 /** What stops a service's visits from being billed (a rate) or written up (its note form). */
 export interface ServiceGap {
@@ -42,7 +42,9 @@ export interface CenterEnding {
   client: { id: string; firstName: string; lastName: string };
   service: { name: string; unit: ServiceUnit };
   endDate: string;
+  /** This month's when they are for each month (D-177). */
   unitsLeft: number;
+  unitsPeriod: UnitsPeriod;
   /** AUTH-06: the office already asked for the next one. */
   asked: boolean;
   coordinator: string | null;
@@ -83,7 +85,9 @@ export interface CenterAuthorization {
   startDate: string;
   endDate: string;
   unitsAuthorized: number;
+  /** This month's when they are for each month (D-177). */
   unitsUsed: number;
+  unitsPeriod: UnitsPeriod;
   status: AuthorizationStatus;
   /** Not ended, and its last day has not passed. */
   open: boolean;

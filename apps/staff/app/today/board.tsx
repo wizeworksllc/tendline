@@ -137,7 +137,7 @@ export async function TodayNumbers({ board: b, todo, urgent, expanded, fullNames
                     title={clientLabel(a.client, fullNames)}
                     lead={<PersonAvatar name={`${a.client.firstName} ${a.client.lastName}`} photoId={null} size="sm" label={false} />}
                     end={<BoardMark short={a.daysLeft <= ENDS_SOON}>{w.daysLeft(a.daysLeft)}</BoardMark>}
-                    line={w.unitsLeft(f.number(a.left), f.number(a.authorized))}
+                    line={(a.unitsPeriod === "month" ? w.unitsLeftMonth : w.unitsLeft)(f.number(a.left), f.number(a.authorized))}
                     link={Link}
                   />
                 ))}

@@ -28,6 +28,7 @@ import { authorizationsOfClient } from "./clients.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { dayOf, local, minutesApart, split } from "./time.ts";
 import { cell, LATE_AFTER } from "./visits.ts";
+import { unitsLeftIn, unitsPeriodOf, unitsUsedIn } from "./units.ts";
 
 const NOT_FOUND = "No authorization with that ID";
 const REFUSED = "Your role can't open the list of authorizations";
@@ -51,12 +52,14 @@ function rowsOf(tx: Tx, where?: SQL): Promise<AuthorizationRow[]> {
       startDate: authorizations.startDate,
       endDate: authorizations.endDate,
       unitsAuthorized: authorizations.unitsAuthorized,
-      unitsUsed: authorizations.unitsUsed,
+      // D-177: this month's when its center writes units for each month.
+      unitsUsed: unitsUsedIn(authorizations.id),
+      unitsPeriod: unitsPeriodOf(authorizations.vendorServiceId),
       status: authorizations.status,
       renewalRequestedOn: dayOf(authorizations.renewalRequestedAt),
       open: sql<boolean>`${authorizations.status} <> 'ended' and ${authorizations.endDate} >= current_date`,
       ending: sql<boolean>`(${LIVE} and ${authorizations.endDate} <= current_date + ${AUTH_ENDING_ALERT_DAYS}::int)`,
-      low: sql<boolean>`(${LIVE} and ${authorizations.unitsAuthorized} - ${authorizations.unitsUsed} < ${authorizations.unitsAuthorized} * ${AUTH_UNITS_LOW_SHARE}::numeric)`,
+      low: sql<boolean>`(${LIVE} and ${unitsLeftIn(authorizations.id)} < ${authorizations.unitsAuthorized} * ${AUTH_UNITS_LOW_SHARE}::numeric)`,
     })
     .from(authorizations)
     .innerJoin(clients, eq(clients.id, authorizations.clientId))
@@ -123,12 +126,15 @@ async function detailOf(tx: Tx, asked: string, seesVisits: boolean): Promise<Aut
   const [client] = await tx.select({ status: clients.status }).from(clients).where(eq(clients.id, row.client.id));
   const authorization = (await authorizationsOfClient(tx, row.client.id)).find((a) => a.id === row.id)!;
   const visits = await visitsOf(tx, row.id);
+  const today = await agencyToday(tx);
+  // D-177: units for each month count this month's visits only.
+  const booked = visits.filter((v) => !counted(v) && (row.unitsPeriod === "total" || v.start.slice(0, 7) === today.slice(0, 7)));
   return {
-    today: await agencyToday(tx),
+    today,
     row,
     authorization,
     discharged: client!.status === "discharged",
-    unitsBooked: visits.filter((v) => !counted(v)).reduce((sum, v) => sum + unitsOf(v, row.service.unit), 0),
+    unitsBooked: booked.reduce((sum, v) => sum + unitsOf(v, row.service.unit), 0),
     visits: seesVisits
       ? {
           total: visits.length,
