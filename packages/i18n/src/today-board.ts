@@ -54,6 +54,8 @@ const en = {
   byToday: "The black line is where the hours must be today.",
   ofHours: (done: string, of: string) => `${done} of ${of} h`,
   unitsLeft: (left: string, of: string) => `${left} of ${of} units left`,
+  /** D-177: units for each month. */
+  unitsLeftMonth: (left: string, of: string) => `${left} of ${of} units left this month`,
   daysLeft: (n: number) => (n === 0 ? "Today" : n === 1 ? "1 day" : `${n} days`),
   seeAll: (n: number) => `See all ${n}`,
 
@@ -201,6 +203,7 @@ const es: TodayBoardWords = {
   byToday: "La línea negra es donde deben estar las horas hoy.",
   ofHours: (done, of) => `${done} de ${of} h`,
   unitsLeft: (left, of) => `Quedan ${left} de ${of} unidades`,
+  unitsLeftMonth: (left, of) => `Quedan ${left} de ${of} unidades este mes`,
   daysLeft: (n) => (n === 0 ? "Hoy" : n === 1 ? "1 día" : `${n} días`),
   seeAll: (n) => `Ver los ${n}`,
 

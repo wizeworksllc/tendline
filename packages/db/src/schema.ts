@@ -88,6 +88,7 @@ import {
   SIGNER_ROLES,
   STAFF_ROLES,
   UNIT_ROUNDINGS,
+  UNITS_PERIODS,
   SERVICE_LOG_PLACES,
   VISIT_LOCATIONS,
   VISIT_STATUSES,
@@ -241,6 +242,7 @@ export const regionalCenters = app.table("regional_centers", {
     .notNull()
     .default("client_authorization"),
   unitRounding: text("unit_rounding", { enum: UNIT_ROUNDINGS }).notNull().default("per_visit"),
+  unitsPeriod: text("units_period", { enum: UNITS_PERIODS }).notNull().default("month"),
   layoutCheckedOn: date("layout_checked_on"),
   vendorContactName: text("vendor_contact_name"),
   vendorContactPhone: text("vendor_contact_phone"),

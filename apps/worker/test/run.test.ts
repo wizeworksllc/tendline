@@ -25,6 +25,8 @@ beforeAll(async () => {
     ids.bcba = await one(sql`insert into app.staff (name, email, roles, title) values ('Bea Bcba', 'bea@demo.example.test', '{bcba}', 'BCBA') returning id`);
     ids.consultant = await one(sql`insert into app.staff (name, email, roles, title) values ('Cole Consultant', 'cole@demo.example.test', '{consultant}', 'Consultant') returning id`);
     const rc = await one(sql`select id from app.regional_centers limit 1`);
+    // D-153: this center writes units for all the dates. D-177 below has one that writes them for each month.
+    await tx.execute(sql`update app.regional_centers set units_period = 'total' where id = ${rc}`);
     const vs = await one(sql`insert into app.vendor_services (regional_center_id, name, vendor_number, service_code, unit, kind) values (${rc}, 'FBS test', 'PW0001', '047', 'hour', 'fbs') returning id`);
     ids.client = await one(sql`insert into app.clients (first_name, last_name, dob, regional_center_id, bcba_id) values ('Nadia', 'Quill', '2015-01-01', ${rc}, ${ids.bcba}) returning id`);
     // Ends in 10 days, and has 5 of 100 units left.
@@ -340,6 +342,8 @@ describe("worker report deadlines (RPT-03, D-69)", () => {
       await tx.execute(sql`update app.staff set supervisor_id = ${ids.lead} where id = ${ids.bcba!}`);
       const template = await one(sql`select id from app.plan_templates where type = 'progress_report'`);
       const rc = await one(sql`select id from app.regional_centers limit 1`);
+    // D-153: this center writes units for all the dates. D-177 below has one that writes them for each month.
+    await tx.execute(sql`update app.regional_centers set units_period = 'total' where id = ${rc}`);
       const schedule = async (client: string, offset: number) => {
         const s = await one(sql`insert into app.report_deadlines (client_id, template_id, writer_id, first_due, every_months)
           values (${client}, ${template}, ${ids.bcba!}, current_date + ${offset}::int, 6) returning id`);
@@ -386,5 +390,37 @@ describe("worker report deadlines (RPT-03, D-69)", () => {
     );
     await run();
     expect((await about(ids.bcba!)).filter((n) => n.entity === due.far)).toEqual([{ kind: "report_due", entity: due.far, days: 100, read: false }]);
+  });
+});
+
+describe("worker notices for units written for each month (AUTH-04, D-177)", () => {
+  const options = { staffOrigin: "https://{host}", fieldOrigin: "https://{host}", portalOrigin: "https://{host}", releases: [] };
+  const lowFor = async (auth: string) =>
+    withTenant(t.app.db, { tenantId }, (tx) => tx.execute<{ key: string }>(sql`select dedupe_key as key from app.notifications where kind = 'authorization_units_low' and entity_id = ${auth} and staff_id = ${ids.ops!}`));
+
+  it("AUTH-04 warns when this month is near its units, once a month, and not for units used in other months", async () => {
+    const { auth, month } = await withTenant(t.app.db, { tenantId }, async (tx) => {
+      const one = async (q: ReturnType<typeof sql>) => (await tx.execute<{ id: string }>(q))[0]!.id;
+      const rc = await one(sql`select id from app.regional_centers where units_period = 'month' limit 1`);
+      const vs = await one(sql`insert into app.vendor_services (regional_center_id, name, vendor_number, service_code, unit, kind) values (${rc}, 'FBS month', 'PW0002', '048', 'hour', 'fbs') returning id`);
+      const client = await one(sql`insert into app.clients (first_name, last_name, dob, regional_center_id, bcba_id) values ('Mona', 'Fixture', '2015-02-02', ${rc}, ${ids.bcba}) returning id`);
+      // 10 hours a month, with 40 used over earlier months: all of them still left this month.
+      const auth = await one(sql`insert into app.authorizations (client_id, vendor_service_id, number, start_date, end_date, units_authorized, units_used)
+        values (${client}, ${vs}, 'M-1', date_trunc('month', current_date)::date - 120, current_date + 90, 10, 40) returning id`);
+      const [m] = await tx.execute<{ month: string }>(sql`select to_char(current_date, 'YYYY-MM') as month`);
+      return { auth, month: m!.month };
+    });
+    await runOnce(t.app.db, { email: memoryEmail(), ...options });
+    expect(await lowFor(auth)).toEqual([]);
+
+    // 9 of the 10 hours approved this month: under a fifth is left.
+    await withTenant(t.app.db, { tenantId }, (tx) =>
+      tx.execute(sql`insert into app.visits (client_id, staff_id, authorization_id, scheduled_start, scheduled_end, status, units)
+        select a.client_id, ${ids.consultant!}, a.id, date_trunc('month', now()) + interval '9 hours', date_trunc('month', now()) + interval '18 hours', 'approved', 9
+        from app.authorizations a where a.id = ${auth}`),
+    );
+    await runOnce(t.app.db, { email: memoryEmail(), ...options });
+    await runOnce(t.app.db, { email: memoryEmail(), ...options });
+    expect(await lowFor(auth)).toEqual([{ key: `authorization_units_low:${auth}:${month}` }]);
   });
 });

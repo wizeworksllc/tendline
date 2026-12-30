@@ -11,6 +11,7 @@ import { AlreadyBooked, Invalid, parseServiceLogDetails } from "./parse.ts";
 import { currentLogForm } from "./service-log-templates.ts";
 import { at, local, minutesApart, split } from "./time.ts";
 import { placeOf } from "./visits.ts";
+import { leftIn } from "./units.ts";
 
 /**
  * The booking's own three kinds of place, from the exact location: what check-in is measured against. Only a visit at
@@ -99,7 +100,8 @@ export async function typedColumns(
   if (clash) throw new Invalid(`${person.name} already has ${clash} that day`);
   const [when] = await tx.execute<{ service: string; minutes: number }>(sql`select (${from})::date::text as service, ${minutesApart(from, to)} as minutes`);
   const units = unitsFor(when!.minutes, auth.unit);
-  const left = auth.a.unitsAuthorized - auth.a.unitsUsed;
+  // D-177: by the month, the visit's own month.
+  const left = await leftIn(tx, auth.a.id, when!.service.slice(0, 7));
   const flags: VisitFlag[] = [
     { code: "TIMES_TYPED" },
     ...(when!.service < auth.a.startDate || when!.service > auth.a.endDate ? [{ code: "OUTSIDE_AUTH_DATES" as const }] : []),

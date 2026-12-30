@@ -97,7 +97,7 @@ async function CompactAuthorizations({ authorizations, clientId, today }: { auth
                 </div>
               </th>
               <td data-label={w.unitsUsed}>
-                <UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.service.unit} />
+                <UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.service.unit} period={a.unitsPeriod} />
               </td>
               <td className="whitespace-nowrap">
                 <StateLabel {...authState(a, today, lang)} />
@@ -160,7 +160,7 @@ export async function AuthorizationsTable({
                 {k.range(f.dateShort(a.startDate), f.dateShort(a.endDate))}
               </td>
               <td>
-                <UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.service.unit} />
+                <UnitsBar used={a.unitsUsed} authorized={a.unitsAuthorized} unit={a.service.unit} period={a.unitsPeriod} />
               </td>
               <td>
                 <AuthStatus a={a} replacedBy={successor.get(a.id)} today={today} />

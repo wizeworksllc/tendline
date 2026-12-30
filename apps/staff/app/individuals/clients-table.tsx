@@ -78,7 +78,7 @@ export function ClientsTable({ clients, flagMissing, today, lang }: { clients: C
                 <td>
                   {next ? (
                     <div className="flex flex-col gap-0.5">
-                      <UnitsBar used={next.unitsUsed} authorized={next.unitsAuthorized} unit={next.unit} short />
+                      <UnitsBar used={next.unitsUsed} authorized={next.unitsAuthorized} unit={next.unit} period={next.unitsPeriod} short />
                       {/* The short name ("Crisis", "FBS"): a long service name cut off in a narrow column says nothing. */}
                       <span className="whitespace-nowrap text-sm text-secondary" title={next.serviceName}>
                         {next.serviceKind ? words.service[next.serviceKind] : next.serviceName}

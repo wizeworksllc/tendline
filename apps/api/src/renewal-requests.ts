@@ -6,12 +6,13 @@ import { Hono, type Context } from "hono";
 import { and, desc, eq, inArray, ne, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { agencySettings, auditEvents, authorizations, clients, regionalCenters, renewalRequests, staff, vendorServices, withTenant, type Db, type Tx } from "@tendline/db";
-import type { RenewalDraft, RenewalRequest } from "@tendline/contracts";
+import type { RenewalDraft, RenewalRequest, UnitsPeriod } from "@tendline/contracts";
 import { renewalRequestPdf, type AgencyArt } from "@tendline/documents";
 import { terms } from "@tendline/i18n";
 import { audit } from "./audit.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { Invalid, parseRenewalDay, parseRenewalRequest } from "./parse.ts";
+import { unitsPeriodOf } from "./units.ts";
 
 const sender = alias(staff, "sender");
 
@@ -46,6 +47,8 @@ export async function renewalRequestsFor(tx: Tx, authIds: string[]): Promise<Map
   return out;
 }
 
+/** The days of an average month. */
+const DAYS_A_MONTH = 365.25 / 12;
 const plusDays = (day: string, n: number) => new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 const codeOf = (s: { serviceCode: string; subCode: string | null }) => (s.subCode ? `${s.serviceCode}-${s.subCode}` : s.serviceCode);
@@ -57,15 +60,17 @@ function renewalText(x: {
   service: { name: string; serviceCode: string; subCode: string | null };
   ask: { units: number; startDate: string; endDate: string; reason: string | null };
   coordinator: string | null;
+  period: UnitsPeriod;
 }): string {
+  const units = (n: number) => (x.period === "month" ? `${n} units a month` : `${n} units`);
   return [
     `${x.coordinator ? `Dear ${x.coordinator},` : "Hello,"}`,
     "",
     `We ask to renew authorization ${x.auth.number} for ${x.client.firstName} ${x.client.lastName}${x.client.uci ? ` (UCI ${x.client.uci})` : ""}.`,
     "",
     `Service: ${x.service.name}, code ${codeOf(x.service)}`,
-    `Now: ${x.auth.startDate} to ${x.auth.endDate}, ${x.auth.unitsAuthorized} units, ${x.auth.unitsUsed} used`,
-    `Asked for: ${x.ask.startDate} to ${x.ask.endDate}, ${x.ask.units} units`,
+    `Now: ${x.auth.startDate} to ${x.auth.endDate}, ${units(x.auth.unitsAuthorized)}, ${x.auth.unitsUsed} used so far`,
+    `Asked for: ${x.ask.startDate} to ${x.ask.endDate}, ${units(x.ask.units)}`,
     "",
     `Why: ${x.ask.reason ?? "[Why the client still needs this service]"}`,
   ].join("\n");
@@ -74,7 +79,7 @@ function renewalText(x: {
 /** The authorization with its service, client and Regional Center, or null. */
 async function authorizationOf(tx: Tx, clientId: string, authId: string) {
   const [row] = await tx
-    .select({ a: authorizations, service: vendorServices, client: clients, center: { name: regionalCenters.name } })
+    .select({ a: authorizations, service: vendorServices, client: clients, center: { name: regionalCenters.name }, period: unitsPeriodOf(authorizations.vendorServiceId) })
     .from(authorizations)
     .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
     .innerJoin(clients, eq(clients.id, authorizations.clientId))
@@ -118,11 +123,12 @@ export function renewalRoutes(db: Db, opts: RenewalOptions) {
     const body = await inTenant(c, async (tx): Promise<RenewalDraft | null> => {
       const row = await authorizationOf(tx, id, authId);
       if (!row) return null;
-      const { a, service, client } = row;
+      const { a, service, client, period } = row;
       const length = daysBetween(a.startDate, a.endDate) + 1;
       const usedDays = Math.min(daysBetween(a.startDate, await today(tx)) + 1, length);
       const weeklyRate = a.unitsUsed > 0 && usedDays > 0 ? Math.round((a.unitsUsed / usedDays) * 7 * 10) / 10 : null;
-      const suggested = weeklyRate ? Math.ceil((a.unitsUsed / usedDays) * length * 4) / 4 : a.unitsAuthorized;
+      // D-177: units by the month are asked for by the month, at the rate of an average month so far.
+      const suggested = !weeklyRate ? a.unitsAuthorized : Math.ceil((a.unitsUsed / usedDays) * (period === "month" ? DAYS_A_MONTH : length) * 4) / 4;
       const asked = (await renewalRequestsFor(tx, [a.id])).get(a.id)?.[0] ?? null;
       const ask = asked ?? { units: suggested, startDate: plusDays(a.endDate, 1), endDate: plusDays(a.endDate, length), reason: null };
       await tx.insert(auditEvents).values(audit(c, "view", "authorization", authId, id, { renewalDraft: true }));
@@ -132,7 +138,7 @@ export function renewalRoutes(db: Db, opts: RenewalOptions) {
         endDate: plusDays(a.endDate, length),
         weeklyRate,
         coordinator: { name: client.coordinatorName, email: client.coordinatorEmail, phone: client.coordinatorPhone },
-        text: renewalText({ client, auth: a, service, ask, coordinator: client.coordinatorName }),
+        text: renewalText({ client, auth: a, service, ask, coordinator: client.coordinatorName, period }),
       };
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NO_AUTH);
@@ -247,6 +253,7 @@ export function renewalRoutes(db: Db, opts: RenewalOptions) {
             endDate: a.endDate,
             unitsAuthorized: a.unitsAuthorized,
             unitsUsed: a.unitsUsed,
+            unitsPeriod: row.period,
           },
           unit: terms("en").unit[service.unit],
           ask: { units: req.r.units, startDate: req.r.startDate, endDate: req.r.endDate, reason: req.r.reason },

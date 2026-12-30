@@ -1,5 +1,5 @@
 // AUTH-08 (D-171): every authorization in one list for the office, and one of them whole, beside it.
-import type { Authorization, AuthorizationStatus, ClientService, LocalTime, ServiceUnit, StaffRole, VisitStatus } from "./index.ts";
+import type { Authorization, AuthorizationStatus, ClientService, LocalTime, ServiceUnit, StaffRole, UnitsPeriod, VisitStatus } from "./index.ts";
 
 /** Who opens the list: those who read authorizations as the office does. A consultant sees units left on the individual. */
 export const AUTHORIZATION_LIST_ROLES = ["owner", "operations", "billing", "bcba"] as const satisfies readonly StaffRole[];
@@ -31,7 +31,9 @@ export interface AuthorizationRow {
   startDate: string;
   endDate: string;
   unitsAuthorized: number;
+  /** This month's when they are for each month (D-177). */
   unitsUsed: number;
+  unitsPeriod: UnitsPeriod;
   status: AuthorizationStatus;
   renewalRequestedOn: string | null;
   /** Not ended, and its last day has not passed. */
@@ -63,7 +65,7 @@ export interface AuthorizationDetail {
   authorization: Authorization;
   /** The individual is discharged, so nothing about it changes any more. */
   discharged: boolean;
-  /** Units of visits booked or not approved yet: they are not in `unitsUsed`. */
+  /** Units of visits booked or not approved yet: they are not in `unitsUsed`. This month's when they are for each month. */
   unitsBooked: number;
   /** Null for a reader who does not see visits. */
   visits: { total: number; newest: AuthorizationVisit[] } | null;

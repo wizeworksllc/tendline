@@ -53,7 +53,9 @@ export function HoursLeft({ service }: { service: MyClientRow["service"] }) {
   const { t, f } = useWords();
   const w = t.clients;
   if (!service) return <span className="text-secondary">{w.noAuth}</span>;
-  const text = w.unitsLeft(unitsText(service, f));
+  const words = w.unitsLeft(unitsText(service, f));
+  // D-177: units for each month are this month's.
+  const text = service.unitsPeriod === "month" ? w.thisMonth(words) : words;
   return (
     <span className="flex w-32 flex-col gap-1.5">
       <span className="whitespace-nowrap tabular-nums">{text}</span>

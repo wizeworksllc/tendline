@@ -112,17 +112,33 @@ export async function fillFamilyCharts(tx: Tx, slug: string, email: string): Pro
     const home = { lat: c.lat, lng: c.lng };
     const at = (day: string, minutes: number) => sql`(${day}::date + make_interval(mins => ${minutes}::int))::timestamptz`;
     let used = auth!.used;
+    // D-177: units for each month are a limit in each month; units for all the dates, one limit.
+    const [centerOf] = await tx.execute<{ period: string }>(sql`
+      select r.units_period as period from app.authorizations a join app.vendor_services s on s.id = a.vendor_service_id
+        join app.regional_centers r on r.id = s.regional_center_id where a.id = ${model.authorization_id}`);
+    const period = centerOf!.period;
+    const keyOf = (day: string) => (period === "month" ? day.slice(0, 7) : "total");
+    const usedTo = new Map<string, number>();
+    const usedIn = async (day: string) =>
+      usedTo.get(keyOf(day)) ?? Number((await tx.execute<{ n: string }>(sql`select app.units_used(${model.authorization_id}, ${day.slice(0, 7)}) as n`))[0]!.n);
+    // A month is full once the longest visit would not fit, so a second run finds no room either.
+    const longest = unitsFor(model.minutes + 5, auth!.unit);
     const made: { id: string; day: string; minutes: number }[] = [];
     const open: { day: string; slot: number }[] = [];
     for (const day of await freeDays(tx, c.id, model)) {
       const slot = await freeSlot(tx, model.staff_id, day, model.minutes);
       if (slot !== undefined) open.push({ day, slot });
     }
-    for (const { day, slot } of spread(open, need)) {
+    // The days spread from first to last first, then the rest, until the chart is full or no month has room.
+    const first = spread(open, need);
+    for (const { day, slot } of [...first, ...open.filter((o) => !first.includes(o))]) {
+      if (made.length >= need) break;
+      const had = await usedIn(day);
+      if (had + longest > auth!.limit) continue;
       const late = r.int(-5, 8);
       const minutes = model.minutes + r.int(-10, 5);
       const units = unitsFor(minutes, auth!.unit);
-      if (used + units > auth!.limit) break;
+      usedTo.set(keyOf(day), had + units);
       used += units;
       const into = pointNear(r, home, r.int(5, 60));
       const out = pointNear(r, home, r.int(5, 60));

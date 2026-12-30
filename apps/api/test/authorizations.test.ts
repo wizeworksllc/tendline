@@ -58,6 +58,8 @@ beforeAll(async () => {
   for (const role of ["owner", "operations", "billing", "bcba", "consultant", "crisis"] as const)
     people[role] = (await json<StaffDetail>(post("/staff", { name: `Fixture ${role}`, email: `${role}.auth@demo.example.test`, roles: [role], title: "Fixture" }))).id;
   const center = (await json<{ items: RegionalCenterSummary[] }>(send("/settings/regional-centers"))).items[0]!.id;
+  // These authorizations write units for all the dates (D-153). The month's units are in usage.test.ts (D-177).
+  expect((await send(`/settings/regional-centers/${center}`, undefined, "PATCH", { unitsPeriod: "total" })).status).toBe(200);
   const add = async (name: string, serviceCode: string) =>
     (await json<RegionalCenterDetail>(post(`/settings/regional-centers/${center}/services`, { name, vendorNumber: "PX9", serviceCode, unit: "hour", kind: "fbs", rateCents: 9000, effectiveFrom: "2026-01-01" }))).services.find((s) => s.serviceCode === serviceCode)!.id;
   service = await add("Focus Based Services", "ABC10");

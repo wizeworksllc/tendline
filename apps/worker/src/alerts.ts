@@ -53,15 +53,21 @@ const authorizationEnding = (tx: Tx) =>
         where ${LIVE_AUTHORIZATION} and a.end_date <= current_date + ${AUTH_ENDING_ALERT_DAYS}::int`,
   );
 
-/** AUTH-04: an authorization whose units left fall under the share set in contracts. */
+/**
+ * AUTH-04: an authorization whose units left fall under the share set in contracts. D-177: units written for each
+ * month are this month's, so the alert can come again the next month.
+ */
 const authorizationUnitsLow = (tx: Tx) =>
   insert(
     tx,
     "authorization_units_low",
-    sql`select p.id as staff_id, a.id as entity_id, '{}'::jsonb as detail, 'authorization_units_low:' || a.id as dedupe_key
-        from app.authorizations a cross join lateral (${AUTHORIZATION_PEOPLE}) p(id)
+    sql`select p.id as staff_id, a.id as entity_id, '{}'::jsonb as detail,
+          'authorization_units_low:' || a.id || case when r.units_period = 'month' then ':' || m.month else '' end as dedupe_key
+        from app.authorizations a cross join (select to_char(current_date, 'YYYY-MM') as month) m
+        join app.vendor_services s on s.id = a.vendor_service_id join app.regional_centers r on r.id = s.regional_center_id
+        cross join lateral (${AUTHORIZATION_PEOPLE}) p(id)
         where ${LIVE_AUTHORIZATION} and a.units_authorized > 0
-          and a.units_authorized - a.units_used < a.units_authorized * ${AUTH_UNITS_LOW_SHARE}::numeric`,
+          and app.units_for_month(a.id, m.month) - app.units_used(a.id, m.month) < a.units_authorized * ${AUTH_UNITS_LOW_SHARE}::numeric`,
   );
 
 /**

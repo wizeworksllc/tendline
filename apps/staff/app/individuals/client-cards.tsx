@@ -69,7 +69,7 @@ export function ClientCards({ clients, flagMissing, today, lang }: { clients: Cl
                   <div className="mt-auto flex items-end justify-between gap-3 text-sm">
                     {next ? (
                       <>
-                        <UnitsBar used={next.unitsUsed} authorized={next.unitsAuthorized} unit={next.unit} short />
+                        <UnitsBar used={next.unitsUsed} authorized={next.unitsAuthorized} unit={next.unit} period={next.unitsPeriod} short />
                         <div className="flex flex-col items-end gap-0.5">
                           {state && <StateLabel {...state} size="sm" />}
                           <span className="whitespace-nowrap text-secondary">

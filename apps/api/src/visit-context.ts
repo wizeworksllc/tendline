@@ -5,7 +5,7 @@
 // decides (0031). None of it leaves in a log.
 import { and, desc, eq, inArray, lt, ne, notInArray } from "drizzle-orm";
 import { clients, facilities, staff, visitBehaviors, visitGoalData, visits, type Tx } from "@tendline/db";
-import type { MyVisitContext, StaffRole, VisitCall, VisitGoal } from "@tendline/contracts";
+import type { MyVisitContext, StaffRole, UnitsPeriod, VisitCall, VisitGoal } from "@tendline/contracts";
 import { goalValue } from "@tendline/domain";
 import { contactsOf, shareableContacts } from "./client-people.ts";
 import { crisisPlans } from "./my-clients.ts";
@@ -78,12 +78,13 @@ async function callsFor(tx: Tx, v: Visit, roles: readonly StaffRole[]): Promise<
   ];
 }
 
-export async function visitContext(tx: Tx, v: Visit, unitsLeft: number, goals: VisitGoal[], behaviors: string[], roles: readonly StaffRole[]): Promise<MyVisitContext> {
+export async function visitContext(tx: Tx, v: Visit, units: { left: number; period: UnitsPeriod }, goals: VisitGoal[], behaviors: string[], roles: readonly StaffRole[]): Promise<MyVisitContext> {
   return {
     address: await addressOf(tx, v),
     newAddress: v.locationType === "home" && (await newAddressFor(tx, v.staffId, [{ v }])).length > 0,
     crisisPlanId: (await crisisPlans(tx, [v.clientId])).get(v.clientId)?.id ?? null,
-    unitsLeft: Math.max(0, unitsLeft),
+    unitsLeft: Math.max(0, units.left),
+    unitsPeriod: units.period,
     lastTime: await lastTime(tx, v, goals, behaviors),
     // Billing does not read whole notes, so it does not read a part of one either.
     lastNote: readsWholeNote(roles) ? await lastNoteAbout(tx, v.clientId, v) : null,

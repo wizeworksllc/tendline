@@ -86,6 +86,9 @@ export const WORKSHEET_GROUPINGS = ["client_authorization", "client", "service"]
 export type WorksheetGrouping = (typeof WORKSHEET_GROUPINGS)[number];
 export const UNIT_ROUNDINGS = ["per_visit", "per_month"] as const;
 export type UnitRounding = (typeof UNIT_ROUNDINGS)[number];
+/** D-177: how a Regional Center writes the units on an authorization: for each month, or for all its dates together. */
+export const UNITS_PERIODS = ["month", "total"] as const;
+export type UnitsPeriod = (typeof UNITS_PERIODS)[number];
 /**
  * D-114: can the worksheet be laid out the way this center invoices? It bills a
  * line for each authorization, and each visit's units are rounded as it is
@@ -124,6 +127,7 @@ export interface RegionalCenter {
   invoiceMethod: InvoiceMethod;
   worksheetGrouping: WorksheetGrouping;
   unitRounding: UnitRounding;
+  unitsPeriod: UnitsPeriod;
   /** The day billing staff checked the worksheet layout against a sample invoice. Null: not checked yet. */
   layoutCheckedOn: string | null;
   vendorContactName: string | null;
@@ -532,8 +536,11 @@ export interface Authorization {
   service: { id: string; name: string; vendorNumber: string; serviceCode: string; subCode: string | null; unit: ServiceUnit };
   startDate: string;
   endDate: string;
+  /** D-177: for each month, or for all the dates together, as its Regional Center writes them (`unitsPeriod`). */
   unitsAuthorized: number;
+  /** Approved units: this month's when they are for each month, else all of them. */
   unitsUsed: number;
+  unitsPeriod: UnitsPeriod;
   status: AuthorizationStatus;
   /** The day renewal was asked for, in the agency's time zone. */
   renewalRequestedOn: string | null;
@@ -586,7 +593,7 @@ export interface RenewalRequestDay {
  * Regional Center takes client details (D-54).
  */
 export interface RenewalDraft {
-  /** Units for the new period at the rate used so far. */
+  /** Units for the new period at the rate used so far: for an average month when they are for each month (D-177). */
   units: number;
   /** The day after the current end, and a period as long as the current one. */
   startDate: string;
@@ -614,7 +621,7 @@ export interface ClientSummary {
   regionalCenter: { id: string; name: string; shortName: string | null };
   bcba: { id: string; name: string } | null;
   /** The open authorization that ends first, for the list's burn-down column. */
-  nextAuthorization: Pick<Authorization, "id" | "endDate" | "unitsAuthorized" | "unitsUsed" | "status"> & {
+  nextAuthorization: Pick<Authorization, "id" | "endDate" | "unitsAuthorized" | "unitsUsed" | "unitsPeriod" | "status"> & {
     serviceName: string;
     /** The kind of service, for its short name in a narrow column ("Crisis", "FBS"). Null until the service is set up. */
     serviceKind: ClientService | null;
@@ -1945,7 +1952,8 @@ export interface VisitDetail extends VisitSummary {
   billedMonth: string | null;
   /** VISIT-10: where a visit at a facility is. `mapped` is false until its address has a map point. */
   facility: { id: string; name: string; mapped: boolean } | null;
-  authorization: Pick<Authorization, "id" | "number" | "startDate" | "endDate" | "unitsAuthorized" | "unitsUsed" | "status">;
+  /** Units used are the visit's month's when they are for each month (D-177). */
+  authorization: Pick<Authorization, "id" | "number" | "startDate" | "endDate" | "unitsAuthorized" | "unitsUsed" | "unitsPeriod" | "status">;
   checkInMethod: CheckInMethod | null;
   /** The trip that arrived at this visit; null until check-in. */
   trip: VisitTrip | null;
@@ -2788,7 +2796,8 @@ export interface VisitOptions {
     /** Whether a home address is on file: without one, a visit at home has nothing to check the phone's location against. */
     homeOnFile: boolean;
     /** kind: which service log template the visit uses; null until the service has one. */
-    authorizations: Array<{ id: string; number: string; serviceName: string; unit: ServiceUnit; startDate: string; endDate: string; unitsLeft: number; kind: ClientService | null; regionalCenterId: string }>;
+    /** unitsLeft: this month's when they are for each month (D-177). */
+    authorizations: Array<{ id: string; number: string; serviceName: string; unit: ServiceUnit; startDate: string; endDate: string; unitsLeft: number; unitsPeriod: UnitsPeriod; kind: ClientService | null; regionalCenterId: string }>;
     /** SCHED-04: the times that suit the client and the times to avoid, shown while booking. Empty: none set, so nothing is checked. */
     times: ClientAvailabilityWindow[];
   }>;
@@ -4001,7 +4010,9 @@ export interface EndingAuthorization {
   endDate: string;
   daysLeft: number;
   unitsAuthorized: number;
+  /** This month's when they are for each month (D-177). */
   unitsUsed: number;
+  unitsPeriod: UnitsPeriod;
   unit: ServiceUnit;
   service: string;
   client: { id: string; firstName: string; lastName: string };
@@ -5629,9 +5640,11 @@ export interface MyDay {
 /** VISIT-01: units left on a visit's authorization, as the field client page shows them; no authorization number. */
 export interface MyUnitsLeft {
   visitId: string;
+  /** In the visit's month when they are for each month (D-177). */
   left: number;
-  /** All the units of the authorization. */
+  /** All the units of the authorization, or of each month. */
   authorized: number;
+  unitsPeriod: UnitsPeriod;
   unit: ServiceUnit;
   endDate: string;
 }

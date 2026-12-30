@@ -12,7 +12,7 @@ const f = staffFormat("en");
 const today = "2027-01-01";
 const row = (id: string, over: Partial<AuthorizationRow> = {}): AuthorizationRow => ({
   id, number: `N${id}`, client: { id: `c${id}`, firstName: "Ana", lastName: "Fixture", uci: null }, bcba: { id: "b1", name: "Bea Fixture" }, center: { id: "rc", name: "Lakeside (fictional)", shortName: "LRC" },
-  service: { name: "Consulting", unit: "hour", kind: "consulting" }, startDate: "2026-07-01", endDate: "2027-01-10", unitsAuthorized: 48, unitsUsed: 34, status: "active", renewalRequestedOn: null, open: true, ending: true, low: false, ...over,
+  service: { name: "Consulting", unit: "hour", kind: "consulting" }, startDate: "2026-07-01", endDate: "2027-01-10", unitsAuthorized: 48, unitsUsed: 34, unitsPeriod: "total", status: "active", renewalRequestedOn: null, open: true, ending: true, low: false, ...over,
 });
 
 describe("Authorizations (AUTH-08, D-171)", () => {

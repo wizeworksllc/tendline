@@ -1,5 +1,5 @@
 // Dates, money and units, formatted the same way on every screen.
-import type { ServiceUnit } from "@tendline/contracts";
+import type { ServiceUnit, UnitsPeriod } from "@tendline/contracts";
 import { staffFormat, staffWords, type Lang } from "@tendline/i18n";
 
 const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
@@ -48,10 +48,12 @@ export function ageOn(dob: string, on: string): number {
 }
 
 /** "26.5 of 40 h", "48 of 120 units": units in the words billing staff use. sayUsed adds "used" where no heading says it. */
-export function unitsOf(used: number, authorized: number, unit: ServiceUnit, lang: Lang, sayUsed = false): string {
+export function unitsOf(used: number, authorized: number, unit: ServiceUnit, period: UnitsPeriod, lang: Lang, sayUsed = false): string {
   const f = staffFormat(lang);
   const w = staffWords(lang).shared;
-  return (sayUsed ? w.unitsUsedOf : w.unitsOf)(f.number(used, 2), f.number(authorized, 2), unit);
+  const words = (sayUsed ? w.unitsUsedOf : w.unitsOf)(f.number(used, 2), f.number(authorized, 2), unit);
+  // D-177: units for each month are this month's.
+  return period === "month" ? w.thisMonth(words) : words;
 }
 
 /** AUTH-03: "66 units over" when more was used than authorized, else null. */

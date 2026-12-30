@@ -91,7 +91,7 @@ export function AuthorizationForm({ clientId, services }: { clientId: string; se
             <TextField label={w.authNumber} name="number" defaultValue={v?.number} required mono maxLength={30} />
           </FormSection>
           <FormSection id="auth-terms" title={w.authTerms}>
-            <AuthorizationTerms unit={services.find((s) => s.id === service)?.unit} units={v?.unitsAuthorized} start={v?.startDate ?? today()} end={v?.endDate} />
+            <AuthorizationTerms unit={services.find((s) => s.id === service)?.unit} period={services.find((s) => s.id === service)?.unitsPeriod} units={v?.unitsAuthorized} start={v?.startDate ?? today()} end={v?.endDate} />
           </FormSection>
         </>
       )}

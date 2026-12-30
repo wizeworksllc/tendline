@@ -34,6 +34,7 @@ export default async function AddAuthorizationPage({ params }: { params: Promise
           id: s.id,
           label: w.serviceOption(s.name, `${s.serviceCode}${s.subCode ? `-${s.subCode}` : ""}`, terms.unit[s.unit]),
           unit: s.unit,
+          unitsPeriod: center!.unitsPeriod,
         }))}
       />
     </FormFrame>

@@ -125,9 +125,16 @@ export function UsageFacts({ usage, words: w, f }: { usage: UsageDetail; words: 
         <SidePanelRows
           rows={[
             { label: w.number, value: <span className="font-mono">{a.number}</span> },
-            { label: w.units, value: f.units(a.units, unit) },
-            { label: w.eachMonth, value: a.months === 1 ? w.oneMonth(f.units(a.units, unit)) : w.share(f.number(a.units, 2), f.number(a.months, 2), each) },
-            { label: w.usedInTotal, value: w.of(f.number(total("used"), 2), f.number(a.units, 2)) },
+            ...(a.unitsPeriod === "month"
+              ? [
+                  { label: w.unitsMonth, value: f.units(a.units, unit) },
+                  { label: w.usedInTotal, value: f.units(total("used"), unit) },
+                ]
+              : [
+                  { label: w.units, value: f.units(a.units, unit) },
+                  { label: w.eachMonth, value: a.months === 1 ? w.oneMonth(f.units(a.units, unit)) : w.share(f.number(a.units, 2), f.number(a.months, 2), each) },
+                  { label: w.usedInTotal, value: w.of(f.number(total("used"), 2), f.number(a.units, 2)) },
+                ]),
             { label: w.staff, value: people || w.nobody },
           ]}
         />

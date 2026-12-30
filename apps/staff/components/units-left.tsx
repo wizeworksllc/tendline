@@ -2,14 +2,16 @@ import type { AuthorizationRow } from "@tendline/contracts";
 import type { StaffFormat, StaffWords } from "@tendline/i18n";
 import { Progress } from "@wizeworks/silicaui-react";
 
-type Units = Pick<AuthorizationRow, "unitsAuthorized" | "unitsUsed"> & { service: Pick<AuthorizationRow["service"], "unit"> };
+type Units = Pick<AuthorizationRow, "unitsAuthorized" | "unitsUsed" | "unitsPeriod"> & { service: Pick<AuthorizationRow["service"], "unit"> };
 
 /** "14 hours left", or "3 hours over" once more was used than approved. */
 export function leftText(a: Units, t: StaffWords, f: StaffFormat): { text: string; of: string; over: boolean } {
   const w = t.authorizations;
   const left = a.unitsAuthorized - a.unitsUsed;
   const n = Math.abs(left);
-  return { text: (left < 0 ? w.over : w.left)(f.number(n, 2), a.service.unit, n === 1), of: w.of(f.number(a.unitsAuthorized, 2)), over: left < 0 };
+  const of = w.of(f.number(a.unitsAuthorized, 2));
+  // D-177: units for each month are this month's.
+  return { text: (left < 0 ? w.over : w.left)(f.number(n, 2), a.service.unit, n === 1), of: a.unitsPeriod === "month" ? t.shared.thisMonth(of) : of, over: left < 0 };
 }
 
 /** AUTH-03, AUTH-08: what is left of an authorization, in words, with a bar of what is used. low: under a fifth is left. */

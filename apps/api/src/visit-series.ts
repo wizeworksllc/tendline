@@ -6,7 +6,7 @@
 // ask first (a lapsed credential, hours outside availability) as NEEDS_OK, and
 // books the rest by sending the same request with acknowledge.
 import { Hono, type Context } from "hono";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { auditEvents, authorizations, clients, staff, vendorServices, visits, visitSeries, withTenant, type Db, type Tx } from "@tendline/db";
 import {
   BOOKABLE_ROLES,
@@ -22,7 +22,7 @@ import {
   type VisitSeriesResult,
   type Weekday,
 } from "@tendline/contracts";
-import { authorizedInMonth, unitsFor, usageResult } from "@tendline/domain";
+import { unitsFor, usageResult } from "@tendline/domain";
 import { monthName, monthWith } from "./usage.ts";
 import { audit } from "./audit.ts";
 import { availabilityProblems, facilityClosed } from "./availability.ts";
@@ -35,6 +35,7 @@ import { credentialWarning } from "./staff.ts";
 import { addDays, at, minutesApart, viewerToday } from "./time.ts";
 import { bookedAs, placeColumns } from "./typed-visits.ts";
 import { mustBeOwn, placeOf } from "./visits.ts";
+import { openIn } from "./units.ts";
 
 /** The most visits one rule may name: every day of the week for 26 weeks. */
 const MAX_VISITS = SERIES_MAX_WEEKS * 7;
@@ -111,11 +112,19 @@ export function seriesRoutes(db: Db) {
     if (!person || !person.active) throw new Invalid("Choose an active staff member");
     if (!person.roles.some((role) => (BOOKABLE_ROLES as readonly string[]).includes(role))) throw new Invalid(`${person.name} is not a consultant or BCBA, so cannot be booked for visits`);
     const [unit] = await tx.select({ unit: vendorServices.unit }).from(vendorServices).where(eq(vendorServices.id, auth.vendorServiceId));
-    const booked = await tx
-      .select({ units: visits.units, minutes: minutesApart(visits.scheduledStart, visits.scheduledEnd) })
-      .from(visits)
-      .where(and(eq(visits.authorizationId, auth.id), inArray(visits.status, ["scheduled", "in_progress", "submitted", "sent_back"])));
-    let left = auth.unitsAuthorized - auth.unitsUsed - booked.reduce((sum, b) => sum + (b.units ?? unitsFor(b.minutes ?? 0, unit!.unit)), 0);
+    // D-177: units written by the month are left in each month, the rest over all the dates. Held as the series fills.
+    const leftBy = new Map<string, number>();
+    const leftFor = async (month: string) => {
+      const known = leftBy.get(month) ?? leftBy.get("total");
+      if (known !== undefined) return known;
+      const { open, held, period } = await openIn(tx, auth, unit!.unit, month);
+      leftBy.set(period === "month" ? month : "total", open - held);
+      return open - held;
+    };
+    const take = (month: string, units: number) => {
+      const key = leftBy.has("total") ? "total" : month;
+      leftBy.set(key, leftBy.get(key)! - units);
+    };
 
     const days = seriesDays(s);
     if (!days.length) throw new Invalid("The rule names no dates. Check the days of the week and when it ends");
@@ -125,7 +134,7 @@ export function seriesRoutes(db: Db) {
     let suits = 0;
     let avoid = 0;
     let closed = 0;
-    const byMonth = new Map<string, number>();
+    const byMonth = new Map<string, { authorized: number; scheduled: number }>();
     const overMonths = new Set<string>();
     const place = s.location === "facility" ? s.facilityId : null;
     const credentials = new Set<string>();
@@ -138,7 +147,7 @@ export function seriesRoutes(db: Db) {
       const skip = (reason: SeriesSkipReason, why: string) => dates.push({ day, skip: reason, why });
       if (day < today!.d) { skip("past", "the date has passed"); continue; }
       if (service < auth.startDate || service > auth.endDate) { skip("auth_dates", `outside authorization ${auth.number}`); continue; }
-      if (needs > left) { skip("auth_units", `authorization ${auth.number} has no units left for it`); continue; }
+      if (needs > (await leftFor(service.slice(0, 7)))) { skip("auth_units", `authorization ${auth.number} has no units left for it`); continue; }
       const holiday = await holidayRule(tx, service, auth.id);
       if (holiday) { skip("holiday", holiday.replace(/\.$/, "")); continue; }
       const clash = await clashFor(tx, s.staffId, from, to);
@@ -146,12 +155,12 @@ export function seriesRoutes(db: Db) {
       // PTO-03: a date in the person's approved time off is not booked.
       const off = await timeOffWarning(tx, s.staffId, from, to);
       if (off) { skip("time_off", off.replace(/\.$/, "")); continue; }
-      left -= needs;
+      take(service.slice(0, 7), needs);
       // VISIT-31: each month against its share of the authorization, with the dates already in this series.
       const month = service.slice(0, 7);
-      const held = byMonth.get(month) ?? (await monthWith(tx, auth, unit!.unit, month)).scheduled;
-      byMonth.set(month, held + needs);
-      if (usageResult({ authorized: authorizedInMonth(auth, month), scheduled: held + needs }, unit!.unit).result === "over") overMonths.add(month);
+      const had = byMonth.get(month) ?? (await monthWith(tx, auth, unit!.unit, month));
+      byMonth.set(month, { authorized: had.authorized, scheduled: had.scheduled + needs });
+      if (usageResult({ authorized: had.authorized, scheduled: had.scheduled + needs }, unit!.unit).result === "over") overMonths.add(month);
       dates.push({ day, skip: null, why: null });
       const credential = await credentialWarning(tx, s.staffId, service);
       if (credential) credentials.add(credential);

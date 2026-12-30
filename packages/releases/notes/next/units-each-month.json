@@ -1,0 +1,21 @@
+{
+  "kind": "changed",
+  "apps": {
+    "staff": {},
+    "field": {}
+  },
+  "requirements": [
+    "AUTH-01",
+    "AUTH-03",
+    "AUTH-04",
+    "VISIT-31"
+  ],
+  "en": {
+    "title": "Authorized units are for each month",
+    "text": "Units on an authorization now count for each month, the first and last month too. Used and left are this month's. A Regional Center that writes a total can be set that way."
+  },
+  "es": {
+    "title": "Las unidades autorizadas son para cada mes",
+    "text": "Las unidades de una autorización cuentan para cada mes, también el primero y el último. Usadas y restantes son de este mes. Un Centro Regional que escribe un total se puede configurar así."
+  }
+}

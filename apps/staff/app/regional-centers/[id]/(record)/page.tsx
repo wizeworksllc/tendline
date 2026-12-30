@@ -222,6 +222,7 @@ async function HowItBills({ c, canEdit }: { c: CenterPage; canEdit: boolean }) {
           </MetadataItem>
           <MetadataItem label={w.lines}>{terms.grouping[c.worksheetGrouping]}</MetadataItem>
           <MetadataItem label={w.rounding}>{terms.rounding[c.unitRounding]}</MetadataItem>
+          <MetadataItem label={w.unitsPeriod}>{terms.unitsPeriod[c.unitsPeriod]}</MetadataItem>
         </MetadataList>
         {/* The agency's own words can run long: they get the card's full width. */}
         {c.ebillingNotes && (

@@ -1,7 +1,7 @@
-// VISIT-31 (D-153): an authorization's units, month by month. The units it
-// authorizes cover its whole time, so a month's target is worked out here and
-// nobody types it.
-import type { ServiceUnit, UsageNumbers, UsageResult, UsageLine, UsageStep } from "@tendline/contracts";
+// VISIT-31 (D-153, D-177): an authorization's units, month by month. Its
+// Regional Center writes them for each month or for all its dates, so a
+// month's target is worked out here and nobody types it.
+import type { ServiceUnit, UnitsPeriod, UsageNumbers, UsageResult, UsageLine, UsageStep } from "@tendline/contracts";
 import { nextMonth } from "./billing.ts";
 
 const DAY_MS = 86_400_000;
@@ -21,6 +21,7 @@ export interface AuthorizationTerms {
   startDate: string;
   endDate: string;
   unitsAuthorized: number;
+  unitsPeriod: UnitsPeriod;
 }
 
 /** How many months the dates cover. A part of a month counts by its days. */
@@ -30,8 +31,12 @@ export function monthsCovered({ startDate, endDate }: Pick<AuthorizationTerms, "
   return sum;
 }
 
-/** The units authorized for one month: the total divided by its months. A part of a month gets its share by days. */
+/**
+ * The units authorized for one month. Written for each month (D-177): all of them in every month the dates touch,
+ * a part of a month too. Written for all the dates: the total divided by its months, a part of a month by its days.
+ */
 export function authorizedInMonth(a: AuthorizationTerms, month: string): number {
+  if (a.unitsPeriod === "month") return covered(a.startDate, a.endDate, month) > 0 ? a.unitsAuthorized : 0;
   const months = monthsCovered(a);
   return months > 0 ? round2((a.unitsAuthorized / months) * covered(a.startDate, a.endDate, month)) : 0;
 }

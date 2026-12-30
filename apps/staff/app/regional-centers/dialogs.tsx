@@ -152,6 +152,7 @@ export function InvoicingDialog({ center: c }: { center: RegionalCenter }) {
           <ChoiceField label={w.form.method} name="invoiceMethod" options={terms.invoiceMethod} defaultValue={v?.invoiceMethod ?? c.invoiceMethod} />
           <ChoiceField label={w.lines} name="worksheetGrouping" options={terms.grouping} defaultValue={v?.worksheetGrouping ?? c.worksheetGrouping} />
           <ChoiceField label={w.rounding} name="unitRounding" options={terms.rounding} defaultValue={v?.unitRounding ?? c.unitRounding} />
+          <ChoiceField label={w.unitsPeriod} name="unitsPeriod" options={terms.unitsPeriod} defaultValue={v?.unitsPeriod ?? c.unitsPeriod} hint={w.form.unitsPeriodHint} />
           <TextAreaField label={w.notes} name="ebillingNotes" defaultValue={v?.ebillingNotes ?? c.ebillingNotes} maxLength={2000} rows={4} hint={w.form.notesHint} />
         </>
       )}

@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@wizeworks/silicaui-react";
-import { RENEWAL_REASON_MAX, type Authorization, type ClientDetail, type RenewalDraft, type RenewalRequest, type ServiceUnit, type StaffMember } from "@tendline/contracts";
+import { RENEWAL_REASON_MAX, type Authorization, type ClientDetail, type RenewalDraft, type RenewalRequest, type ServiceUnit, type StaffMember, type UnitsPeriod } from "@tendline/contracts";
 import { ChoiceField, FormDialog, TextAreaField, DateTextField, TextField } from "@/components/form-dialog";
 import { fullName } from "@/lib/clients";
 import { useWords } from "@/components/lang";
@@ -71,6 +71,8 @@ export interface ServiceOption {
   id: string;
   label: string;
   unit: ServiceUnit;
+  /** D-177: how its Regional Center writes the units. */
+  unitsPeriod: UnitsPeriod;
 }
 
 /** AUTH-07: the old version is kept as it was. Visits not yet billed move to the new one. */
@@ -91,10 +93,11 @@ export function ChangeTermsDialog({ clientId, auth, full = false }: { clientId: 
           <TextField label={w.authNumber} name="number" defaultValue={v?.number ?? auth.number} required mono maxLength={30} />
           <AuthorizationTerms
             unit={auth.service.unit}
+            period={auth.unitsPeriod}
             units={v?.unitsAuthorized ?? String(auth.unitsAuthorized)}
             start={v?.startDate ?? auth.startDate}
             end={v?.endDate ?? auth.endDate}
-            {...(auth.unitsUsed > 0 ? { hint: w.unitsUsed(f.number(auth.unitsUsed, 2)) } : {})}
+            {...(auth.unitsUsed > 0 ? { hint: (auth.unitsPeriod === "month" ? w.unitsUsedMonth : w.unitsUsed)(f.number(auth.unitsUsed, 2)) } : {})}
           />
         </>
       )}

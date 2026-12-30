@@ -1120,7 +1120,7 @@ describe("visits (VISIT-01)", () => {
     expect(await error(outside)).toMatch(/covers .* this visit is outside it/);
     const ok = await book({ day: inDays(30), acknowledge: true });
     expect(ok.status).toBe(201);
-    // A small authorization of its own: one unit, so a two-hour visit is past it.
+    // A small authorization of its own: one unit a month, so a two-hour visit is past its month (D-177).
     const small = await json<ClientDetail>(
       await send(`/clients/${clientId}/authorizations`, "POST", {
         vendorServiceId: (await get<ClientDetail>(`/clients/${clientId}`)).authorizations[0]!.service.id,
@@ -1130,7 +1130,7 @@ describe("visits (VISIT-01)", () => {
     const smallId = small.authorizations.find((a) => a.number === "55500078")!.id;
     const over = await book({ authorizationId: smallId, day: inDays(15), start: "06:00", end: "08:00" });
     expect(over.status).toBe(409);
-    expect(await error(over)).toMatch(/needs 8 units, but authorization 55500078 has only 1 left/);
+    expect(await error(over)).toMatch(/^1 unit is authorized for \w+ \d{4}\. 8 would be scheduled with this visit\./);
     const anyway = await book({ authorizationId: smallId, day: inDays(15), start: "06:00", end: "08:00", acknowledge: true });
     expect(anyway.status).toBe(201);
     for (const res of [ok, anyway]) await send(`/visits/${(await json<VisitDetail>(res)).id}`, "PATCH", { status: "cancelled", cancelReason: "Test clean-up" });
@@ -1193,7 +1193,13 @@ describe("visits (VISIT-01)", () => {
     );
     return tenant.tenantId;
   };
-  const units = async () => (await get<ClientDetail>(`/clients/${clientId}`)).authorizations.find((a) => a.id === authorizationId)!.unitsUsed;
+  // Every approved unit so far: the shown units used are only this month's (D-177), and these visits can fall in the next.
+  const units = async () => {
+    const [row] = await withTenant(t.app.db, { tenantId: (await resolveTenant(t.app.db, host))!.tenantId }, (tx) =>
+      tx.execute<{ n: number }>(sql`select units_used::float8 as n from app.authorizations where id = ${authorizationId}`),
+    );
+    return row!.n;
+  };
   let slot = 0;
   const finished = async (set: Parameters<typeof finish>[1] = {}) => {
     slot += 1;
@@ -1743,6 +1749,7 @@ describe("visits (VISIT-01)", () => {
       visitId: visit.id,
       authorized: a.unitsAuthorized,
       left: Math.max(0, a.unitsAuthorized - a.unitsUsed),
+      unitsPeriod: "month",
       unit: visit.service.unit,
       endDate: a.endDate,
     });
@@ -1768,7 +1775,7 @@ describe("visits (VISIT-01)", () => {
     expect(row!.nextVisit).not.toBeNull();
     // D-159: the list's columns: what is left on the authorization that ends first, and the BCBA by name. No numbers of the authorization, no UCI.
     expect(row).toHaveProperty("bcba");
-    if (row!.service) expect(Object.keys(row!.service).sort()).toEqual(["authorized", "left", "name", "unit"]);
+    if (row!.service) expect(Object.keys(row!.service).sort()).toEqual(["authorized", "left", "name", "unit", "unitsPeriod"]);
     expect(JSON.stringify(row)).not.toMatch(/uci|rate|cents/i);
     const names = list.items.map((c) => `${c.firstName} ${c.lastName}`);
     expect(names).toEqual([...names].sort((a, b) => a.localeCompare(b)));
@@ -3284,7 +3291,7 @@ describe("billing (BILL-01, BILL-02, BILL-03, BILL-05, BILL-06, APPR-06)", () =>
     expect((await call(app(), "/billing/home?to=soon", host)).status).toBe(400);
   });
 
-  it("BILL-03 counts units approved in earlier months against the authorization", async () => {
+  it("BILL-03 D-177 counts units approved in earlier months against units for all the dates, and not against units for each month", async () => {
     const [y, m] = lastMonth().split("-").map(Number) as [number, number];
     const twoAgo = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
     const bay = (await get<{ items: RegionalCenterSummary[] }>("/settings/regional-centers")).items.find((c) => c.name === "Bayside Regional Center (fictional)")!;
@@ -3298,7 +3305,8 @@ describe("billing (BILL-01, BILL-02, BILL-03, BILL-05, BILL-06, APPR-06)", () =>
       )
     ).authorizations[0]!;
     const staffId = (await json<StaffDetail>(await send("/staff", "POST", { title: "Staff", name: "Billing Consultant Two", email: "billing2@demo.example.test", roles: ["consultant"] }))).id;
-    // 8 of the 10 units were approved the month before, so only 2 of this month's 4 bill.
+    // For all the dates: 8 of the 10 units were approved the month before, so only 2 of this month's 4 bill.
+    expect((await send(`/settings/regional-centers/${bay.id}`, "PATCH", { unitsPeriod: "total" })).status).toBe(200);
     for (const [d, units] of [[`${twoAgo}-10`, 8], [day(10), 4]] as const) {
       await withTenant(t.app.db, { tenantId }, (tx) =>
         tx.execute(sql`insert into app.visits (client_id, staff_id, authorization_id, scheduled_start, scheduled_end, check_in_at, check_out_at, check_in_method, verification, units, status)
@@ -3309,6 +3317,11 @@ describe("billing (BILL-01, BILL-02, BILL-03, BILL-05, BILL-06, APPR-06)", () =>
     const w = await get<Worksheet>(`/billing/${bay.id}?month=${lastMonth()}`);
     expect(w.lines.find((l) => l.client.id === client.id)?.units).toBe(2);
     expect(w.held.filter((h) => h.client.id === client.id).map((h) => [h.day, h.reason, h.units])).toEqual([[day(10), "over_units", 2]]);
+    // For each month: last month has all 10 of its own, so all 4 bill.
+    expect((await send(`/settings/regional-centers/${bay.id}`, "PATCH", { unitsPeriod: "month" })).status).toBe(200);
+    const monthly = await get<Worksheet>(`/billing/${bay.id}?month=${lastMonth()}`);
+    expect(monthly.lines.find((l) => l.client.id === client.id)?.units).toBe(4);
+    expect(monthly.held.filter((h) => h.client.id === client.id)).toEqual([]);
   });
 
   it("BILL-08 downloads the worksheet as Excel and as PDF, privately, and audits it as an export", async () => {

@@ -9,6 +9,7 @@ import type { RoutingAdapter } from "@tendline/adapter-routing";
 import { crisisPlans } from "./my-clients.ts";
 import { local, split } from "./time.ts";
 import { LATE_AFTER, type Row } from "./visits.ts";
+import { monthOfVisit, unitsLeftIn, unitsPeriodOf } from "./units.ts";
 
 type Point = { lat: number; lng: number };
 
@@ -117,21 +118,30 @@ export async function newAddressFor(tx: Tx, me: string, todays: { v: Pick<Row["v
 /**
  * The units left on the authorization of each of today's visits still to do
  * (not started, or under way and not checked out), as the field client page
- * counts them: authorized less used, never below 0.
+ * counts them: authorized less used, never below 0. By the month, in the
+ * visit's own month (D-177).
  */
 export async function unitsLeftFor(tx: Tx, todays: Row[]): Promise<MyUnitsLeft[]> {
   const toDo = todays.filter((r) => r.v.status === "scheduled" || (r.v.status === "in_progress" && !r.v.checkOutAt));
-  const ids = [...new Set(toDo.map((r) => r.v.authorizationId))];
+  const ids = [...new Set(toDo.map((r) => r.v.id))];
   if (!ids.length) return [];
-  const auths = await tx
-    .select({ id: authorizations.id, authorized: authorizations.unitsAuthorized, used: authorizations.unitsUsed, endDate: authorizations.endDate, unit: vendorServices.unit })
-    .from(authorizations)
+  const rows = await tx
+    .select({
+      visitId: visits.id,
+      left: sql<number>`greatest(0, ${unitsLeftIn(authorizations.id, monthOfVisit(visits.scheduledStart))})::float8`,
+      authorized: authorizations.unitsAuthorized,
+      unitsPeriod: unitsPeriodOf(authorizations.vendorServiceId),
+      unit: vendorServices.unit,
+      endDate: authorizations.endDate,
+    })
+    .from(visits)
+    .innerJoin(authorizations, eq(authorizations.id, visits.authorizationId))
     .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
-    .where(inArray(authorizations.id, ids));
-  const byId = new Map(auths.map((a) => [a.id, a]));
+    .where(inArray(visits.id, ids));
+  const byVisit = new Map(rows.map((x) => [x.visitId, x]));
   return toDo.flatMap((r) => {
-    const a = byId.get(r.v.authorizationId);
-    return a ? [{ visitId: r.v.id, left: Math.max(0, a.authorized - a.used), authorized: a.authorized, unit: a.unit, endDate: a.endDate }] : [];
+    const a = byVisit.get(r.v.id);
+    return a ? [{ ...a, left: Number(a.left) }] : [];
   });
 }
 

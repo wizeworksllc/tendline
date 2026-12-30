@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import type { ApiError, NewRegionalCenterInput, RegionalCenter, RegionalCenterInput, UnitRounding, VendorServiceChange, VendorServiceInput, WorksheetGrouping } from "@tendline/contracts";
+import type { ApiError, NewRegionalCenterInput, RegionalCenter, RegionalCenterInput, UnitRounding, UnitsPeriod, VendorServiceChange, VendorServiceInput, WorksheetGrouping } from "@tendline/contracts";
 import { staffWords } from "@tendline/i18n";
 import { api } from "@/lib/api";
 import { changed } from "@/lib/changed";
@@ -94,7 +94,9 @@ const linesIn = (form: FormData) => ({
 export async function saveInvoicing(id: string, was: Layout, prev: FormState, form: FormData): Promise<FormState> {
   const now: Layout = { invoiceMethod: text(form, "invoiceMethod") as Layout["invoiceMethod"], ...linesIn(form) };
   const same = now.invoiceMethod === was.invoiceMethod && now.worksheetGrouping === was.worksheetGrouping && now.unitRounding === was.unitRounding;
-  return change(id, prev, form, { ...now, ebillingNotes: text(form, "ebillingNotes") || null, ...(same ? {} : { layoutCheckedOn: null }) });
+  // D-177: how units are written is not part of the layout.
+  const unitsPeriod = text(form, "unitsPeriod") as UnitsPeriod;
+  return change(id, prev, form, { ...now, unitsPeriod, ebillingNotes: text(form, "ebillingNotes") || null, ...(same ? {} : { layoutCheckedOn: null }) });
 }
 
 /** BILL-01 (D-114): somebody put the worksheet beside a real invoice and it matches. */

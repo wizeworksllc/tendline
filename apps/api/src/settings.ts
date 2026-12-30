@@ -34,6 +34,7 @@ export const centerOut = (r: typeof regionalCenters.$inferSelect): RegionalCente
   invoiceMethod: r.invoiceMethod,
   worksheetGrouping: r.worksheetGrouping,
   unitRounding: r.unitRounding,
+  unitsPeriod: r.unitsPeriod,
   layoutCheckedOn: r.layoutCheckedOn,
   vendorContactName: r.vendorContactName,
   vendorContactPhone: r.vendorContactPhone,

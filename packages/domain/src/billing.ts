@@ -22,8 +22,9 @@ export interface BillAuthorization {
   vendorServiceId: string;
   startDate: string;
   endDate: string;
+  /** The limit: this month's when its Regional Center writes units for each month (D-177), else all of them. */
   unitsAuthorized: number;
-  /** Approved units on visits before this month: they count against the limit first. */
+  /** Units already counted against the limit: they count first. */
   unitsBefore: number;
 }
 

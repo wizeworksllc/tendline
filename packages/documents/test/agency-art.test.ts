@@ -86,7 +86,7 @@ const PDFS: Record<string, (art: AgencyArt | undefined) => Promise<Uint8Array>> 
       regionalCenter: "Central Valley Regional Center (fictional)",
       coordinator: { name: null, email: null, phone: null },
       client: { name: "Gaps Fixture", uci: null },
-      authorization: { number: "4417-92", service: "Crisis consultation", serviceCode: "612-PO5", vendorNumber: "PH0001", startDate: "2027-02-01", endDate: "2027-03-12", unitsAuthorized: 60, unitsUsed: 38.5 },
+      authorization: { number: "4417-92", service: "Crisis consultation", serviceCode: "612-PO5", vendorNumber: "PH0001", startDate: "2027-02-01", endDate: "2027-03-12", unitsAuthorized: 60, unitsUsed: 38.5, unitsPeriod: "total" },
       unit: "15 min",
       ask: { units: 60, startDate: "2027-03-13", endDate: "2027-04-30", reason: "Made-up reason." },
       requestedBy: "Renata Alvarez",

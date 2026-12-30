@@ -126,7 +126,7 @@ export async function VisitPanel({
           },
         ]
       : []),
-    { label: p.unitsLeft, value: <span className={left < 0 ? "font-semibold text-error" : undefined}>{w.authLeft(left, f.units(v.authorization.unitsAuthorized, v.service.unit))}</span> },
+    { label: p.unitsLeft, value: <span className={left < 0 ? "font-semibold text-error" : undefined}>{v.authorization.unitsPeriod === "month" ? w.authLeftIn(left, f.units(v.authorization.unitsAuthorized, v.service.unit), f.month(v.scheduledStart.day.slice(0, 7))) : w.authLeft(left, f.units(v.authorization.unitsAuthorized, v.service.unit))}</span> },
     { label: r.authorization, value: <><span className="font-mono">{v.authorization.number}</span><span className="block text-secondary">{r.range(f.dateShort(v.authorization.startDate), f.dateShort(v.authorization.endDate))}</span></> },
     ...(v.client.uci ? [{ label: "UCI", value: <MaskedUci uci={v.client.uci} /> }] : []),
     ...(v.submittedAt && submitted ? [{ label: w.submittedOn, value: `${f.dateShort(v.submittedAt.day)}, ${f.clock(v.submittedAt.time)}` }] : []),

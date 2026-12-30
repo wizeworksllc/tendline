@@ -179,15 +179,26 @@ describe("Region filter on Visits (VISIT-01)", () => {
 });
 
 describe("renewal request (AUTH-06)", () => {
-  it("AUTH-06 drafts the next period at the rate used so far, with the coordinator and words to send", async () => {
+  it("AUTH-06 D-177 drafts the next period at the rate used so far, with the coordinator and words to send", async () => {
     await withTenant(t.app.db, { tenantId }, (tx) =>
       tx.execute(sql`update app.clients set coordinator_name = 'Casey Coordinator', coordinator_email = 'casey@rc.example.test' where id = ${clientId}`),
     );
     await withTenant(t.app.db, { tenantId }, (tx) => tx.execute(sql`update app.authorizations set units_used = 20 where id = ${authorizationId}`));
     const draft = await get<RenewalDraft>(`/clients/${clientId}/authorizations/${authorizationId}/renewal-draft`);
-    // 20 units in 28 days: 5 a week, and 40 for a 56-day period.
+    // Units for each month: 20 units in 28 days is 5 a week, and 21.75 for an average month.
     expect(draft.weeklyRate).toBe(5);
-    expect(draft.units).toBe(40);
+    expect(draft.units).toBe(21.75);
+    expect(draft.text).toContain(", 21.75 units a month");
+    // Units for all the dates: 40 for a 56-day period.
+    const center = (period: string) =>
+      withTenant(t.app.db, { tenantId }, (tx) =>
+        tx.execute(sql`update app.regional_centers r set units_period = ${period} from app.vendor_services s join app.authorizations a on a.vendor_service_id = s.id where a.id = ${authorizationId} and r.id = s.regional_center_id`),
+      );
+    await center("total");
+    const total = await get<RenewalDraft>(`/clients/${clientId}/authorizations/${authorizationId}/renewal-draft`);
+    expect(total.units).toBe(40);
+    expect(total.text).toContain(", 40 units\n");
+    await center("month");
     expect(draft.startDate).toBe(inDays(29));
     expect(draft.endDate).toBe(inDays(84));
     expect(draft.coordinator).toEqual({ name: "Casey Coordinator", email: "casey@rc.example.test", phone: null });

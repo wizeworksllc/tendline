@@ -81,6 +81,7 @@ import type {
   SignMethod,
   StaffRole,
   UnitRounding,
+  UnitsPeriod,
   VisitCheck,
   VisitFlagCode,
   ServiceLogPlace,
@@ -156,6 +157,8 @@ export interface Terms {
   invoiceMethod: Record<InvoiceMethod, string>;
   grouping: Record<WorksheetGrouping, string>;
   rounding: Record<UnitRounding, string>;
+  /** D-177: how a Regional Center writes the units on an authorization. */
+  unitsPeriod: Record<UnitsPeriod, string>;
   language: Record<Language, string>;
   visitStatus: Record<VisitStatus, string>;
   /** D-168: where a visit stands, from booked to billed. */
@@ -433,6 +436,7 @@ const en: Terms = {
   invoiceMethod: { ebilling: "DDS eBilling", paper: "Paper invoice" },
   grouping: { client_authorization: "Per authorization, by individual", client: "Per individual", service: "Per authorization, by service" },
   rounding: { per_visit: "Each visit, to the unit", per_month: "The whole month, to the unit" },
+  unitsPeriod: { month: "For each month", total: "For all the dates together" },
   language: {
     en: "English",
     es: "Spanish",
@@ -1207,6 +1211,7 @@ const es: Terms = {
   invoiceMethod: { ebilling: "DDS eBilling", paper: "Factura en papel" },
   grouping: { client_authorization: "Por autorización, por persona", client: "Por persona", service: "Por autorización, por servicio" },
   rounding: { per_visit: "Cada visita, a la unidad", per_month: "Todo el mes, a la unidad" },
+  unitsPeriod: { month: "Para cada mes", total: "Para todas las fechas juntas" },
   language: {
     en: "Inglés",
     es: "Español",

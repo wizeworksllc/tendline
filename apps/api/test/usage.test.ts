@@ -1,4 +1,4 @@
-// VISIT-31 (D-153): the month's usage. Synthetic people only.
+// VISIT-31 (D-153, D-177): the month's usage. Synthetic people only.
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fileURLToPath } from "node:url";
 import { sql } from "drizzle-orm";
@@ -63,6 +63,8 @@ beforeAll(async () => {
   bea = await person("Bea Supervisor", "bcba");
   owner = await person("Oda Owner", "owner");
   centerId = (await json<{ items: RegionalCenterSummary[] }>(send("/settings/regional-centers"))).items[0]!.id;
+  // D-153 first: a center that writes units for all the dates. D-177 below sets it to each month.
+  expect((await send(`/settings/regional-centers/${centerId}`, "PATCH", { unitsPeriod: "total" })).status).toBe(200);
   const service = async (name: string, serviceCode: string) => {
     const center = await json<RegionalCenterDetail>(send(`/settings/regional-centers/${centerId}/services`, "POST", { name, vendorNumber: "PX9", serviceCode, unit: "hour", kind: "fbs", rateCents: 9000, effectiveFrom: `${YEAR - 1}-01-01` }));
     return center.services.find((s) => s.serviceCode === serviceCode)!.id;
@@ -89,7 +91,7 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(() => t?.drop());
 
-describe("VISIT-31 D-153 the month's usage", () => {
+describe("VISIT-31 D-153 the month's usage, units for all the dates", () => {
   it("counts each visit once in every step it reached, against the total divided by the months", async () => {
     const row = find(await month(), anaRegular)!;
     expect(row.numbers).toEqual({ authorized: 20, scheduled: 18, completed: 8, used: 6, approved: 4 });
@@ -167,5 +169,69 @@ describe("VISIT-31 D-153 the month's usage", () => {
     expect(asked.status).toBe(409);
     expect(await asked.text()).toContain(`1 hour is authorized for March ${YEAR}. 2 would be scheduled with this visit.`);
     expect((await send("/visits", "POST", { ...visit, acknowledge: true })).status).toBe(201);
+  });
+});
+
+describe("VISIT-31 AUTH-03 D-177 units for each month", () => {
+  let cy: string;
+  let cyAuth: string;
+  let cyPart: string;
+  beforeAll(async () => {
+    expect((await send(`/settings/regional-centers/${centerId}`, "PATCH", { unitsPeriod: "month" })).status).toBe(200);
+    cy = (await json<ClientDetail>(send("/clients", "POST", { firstName: "Cy", lastName: "Fixture", dob: "2013-04-04", regionalCenterId: centerId, services: ["fbs"] }))).id;
+    cyAuth = await authorize(cy, regular, "55500310", 10);
+    // Starts on the 17th: the month still gets all 6 hours.
+    cyPart = (await json<ClientDetail>(send(`/clients/${cy}/authorizations`, "POST", { vendorServiceId: supervisor, number: "55500311", startDate: `${MONTH}-17`, endDate: `${YEAR}-06-14`, unitsAuthorized: 6 }))).authorizations.find((a) => a.number === "55500311")!.id;
+    await addVisit(cyAuth, cy, cam, `${MONTH}-02`, "approved", 3);
+    await addVisit(cyAuth, cy, cam, `${MONTH}-03`, "billed", 2);
+    await addVisit(cyAuth, cy, cam, `${MONTH}-04`, "submitted", 2);
+    await addVisit(cyAuth, cy, cam, `${YEAR}-04-01`, "approved", 1);
+  });
+
+  it("gives every month all of the units, a month the dates cover only in part too", async () => {
+    const m = await month();
+    expect(find(m, cyAuth)!.numbers.authorized).toBe(10);
+    expect(find(m, cyPart)!.numbers.authorized).toBe(6);
+    const d = await json<UsageDetail>(send(`/usage/${cyAuth}?month=${MONTH}`));
+    expect(d.authorization).toMatchObject({ units: 10, unitsPeriod: "month", perMonth: 10 });
+    expect(d.months.map((x) => x.numbers.authorized)).toEqual([10, 10, 10]);
+  });
+
+  it("counts the units used and left in the month asked, over approved and billed visits", async () => {
+    const [x] = await run<{ used: string; left: string; april: string; may: string; outside: string }>(sql`select app.units_used(${cyAuth}, ${MONTH}) as used,
+      app.units_for_month(${cyAuth}, ${MONTH}) - app.units_used(${cyAuth}, ${MONTH}) as left, app.units_used(${cyAuth}, ${`${YEAR}-04`}) as april,
+      app.units_for_month(${cyAuth}, ${`${YEAR}-05`}) as may, app.units_for_month(${cyAuth}, ${`${YEAR + 1}-01`}) as outside`);
+    expect([Number(x!.used), Number(x!.left), Number(x!.april), Number(x!.may), Number(x!.outside)]).toEqual([5, 5, 1, 10, 0]);
+  });
+
+  it("names how the units are written on the authorization", async () => {
+    const detail = await json<ClientDetail>(send(`/clients/${cy}`));
+    expect(detail.authorizations.find((a) => a.id === cyAuth)).toMatchObject({ unitsAuthorized: 10, unitsPeriod: "month" });
+  });
+
+  it("AUTH-05 asks before a visit takes its month over, and books it once told to", async () => {
+    const visit = { clientId: cy, authorizationId: cyAuth, staffId: cam, day: `${MONTH}-20`, start: "09:00", end: "13:00", location: "home" };
+    const asked = await send("/visits", "POST", visit);
+    expect(asked.status).toBe(409);
+    const words = await asked.text();
+    expect(words).toContain(`10 hours are authorized for March ${YEAR}. 11 would be scheduled with this visit.`);
+    // The month's question says it once, so the old warning about units left on the authorization is not added to it.
+    expect(words).not.toContain("has only");
+    // The same visit in May fits: May has all 10 hours.
+    expect((await send("/visits", "POST", { ...visit, day: `${YEAR}-05-20` })).status).toBe(201);
+  });
+
+  it("AUTH-07 refuses new terms under the units already used this month, not under all of them", async () => {
+    const [now] = await run<{ first: string; day: string; end: string }>(sql`select date_trunc('month', current_date)::date::text as first, current_date::text as day,
+      (date_trunc('month', current_date) + interval '6 months' - interval '1 day')::date::text as end`);
+    const dee = (await json<ClientDetail>(send("/clients", "POST", { firstName: "Dee", lastName: "Fixture", dob: "2014-05-05", regionalCenterId: centerId, services: ["fbs"] }))).id;
+    const terms = { number: "55500320", startDate: now!.first, endDate: now!.end };
+    const auth = (await json<ClientDetail>(send(`/clients/${dee}/authorizations`, "POST", { ...terms, vendorServiceId: regular, unitsAuthorized: 8 }))).authorizations[0]!.id;
+    await addVisit(auth, dee, cam, now!.day, "approved", 3);
+    await run(sql`update app.authorizations set units_used = 3 where id = ${auth}`);
+    const under = await send(`/clients/${dee}/authorizations/${auth}/versions`, "POST", { ...terms, unitsAuthorized: 2 });
+    expect(under.status).toBe(400);
+    expect(await under.text()).toContain("Units must be at least 3, the units already used this month");
+    expect((await send(`/clients/${dee}/authorizations/${auth}/versions`, "POST", { ...terms, unitsAuthorized: 4 })).status).toBe(201);
   });
 });

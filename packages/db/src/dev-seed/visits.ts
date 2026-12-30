@@ -248,7 +248,7 @@ export async function seedVisits(tx: Tx, slug: string): Promise<number> {
     for (const a of auths) {
       await tx
         .update(authorizations)
-        .set({ unitsUsed: Math.min(a.unitsAuthorized, a.unitsUsed + byAuth.get(a.id)!) })
+        .set({ unitsUsed: a.unitsUsed + byAuth.get(a.id)! })
         .where(eq(authorizations.id, a.id));
     }
   }
