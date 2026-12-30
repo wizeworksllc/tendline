@@ -28,6 +28,7 @@ import { seedSupervisorVisits } from "./supervisor-visits.ts";
 import { seedTargets } from "./targets.ts";
 import { seedAudit } from "./audit.ts";
 import { repairVisits, seedVisits } from "./visits.ts";
+import { repairMonthlyUnits } from "./monthly-units.ts";
 import { seedSchedules } from "./schedules.ts";
 import { seedTime } from "./time.ts";
 import { seedTimeOff } from "./time-off.ts";
@@ -203,7 +204,7 @@ async function seedTenant(tx: Tx, slug: string, clientCount: number, today: Date
       );
       if (!vendor) continue;
       // D-177: units for each month, as the Regional Centers write them, with room for the 2 or so visits a week made below.
-      const units = vendor.unit === "15min" ? r.pick([64, 80, 96]) : r.pick([16, 20, 24]);
+      const units = vendor.unit === "15min" ? r.pick([64, 76, 88]) : r.pick([16, 18, 20]);
       const start = addDays(today, -r.int(8, 170));
       const end = addDays(start, 182);
       const elapsed = Math.min(1, (today.getTime() - start.getTime()) / (end.getTime() - start.getTime()));
@@ -438,6 +439,9 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       // Every run: puts visits an earlier seed left wrong right, so dev agrees without a wipe.
       const repaired = await withTenant(db, { tenantId: t.id }, (tx) => repairVisits(tx, t.slug));
       if (repaired) lines.push(`${t.slug}: ${repaired} synthetic visits and notes put right`);
+      // D-177: authorizations seeded with a total for their dates get units for each month.
+      const monthly = await withTenant(owner.db, { tenantId: t.id }, (tx) => repairMonthlyUnits(tx, t.slug));
+      if (monthly) lines.push(`${t.slug}: ${monthly} authorizations given units for each month`);
       // SCHED-01, SCHED-03, SCHED-04: hours, client times and one repeating booking.
       const hoursSet = await withTenant(db, { tenantId: t.id }, (tx) => seedSchedules(tx, t.slug));
       lines.push(hoursSet ? `${t.slug}: ${hoursSet} hours, client times and series visits` : `${t.slug}: already has hours, left as is`);
