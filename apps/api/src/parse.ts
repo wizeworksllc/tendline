@@ -324,12 +324,13 @@ export function parseCenter(raw: unknown, requireName: boolean): CenterChanges {
   return out;
 }
 
-export function parseService(raw: unknown) {
+export function parseService(raw: unknown, partner = false) {
   const b = asBody(raw);
   return {
     service: {
       name: requiredText(b.name, "Service name", 2, 120),
-      vendorNumber: requiredText(b.vendorNumber, "Vendor number", 1, 20),
+      // D-179: a community partner may have no vendor number for the agency.
+      vendorNumber: partner ? optionalText(b.vendorNumber, "Vendor number", 20) : requiredText(b.vendorNumber, "Vendor number", 1, 20),
       serviceCode: requiredText(b.serviceCode, "Service code", 1, 20),
       subCode: optionalText(b.subCode, "Sub-code", 10),
       unit: oneOf(b.unit, SERVICE_UNITS, "Unit"),
@@ -342,9 +343,9 @@ export function parseService(raw: unknown) {
 /** PLAT-07 (D-114): a change to a service: only the fields sent. A rate and its start date come together, as a new rate. */
 export function parseServiceChange(raw: unknown) {
   const b = asBody(raw);
-  const s: Partial<{ name: string; vendorNumber: string; serviceCode: string; subCode: string | null; unit: ServiceUnit; kind: ClientService; active: boolean }> = {};
+  const s: Partial<{ name: string; vendorNumber: string | null; serviceCode: string; subCode: string | null; unit: ServiceUnit; kind: ClientService; active: boolean }> = {};
   if (b.name !== undefined) s.name = requiredText(b.name, "Service name", 2, 120);
-  if (b.vendorNumber !== undefined) s.vendorNumber = requiredText(b.vendorNumber, "Vendor number", 1, 20);
+  if (b.vendorNumber !== undefined) s.vendorNumber = optionalText(b.vendorNumber, "Vendor number", 20);
   if (b.serviceCode !== undefined) s.serviceCode = requiredText(b.serviceCode, "Service code", 1, 20);
   if (b.subCode !== undefined) s.subCode = optionalText(b.subCode, "Sub-code", 10);
   if (b.unit !== undefined) s.unit = oneOf(b.unit, SERVICE_UNITS, "Unit");

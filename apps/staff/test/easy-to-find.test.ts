@@ -11,7 +11,7 @@ import { SET_UP, setUpFor } from "../lib/settings-nav";
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 const service = (id: string, extra: Partial<VendorServiceRow> = {}): VendorServiceRow => ({
-  id, regionalCenterId: "c1", name: "Focus Based Services", vendorNumber: "PX1", serviceCode: "615", subCode: null, unit: "hour", kind: "fbs", active: true,
+  id, regionalCenterId: "c1", facilityId: null, name: "Focus Based Services", vendorNumber: "PX1", serviceCode: "615", subCode: null, unit: "hour", kind: "fbs", active: true,
   currentRate: null, nextRate: null, rates: [], invoiced: false, authorized: false, openFor: 0,
   center: { id: "c1", name: "Fixture Regional Center", shortName: "FRC", active: true },
   ...extra,

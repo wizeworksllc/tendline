@@ -21,9 +21,9 @@ export const unitsUsedIn = (auth: SQLWrapper | string, month: SQL | string = THI
 export const unitsLeftIn = (auth: SQLWrapper | string, month: SQL | string = THIS_MONTH) =>
   sql<number>`(app.units_for_month(${auth}, ${month}) - app.units_used(${auth}, ${month}))::float8`;
 
-/** How the authorization's Regional Center writes its units, from its service. */
+/** How the authorization's Regional Center writes its units, from its service. A community partner's are for each month (D-179). */
 export const unitsPeriodOf = (vendorServiceId: SQLWrapper | string) =>
-  sql<UnitsPeriod>`(select r.units_period from app.vendor_services s join app.regional_centers r on r.id = s.regional_center_id where s.id = ${vendorServiceId})`;
+  sql<UnitsPeriod>`(select coalesce(r.units_period, 'month') from app.vendor_services s left join app.regional_centers r on r.id = s.regional_center_id where s.id = ${vendorServiceId})`;
 
 /** One authorization's units left in `month`. */
 export async function leftIn(tx: Tx, auth: string, month: string): Promise<number> {

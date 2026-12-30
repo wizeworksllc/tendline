@@ -5,9 +5,10 @@
 // A reader who does not see the schedule or incidents gets null for those parts.
 import { Hono, type Context } from "hono";
 import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
-import { auditEvents, clientContacts, clients, clientTeam, facilitySessions, facilityShifts, incidents, placeAssignments, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
+import { auditEvents, clientContacts, clients, clientTeam, facilities, facilitySessions, facilityShifts, incidents, placeAssignments, staff, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import { roleCan, type PartnerContact, type PartnerDetail, type PartnerPlace, type PartnerPlaces, type StaffRole } from "@tendline/contracts";
 import { audit } from "./audit.ts";
+import { authorizationsOf } from "./centers.ts";
 import { listFacilities } from "./facilities.ts";
 import { sessionOverdue, sessionUnbilled } from "./facility-sessions.ts";
 import { type Env, fail, UUID, zoneOf } from "./http.ts";
@@ -190,6 +191,21 @@ export function partnerRoutes(db: Db) {
         incidents: roleCan(c.var.roles, "incidents", "approve") ? await incidentsAt(tx, id, now!.today) : null,
         ...(await contactsAt(tx, id)),
       };
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // AUTH-04, D-179: every authorization on a service this partner pays for, what ends first on top.
+  r.get("/partners/:id/authorizations", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
+    const body = await inTenant(c, async (tx) => {
+      const [place] = await tx.select({ id: facilities.id }).from(facilities).where(eq(facilities.id, id));
+      if (!place) return null;
+      const list = await authorizationsOf(tx, id, eq(vendorServices.facilityId, id));
+      // The list names individuals, so reading it is on record (PLAT-02).
+      await tx.insert(auditEvents).values(audit(c, "view", "facility", id, null, { list: "authorizations", count: list.items.length }));
+      return list;
     });
     return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   });

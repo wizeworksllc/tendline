@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { listSort, sortRows, type Authorization } from "@tendline/contracts";
 import { Card, CardBody, EmptyState, Heading } from "@wizeworks/silicaui-react";
-import { getRegionalCenter } from "@/app/regional-centers/data";
 import { getWords } from "@/lib/lang";
 import { getClient, getOverview, getRenewalDraft } from "../../../data";
 import { AddAuthorizationLink, needsRenewal, RenewalAlert } from "../../../client-record";
@@ -11,6 +10,7 @@ import { HeldList } from "../../held-list";
 import { RenewalPanel } from "../../renewal-panel";
 import { rights } from "@/lib/rights";
 import { TabLede } from "@/components/tab-lede";
+import { authorizationServices } from "../../../auth-services";
 import { readerToday } from "@/lib/zone";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -30,8 +30,7 @@ export default async function ClientAuthorizationsPage({ params, searchParams }:
   const [client, can, overview] = await Promise.all([getClient(id), rights(), getOverview(id)]);
   if (!client) notFound();
   const open = client.status !== "discharged" && can.authorizations;
-  const center = await getRegionalCenter(client.regionalCenter.id);
-  const services = (center?.services ?? []).filter((s) => s.active);
+  const { services } = await authorizationServices(client);
   const rc = client.regionalCenter.shortName ?? client.regionalCenter.name;
   const units = [...new Set(client.authorizations.map((a) => a.service.unit))];
   const today = await readerToday();
@@ -69,7 +68,7 @@ export default async function ClientAuthorizationsPage({ params, searchParams }:
 
       {items.length ? (
         <HeldList
-          rows={items.map((a) => ({ id: a.id, text: [a.service.name, a.service.serviceCode, a.service.vendorNumber, a.number].join(" ") }))}
+          rows={items.map((a) => ({ id: a.id, text: [a.service.name, a.service.serviceCode, a.service.vendorNumber, a.service.partner?.name, a.number].filter(Boolean).join(" ") }))}
           find="findNote"
           columns={Object.values(authColumns(t))}
           start={AUTHS_START}

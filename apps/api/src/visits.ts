@@ -719,6 +719,7 @@ export function visitRoutes(db: Db) {
           unit: vendorServices.unit,
           kind: vendorServices.kind,
           regionalCenterId: vendorServices.regionalCenterId,
+          facilityId: vendorServices.facilityId,
         })
         .from(authorizations)
         .innerJoin(clients, eq(clients.id, authorizations.clientId))
@@ -739,6 +740,7 @@ export function visitRoutes(db: Db) {
           unitsPeriod: x.unitsPeriod,
           kind: x.kind,
           regionalCenterId: x.regionalCenterId,
+          facilityId: x.facilityId,
         });
         byClient.set(x.client.id, entry);
       }

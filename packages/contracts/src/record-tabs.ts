@@ -1,6 +1,6 @@
 /** D-161: the tabs of a Regional Center, a community partner, a staff member and a private pay customer. Each is its own address under the record's. */
 export const CENTER_TABS = ["overview", "individuals", "service-logs", "notes", "authorizations", "services", "invoices"] as const;
-export const PARTNER_TABS = ["overview", "individuals", "service-logs", "notes", "incidents", "sessions"] as const;
+export const PARTNER_TABS = ["overview", "individuals", "service-logs", "notes", "authorizations", "services", "incidents", "sessions"] as const;
 export const STAFF_TABS = ["overview", "individuals", "service-logs", "time", "credentials", "documents"] as const;
 export const CUSTOMER_TABS = ["overview", "invoices", "service-logs"] as const;
 export type CenterTab = (typeof CENTER_TABS)[number];

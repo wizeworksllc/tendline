@@ -70,7 +70,7 @@ function clientsWith(options: VisitOptions, visit: VisitDetail | null): Client[]
   const a = visit.authorization;
   const authorizations = own.authorizations.some((x) => x.id === a.id)
     ? own.authorizations
-    : [{ id: a.id, number: a.number, serviceName: visit.service.name, unit: visit.service.unit, startDate: a.startDate, endDate: a.endDate, unitsLeft: Math.max(0, a.unitsApproved - a.unitsUsed), unitsPeriod: a.unitsPeriod, kind: visit.service.kind, regionalCenterId: "" }, ...own.authorizations];
+    : [{ id: a.id, number: a.number, serviceName: visit.service.name, unit: visit.service.unit, startDate: a.startDate, endDate: a.endDate, unitsLeft: Math.max(0, a.unitsApproved - a.unitsUsed), unitsPeriod: a.unitsPeriod, kind: visit.service.kind, regionalCenterId: null, facilityId: null }, ...own.authorizations];
   return [...options.clients.filter((c) => c.id !== own.id), { ...own, authorizations }];
 }
 

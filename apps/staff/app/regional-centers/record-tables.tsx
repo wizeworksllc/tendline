@@ -24,6 +24,7 @@ import { UnitsBar } from "@/components/units-bar";
 import { centerState } from "@/lib/billing";
 import { authState, fullName } from "@/lib/clients";
 import { getWords } from "@/lib/lang";
+import { partnerForm } from "@/app/community-partners/partners";
 import { centerForm, monthCents } from "./centers";
 
 type Columns<K extends string> = Record<K, SortColumn<K>>;
@@ -50,8 +51,9 @@ function Head<K extends string>({ column, start, short, className }: { column: S
   return <SortHead column={column} start={start} {...(className ? { className } : {})} />;
 }
 
-/** PLAT-07: what the center pays for, with its codes and rate. A row opens the service beside the page. */
-export async function ServicesTable({ centerId, items, short = false }: { centerId: string; items: VendorService[]; short?: boolean }) {
+/** PLAT-07: what the center pays for, with its codes and rate. A row opens the service beside the page. A community partner's too (D-179). */
+export async function ServicesTable({ items, short = false, ...of }: ({ centerId: string } | { partnerId: string }) & { items: VendorService[]; short?: boolean }) {
+  const open = (serviceId: string) => ("partnerId" in of ? partnerForm.service(of.partnerId, serviceId) : centerForm.service(of.centerId, serviceId));
   const { t, terms, f } = await getWords();
   const w = t.office.centers;
   const col = serviceColumns(t);
@@ -75,11 +77,11 @@ export async function ServicesTable({ centerId, items, short = false }: { center
                 <th scope="row" className="w-full font-normal">
                   <span className="flex flex-col">
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <Link href={centerForm.service(centerId, s.id)} scroll={false} className="row-link font-semibold">{s.name}</Link>
+                      <Link href={open(s.id)} scroll={false} className="row-link font-semibold">{s.name}</Link>
                       {!s.active && <StateLabel text={w.ended} tone="muted" size="sm" />}
                       {s.active && s.kind === null && <StateLabel text={w.badge.kind} tone="warning" size="sm" />}
                     </span>
-                    <span className="text-sm text-secondary">{t.office.records.center.vendor(s.vendorNumber)}</span>
+                    {s.vendorNumber && <span className="text-sm text-secondary">{t.office.records.center.vendor(s.vendorNumber)}</span>}
                   </span>
                 </th>
                 <td data-label={w.code}>

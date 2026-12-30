@@ -9,6 +9,7 @@ import { createTestDatabase, type TestDatabase } from "../src/testing.ts";
 import { seedDev } from "../src/dev-seed/seed.ts";
 import { repairVisits } from "../src/dev-seed/visits.ts";
 import { repairMonthlyUnits } from "../src/dev-seed/monthly-units.ts";
+import { seedPartnerServices } from "../src/dev-seed/partner-services.ts";
 import { importTenants } from "../src/import-tenants.ts";
 import { tenants } from "../src/schema.ts";
 import { withTenant } from "../src/tenant.ts";
@@ -93,5 +94,20 @@ describe("AUTH-01 D-177 repairing synthetic units", () => {
     expect(fixed.units).toBeGreaterThan(0);
     // The next run changes nothing.
     expect(await run((tx) => repairMonthlyUnits(tx, "tk"))).toBe(0);
+  });
+});
+
+describe("AUTH-01 D-179 synthetic community partner services", () => {
+  it("AUTH-01 D-179 gives some partners a service with an authorization that has visits, once", async () => {
+    const made = await one<{ services: number; auths: number; visits: number; centerless: number }>(sql`
+      select (select count(*)::int from app.vendor_services where facility_id is not null) as services,
+        (select count(*)::int from app.authorizations a join app.vendor_services s on s.id = a.vendor_service_id where s.facility_id is not null) as auths,
+        (select count(*)::int from app.visits v join app.authorizations a on a.id = v.authorization_id join app.vendor_services s on s.id = a.vendor_service_id where s.facility_id is not null) as visits,
+        (select count(*)::int from app.vendor_services where facility_id is not null and regional_center_id is not null) as centerless`);
+    expect(made.services).toBeGreaterThan(0);
+    expect(made.auths).toBe(made.services);
+    expect(made.visits).toBeGreaterThan(0);
+    expect(made.centerless).toBe(0);
+    expect(await run((tx) => seedPartnerServices(tx, "tk"))).toBe(0);
   });
 });

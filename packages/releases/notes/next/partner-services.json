@@ -1,0 +1,25 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations"
+      ]
+    }
+  },
+  "requirements": [
+    "AUTH-01",
+    "AUTH-03",
+    "AUTH-04",
+    "PLAT-07"
+  ],
+  "en": {
+    "title": "Services and authorizations for community partners",
+    "text": "A community partner's page has Services and rates and Authorizations tabs. Add a partner's services, then authorizations on them. Their units count like a Regional Center's."
+  },
+  "es": {
+    "title": "Servicios y autorizaciones de socios comunitarios",
+    "text": "La página de un socio comunitario tiene las pestañas Servicios y tarifas y Autorizaciones. Agregue sus servicios y luego autorizaciones. Sus unidades cuentan igual que las de un Centro Regional."
+  }
+}

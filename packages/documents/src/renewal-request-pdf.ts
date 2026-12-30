@@ -22,7 +22,8 @@ export interface RenewalRequestPdfInput {
     service: string;
     /** "4417-92" or "A1234-PO5": the service code with its sub-code. */
     serviceCode: string;
-    vendorNumber: string;
+    /** Null for a community partner's service (D-179). */
+    vendorNumber: string | null;
     startDate: string;
     endDate: string;
     unitsAuthorized: number;
@@ -98,7 +99,7 @@ export async function renewalRequestPdf(r: RenewalRequestPdfInput): Promise<Uint
     ["UCI", r.client.uci ?? "Not on file"],
     ["Service", r.authorization.service],
     ["Service code", r.authorization.serviceCode],
-    ["Vendor number", r.authorization.vendorNumber],
+    ["Vendor number", r.authorization.vendorNumber ?? "None"],
     ["Unit", r.unit],
     ["Current authorization", `${day(r.authorization.startDate)} to ${day(r.authorization.endDate)}`],
     [monthly ? "Units authorized a month" : "Units authorized", units(r.authorization.unitsAuthorized)],

@@ -92,7 +92,7 @@ export function publicRoutes(db: Db, opts: PublicOptions) {
         legalName: settings?.legalName ?? null,
         mainPhone: settings?.mainPhone ?? null,
         mailingAddress: settings?.mailingAddress ?? null,
-        vendorNumbers: [...new Set(vendored.map((v) => v.vendorNumber))].sort(),
+        vendorNumbers: [...new Set(vendored.flatMap((v) => (v.vendorNumber ? [v.vendorNumber] : [])))].sort(),
         // WEB-11: a closed role stays in the agency's settings, not on its site.
         // WEB-15: a hidden quote too.
         website: { ...website, roles: website.roles.filter((r) => r.open), testimonials: website.testimonials.filter((q) => q.shown) },

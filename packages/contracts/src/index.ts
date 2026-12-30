@@ -161,9 +161,12 @@ export interface VendorRate {
 
 export interface VendorService {
   id: string;
-  regionalCenterId: string;
+  /** D-179: a service belongs to a Regional Center or to a community partner place; the other is null. */
+  regionalCenterId: string | null;
+  facilityId: string | null;
   name: string;
-  vendorNumber: string;
+  /** Always set at a Regional Center; a partner may have none. */
+  vendorNumber: string | null;
   serviceCode: string;
   subCode: string | null;
   unit: ServiceUnit;
@@ -185,6 +188,16 @@ export interface VendorService {
 }
 
 /** A service on the Services page, with the Regional Center that pays for it. */
+/** A community partner place's services (D-179): what a change to one of them answers with. */
+export interface PartnerServices {
+  services: VendorService[];
+}
+
+/** GET /api/v1/settings/partner-services: every service of every community partner place, for the authorization form (D-179). */
+export interface PartnerServiceList {
+  items: (VendorService & { partner: { id: string; name: string; active: boolean } })[];
+}
+
 export interface VendorServiceRow extends VendorService {
   center: Pick<RegionalCenter, "id" | "name" | "shortName" | "active">;
 }
@@ -206,10 +219,11 @@ export interface RegionalCenterDetail extends RegionalCenterSummary {
 /** PATCH /api/v1/settings/regional-centers/:id: only the fields sent change. POST: NewRegionalCenterInput. */
 export type RegionalCenterInput = Partial<Omit<RegionalCenter, "id" | "createdAt" | "updatedAt">>;
 
-/** POST /api/v1/settings/regional-centers/:id/services: the service and its first rate. */
+/** POST /api/v1/settings/regional-centers/:id/services, or /partners/:id/services (D-179): the service and its first rate. */
 export interface VendorServiceInput {
   name: string;
-  vendorNumber: string;
+  /** Needed at a Regional Center; optional at a partner. */
+  vendorNumber?: string | null;
   serviceCode: string;
   subCode?: string | null;
   unit: ServiceUnit;
@@ -533,7 +547,8 @@ export interface CredentialInput {
 export interface Authorization {
   id: string;
   number: string;
-  service: { id: string; name: string; vendorNumber: string; serviceCode: string; subCode: string | null; unit: ServiceUnit };
+  /** D-179: `partner` is the community partner place whose service it is; null for a Regional Center's. */
+  service: { id: string; name: string; vendorNumber: string | null; serviceCode: string; subCode: string | null; unit: ServiceUnit; partner: { id: string; name: string } | null };
   startDate: string;
   endDate: string;
   /** D-177: for each month, or for all the dates together, as its Regional Center writes them (`unitsPeriod`). */
@@ -2801,7 +2816,7 @@ export interface VisitOptions {
     homeOnFile: boolean;
     /** kind: which service log template the visit uses; null until the service has one. */
     /** unitsLeft: this month's when they are for each month (D-177). */
-    authorizations: Array<{ id: string; number: string; serviceName: string; unit: ServiceUnit; startDate: string; endDate: string; unitsLeft: number; unitsPeriod: UnitsPeriod; kind: ClientService | null; regionalCenterId: string }>;
+    authorizations: Array<{ id: string; number: string; serviceName: string; unit: ServiceUnit; startDate: string; endDate: string; unitsLeft: number; unitsPeriod: UnitsPeriod; kind: ClientService | null; regionalCenterId: string | null; facilityId: string | null }>;
     /** SCHED-04: the times that suit the client and the times to avoid, shown while booking. Empty: none set, so nothing is checked. */
     times: ClientAvailabilityWindow[];
   }>;

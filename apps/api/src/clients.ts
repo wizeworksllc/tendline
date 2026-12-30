@@ -57,7 +57,7 @@ import { clientPhoto, photosOf } from "./photos.ts";
 
 type ClientRow = typeof clients.$inferSelect;
 type CenterRow = Pick<typeof regionalCenters.$inferSelect, "id" | "name" | "shortName">;
-type AuthRow = typeof authorizations.$inferSelect & { service: typeof vendorServices.$inferSelect; unitsPeriod: UnitsPeriod; renewalRequestedOn: string | null; renewalRequests: RenewalRequest[] };
+type AuthRow = typeof authorizations.$inferSelect & { service: typeof vendorServices.$inferSelect; partner: { id: string; name: string } | null; unitsPeriod: UnitsPeriod; renewalRequestedOn: string | null; renewalRequests: RenewalRequest[] };
 
 const authOut = (a: AuthRow): Authorization => ({
   id: a.id,
@@ -69,6 +69,7 @@ const authOut = (a: AuthRow): Authorization => ({
     serviceCode: a.service.serviceCode,
     subCode: a.service.subCode,
     unit: a.service.unit,
+    partner: a.partner,
   },
   startDate: a.startDate,
   endDate: a.endDate,
@@ -166,12 +167,14 @@ async function authsFor(tx: Tx, clientIds: string[]): Promise<AuthRow[]> {
       used: unitsUsedIn(authorizations.id),
       period: unitsPeriodOf(authorizations.vendorServiceId),
       renewalRequestedOn: dayOf(authorizations.renewalRequestedAt),
+      // D-179: the community partner place whose service it is.
+      partner: sql<{ id: string; name: string } | null>`(select json_build_object('id', f.id, 'name', f.name) from app.facilities f where f.id = ${vendorServices.facilityId})`,
     })
     .from(authorizations)
     .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
     .where(inArray(authorizations.clientId, clientIds));
   const requests = await renewalRequestsFor(tx, rows.map((r) => r.a.id));
-  return rows.map((r) => ({ ...r.a, unitsUsed: Number(r.used), unitsPeriod: r.period, service: r.service, renewalRequestedOn: r.renewalRequestedOn, renewalRequests: requests.get(r.a.id) ?? [] }));
+  return rows.map((r) => ({ ...r.a, unitsUsed: Number(r.used), unitsPeriod: r.period, service: r.service, partner: r.partner, renewalRequestedOn: r.renewalRequestedOn, renewalRequests: requests.get(r.a.id) ?? [] }));
 }
 
 /** AUTH-08: every version one individual has, for the panel of one of them. */
@@ -574,7 +577,8 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
     return updated ? c.json(updated) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
   });
 
-  // AUTH-01, AUTH-02: the service must be one the client's Regional Center has vendored.
+  // AUTH-01, AUTH-02: the service must be one the client's Regional Center has vendored,
+  // or one a community partner pays for (D-179).
   r.post("/clients/:id/authorizations", async (c) => {
     const id = c.req.param("id");
     if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NOT_FOUND);
@@ -583,8 +587,8 @@ export function clientRoutes(db: Db, geocoding: GeocodingAdapter = noGeocoder(),
       const [client] = await tx.select().from(clients).where(eq(clients.id, id));
       if (!client) return null;
       const [svc] = await tx.select().from(vendorServices).where(eq(vendorServices.id, input.vendorServiceId));
-      if (!svc || svc.regionalCenterId !== client.regionalCenterId) {
-        throw new Invalid("Choose a service vendored with this individual's Regional Center");
+      if (!svc || (svc.facilityId === null && svc.regionalCenterId !== client.regionalCenterId)) {
+        throw new Invalid("Choose a service of this individual's Regional Center or of a community partner");
       }
       if (!svc.active) throw new Invalid("That service was ended. Choose another");
       const [row] = await tx.insert(authorizations).values({ ...input, clientId: id, createdBy: c.var.userId }).returning({ id: authorizations.id });

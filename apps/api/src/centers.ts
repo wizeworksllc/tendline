@@ -4,7 +4,7 @@
 // change in settings.ts. A reader who does not assign people or see the
 // schedule gets null for those parts.
 import { Hono, type Context } from "hono";
-import { and, asc, desc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNull, sql, type SQL } from "drizzle-orm";
 import { auditEvents, authorizations, clients, invoices, placeAssignments, regionalCenters, staff, vendorServices, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import { BILLING_ENTER_MONTHS, CENTER_INVOICE_MONTHS, roleCan, type CenterAuthorizations, type CenterInvoices, type CenterPage, type CenterWork, type CenterWorkList, type ClientService, type CenterEnding, type ServiceGap } from "@tendline/contracts";
 import { audit } from "./audit.ts";
@@ -53,7 +53,8 @@ async function gapsFor(tx: Tx, centerIds: string[]): Promise<Map<string, Service
     .select({
       id: vendorServices.id,
       name: vendorServices.name,
-      centerId: vendorServices.regionalCenterId,
+      // Only a center's own services are read here.
+      centerId: sql<string>`${vendorServices.regionalCenterId}`,
       kind: vendorServices.kind,
       active: vendorServices.active,
       // vendor_services.id by hand: inside the subquery the column alone would be the rate's.
@@ -74,7 +75,7 @@ async function gapsFor(tx: Tx, centerIds: string[]): Promise<Map<string, Service
 }
 
 /** Active individuals' authorizations that end soon with nothing after them, soonest first. */
-async function endingFor(tx: Tx, centerIds: string[]): Promise<(CenterEnding & { centerId: string })[]> {
+async function endingFor(tx: Tx, centerIds: string[], of: SQL = inArray(clients.regionalCenterId, centerIds)): Promise<(CenterEnding & { centerId: string })[]> {
   if (!centerIds.length) return [];
   return tx
     .select({
@@ -93,7 +94,7 @@ async function endingFor(tx: Tx, centerIds: string[]): Promise<(CenterEnding & {
     .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
     .where(
       and(
-        inArray(clients.regionalCenterId, centerIds),
+        of,
         eq(clients.status, "active"),
         sql`${authorizations.status} <> 'ended'`,
         sql`${authorizations.endDate} between current_date and current_date + ${ENDING_DAYS}::int`,
@@ -170,10 +171,13 @@ async function seenAt(tx: Tx, id: string): Promise<number> {
   return r!.n;
 }
 
-/** AUTH-04, D-161: every authorization of the center's individuals, what ends first on top. */
-async function authorizationsOf(tx: Tx, id: string): Promise<CenterAuthorizations> {
+/**
+ * AUTH-04, D-161: every authorization of the center's individuals, what ends first on top.
+ * D-179: `of` picks another set, such as those on one community partner's services.
+ */
+export async function authorizationsOf(tx: Tx, id: string, of: SQL = eq(clients.regionalCenterId, id)): Promise<CenterAuthorizations> {
   const today = await agencyToday(tx);
-  const ending = new Set((await endingFor(tx, [id])).map((e) => e.id));
+  const ending = new Set((await endingFor(tx, [id], of)).map((e) => e.id));
   const rows = await tx
     .select({
       id: authorizations.id,
@@ -191,7 +195,7 @@ async function authorizationsOf(tx: Tx, id: string): Promise<CenterAuthorization
     .from(authorizations)
     .innerJoin(clients, eq(clients.id, authorizations.clientId))
     .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
-    .where(eq(clients.regionalCenterId, id))
+    .where(of)
     .orderBy(asc(authorizations.endDate), asc(clients.lastName), asc(clients.firstName));
   return { today, items: rows.map((r) => ({ ...r, open: r.status !== "ended" && r.endDate >= today, ending: ending.has(r.id) })) };
 }

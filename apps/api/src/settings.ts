@@ -1,8 +1,9 @@
 // Regional Centers, their vendored services and rates (PLAT-07).
 import { Hono, type Context } from "hono";
-import { and, desc, eq, getTableColumns, inArray, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, inArray, isNotNull, sql, type SQL } from "drizzle-orm";
 import {
   auditEvents,
+  facilities,
   regionalCenters,
   vendorServiceRates,
   vendorServices,
@@ -10,7 +11,7 @@ import {
   type Db,
   type Tx,
 } from "@tendline/db";
-import { worksheetFits, type ClientService, type RegionalCenter, type RegionalCenterDetail, type RegionalCenterSummary, type VendorRate, type VendorService, type VendorServiceList, type VendorServiceRow } from "@tendline/contracts";
+import { worksheetFits, type ClientService, type RegionalCenter, type PartnerServiceList, type PartnerServices, type RegionalCenterDetail, type RegionalCenterSummary, type VendorRate, type VendorService, type VendorServiceList, type VendorServiceRow } from "@tendline/contracts";
 import { changedFields } from "./audit.ts";
 import { type Env, fail, pgCode, UUID, zoneOf } from "./http.ts";
 import { Invalid, parseCenter, parseRate, parseService, parseServiceChange } from "./parse.ts";
@@ -62,6 +63,7 @@ function serviceOut(s: typeof vendorServices.$inferSelect & Pick<VendorService, 
   return {
     id: s.id,
     regionalCenterId: s.regionalCenterId,
+    facilityId: s.facilityId,
     name: s.name,
     vendorNumber: s.vendorNumber,
     serviceCode: s.serviceCode,
@@ -96,7 +98,7 @@ const uses = {
 };
 
 /** Services with every rate, those in use first and then by name: one center's, or with no filter the whole agency's. */
-async function loadServices(tx: Tx, of?: SQL): Promise<VendorService[]> {
+export async function loadServices(tx: Tx, of?: SQL): Promise<VendorService[]> {
   const services = await tx
     .select({ ...getTableColumns(vendorServices), ...uses })
     .from(vendorServices)
@@ -132,15 +134,26 @@ export async function loadDetail(tx: Tx, id: string): Promise<RegionalCenterDeta
 const NOT_FOUND = "No Regional Center with that ID";
 const DOES_NOT_FIT = "The worksheet can't be laid out that way yet, so it does not match. Tell Tendline support first";
 const NO_SERVICE = "No service with that ID";
+const NO_PARTNER = "No community partner with that ID";
+const PARTNER_CODES_TAKEN = "This community partner already has a service with that service code and sub-code";
 const CODES_TAKEN = "This Regional Center already has a service with that vendor number, service code and sub-code";
 const CODES_INVOICED = "A month was invoiced with this service's vendor number and codes, so they are kept. End this service and add a new one";
 const UNIT_USED = "An authorization counts its units this way, so the unit is kept. End this service and add a new one";
 const RATE_SAME_DAY = "This service already has a rate that starts on that date. Remove that rate first, or choose another date.";
 
-async function addService(tx: Tx, c: Context<Env>, centerId: string, { service, rate }: ReturnType<typeof parseService>) {
+/** What a change to a service answers with: its Regional Center, or its partner's services (D-179). */
+async function ownerOf(tx: Tx, s: { regionalCenterId: string | null; facilityId: string | null }): Promise<RegionalCenterDetail | PartnerServices | null> {
+  if (s.regionalCenterId) return loadDetail(tx, s.regionalCenterId);
+  return { services: await loadServices(tx, eq(vendorServices.facilityId, s.facilityId!)) };
+}
+
+/** D-179: a service belongs to a Regional Center or to a community partner place. */
+export type ServiceOwner = { regionalCenterId: string } | { facilityId: string };
+
+export async function addService(tx: Tx, c: Context<Env>, owner: ServiceOwner, { service, rate }: ReturnType<typeof parseService>) {
   const [row] = await tx
     .insert(vendorServices)
-    .values({ ...service, regionalCenterId: centerId, createdBy: c.var.userId })
+    .values({ ...service, ...owner, createdBy: c.var.userId })
     .returning();
   await tx.insert(vendorServiceRates).values({ ...rate, vendorServiceId: row!.id, createdBy: c.var.userId });
   await tx.insert(auditEvents).values(audit(c, "create", "vendor_service", row!.id));
@@ -217,7 +230,7 @@ export function settingsRoutes(db: Db) {
         .values({ ...changes, name: changes.name ?? "", createdBy: c.var.userId })
         .returning();
       await tx.insert(auditEvents).values(audit(c, "create", "regional_center", row!.id));
-      if (first) await addService(tx, c, row!.id, first);
+      if (first) await addService(tx, c, { regionalCenterId: row!.id }, first);
       return row!;
     });
     return c.json(centerOut(created), 201);
@@ -258,10 +271,50 @@ export function settingsRoutes(db: Db) {
     const created = await inTenant(c, async (tx) => {
       const [center] = await tx.select({ id: regionalCenters.id }).from(regionalCenters).where(eq(regionalCenters.id, id));
       if (!center) return null;
-      await addService(tx, c, id, input);
+      await addService(tx, c, { regionalCenterId: id }, input);
       return loadDetail(tx, id);
     });
     return created ? c.json(created, 201) : fail(c, 404, "NOT_FOUND", NOT_FOUND);
+  });
+
+  // D-179: every partner's services, for the authorization form, which offers them beside the center's.
+  r.get("/partner-services", async (c) => {
+    const items = await inTenant(c, async (tx): Promise<PartnerServiceList["items"]> => {
+      const places = await tx.select({ id: facilities.id, name: facilities.name, active: facilities.active }).from(facilities);
+      const byId = new Map(places.map((p) => [p.id, p]));
+      return (await loadServices(tx, isNotNull(vendorServices.facilityId))).map((s) => ({ ...s, partner: byId.get(s.facilityId!)! }));
+    });
+    return c.json({ items } satisfies PartnerServiceList);
+  });
+
+  // D-179: the services a community partner place pays for, with every rate.
+  r.get("/partners/:id/services", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NO_PARTNER);
+    const body = await inTenant(c, async (tx): Promise<PartnerServices | null> => {
+      const [place] = await tx.select({ id: facilities.id }).from(facilities).where(eq(facilities.id, id));
+      return place ? { services: await loadServices(tx, eq(vendorServices.facilityId, id)) } : null;
+    });
+    return body ? c.json(body) : fail(c, 404, "NOT_FOUND", NO_PARTNER);
+  });
+
+  // D-179: a partner's service and its first rate, as at a Regional Center. A vendor number is optional here.
+  r.post("/partners/:id/services", async (c) => {
+    const id = c.req.param("id");
+    if (!UUID.test(id)) return fail(c, 404, "NOT_FOUND", NO_PARTNER);
+    const input = parseService(await c.req.json().catch(() => null), true);
+    try {
+      const body = await inTenant(c, async (tx): Promise<PartnerServices | null> => {
+        const [place] = await tx.select({ id: facilities.id }).from(facilities).where(eq(facilities.id, id));
+        if (!place) return null;
+        await addService(tx, c, { facilityId: id }, input);
+        return { services: await loadServices(tx, eq(vendorServices.facilityId, id)) };
+      });
+      return body ? c.json(body, 201) : fail(c, 404, "NOT_FOUND", NO_PARTNER);
+    } catch (e) {
+      if (pgCode(e) === "23505") return fail(c, 400, "DUPLICATE", PARTNER_CODES_TAKEN);
+      throw e;
+    }
   });
 
   // D-147: every service at every center, for the Services page. The same readers as one center's services.
@@ -271,7 +324,8 @@ export function settingsRoutes(db: Db) {
         .select({ id: regionalCenters.id, name: regionalCenters.name, shortName: regionalCenters.shortName, active: regionalCenters.active })
         .from(regionalCenters);
       const byId = new Map(centers.map((x) => [x.id, x]));
-      return (await loadServices(tx)).map((s) => ({ ...s, center: byId.get(s.regionalCenterId)! }));
+      // D-179: a partner's services are on its own page.
+      return (await loadServices(tx, isNotNull(vendorServices.regionalCenterId))).map((s) => ({ ...s, center: byId.get(s.regionalCenterId!)! }));
     });
     return c.json({ items } satisfies VendorServiceList);
   });
@@ -285,13 +339,15 @@ export function settingsRoutes(db: Db) {
       const detail = await inTenant(c, async (tx) => {
         const [was] = await tx.select().from(vendorServices).where(eq(vendorServices.id, id)).for("update");
         if (!was) return null;
+        // D-179: only a partner's service may have no vendor number.
+        if (was.regionalCenterId && service.vendorNumber === null) throw new Invalid("Enter the vendor number. A Regional Center's service needs one");
         const fields = changedFields(was, service);
         await refuseUsed(tx, id, fields);
         if (service.active === false) await refuseOpen(tx, id);
         if (fields.length) await tx.update(vendorServices).set({ ...service, updatedAt: new Date(), updatedBy: c.var.userId }).where(eq(vendorServices.id, id));
         if (rate) await addRate(tx, c, id, rate);
         if (fields.length || rate) await tx.insert(auditEvents).values(audit(c, "update", "vendor_service", id, { fields, ...(rate && { addedRateFrom: rate.effectiveFrom }) }));
-        return loadDetail(tx, was.regionalCenterId);
+        return ownerOf(tx, was);
       });
       return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", NO_SERVICE);
     } catch (e) {
@@ -310,7 +366,7 @@ export function settingsRoutes(db: Db) {
       if (!svc) return null;
       await addRate(tx, c, id, rate);
       await tx.insert(auditEvents).values(audit(c, "update", "vendor_service", id, { addedRateFrom: rate.effectiveFrom }));
-      return loadDetail(tx, svc.regionalCenterId);
+      return ownerOf(tx, svc);
     });
     return detail ? c.json(detail, 201) : fail(c, 404, "NOT_FOUND", NO_SERVICE);
   });
@@ -329,7 +385,7 @@ export function settingsRoutes(db: Db) {
           .returning({ effectiveFrom: vendorServiceRates.effectiveFrom });
         if (!removed.length) return null;
         await tx.insert(auditEvents).values(audit(c, "update", "vendor_service", id, { removedRateFrom: removed[0]!.effectiveFrom }));
-        return loadDetail(tx, svc.regionalCenterId);
+        return ownerOf(tx, svc);
       });
       return detail ? c.json(detail) : fail(c, 404, "NOT_FOUND", "No rate with that ID");
     } catch (e) {

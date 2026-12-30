@@ -11,7 +11,7 @@ import { PageForm } from "@/components/form-page";
 import { FieldPair, FormSection } from "@/components/record-parts";
 import { useWords } from "@/components/lang";
 import { StateLabel } from "@/components/state-label";
-import { addVendorService, removeRate, saveService, setServiceActive } from "./actions";
+import { addPartnerService, addVendorService, removeRate, saveService, setServiceActive } from "./actions";
 
 type Sent = Record<string, string> | null;
 
@@ -33,10 +33,12 @@ interface NewFields {
   v: Sent;
   at?: string;
   optional?: boolean;
+  /** D-179: a community partner's service, whose vendor number may stay empty. */
+  partner?: boolean;
 }
 
 /** What a new service is and its codes. */
-function NewCodeFields({ v, at = "", optional }: NewFields) {
+function NewCodeFields({ v, at = "", optional, partner }: NewFields) {
   const { t } = useWords();
   const w = t.office.centers;
   const need = !optional;
@@ -44,7 +46,7 @@ function NewCodeFields({ v, at = "", optional }: NewFields) {
     <>
       <NameFields v={v} at={at} optional={!need} />
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-        <TextField label={w.vendorNumber} name={`${at}vendorNumber`} defaultValue={v?.[`${at}vendorNumber`]} required={need} maxLength={20} />
+        <TextField label={w.vendorNumber} name={`${at}vendorNumber`} defaultValue={v?.[`${at}vendorNumber`]} required={need && !partner} maxLength={20} {...(partner ? { hint: w.form.vendorOptional } : {})} />
         <TextField label={w.form.serviceCode} name={`${at}serviceCode`} defaultValue={v?.[`${at}serviceCode`]} required={need} maxLength={20} />
         <TextField label={w.form.subCode} name={`${at}subCode`} defaultValue={v?.[`${at}subCode`]} maxLength={10} />
       </div>
@@ -80,11 +82,13 @@ export function NewServiceFields(p: NewFields) {
  * PLAT-07 (D-131, D-147): one more service a center pays for, on a page of its own. From a center's page
  * the center is known (`centerId`); from Services the person chooses it first, from `centers`, by ID.
  */
-export function NewServiceForm({ back, ...from }: { back: string } & ({ centerId: string } | { centers: Record<string, string> })) {
+export function NewServiceForm({ back, ...from }: { back: string } & ({ centerId: string } | { centers: Record<string, string> } | { partnerId: string })) {
   const { t } = useWords();
   const w = t.office.centers;
+  const partner = "partnerId" in from;
+  const action = "partnerId" in from ? addPartnerService.bind(null, from.partnerId) : addVendorService.bind(null, "centerId" in from ? from.centerId : null);
   return (
-    <PageForm action={addVendorService.bind(null, "centerId" in from ? from.centerId : null)} submitLabel={w.form.addService} done={back}>
+    <PageForm action={action} submitLabel={w.form.addService} done={back}>
       {(v) => (
         <>
           {"centers" in from && (
@@ -93,7 +97,7 @@ export function NewServiceForm({ back, ...from }: { back: string } & ({ centerId
             </FormSection>
           )}
           <FormSection id="service-new" title={w.service}>
-            <NewCodeFields v={v} />
+            <NewCodeFields v={v} partner={partner} />
           </FormSection>
           <FormSection id="service-rate" title={w.rate}>
             <FirstRateFields v={v} />
@@ -150,14 +154,14 @@ function CodeFields({ v, s }: { v: Sent; s: VendorService }) {
   const { t, terms } = useWords();
   const w = t.office.centers;
   const kept = [
-    ...(s.invoiced ? [[w.vendorNumber, s.vendorNumber], [w.form.serviceCode, s.serviceCode], ...(s.subCode ? [[w.form.subCode, s.subCode]] : [])] : []),
+    ...(s.invoiced ? [...(s.vendorNumber ? [[w.vendorNumber, s.vendorNumber]] : []), [w.form.serviceCode, s.serviceCode], ...(s.subCode ? [[w.form.subCode, s.subCode]] : [])] : []),
     ...(s.authorized ? [[w.form.unit, terms.unit[s.unit]]] : []),
   ] as [string, string][];
   return (
     <div className="flex flex-col gap-2">
       {!s.invoiced && (
         <div className={`grid grid-cols-2 gap-4 ${s.authorized ? "sm:grid-cols-3" : "sm:grid-cols-4"}`}>
-          <TextField label={w.vendorNumber} name="vendorNumber" defaultValue={v?.vendorNumber ?? s.vendorNumber} required maxLength={20} />
+          <TextField label={w.vendorNumber} name="vendorNumber" defaultValue={v?.vendorNumber ?? s.vendorNumber ?? ""} required={s.facilityId === null} maxLength={20} {...(s.facilityId ? { hint: w.form.vendorOptional } : {})} />
           <TextField label={w.form.serviceCode} name="serviceCode" defaultValue={v?.serviceCode ?? s.serviceCode} required maxLength={20} />
           <TextField label={w.form.subCode} name="subCode" defaultValue={v?.subCode ?? s.subCode} maxLength={10} />
           {!s.authorized && <ChoiceField label={w.form.unit} name="unit" options={terms.unit} defaultValue={v?.unit ?? s.unit} />}
@@ -184,7 +188,7 @@ export function ServiceForm({ service: s, gap, back }: { service: VendorService;
   // The month the first waiting visit is in: a rate from its first day covers every one of them.
   const suggested = gap?.since ? `${gap.since.slice(0, 7)}-01` : "";
   return (
-    <PageForm action={saveService.bind(null, s.id, suggested)} submitLabel={w.saveService} done={back}>
+    <PageForm action={saveService.bind(null, s.id, suggested, s.facilityId !== null)} submitLabel={w.saveService} done={back}>
       {(v) => (
         <>
           <FormSection id="service-name" title={t.office.centers.service}>
