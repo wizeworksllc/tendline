@@ -56,11 +56,12 @@ interface VisitLine extends Record<string, unknown> {
 
 const heads = (tx: Tx, where: SQL) =>
   tx.execute<Head>(sql`
-    select a.id, a.number, a.start_date::text as start_date, a.end_date::text as end_date, a.units_authorized as units, r.units_period as period, a.status,
-      k.id as client_id, k.first_name, k.last_name, k.uci, r.id as center_id, coalesce(r.short_name, r.name) as center,
+    select a.id, a.number, a.start_date::text as start_date, a.end_date::text as end_date, a.units_authorized as units, coalesce(r.units_period, 'month') as period, a.status,
+      k.id as client_id, k.first_name, k.last_name, k.uci, coalesce(r.id, f.id) as center_id, coalesce(r.short_name, r.name, f.name) as center,
       s.id as service_id, s.name as service, s.service_code as code, s.sub_code, s.unit, s.kind
     from app.authorizations a join app.clients k on k.id = a.client_id join app.vendor_services s on s.id = a.vendor_service_id
-      join app.regional_centers r on r.id = s.regional_center_id
+      -- D-179: a community partner's service names the partner where a center's names the center.
+      left join app.regional_centers r on r.id = s.regional_center_id left join app.facilities f on f.id = s.facility_id
     where not exists (select 1 from app.authorizations n where n.supersedes_id = a.id) and ${where}`);
 
 const linesOf = (tx: Tx, where: SQL) =>

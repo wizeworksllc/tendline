@@ -257,9 +257,12 @@ export const regionalCenters = app.table("regional_centers", {
 export const vendorServices = app.table("vendor_services", {
   id: uuid("id").primaryKey().defaultRandom(),
   tenantId: tenantId(),
-  regionalCenterId: uuid("regional_center_id").notNull(),
+  /** D-179: exactly one of the Regional Center and the community partner place (facility) owns it. */
+  regionalCenterId: uuid("regional_center_id"),
+  facilityId: uuid("facility_id"),
   name: text("name").notNull(),
-  vendorNumber: text("vendor_number").notNull(),
+  /** Needed at a Regional Center; a partner may have none. */
+  vendorNumber: text("vendor_number"),
   serviceCode: text("service_code").notNull(),
   subCode: text("sub_code"),
   unit: text("unit", { enum: SERVICE_UNITS }).notNull(),

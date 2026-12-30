@@ -62,9 +62,9 @@ const authorizationUnitsLow = (tx: Tx) =>
     tx,
     "authorization_units_low",
     sql`select p.id as staff_id, a.id as entity_id, '{}'::jsonb as detail,
-          'authorization_units_low:' || a.id || case when r.units_period = 'month' then ':' || m.month else '' end as dedupe_key
+          'authorization_units_low:' || a.id || case when coalesce(r.units_period, 'month') = 'month' then ':' || m.month else '' end as dedupe_key
         from app.authorizations a cross join (select to_char(current_date, 'YYYY-MM') as month) m
-        join app.vendor_services s on s.id = a.vendor_service_id join app.regional_centers r on r.id = s.regional_center_id
+        join app.vendor_services s on s.id = a.vendor_service_id left join app.regional_centers r on r.id = s.regional_center_id
         cross join lateral (${AUTHORIZATION_PEOPLE}) p(id)
         where ${LIVE_AUTHORIZATION} and a.units_authorized > 0
           and app.units_for_month(a.id, m.month) - app.units_used(a.id, m.month) < a.units_approved * ${AUTH_UNITS_LOW_SHARE}::numeric`,

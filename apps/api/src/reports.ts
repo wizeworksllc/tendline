@@ -74,7 +74,7 @@ import { type Env, fail, UUID, zoneOf } from "./http.ts";
 import { requiredCredentials } from "./staff.ts";
 import { agencyKinds, kindOut } from "./incidents.ts";
 import { dayOf, local, split, viewerToday } from "./time.ts";
-import { unitsUsedIn } from "./units.ts";
+import { unitsPeriodOf, unitsUsedIn } from "./units.ts";
 
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 const round1 = (n: number) => Math.round(n * 10) / 10;
@@ -560,7 +560,7 @@ export function reportRoutes(db: Db) {
         .select({
           a: authorizations,
           used: unitsUsedIn(authorizations.id),
-          unitsPeriod: regionalCenters.unitsPeriod,
+          unitsPeriod: unitsPeriodOf(authorizations.vendorServiceId),
           client: { id: clients.id, firstName: clients.firstName, lastName: clients.lastName },
           service: vendorServices.name,
           unit: vendorServices.unit,
@@ -573,7 +573,8 @@ export function reportRoutes(db: Db) {
         .from(authorizations)
         .innerJoin(clients, eq(clients.id, authorizations.clientId))
         .innerJoin(vendorServices, eq(vendorServices.id, authorizations.vendorServiceId))
-        .innerJoin(regionalCenters, eq(regionalCenters.id, vendorServices.regionalCenterId))
+        // D-179: the individual's center, so a community partner's authorization is listed too.
+        .innerJoin(regionalCenters, eq(regionalCenters.id, clients.regionalCenterId))
         .leftJoin(staff, eq(staff.id, clients.bcbaId))
         .where(
           and(

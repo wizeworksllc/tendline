@@ -29,6 +29,7 @@ import { seedTargets } from "./targets.ts";
 import { seedAudit } from "./audit.ts";
 import { repairVisits, seedVisits } from "./visits.ts";
 import { repairMonthlyUnits } from "./monthly-units.ts";
+import { seedPartnerServices } from "./partner-services.ts";
 import { seedSchedules } from "./schedules.ts";
 import { seedTime } from "./time.ts";
 import { seedTimeOff } from "./time-off.ts";
@@ -446,6 +447,9 @@ export async function seedDev(ownerUrl: string, appUrl: string, sizes: Record<st
       // D-177: authorizations seeded with a total for their dates get units for each month.
       const monthly = await withTenant(owner.db, { tenantId: t.id }, (tx) => repairMonthlyUnits(tx, t.slug));
       if (monthly) lines.push(`${t.slug}: ${monthly} authorizations given units for each month`);
+      // D-179: services community partners pay for, with an authorization on each.
+      const partnerServices = await withTenant(db, { tenantId: t.id }, (tx) => seedPartnerServices(tx, t.slug));
+      if (partnerServices) lines.push(`${t.slug}: ${partnerServices} community partner services with an authorization each`);
       // SCHED-01, SCHED-03, SCHED-04: hours, client times and one repeating booking.
       const hoursSet = await withTenant(db, { tenantId: t.id }, (tx) => seedSchedules(tx, t.slug));
       lines.push(hoursSet ? `${t.slug}: ${hoursSet} hours, client times and series visits` : `${t.slug}: already has hours, left as is`);

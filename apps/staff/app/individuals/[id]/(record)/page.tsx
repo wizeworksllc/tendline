@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getRegionalCenter } from "@/app/regional-centers/data";
+import { authorizationServices } from "../../auth-services";
 import { rights } from "@/lib/rights";
 import { listIncidents } from "@/app/incidents/data";
 import { visitOptions } from "@/app/visits/data";
@@ -27,8 +27,8 @@ export default async function ClientPage({ params }: Props) {
   if (!client || !overview || !team || !contacts) notFound();
   const today = await readerToday();
   const whole = !client.crisisOnly;
-  const [center, diagnoses, coming, goals, incidents, options] = await Promise.all([
-    getRegionalCenter(client.regionalCenter.id),
+  const [{ services }, diagnoses, coming, goals, incidents, options] = await Promise.all([
+    authorizationServices(client),
     whole && can.see.diagnoses ? getDiagnoses(id) : null,
     whole && can.see.visits ? comingVisits(id, today) : null,
     whole && can.see.goals ? getGoals(id) : null,
@@ -40,7 +40,7 @@ export default async function ClientPage({ params }: Props) {
       client={client}
       overview={overview}
       today={today}
-      services={(center?.services ?? []).filter((s) => s.active)}
+      services={services}
       diagnoses={diagnoses}
       team={team}
       contacts={contacts}

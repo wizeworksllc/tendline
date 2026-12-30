@@ -8,7 +8,7 @@ import { renewalNote } from "../lib/renewal";
 const auth = (over: Partial<Authorization> = {}): Authorization => ({
   id: "a1",
   number: "37785410",
-  service: { id: "s1", name: "Crisis behavior consultation", vendorNumber: "HK7710", serviceCode: "620", subCode: null, unit: "15min" },
+  service: { id: "s1", name: "Crisis behavior consultation", vendorNumber: "HK7710", serviceCode: "620", subCode: null, unit: "15min", partner: null },
   startDate: "2026-09-10",
   endDate: "2027-03-11",
   unitsAuthorized: 96,

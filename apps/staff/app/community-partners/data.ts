@@ -1,4 +1,4 @@
-import type { FacilityHours, FacilityList, FacilitySessionList, PartnerDetail, PartnerPlaces } from "@tendline/contracts";
+import type { CenterAuthorizations, FacilityHours, FacilityList, FacilitySessionList, PartnerDetail, PartnerPlaces, PartnerServiceList, PartnerServices } from "@tendline/contracts";
 import { cache } from "react";
 import { api } from "@/lib/api";
 
@@ -36,4 +36,27 @@ export const getSessions = cache(async (facilityId: string): Promise<FacilitySes
   const res = await api(`/facility-sessions?facility=${encodeURIComponent(facilityId)}`);
   if (!res.ok) throw new Error(`GET /facility-sessions failed with ${res.status}`);
   return (await res.json()) as FacilitySessionList;
+});
+
+/** D-179: the services this partner pays for, with every rate; null when there is no such place. */
+export const getPartnerServices = cache(async (id: string): Promise<PartnerServices | null> => {
+  const res = await api(`/settings/partners/${encodeURIComponent(id)}/services`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`GET /settings/partners/:id/services failed with ${res.status}`);
+  return (await res.json()) as PartnerServices;
+});
+
+/** AUTH-04, D-179: every authorization on this partner's services; null when there is no such place. */
+export const getPartnerAuthorizations = cache(async (id: string): Promise<CenterAuthorizations | null> => {
+  const res = await api(`/partners/${encodeURIComponent(id)}/authorizations`);
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`GET /partners/:id/authorizations failed with ${res.status}`);
+  return (await res.json()) as CenterAuthorizations;
+});
+
+/** D-179: every partner's services, which the authorization form offers beside the center's. */
+export const getPartnerServiceList = cache(async (): Promise<PartnerServiceList> => {
+  const res = await api("/settings/partner-services");
+  if (!res.ok) throw new Error(`GET /settings/partner-services failed with ${res.status}`);
+  return (await res.json()) as PartnerServiceList;
 });

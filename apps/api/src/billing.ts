@@ -338,7 +338,8 @@ export function billingRoutes(db: Db, opts: BillingOptions) {
             .select({
               auth: { id: authorizations.id, number: authorizations.number, startDate: authorizations.startDate, endDate: authorizations.endDate, unitsAuthorized: authorizations.unitsAuthorized },
               client: { id: clients.id, firstName: clients.firstName, lastName: clients.lastName, uci: clients.uci },
-              service: { name: vendorServices.name, vendorNumber: vendorServices.vendorNumber, serviceCode: vendorServices.serviceCode, subCode: vendorServices.subCode, unit: vendorServices.unit },
+              // A Regional Center's service always has a vendor number (migration 0197).
+              service: { name: vendorServices.name, vendorNumber: sql<string>`${vendorServices.vendorNumber}`, serviceCode: vendorServices.serviceCode, subCode: vendorServices.subCode, unit: vendorServices.unit },
             })
             .from(authorizations)
             .innerJoin(clients, eq(clients.id, authorizations.clientId))

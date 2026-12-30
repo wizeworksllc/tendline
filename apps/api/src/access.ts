@@ -52,6 +52,7 @@ const RULES: Rule[] = [ // slop-ok: the route table, not a value list
 
   // VISIT-17 (D-111): Community partners for the office. The handler leaves out what the reader's roles do not see.
   [READ, p("/partners(/:id)?"), need("settings", "read")],
+  [READ, p("/partners/:id/authorizations"), needAll("authorizations", "read")],
 
   // Clients and what hangs off them.
   [["POST"], p("/clients/search"), need("client_details", "read")],

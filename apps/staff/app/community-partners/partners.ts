@@ -2,7 +2,7 @@
 // (facilities) and the customers billed directly (private pay). A place whose
 // bills go to a customer shows once, as the place. Also what the list and one
 // partner say to do next. Pure, so the test can hold made-up data.
-import type { CustomerSummary, FacilitySession, PartnerDetail, PartnerTab, PartnerKind, PartnerPlace, SessionToFix } from "@tendline/contracts";
+import type { CenterAuthorizationView, CustomerSummary, FacilitySession, PartnerDetail, PartnerTab, PartnerKind, PartnerPlace, SessionToFix } from "@tendline/contracts";
 import { staffFormat, staffWords, terms, type Lang } from "@tendline/i18n";
 import type { ActLine } from "@/components/act-list";
 import type { Tone } from "@/components/state-label";
@@ -13,6 +13,13 @@ export type Partner = { place: PartnerPlace; customer: null } | { place: null; c
 export const partnerPage = (id: string) => `/community-partners/${id}`;
 /** D-161: a tab's own address. */
 export const partnerTab = (id: string, tab: PartnerTab) => (tab === "overview" ? partnerPage(id) : `${partnerPage(id)}/${tab}`);
+export const partnerAuthorizations = (id: string, view: CenterAuthorizationView) => `${partnerTab(id, "authorizations")}${view === "all" ? "" : `?view=${view}`}`;
+/** D-179: the addresses of a partner's services: Add, the side panel of one, and its form. */
+export const partnerForm = {
+  newService: (id: string) => `${partnerPage(id)}/services/new`,
+  service: (id: string, serviceId: string) => `${partnerPage(id)}/services/${serviceId}`,
+  editService: (id: string, serviceId: string) => `${partnerPage(id)}/services/${serviceId}/edit`,
+};
 /** The key of a session's line in To do. */
 export const fixForm = (sessionId: string) => `fix-${sessionId}`;
 /** D-131: a session's form pages, ids only: Change for one booked, Fix for one whose day has passed. */

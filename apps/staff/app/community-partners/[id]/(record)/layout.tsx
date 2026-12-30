@@ -10,7 +10,7 @@ import { RecordTabs } from "@/components/record-tabs";
 import { SetUp } from "@/components/settings/set-up";
 import { getWords } from "@/lib/lang";
 import { rights } from "@/lib/rights";
-import { getPartner, getSessions } from "../../data";
+import { getPartner, getPartnerAuthorizations, getPartnerServices, getSessions } from "../../data";
 import { partnerPage, partnerTab, partnerTodo } from "../../partners";
 import { PartnerMenu } from "../partner-menu";
 import { partnerIncidents } from "../partner-incidents";
@@ -25,18 +25,23 @@ export default async function PartnerLayout({ params, children }: { params: Prom
   if (!one) notFound();
   const f = one.facility;
   const scope = { of: "facility", id } as const;
-  const [logs, notes, incidents, sessions] = await Promise.all([
+  const [logs, notes, incidents, sessions, services, auths] = await Promise.all([
     can.see.visits ? recentLogs(scope) : null,
     can.see.notes ? recentNotes(scope) : null,
     one.incidents ? partnerIncidents(id) : null,
     // Sessions are part of the schedule, which billing does not read.
     can.see.visits ? getSessions(id) : null,
+    getPartnerServices(id),
+    can.see.authorizations ? getPartnerAuthorizations(id) : null,
   ]);
   // null: the reader may not open it.
   const counts: Record<Exclude<PartnerTab, "overview">, number | null> = {
     individuals: one.individuals.length,
     "service-logs": logs && logs.total,
     notes: notes && notes.total,
+    // D-179: what the partner pays for, and the authorizations on it.
+    authorizations: auths && auths.items.length,
+    services: services && services.services.length,
     incidents: incidents && incidents.counts.all,
     sessions: sessions && sessions.items.length,
   };

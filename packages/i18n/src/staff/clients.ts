@@ -165,7 +165,7 @@ const en = {
     addAuthorization: "Add authorization",
     addAuthorizationTitle: "Add an authorization",
     addAuthorizationText: (center: string) =>
-      `Copy it from the ${center} purchase of service. If the terms change later, add a new version; this one is kept as it is.`,
+      `Copy it from the ${center} purchase of service, or from the community partner's. If the terms change later, add a new version; this one is kept as it is.`,
     authNumber: "Authorization number",
     unitsAuthorized: "Units authorized",
     unitsHint: "In the service's unit",
@@ -182,6 +182,8 @@ const en = {
     startDate: "Start date",
     endDate: "End date",
     serviceOption: (name: string, code: string, unit: string) => `${name} (${code}, per ${unit.toLowerCase()})`,
+    /** D-179: a service a community partner pays for, named after the partner. */
+    partnerServiceOption: (partner: string, option: string) => `${partner}: ${option}`,
     changeTerms: "Change terms",
     changeTitle: (number: string) => `Change authorization ${number}`,
     changeText: (next: number, current: number) =>
@@ -1288,7 +1290,7 @@ const es: Words = {
     addAuthorization: "Agregar autorización",
     addAuthorizationTitle: "Agregar una autorización",
     addAuthorizationText: (center) =>
-      `Cópiela de la orden de compra de servicios de ${center}. Si los términos cambian después, agregue una versión nueva; esta se guarda tal como está.`,
+      `Cópiela de la orden de compra de servicios de ${center}, o de la del socio comunitario. Si los términos cambian después, agregue una versión nueva; esta se guarda tal como está.`,
     authNumber: "Número de autorización",
     unitsAuthorized: "Unidades autorizadas",
     unitsHint: "En la unidad del servicio",
@@ -1303,6 +1305,7 @@ const es: Words = {
     startDate: "Fecha de inicio",
     endDate: "Fecha de fin",
     serviceOption: (name, code, unit) => `${name} (${code}, por ${unit.toLowerCase()})`,
+    partnerServiceOption: (partner, option) => `${partner}: ${option}`,
     changeTerms: "Cambiar términos",
     changeTitle: (number) => `Cambiar la autorización ${number}`,
     changeText: (next, current) =>

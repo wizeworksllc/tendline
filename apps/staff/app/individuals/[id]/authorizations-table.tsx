@@ -31,8 +31,9 @@ export function authColumns(t: StaffWords): Record<AuthKey, SortColumn<AuthKey>>
 /** On a tablet the number is under the service, so the row's buttons keep their room. */
 const NUMBER = "@xl:@max-4xl:hidden";
 
+/** D-179: a community partner's service names the partner; it may have no vendor number. */
 const serviceCodes = (a: Authorization) =>
-  `${a.service.vendorNumber}, ${a.service.serviceCode}${a.service.subCode ? `-${a.service.subCode}` : ""}`;
+  [a.service.partner?.name, a.service.vendorNumber, `${a.service.serviceCode}${a.service.subCode ? `-${a.service.subCode}` : ""}`].filter(Boolean).join(", ");
 
 /** replacedBy: the version that took this one's place (AUTH-07). */
 async function AuthStatus({ a, replacedBy, today }: { a: Authorization; replacedBy?: Authorization; today: string }) {

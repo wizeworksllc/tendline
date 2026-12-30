@@ -73,7 +73,9 @@ export default async function AuthorizationPage({ params }: { params: Promise<{ 
               { label: w.service, value: a.service.name },
               { label: w.one.number, value: <span className="font-mono">{a.number}</span> },
               { label: w.one.code, value: <span className="font-mono">{a.service.subCode ? `${a.service.serviceCode}-${a.service.subCode}` : a.service.serviceCode}</span> },
-              { label: w.one.vendor, value: <span className="font-mono">{a.service.vendorNumber}</span> },
+              ...(a.service.vendorNumber ? [{ label: w.one.vendor, value: <span className="font-mono">{a.service.vendorNumber}</span> }] : []),
+              // D-179: a community partner pays for this service.
+              ...(a.service.partner ? [{ label: t.office.services.whoPays, value: <Link href={`/community-partners/${a.service.partner.id}`} className="link link-primary font-semibold">{a.service.partner.name}</Link> }] : []),
               { label: w.center, value: roleCan(roles, "settings", "read") ? <Link href={`/regional-centers/${row.center.id}`} className="link link-primary font-semibold" title={row.center.name}>{center}</Link> : <span title={row.center.name}>{center}</span> },
               { label: w.one.dates, value: w.one.range(f.date(a.startDate), f.date(a.endDate)) },
               { label: t.clients.field.bcba, value: row.bcba?.name ?? w.one.noBcba },
