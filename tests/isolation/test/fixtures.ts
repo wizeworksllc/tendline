@@ -19,6 +19,7 @@ import {
   contentPortalNotices,
   facilityShifts,
   visitSeries,
+  visitGroups,
   staffAvailability,
   timeEntries,
   timeKinds,
@@ -324,6 +325,12 @@ export const fixtures: Record<string, Fixture> = {
       .insert(visitSeries)
       .values({ clientId: a!.clientId, authorizationId: authorization, staffId: person, weekdays: [1, 3], everyWeeks: 1, firstDay: "2100-01-04", visitCount: 4, startTime: "09:00", endTime: "10:00", ...withTenantId(tenantId) })
       .returning({ id: visitSeries.id });
+    return r!.id;
+  },
+  visit_groups: async (tx, tenantId) => {
+    const facility = await fixtures.facilities!(tx, tenantId);
+    const person = await fixtures.staff!(tx, tenantId);
+    const [r] = await tx.insert(visitGroups).values({ staffId: person, facilityId: facility, ...withTenantId(tenantId) }).returning({ id: visitGroups.id });
     return r!.id;
   },
   staff_availability: async (tx, tenantId) => {
