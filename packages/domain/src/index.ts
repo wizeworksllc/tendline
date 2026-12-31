@@ -19,3 +19,4 @@ export { commuteOff, mileageCents, mileageEdited, tripStart, workedOutMiles } fr
 export type { TripRules } from "./mileage.ts";
 export { authorizedInMonth, monthsCovered, usageResult, usageTotals } from "./usage.ts";
 export type { AuthorizationTerms, CardUnit, UsageTotal } from "./usage.ts";
+export { dayTimes, minutesFrom, type DayRow, type DayTime } from "./visit-day.ts";

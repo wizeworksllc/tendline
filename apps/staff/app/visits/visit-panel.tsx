@@ -8,6 +8,7 @@ import { Download, NotebookPen } from "@tendline/ui/icons";
 import { LogTemplate } from "@tendline/ui/log-template";
 import { PageNote } from "@tendline/ui/page-note";
 import { SidePanelAnswers, SidePanelBody, SidePanelFoot, SidePanelRows, SidePanelSection } from "@tendline/ui/side-panel";
+import { VisitDay } from "@tendline/ui/visit-day";
 import { VisitSteps } from "@tendline/ui/visit-steps";
 import { LogCosts } from "@/components/service-logs/log-costs";
 import { MaskedUci } from "@/components/masked-uci";
@@ -17,7 +18,7 @@ import { ViewPanel } from "@/components/view-panel";
 import { fullName } from "@/lib/clients";
 import { goalValue } from "@/lib/goals";
 import { getWords } from "@/lib/lang";
-import { canEditVisit, hasPassed, LOGS, logTemplateHref, typedOpen } from "@/lib/service-logs";
+import { canEditVisit, hasPassed, LOGS, logTemplateHref, openLogHref, typedOpen } from "@/lib/service-logs";
 import { distance, flagNote, flagReason, lasted, stageState } from "@/lib/visits";
 import { readerNow } from "@/lib/zone";
 import { ApproveButton, ReopenDialog, SavePlaceDialog, SendBackDialog, SubmitLogButton } from "./decisions";
@@ -241,6 +242,12 @@ export async function VisitPanel({
         {queue === "review" && !can.approve && <p className="text-secondary">{r.whoReviews.trim()}</p>}
 
         {visit}
+        {/* VISIT-38 (D-180): the other visits of its day at one location. */}
+        {v.group && v.group.visits.length > 1 && (
+          <SidePanelSection title={visitFormWords(lang).dayTitle(v.group.facility.name)}>
+            <VisitDay lang={lang} group={v.group} current={v.id} href={(id) => openLogHref(id)} linkAs={Link} />
+          </SidePanelSection>
+        )}
         {log ?? noLog}
         {costs}
 

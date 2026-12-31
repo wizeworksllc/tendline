@@ -30,6 +30,7 @@ import {
   SERVICE_LOG_PLACES,
   STANDARD_LOG_FIELDS,
   VISIT_CHANGE_SCOPES,
+  VISIT_GROUP_SCOPES,
   WEEKDAYS,
   type BookedVisit,
   type LocalTime,
@@ -41,6 +42,7 @@ import {
   type ServiceLogPlace,
   type VisitChangeScope,
   type VisitDetail,
+  type VisitGroupScope,
   type VisitOptions,
   type Weekday,
 } from "@tendline/contracts";
@@ -54,6 +56,7 @@ import { LogTemplate } from "../log-template/log-template";
 import { PageNote } from "../page-note/page-note";
 import { FieldPair, FormSection } from "../record-parts/record-parts";
 import { CostAdd, CostsDraft, useCostDraft } from "../visit-costs/visit-costs";
+import { GroupForm } from "./group-form";
 import { LogField } from "./log-field";
 import type { VisitAnswer, VisitSend } from "./payload";
 
@@ -70,7 +73,7 @@ function clientsWith(options: VisitOptions, visit: VisitDetail | null): Client[]
   const a = visit.authorization;
   const authorizations = own.authorizations.some((x) => x.id === a.id)
     ? own.authorizations
-    : [{ id: a.id, number: a.number, serviceName: visit.service.name, unit: visit.service.unit, startDate: a.startDate, endDate: a.endDate, unitsLeft: Math.max(0, a.unitsApproved - a.unitsUsed), unitsPeriod: a.unitsPeriod, kind: visit.service.kind, regionalCenterId: null, facilityId: null }, ...own.authorizations];
+    : [{ id: a.id, number: a.number, serviceId: visit.group?.serviceId ?? "", serviceName: visit.service.name, unit: visit.service.unit, startDate: a.startDate, endDate: a.endDate, unitsLeft: Math.max(0, a.unitsApproved - a.unitsUsed), unitsPeriod: a.unitsPeriod, kind: visit.service.kind, regionalCenterId: null, facilityId: null }, ...own.authorizations];
   return [...options.clients.filter((c) => c.id !== own.id), { ...own, authorizations }];
 }
 
@@ -137,6 +140,9 @@ export function VisitForm({ lang, options, visit, start = {}, now, self, templat
   const [v, setV] = useState(first);
   const [placeSet, setPlaceSet] = useState(visit !== null);
   const [many, setMany] = useState(false);
+  // VISIT-38 (D-180): several individuals at one location, or, on a visit of such a day, the whole day.
+  const [several, setSeveral] = useState(false);
+  const [dayScope, setDayScope] = useState<VisitGroupScope>("one");
   const [scope, setScope] = useState<VisitChangeScope>("one");
   const [days, setDays] = useState<string[] | null>(null);
   const [every, setEvery] = useState<SeriesEvery>(1);
@@ -152,7 +158,7 @@ export function VisitForm({ lang, options, visit, start = {}, now, self, templat
   /** The visit is saved; only its miles and expenses are left. */
   const saved = useRef<{ id: string; made: number; day: string } | null>(null);
   const answers = useRef<HTMLDivElement>(null);
-  const changed = many || JSON.stringify(v) !== JSON.stringify(first);
+  const changed = many || several || JSON.stringify(v) !== JSON.stringify(first);
   const { leave, close } = useFormModal(() => (changed && !saved.current) || draft.typed());
 
   /** Something the API was asked about changed, so what it answered no longer counts. */
@@ -180,6 +186,28 @@ export function VisitForm({ lang, options, visit, start = {}, now, self, templat
   }
 
   const typedTimes = visit?.checkInMethod === "typed";
+  const severalBox = !visit && (
+    <div className="flex flex-col gap-1 max-sm:py-2">
+      <Checkbox checked={several} onChange={(e) => { setSeveral(e.target.checked); setMany(false); set({}); }} color="primary" aria-describedby={`${id}-several`}>
+        {w.several}
+      </Checkbox>
+      <p id={`${id}-several`} className="field-description ps-7">{w.severalHint}</p>
+    </div>
+  );
+  const dayChoice = visit?.group && !typedTimes && (
+    <Fieldset>
+      <FieldsetLegend>{w.which}</FieldsetLegend>
+      <RadioGroup value={dayScope} onValueChange={(x) => setDayScope(x as VisitGroupScope)} color="primary" className="flex-row flex-wrap gap-x-5 gap-y-1">
+        {VISIT_GROUP_SCOPES.map((s) => (
+          <RadioOption key={s} value={s} className="max-sm:min-h-11">{s === "one" ? w.scopeOne : w.scopeDay(visit.group!.visits.length)}</RadioOption>
+        ))}
+      </RadioGroup>
+      <p className="field-description">{w.scopeHint}</p>
+    </Fieldset>
+  );
+  if (several || dayScope === "day") {
+    return <GroupForm lang={lang} options={options} visit={dayScope === "day" ? visit : null} start={start} now={now} self={self} top={severalBox || dayChoice} send={send} failed={failed} onSaved={onSaved} footStart={footStart} />;
+  }
   const later = scope === "later";
   /** Several visits at once: each has a log of its own. */
   const each = many || later;
@@ -236,6 +264,8 @@ export function VisitForm({ lang, options, visit, start = {}, now, self, templat
   return (
     <form onSubmit={submit} className="flex min-h-0 flex-auto flex-col">
       <FormModalBody>
+        {severalBox}
+        {dayChoice}
         {visit?.series && visit.series.later > 0 && !typedTimes && (
           <Fieldset>
             <FieldsetLegend>{w.which}</FieldsetLegend>

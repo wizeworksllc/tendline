@@ -1,12 +1,19 @@
-import type { BookedVisit, VisitInput, VisitSeriesInput } from "@tendline/contracts";
+import type { BookedVisit, VisitGroupInput, VisitInput, VisitSeriesInput } from "@tendline/contracts";
 
-/** What the form sends: a new visit, a weekly set of them, or changes to one. */
-export type VisitSend = { path: "/visits"; method: "POST"; body: VisitInput } | { path: "/visits/series"; method: "POST"; body: VisitSeriesInput } | { path: `/visits/${string}`; method: "PATCH"; body: VisitInput };
+/** What the form sends: a new visit, a weekly set of them, a day of them at one location (VISIT-38), or changes to one or to that day. */
+export type VisitSend =
+  | { path: "/visits"; method: "POST"; body: VisitInput }
+  | { path: "/visits/series"; method: "POST"; body: VisitSeriesInput }
+  | { path: "/visits/groups"; method: "POST"; body: VisitGroupInput }
+  | { path: `/visits/groups/${string}`; method: "PATCH"; body: VisitGroupInput }
+  | { path: `/visits/${string}`; method: "PATCH"; body: VisitInput };
 
-const PATH = /^\/visits(\/series|\/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12})?$/i;
-/** What came from the browser, only if it is one of the three things this form sends. */
+const ID = "[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}";
+const PATH = new RegExp(`^/visits(/series|/groups|/groups/${ID}|/${ID})?$`, "i");
+const NEW = new Set(["/visits", "/visits/series", "/visits/groups"]);
+/** What came from the browser, only if it is one of the things this form sends. */
 export function visitRequest(what: VisitSend): { path: string; init: { method: string; body: string } } {
-  if (!PATH.test(what.path) || what.method !== (what.path === "/visits" || what.path === "/visits/series" ? "POST" : "PATCH")) throw new Error("Not a visit to save");
+  if (!PATH.test(what.path) || what.method !== (NEW.has(what.path) ? "POST" : "PATCH")) throw new Error("Not a visit to save");
   return { path: what.path, init: { method: what.method, body: JSON.stringify(what.body) } };
 }
 

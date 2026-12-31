@@ -55,13 +55,13 @@ Not open source. Used over the network.
 | Google Calendar, Microsoft 365 | Calendar add-on only (CAL, D-86) | Each person's own account | No: an event names no client |
 | OpenFreeMap | Map pictures on dev and staging only (made-up data) | Free | No: never used with real data |
 
-## Every package (129)
+## Every package (134)
 
 The npm packages the apps run, from each app's own dependencies, as `scripts/runtime-deps.mjs` walks them; optional peers (Vitest, Playwright) are left out. Native builds per operating system are in the programs table.
 
 | Licence | Packages |
 | --- | --- |
-| MIT | 77 |
+| MIT | 82 |
 | Apache-2.0 | 24 |
 | ISC | 11 |
 | BSD-3-Clause | 6 |
@@ -88,6 +88,10 @@ The npm packages the apps run, from each app's own dependencies, as `scripts/run
 | @better-auth/telemetry | 1.7.32 | MIT | https://www.better-auth.com |
 | @better-auth/utils | 0.5.3 | MIT | https://github.com/better-auth/utils |
 | @better-fetch/fetch | 1.3.3 | MIT | https://github.com/better-auth/better-fetch |
+| @dnd-kit/accessibility | 3.1.1 | MIT | https://github.com/clauderic/dnd-kit |
+| @dnd-kit/core | 6.3.1 | MIT | https://github.com/clauderic/dnd-kit |
+| @dnd-kit/sortable | 8.0.0 | MIT | https://github.com/clauderic/dnd-kit |
+| @dnd-kit/utilities | 3.2.2 | MIT | https://github.com/clauderic/dnd-kit |
 | @floating-ui/core | 1.8.0 | MIT | https://floating-ui.com |
 | @floating-ui/dom | 1.8.0 | MIT | https://floating-ui.com |
 | @floating-ui/react-dom | 2.1.9 | MIT | https://floating-ui.com/docs/react-dom |
@@ -137,6 +141,7 @@ The npm packages the apps run, from each app's own dependencies, as `scripts/run
 | @wizeworks/silicaui | 0.62.0 | MIT | https://silicaui.com |
 | @wizeworks/silicaui-builder | 0.62.0 | MIT | https://silicaui.com |
 | @wizeworks/silicaui-charts | 0.62.0 | MIT | https://silicaui.com |
+| @wizeworks/silicaui-dnd | 0.62.0 | MIT | https://silicaui.com |
 | @wizeworks/silicaui-html | 0.62.0 | MIT | https://silicaui.com |
 | @wizeworks/silicaui-panels | 0.62.0 | MIT | https://silicaui.com |
 | @wizeworks/silicaui-react | 0.62.0 | MIT | https://silicaui.com |
@@ -199,7 +204,7 @@ The npm packages the apps run, from each app's own dependencies, as `scripts/run
 | styled-jsx | 5.1.6 | MIT | https://github.com/vercel/styled-jsx |
 | tailwindcss | 4.3.5 | MIT | https://tailwindcss.com |
 | tinyqueue | 3.0.0 | ISC | https://github.com/mourner/tinyqueue |
-| tslib | 1.14.1, 2.3.0 | 0BSD | https://www.typescriptlang.org/ |
+| tslib | 1.14.1, 2.9.1, 2.3.0 | 0BSD | https://www.typescriptlang.org/ |
 | uqr | 0.1.3 | MIT | https://github.com/unjs/uqr#readme |
 | use-sync-external-store | 1.7.0 | MIT | https://github.com/react/react |
 | zod | 4.6.7 | MIT | https://zod.dev |

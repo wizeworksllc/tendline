@@ -45,7 +45,7 @@ The H.E.L.P. card has no QR code: it is for police and emergency crews (D-113). 
 | Schedule | Check-in within a window around the scheduled time (default ±60 min) | `OFF_SCHEDULE` (informational) |
 | Duration | Check-out follows check-in; the visit lasts half to one and a half times its booked length (until each service has its own limits) | `DURATION_UNUSUAL` |
 | Manual check-in | No code scan; reason given | `MANUAL_CHECKIN` (always flagged) |
-| Facility check-in | Method `site`, only for a visit that names a facility, and every facility session (training or consulting for the facility's staff, with no client). No code check; the location check uses the facility's map point and radius instead of the client's home | Location flags as above |
+| Facility check-in | Method `site`, only for a visit that names a facility, and every facility session (training or consulting for the facility's staff, with no client). No code check; the location check uses the facility's map point and radius instead of the client's home. A visit of a day at one location (VISIT-38, D-180) with no reading from the phone is checked at the point an earlier visit of the day checked in at | Location flags as above |
 | Device clock | Device time within 5 min of server time when online; offline items checked on sync | `CLOCK_SKEW` |
 | Mileage edit | Claimed miles differ from the calculated miles by more than `mileage_flag_percent`, or miles are claimed with no calculated value. Going back to the calculated miles takes the flag off | `MILEAGE_EDITED` |
 

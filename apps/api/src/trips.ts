@@ -2,7 +2,7 @@
 // (EXP-01, EXP-02, EXP-04, Q-29). Recorded at check-in from the routing
 // adapter; the consultant may claim different miles until they are paid, and
 // the office may on a visit (D-164, D-175).
-import { and, desc, eq, isNotNull, lte, ne, sql, type SQL } from "drizzle-orm";
+import { and, desc, eq, inArray, isNotNull, lte, ne, sql, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { clients, facilities, facilitySessions, mileageRates, staff, trips, visits, type Tx } from "@tendline/db";
 import type { AgencyRules, GeoPoint, VisitFlag, VisitTrip } from "@tendline/contracts";
@@ -116,7 +116,9 @@ export async function recordTrip(tx: Tx, routing: RoutingAdapter, stop: Stop, to
       : start === "home" && person?.lat != null && person.lng != null
         ? { lat: person.lat, lng: person.lng }
         : null;
-  const road = start !== "none" && fromPoint && to ? await routing.roadMiles(fromPoint, to) : null;
+  // VISIT-38 (D-180): from one visit of a day at one location to the next, nobody drives: the day's drive is on its first visit.
+  const stayed = start === "visit" && stop.kind === "visit" && (await sameDay(tx, stop.id, prev!.id));
+  const road = stayed ? { miles: 0, estimated: false } : start !== "none" && fromPoint && to ? await routing.roadMiles(fromPoint, to) : null;
   const commute = person?.commute ?? 0;
   const calculated = workedOutMiles(start, road?.miles ?? null, commute, rules);
   const trip = {
@@ -147,6 +149,12 @@ export async function recordTrip(tx: Tx, routing: RoutingAdapter, stop: Stop, to
   const differs = calculated !== null && claimedMiles !== calculated;
   await tx.update(trips).set({ ...trip, claimedMiles, editReason: typed.editReason ?? (differs ? BEFORE : null), updatedAt: new Date() }).where(eq(trips.id, typed.id));
   return typed.claimedMiles > 0 && calculated !== null && mileageEdited(calculated, claimedMiles, rules) ? { code: "MILEAGE_EDITED", workedOutMiles: calculated, claimedMiles } : null;
+}
+
+/** VISIT-38: two visits booked in the same day at one location. */
+async function sameDay(tx: Tx, a: string, b: string): Promise<boolean> {
+  const rows = await tx.select({ group: visits.groupId }).from(visits).where(inArray(visits.id, [a, b]));
+  return rows.length === 2 && rows[0]!.group !== null && rows[0]!.group === rows[1]!.group;
 }
 
 /** The reason kept for miles typed before anything could be worked out. */
