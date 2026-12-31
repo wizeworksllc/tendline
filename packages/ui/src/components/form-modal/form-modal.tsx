@@ -17,8 +17,8 @@ interface Modal {
   leave: () => void;
   /** Close now: it is saved. */
   close: () => void;
-  /** Whether something typed would be lost, asked when the person leaves. */
-  guard: (typed: () => boolean) => void;
+  /** Whether something typed would be lost, asked when the person leaves. Gives back how to stop asking it. */
+  guard: (typed: () => boolean) => () => void;
   asking: ReactNode;
 }
 const Context = createContext<Modal | null>(null);
@@ -59,7 +59,8 @@ const WIDTH = { short: "max-w-[460px]", mid: "max-w-[520px]", wide: "max-w-[640p
  * Escape, the X and Cancel ask first when something was typed, in the same modal, never in a second one.
  */
 export function FormModal({ title, sub, size = "long", fill = false, words: w, onClose, children }: { title: ReactNode; sub?: ReactNode; size?: keyof typeof WIDTH; fill?: boolean; words: FormModalWords; onClose: () => void; children: ReactNode }) {
-  const typed = useRef<() => boolean>(() => false);
+  // Each form inside asks for itself: a form that swaps in another form (VISIT-38) keeps both asking until one goes.
+  const typed = useRef(new Set<() => boolean>());
   const [asking, setAsking] = useState(false);
   const keep = useRef<HTMLButtonElement>(null);
   const inside = useRef<HTMLDivElement>(null);
@@ -73,11 +74,12 @@ export function FormModal({ title, sub, size = "long", fill = false, words: w, o
   const modal = useMemo<Modal>(
     () => ({
       guard: (now) => {
-        typed.current = now;
+        typed.current.add(now);
+        return () => typed.current.delete(now);
       },
       close: onClose,
       leave: () => {
-        if (!typed.current()) return onClose();
+        if (![...typed.current].some((now) => now())) return onClose();
         setAsking(true);
         requestAnimationFrame(() => keep.current?.focus());
       },
@@ -96,7 +98,7 @@ export function FormModal({ title, sub, size = "long", fill = false, words: w, o
 
   return (
     <Dialog open disablePointerDismissal onOpenChange={(open: boolean) => !open && modal.leave()}>
-      <DialogContent initialFocus={first} data-form-modal={fill ? "fill" : ""} className={`flex max-h-[calc(100dvh-3rem)] w-full flex-col gap-0 overflow-hidden p-0 ${WIDTH[size]}`}>
+      <DialogContent initialFocus={first} data-form-modal={fill ? "fill" : ""} className={`flex max-h-[calc(100dvh-3rem)] w-full flex-col gap-0 overflow-hidden p-0 ${WIDTH[size]} has-[[data-form-wide]]:max-w-[1040px]`}>
         <header className="flex shrink-0 items-start justify-between gap-3 border-b border-base-300 px-4 py-4 sm:px-6">
           <div className="flex min-w-0 flex-col gap-0.5">
             <span ref={heading} tabIndex={-1} className="outline-none">

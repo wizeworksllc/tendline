@@ -553,6 +553,8 @@ export const visits = app.table("visits", {
   payPeriodId: uuid("pay_period_id"),
   /** 0120 (SCHED-01): the repeating booking this visit came from. */
   seriesId: uuid("series_id"),
+  /** 0198 (VISIT-38): the day at one location this visit was booked in, with other individuals. */
+  groupId: uuid("group_id"),
   /** 0184 (D-128): when and by whom the service log was last submitted. */
   submittedAt: timestamp("submitted_at", { withTimezone: true }),
   submittedBy: uuid("submitted_by"),
@@ -1937,6 +1939,16 @@ export const visitSeries = app.table("visit_series", {
   visitCount: smallint("visit_count"),
   startTime: time("start_time").notNull(),
   endTime: time("end_time").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  createdBy: uuid("created_by"),
+});
+
+/** 0198 (VISIT-38, D-180): visits booked together, one after another, for several individuals at one location. Its visits carry group_id. */
+export const visitGroups = app.table("visit_groups", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  tenantId: tenantId(),
+  staffId: uuid("staff_id").notNull(),
+  facilityId: uuid("facility_id").notNull(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   createdBy: uuid("created_by"),
 });

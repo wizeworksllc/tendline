@@ -55,6 +55,7 @@ import { recordedBehaviors } from "./behavior.ts";
 import { availabilityWarnings, facilityWarning } from "./availability.ts";
 import { hoursOf } from "./facilities.ts";
 import { timeOffWarning, whoIsOff } from "./time-off.ts";
+import { groupOf } from "./visit-groups.ts";
 import { detailColumns, isOver, placeColumns, refuseDouble, typedColumns } from "./typed-visits.ts";
 import { logFormOf, logForms } from "./service-log-templates.ts";
 import { personAsked } from "./service-log-parts.ts";
@@ -383,6 +384,7 @@ export async function visitDetail(tx: Tx, id: string): Promise<VisitDetail | nul
     history: await historyOf(tx, id),
     behaviors: await recordedBehaviors(tx, id, row.v.clientId),
     series: row.v.seriesId ? await seriesOf(tx, row.v.seriesId, id) : null,
+    group: row.v.groupId ? await groupOf(tx, row.v.groupId) : null,
   };
 }
 
@@ -437,72 +439,72 @@ export function mustBeOwn(c: Context<Env>, staffId: string) {
   if (own && staffId !== own) throw new Invalid("You can book only your own visits. Ask the office to book someone else");
 }
 
+/**
+ * Every rule a booking must meet. Throws Invalid with words the office can act on.
+ * AUTH-05: a visit outside the authorization's dates, or past its units left,
+ * and STAFF-04: a consultant missing a required credential on that day,
+ * throw NeedsOk until the person acknowledges it.
+ */
+export async function checkBooking(
+  tx: Tx,
+  v: Required<Pick<VisitChanges, "clientId" | "authorizationId" | "staffId" | "day" | "start" | "end">> & { acknowledge?: boolean; facilityId?: string | null; different?: boolean | undefined },
+  self?: string,
+) {
+  const [when] = await tx.execute<{ today: string; service: string }>(
+    sql`select ${viewerToday} as today, (${at(v.day, v.start)})::date::text as service`,
+  );
+  if (v.day < when!.today) throw new Invalid("Choose today or a later date");
+  const [client] = await tx.select({ status: clients.status }).from(clients).where(eq(clients.id, v.clientId));
+  if (!client) throw new Invalid("Choose the individual");
+  if (client.status !== "active") throw new Invalid("Visits can be booked only for active individuals");
+  const [auth] = await tx
+    .select()
+    .from(authorizations)
+    .where(and(eq(authorizations.id, v.authorizationId), eq(authorizations.clientId, v.clientId)));
+  if (!auth) throw new Invalid("Choose one of this individual's authorizations");
+  if (auth.status === "ended") throw new Invalid("That authorization has ended. Choose an open one, or add the new authorization first");
+  // The service date is the agency's day the visit starts on (D-26): the day it is billed for.
+  const outside = when!.service < auth.startDate || when!.service > auth.endDate;
+  const [unit] = await tx.select({ unit: vendorServices.unit }).from(vendorServices).where(eq(vendorServices.id, auth.vendorServiceId));
+  const [length] = await tx.execute<{ minutes: number }>(sql`select ${minutesApart(at(v.day, v.start), at(v.day, v.end))} as minutes`);
+  // D-177: units written by the month are counted in the visit's own month, and the month's question below asks it.
+  const { open, held, period } = await openIn(tx, auth, unit!.unit, when!.service.slice(0, 7), self);
+  const needs = unitsFor(length!.minutes, unit!.unit);
+  const warnings = [
+    outside ? `Authorization ${auth.number} covers ${shortDate(auth.startDate)} to ${shortDate(auth.endDate)}, and this visit is outside it, so it can't be billed on it.` : null,
+    period === "total" && needs > open - held
+      ? held > 0
+        ? `This visit needs ${needs} ${UNIT_WORD[unit!.unit]}. Authorization ${auth.number} has ${Math.max(0, open)} left, but visits already booked hold ${Math.min(held, Math.max(0, open))} of them.`
+        : `This visit needs ${needs} ${UNIT_WORD[unit!.unit]}, but authorization ${auth.number} has only ${Math.max(0, open)} left.`
+      : null,
+  ];
+  const [person] = await tx.select().from(staff).where(eq(staff.id, v.staffId));
+  if (!person || !person.active) throw new Invalid("Choose an active staff member");
+  if (!person.roles.some((role) => (BOOKABLE_ROLES as readonly string[]).includes(role))) {
+    throw new Invalid(`${person.name} is not a consultant or BCBA, so cannot be booked for visits`);
+  }
+  if (!v.different) await refuseDouble(tx, v.clientId, at(v.day, v.start), at(v.day, v.end), self);
+  const clash = await clashFor(tx, v.staffId, at(v.day, v.start), at(v.day, v.end), { visit: self, notClient: v.different ? v.clientId : undefined });
+  if (clash) throw new Invalid(`${person.name} already has ${clash} that day`);
+  // STAFF-04: a lapsed credential on the visit's day is a warning too.
+  warnings.push(await credentialWarning(tx, v.staffId, when!.service));
+  // PLAT-07: a holiday allows crisis visits only, or nothing.
+  warnings.push(await holidayRule(tx, when!.service, v.authorizationId));
+  // SCHED-03, SCHED-04: outside the person's hours or the client's times asks first.
+  warnings.push(...(await availabilityWarnings(tx, v.staffId, v.clientId, at(v.day, v.start), at(v.day, v.end))));
+  // PTO-03: the person's approved time off asks first.
+  warnings.push(await timeOffWarning(tx, v.staffId, at(v.day, v.start), at(v.day, v.end)));
+  // D-127: a facility that is closed then asks first.
+  warnings.push(await facilityWarning(tx, v.facilityId, at(v.day, v.start), at(v.day, v.end)));
+  // VISIT-31: more than the month's share of the authorization asks first.
+  if (!outside) warnings.push(await monthWarning(tx, auth, unit!.unit, when!.service.slice(0, 7), needs, self));
+  const said = warnings.filter(Boolean);
+  if (!v.acknowledge && said.length > 0) throw new NeedsOk(said.join(" "));
+}
+
 export function visitRoutes(db: Db) {
   const r = new Hono<Env>();
   const inTenant = <T>(c: Context<Env>, fn: (tx: Tx) => Promise<T>) => withTenant(db, { tenantId: c.var.tenantId, userId: c.var.userId, roles: c.var.roles, zone: zoneOf(c) }, fn);
-
-  /**
-   * Every rule a booking must meet. Throws Invalid with words the office can act on.
-   * AUTH-05: a visit outside the authorization's dates, or past its units left,
-   * and STAFF-04: a consultant missing a required credential on that day,
-   * throw NeedsOk until the person acknowledges it.
-   */
-  async function checkBooking(
-    tx: Tx,
-    v: Required<Pick<VisitChanges, "clientId" | "authorizationId" | "staffId" | "day" | "start" | "end">> & { acknowledge?: boolean; facilityId?: string | null; different?: boolean | undefined },
-    self?: string,
-  ) {
-    const [when] = await tx.execute<{ today: string; service: string }>(
-      sql`select ${viewerToday} as today, (${at(v.day, v.start)})::date::text as service`,
-    );
-    if (v.day < when!.today) throw new Invalid("Choose today or a later date");
-    const [client] = await tx.select({ status: clients.status }).from(clients).where(eq(clients.id, v.clientId));
-    if (!client) throw new Invalid("Choose the individual");
-    if (client.status !== "active") throw new Invalid("Visits can be booked only for active individuals");
-    const [auth] = await tx
-      .select()
-      .from(authorizations)
-      .where(and(eq(authorizations.id, v.authorizationId), eq(authorizations.clientId, v.clientId)));
-    if (!auth) throw new Invalid("Choose one of this individual's authorizations");
-    if (auth.status === "ended") throw new Invalid("That authorization has ended. Choose an open one, or add the new authorization first");
-    // The service date is the agency's day the visit starts on (D-26): the day it is billed for.
-    const outside = when!.service < auth.startDate || when!.service > auth.endDate;
-    const [unit] = await tx.select({ unit: vendorServices.unit }).from(vendorServices).where(eq(vendorServices.id, auth.vendorServiceId));
-    const [length] = await tx.execute<{ minutes: number }>(sql`select ${minutesApart(at(v.day, v.start), at(v.day, v.end))} as minutes`);
-    // D-177: units written by the month are counted in the visit's own month, and the month's question below asks it.
-    const { open, held, period } = await openIn(tx, auth, unit!.unit, when!.service.slice(0, 7), self);
-    const needs = unitsFor(length!.minutes, unit!.unit);
-    const warnings = [
-      outside ? `Authorization ${auth.number} covers ${shortDate(auth.startDate)} to ${shortDate(auth.endDate)}, and this visit is outside it, so it can't be billed on it.` : null,
-      period === "total" && needs > open - held
-        ? held > 0
-          ? `This visit needs ${needs} ${UNIT_WORD[unit!.unit]}. Authorization ${auth.number} has ${Math.max(0, open)} left, but visits already booked hold ${Math.min(held, Math.max(0, open))} of them.`
-          : `This visit needs ${needs} ${UNIT_WORD[unit!.unit]}, but authorization ${auth.number} has only ${Math.max(0, open)} left.`
-        : null,
-    ];
-    const [person] = await tx.select().from(staff).where(eq(staff.id, v.staffId));
-    if (!person || !person.active) throw new Invalid("Choose an active staff member");
-    if (!person.roles.some((role) => (BOOKABLE_ROLES as readonly string[]).includes(role))) {
-      throw new Invalid(`${person.name} is not a consultant or BCBA, so cannot be booked for visits`);
-    }
-    if (!v.different) await refuseDouble(tx, v.clientId, at(v.day, v.start), at(v.day, v.end), self);
-    const clash = await clashFor(tx, v.staffId, at(v.day, v.start), at(v.day, v.end), { visit: self, notClient: v.different ? v.clientId : undefined });
-    if (clash) throw new Invalid(`${person.name} already has ${clash} that day`);
-    // STAFF-04: a lapsed credential on the visit's day is a warning too.
-    warnings.push(await credentialWarning(tx, v.staffId, when!.service));
-    // PLAT-07: a holiday allows crisis visits only, or nothing.
-    warnings.push(await holidayRule(tx, when!.service, v.authorizationId));
-    // SCHED-03, SCHED-04: outside the person's hours or the client's times asks first.
-    warnings.push(...(await availabilityWarnings(tx, v.staffId, v.clientId, at(v.day, v.start), at(v.day, v.end))));
-    // PTO-03: the person's approved time off asks first.
-    warnings.push(await timeOffWarning(tx, v.staffId, at(v.day, v.start), at(v.day, v.end)));
-    // D-127: a facility that is closed then asks first.
-    warnings.push(await facilityWarning(tx, v.facilityId, at(v.day, v.start), at(v.day, v.end)));
-    // VISIT-31: more than the month's share of the authorization asks first.
-    if (!outside) warnings.push(await monthWarning(tx, auth, unit!.unit, when!.service.slice(0, 7), needs, self));
-    const said = warnings.filter(Boolean);
-    if (!v.acknowledge && said.length > 0) throw new NeedsOk(said.join(" "));
-  }
 
   // ?day=YYYY-MM-DD (a day on the reader's clock; default their today)  ?view=all|attention|upcoming|done|cancelled  ?staff=<id>
   r.get("/visits", async (c) => {
@@ -732,6 +734,7 @@ export function visitRoutes(db: Db) {
         entry.authorizations.push({
           id: x.auth.id,
           number: x.auth.number,
+          serviceId: x.auth.vendorServiceId,
           serviceName: x.serviceName,
           unit: x.unit,
           startDate: x.auth.startDate,
@@ -943,7 +946,7 @@ export function visitRoutes(db: Db) {
         const day = one ? (changes.day ?? t.day) : t.day;
         await tx
           .update(visits)
-          .set({ clientId, authorizationId, staffId: next.staffId, scheduledStart: at(day, next.start), scheduledEnd: at(day, next.end), ...(where ?? {}), ...(t.id === id ? details : {}), ...(clientId === current.client.id ? {} : { seriesId: null }), updatedAt: new Date(), updatedBy: c.var.userId })
+          .set({ clientId, authorizationId, staffId: next.staffId, scheduledStart: at(day, next.start), scheduledEnd: at(day, next.end), ...(where ?? {}), ...(t.id === id ? details : {}), ...(clientId === current.client.id ? {} : { seriesId: null }), ...(facilityId === (current.facility?.id ?? null) ? {} : { groupId: null }), updatedAt: new Date(), updatedBy: c.var.userId })
           .where(eq(visits.id, t.id));
       }
       await tx.insert(auditEvents).values(targets.map((t) => audit(c, "update", "visit", t.id, clientId, { fields: Object.keys(changes) })));

@@ -1,0 +1,29 @@
+{
+  "kind": "new",
+  "apps": {
+    "staff": {
+      "roles": [
+        "owner",
+        "operations",
+        "bcba"
+      ]
+    },
+    "field": {
+      "roles": [
+        "consultant",
+        "bcba"
+      ]
+    }
+  },
+  "requirements": [
+    "VISIT-38"
+  ],
+  "en": {
+    "title": "Book a day of visits at one location",
+    "text": "In Add visit, tick Several individuals at one location. Pick the people and drag them into order. Each gets a visit and a service log of their own. Only the first visit has a drive."
+  },
+  "es": {
+    "title": "Programe un día de visitas en una ubicación",
+    "text": "En Agregar visita, marque Varias personas en una ubicación. Elija a las personas y ordénelas. Cada una tiene su visita y su registro de servicio. Solo la primera visita tiene trayecto."
+  }
+}

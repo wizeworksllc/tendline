@@ -42,7 +42,7 @@ export function EditVisit({ options, visit, self, start, now, when }: { options:
         return failedWords(e, t.outbox);
       }}
       onSaved={({ id, made, day }, close) => {
-        if (made > 1) return router.replace(`/visits/month?month=${day.slice(0, 7)}&booked=${made}`, { scroll: false });
+        if (!visit && made > 1) return router.replace(`/visits/month?month=${day.slice(0, 7)}&booked=${made}`, { scroll: false });
         toast.add({ title: visit ? w.updated : w.booked(1), type: "success" });
         if (!visit) return router.replace(visitHref(id), { scroll: false });
         refreshAfterClose();

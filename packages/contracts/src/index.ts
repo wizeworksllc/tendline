@@ -2002,6 +2002,28 @@ export interface VisitDetail extends VisitSummary {
   behaviors: BehaviorTally[];
   /** SCHED-01: the repeating booking this visit came from, and how many of its visits from this one on are still to happen. Null for a visit booked on its own. */
   series: (VisitSeriesRule & { id: string; later: number }) | null;
+  /** VISIT-38 (D-180): the day at one location this visit was booked in with other individuals. Null for a visit booked on its own. */
+  group: VisitGroup | null;
+}
+
+/** VISIT-38: one visit of a day at one location, as the day lists it. Times are the reader's clock. */
+export interface VisitGroupVisit {
+  id: string;
+  client: { id: string; firstName: string; lastName: string; uci: string | null };
+  authorizationId: string;
+  start: string;
+  end: string;
+  status: VisitStatus;
+}
+
+/** VISIT-38 (D-180): visits booked together, one after another, for several individuals at one place, in order. Cancelled visits are left out. */
+export interface VisitGroup {
+  id: string;
+  facility: { id: string; name: string };
+  /** The service every visit of the day is on. */
+  serviceId: string;
+  day: string;
+  visits: VisitGroupVisit[];
 }
 
 /** VISIT-08: one target behavior in a visit: how many times it happened, and for how long in all. */
@@ -2366,6 +2388,35 @@ export interface VisitSeriesResult {
   firstVisitId: string;
   made: number;
   skipped: Array<{ day: string; reason: SeriesSkipReason }>;
+}
+
+/** VISIT-38: the most visits one day at one location may hold. */
+export const VISIT_GROUP_MAX = 40;
+/** VISIT-38: the lengths offered for a visit of the day, in minutes. */
+export const VISIT_GROUP_LENGTHS = [15, 30, 45, 60, 90, 120] as const;
+/** VISIT-38: a change to one visit of a day at one location, or to the whole day. */
+export const VISIT_GROUP_SCOPES = ["one", "day"] as const;
+export type VisitGroupScope = (typeof VISIT_GROUP_SCOPES)[number];
+
+/**
+ * POST /api/v1/visits/groups (VISIT-38, D-180): several individuals at one location, one visit each, in the order given.
+ * PATCH /api/v1/visits/groups/:id changes the whole day: a row with `visitId` is a visit already in it, one without is
+ * added, and a visit of the day left out is cancelled. A visit that started keeps its times.
+ */
+export interface VisitGroupInput {
+  staffId: string;
+  facilityId: string;
+  day: string;
+  rows: Array<{ visitId?: string; clientId: string; authorizationId: string; start: string; end: string }>;
+  /** As for one visit: book anyway after the NEEDS_OK list of warnings. */
+  acknowledge?: boolean;
+}
+
+/** The answer to a VisitGroupInput. `made`: how many visits were booked or changed. */
+export interface VisitGroupResult {
+  groupId: string;
+  firstVisitId: string;
+  made: number;
 }
 
 /** SCHED-03: one stretch of a weekday, on the agency's clock (D-80). */
@@ -2816,7 +2867,8 @@ export interface VisitOptions {
     homeOnFile: boolean;
     /** kind: which service log template the visit uses; null until the service has one. */
     /** unitsLeft: this month's when they are for each month (D-177). */
-    authorizations: Array<{ id: string; number: string; serviceName: string; unit: ServiceUnit; startDate: string; endDate: string; unitsLeft: number; unitsPeriod: UnitsPeriod; kind: ClientService | null; regionalCenterId: string | null; facilityId: string | null }>;
+    /** serviceId: the service it is for, the same for everyone authorized on it (VISIT-38). */
+    authorizations: Array<{ id: string; number: string; serviceId: string; serviceName: string; unit: ServiceUnit; startDate: string; endDate: string; unitsLeft: number; unitsPeriod: UnitsPeriod; kind: ClientService | null; regionalCenterId: string | null; facilityId: string | null }>;
     /** SCHED-04: the times that suit the client and the times to avoid, shown while booking. Empty: none set, so nothing is checked. */
     times: ClientAvailabilityWindow[];
   }>;

@@ -4,7 +4,7 @@
 // clock; the server runs every check and keeps the flags with the numbers
 // behind them. Location is kept only at these two moments.
 import { Hono, type Context } from "hono";
-import { eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNotNull, ne, sql } from "drizzle-orm";
 import { auditEvents, authorizations, cards, clientPlaces, clients, facilities, staff, visits, withTenant, type Db, type Tx } from "@tendline/db";
 import type { MyVisit, StaffRole, VisitDetail } from "@tendline/contracts";
 import { checkInFlags, checkOutFlags, minutesBetween, unitsFor, type AddressPoint, type CheckLimits } from "@tendline/domain";
@@ -70,6 +70,17 @@ type Loaded = NonNullable<Awaited<ReturnType<typeof load>>>;
 async function dayAt(tx: Tx, at: Date): Promise<string> {
   const [row] = await tx.execute<{ day: string }>(sql`select ${dayOf(sql`${at.toISOString()}::timestamptz`)} as day`);
   return row!.day;
+}
+
+/** VISIT-38: where an earlier visit of the same day at one location was checked into, by the phone. The visits of a day are all on one day. */
+async function dayPoint(tx: Tx, groupId: string, self: string) {
+  const [v] = await tx
+    .select({ lat: visits.checkInLat, lng: visits.checkInLng, accuracy: visits.checkInAccuracyM })
+    .from(visits)
+    .where(and(eq(visits.groupId, groupId), ne(visits.id, self), isNotNull(visits.checkInLat), isNotNull(visits.checkInLng)))
+    .orderBy(desc(visits.checkInAt))
+    .limit(1);
+  return v && v.lat !== null && v.lng !== null ? { lat: v.lat, lng: v.lng, accuracyMeters: v.accuracy ?? 0 } : null;
 }
 
 /** The steps to follow during the visit (finalPlanSteps). */
@@ -168,10 +179,12 @@ export function checkInRoutes(db: Db, routing: RoutingAdapter) {
       }
 
       const now = replay ?? new Date();
+      // VISIT-38 (D-180): one check-in at the place covers the day. With no reading now, the place is where an earlier visit of the day checked in.
+      const point = input.point ?? (input.method === "site" && l.v.groupId ? await dayPoint(tx, l.v.groupId, id) : null);
       const flags = checkInFlags(
         {
           card: card?.state ?? null,
-          point: input.point,
+          point,
           address: l.address,
           places: l.places,
           minutesFromStart: minutesBetween(l.v.scheduledStart, now),

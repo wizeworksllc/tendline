@@ -487,6 +487,8 @@
 
 /* The shared components in this package carry Tailwind classes too. */
 @source "../components";
+/* VISIT-38: Silica's drag-to-reorder list, used by the visit form's day of visits. */
+@source "../../node_modules/@wizeworks/silicaui-dnd/dist";
 
 /* D-64: a row with one destination opens on a click anywhere in it. The row's
    one real link stays the only control: `row-link` stretches it over the row

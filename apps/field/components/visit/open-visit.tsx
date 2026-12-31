@@ -9,6 +9,7 @@ import { CalendarRange, CircleAlert, Clock, Download, MapPin, Pencil, QrCode, Sh
 import { LogTemplateSection } from "@tendline/ui/log-template";
 import { PageNote } from "@tendline/ui/page-note";
 import { SidePanelAnswers, SidePanelBody, SidePanelFoot, SidePanelRows, SidePanelSection } from "@tendline/ui/side-panel";
+import { VisitDay } from "@tendline/ui/visit-day";
 import { VisitSteps } from "@tendline/ui/visit-steps";
 import { NoteCard } from "@/components/note/note-card";
 import { PlanSteps } from "@/components/plan-steps";
@@ -91,6 +92,16 @@ function NoLog({ title, text }: { title: string; text: string }) {
   );
 }
 
+/** VISIT-38 (D-180): the other visits of its day at one location, to go on to the next. */
+function Day({ v, lang }: { v: MyVisit["visit"]; lang: Words["lang"] }) {
+  if (!v.group || v.group.visits.length < 2) return null;
+  return (
+    <SidePanelSection title={visitFormWords(lang).dayTitle(v.group.facility.name)}>
+      <VisitDay lang={lang} group={v.group} current={v.id} href={visitHref} linkAs={Link} />
+    </SidePanelSection>
+  );
+}
+
 /** Before check-in, on time or late, or after its time passed with nobody checked in (VISIT-30). */
 async function Ahead({ mine, today, words }: { mine: MyVisit; today: string; words: Words }) {
   const { t, f, lang } = words;
@@ -139,6 +150,7 @@ async function Ahead({ mine, today, words }: { mine: MyVisit; today: string; wor
           <CrisisCallButton place="panel" />
         </div>
         <ReadyCard mine={mine} stop={stop} today={today} words={words} className="" />
+        <Day v={v} lang={lang} />
         {wrote && <Heading level={3} size={6}>{w.title}</Heading>}
         {wrote ? (
           <LogTemplateSection kind={v.service.kind} version={v.serviceLogForm.version} newest={v.serviceLogForm.newest} lang={lang}>
@@ -238,6 +250,7 @@ async function After({ mine, today, words }: { mine: MyVisit; today: string; wor
         }
         after={
           <>
+            <Day v={v} lang={lang} />
             {costs}
             {rest}
           </>
@@ -269,6 +282,7 @@ async function After({ mine, today, words }: { mine: MyVisit; today: string; wor
             {mine.reviewer && <MessageButton staffId={mine.reviewer.id} />}
           </div>
         )}
+        <Day v={v} lang={lang} />
         {costs}
         {rest}
       </SidePanelBody>

@@ -85,6 +85,7 @@
     "./visit-look": "./src/components/visit-look/visit-look.tsx",
     "./visit-form": "./src/components/visit-form/visit-form.tsx",
     "./visit-form-payload": "./src/components/visit-form/payload.ts",
+    "./visit-day": "./src/components/visit-form/visit-day.tsx",
     "./visit-costs": "./src/components/visit-costs/visit-costs.tsx",
     "./visit-costs-changes": "./src/components/visit-costs/costs.ts",
     "./side-panel": "./src/components/side-panel/side-panel.tsx",
@@ -113,6 +114,7 @@
     "@tendline/i18n": "workspace:*",
     "@wizeworks/silicaui": "^0.62.0",
     "@wizeworks/silicaui-html": "^0.62.0",
+    "@wizeworks/silicaui-dnd": "^0.62.0",
     "@wizeworks/silicaui-react": "^0.62.0",
     "lucide-react": "^1.96.0",
     "uqr": "^0.1.3"
