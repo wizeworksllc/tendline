@@ -1,0 +1,18 @@
+{
+  "kind": "fixed",
+  "apps": {
+    "field": {}
+  },
+  "requirements": [
+    "VISIT-02",
+    "VISIT-03"
+  ],
+  "en": {
+    "title": "A bad location no longer stops check-in",
+    "text": "If your phone or computer can't give a good location, you can still check in and end the visit. Your supervisor reviews it."
+  },
+  "es": {
+    "title": "Una mala ubicación ya no impide registrar la llegada",
+    "text": "Si su teléfono o computadora no da una buena ubicación, aún puede registrar la llegada y terminar la visita. Su supervisor la revisa."
+  }
+}

@@ -1,6 +1,7 @@
 // The phone's location, read once at check-in and once at check-out, never
 // between (visit-verification.md, Privacy).
 import type { GeoPoint } from "@tendline/contracts";
+import { usablePoint } from "@tendline/domain";
 import type { Permission } from "./permission";
 
 export type Located = { point: GeoPoint; why: null } | { point: null; why: "blocked" | "unavailable" | "timeout" };
@@ -20,17 +21,39 @@ export function placeState(located: Located | null, permission: Permission, limi
   return located.why === "blocked" ? "blocked" : "notFound";
 }
 
-/** One reading, as accurate as the phone can give within the time allowed. */
-export function locate(timeoutMs = 15_000): Promise<Located> {
+const TIMEOUT_MS = 15_000;
+
+/**
+ * One reading, as accurate as the phone can give within the time allowed. It may never
+ * settle: the browser's clock does not run while its question waits for an answer.
+ */
+export function reading(timeoutMs = TIMEOUT_MS): Promise<Located> {
   return new Promise((resolve) => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
       resolve({ point: null, why: "unavailable" });
       return;
     }
     navigator.geolocation.getCurrentPosition(
-      (p) => resolve({ point: { lat: p.coords.latitude, lng: p.coords.longitude, accuracyMeters: Math.round(p.coords.accuracy) }, why: null }),
+      ({ coords }) => {
+        const point = usablePoint({ lat: coords.latitude, lng: coords.longitude, accuracyMeters: coords.accuracy });
+        resolve(point ? { point, why: null } : { point: null, why: "unavailable" });
+      },
       (e) => resolve({ point: null, why: e.code === e.PERMISSION_DENIED ? "blocked" : e.code === e.TIMEOUT ? "timeout" : "unavailable" }),
       { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 0 },
     );
   });
 }
+
+/** The reading, or none once the wait is over: a check-in or check-out never waits for ever on the location. */
+export function settled(under: Promise<Located>, waitMs = TIMEOUT_MS + 1_000): Promise<Located> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(() => resolve({ point: null, why: "timeout" }), waitMs);
+    void under.then((l) => {
+      clearTimeout(timer);
+      resolve(l);
+    });
+  });
+}
+
+/** One reading to send now. */
+export const locate = (): Promise<Located> => settled(reading());

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkInFlags, checkOutFlags, locationFlags, metersBetween, usualMinutes } from "../src/check-in.ts";
+import { checkInFlags, checkOutFlags, locationFlags, metersBetween, usablePoint, usualMinutes } from "../src/check-in.ts";
 
 const limits = { radiusMeters: 150, gpsAccuracyMeters: 100, scheduleWindowMinutes: 60, clockSkewMinutes: 5 };
 const home = { lat: 36.33, lng: -119.29, radiusMeters: null };
@@ -8,6 +8,17 @@ const now = new Date("2026-12-10T16:04:00Z");
 const north = (m: number, accuracyMeters = 10) => ({ lat: home.lat + m / 111_195, lng: home.lng, accuracyMeters });
 
 describe("VISIT-02 check-in checks", () => {
+  it("takes a location that can't be used as no location, and never throws", () => {
+    const good = { lat: 36.33, lng: -119.29, accuracyMeters: 12 };
+    expect(usablePoint({ lat: 36.33000049, lng: -119.29, accuracyMeters: 11.6 })).toEqual(good);
+    // Rough, but it still says something: kept, and flagged LOW_GPS_ACCURACY.
+    expect(usablePoint({ ...good, accuracyMeters: 100_000 })).toEqual({ ...good, accuracyMeters: 100_000 });
+    for (const accuracyMeters of [100_001, Infinity, NaN, -1, null, undefined, "12"]) expect(usablePoint({ ...good, accuracyMeters })).toBeNull();
+    for (const lat of [90.1, NaN, null]) expect(usablePoint({ ...good, lat })).toBeNull();
+    expect(usablePoint({ ...good, lng: -181 })).toBeNull();
+    for (const raw of [null, undefined, "nowhere", 4, []]) expect(usablePoint(raw)).toBeNull();
+  });
+
   it("measures metres between two points", () => {
     expect(metersBetween(home, north(380))).toBeGreaterThanOrEqual(379);
     expect(metersBetween(home, north(380))).toBeLessThanOrEqual(381);

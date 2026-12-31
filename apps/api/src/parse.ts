@@ -184,7 +184,7 @@ import {
   type MissedInput,
 } from "@tendline/contracts";
 import { navStrings, TERM_KEYS, TERM_MAX } from "@tendline/i18n";
-import { cleanLogAnswers, cleanLogFields, cleanNoteFields, cleanPlanSections, cleanSignerRoles } from "@tendline/domain";
+import { cleanLogAnswers, cleanLogFields, cleanNoteFields, cleanPlanSections, cleanSignerRoles, usablePoint } from "@tendline/domain";
 
 export class Invalid extends Error {}
 
@@ -607,20 +607,6 @@ export function parseVisit(raw: unknown, creating: boolean): VisitChanges {
 
 const TOKEN = /^[A-Z2-7]{26}$/;
 
-function geoPoint(v: unknown): GeoPoint | null {
-  if (v === null || v === undefined) return null;
-  const p = asBody(v);
-  const num = (x: unknown, label: string, min: number, max: number) => {
-    if (typeof x !== "number" || !Number.isFinite(x) || x < min || x > max) throw new Invalid(`${label} must be a number from ${min} to ${max}`);
-    return x;
-  };
-  return {
-    lat: Number(num(p.lat, "Latitude", -90, 90).toFixed(6)),
-    lng: Number(num(p.lng, "Longitude", -180, 180).toFixed(6)),
-    accuracyMeters: Math.round(num(p.accuracyMeters, "Accuracy", 0, 100_000)),
-  };
-}
-
 function deviceTime(v: unknown): Date {
   const d = typeof v === "string" ? new Date(v) : null;
   if (!d || Number.isNaN(d.getTime())) throw new Invalid("Device time must be an ISO 8601 time");
@@ -646,7 +632,7 @@ export function parseCheckIn(raw: unknown): CheckIn {
     token: method === "qr" ? (b.token as string) : null,
     reason: method === "manual" ? oneOf(b.reason, MANUAL_REASONS, "Reason") : null,
     note: method === "manual" ? optionalText(b.note, "Note", 500) : null,
-    point: geoPoint(b.point),
+    point: usablePoint(b.point),
     deviceTime: deviceTime(b.deviceTime),
   };
 }
@@ -701,7 +687,7 @@ export function parseServiceLogDetails(raw: unknown, fields: readonly NoteField[
 /** POST /visits/:id/check-out. */
 export function parseCheckOut(raw: unknown): { point: GeoPoint | null; deviceTime: Date } {
   const b = asBody(raw);
-  return { point: geoPoint(b.point), deviceTime: deviceTime(b.deviceTime) };
+  return { point: usablePoint(b.point), deviceTime: deviceTime(b.deviceTime) };
 }
 
 /** POST /visits/:id/approve takes an optional comment; send-back and reopen need one. */

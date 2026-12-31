@@ -19,6 +19,24 @@ export interface AddressPoint {
   radiusMeters: number | null;
 }
 
+/** A reading rougher than this says nothing about where the phone is. */
+const WORST_ACCURACY_METERS = 100_000;
+
+/**
+ * The location a device reported, or null when it can't be used: a number
+ * missing, not a number or out of range, or a reading too rough to mean
+ * anything. A computer can report any of these. A bad reading is no location,
+ * which flags the visit (NO_LOCATION); it never stops a check-in or check-out.
+ * The consultant app and the API ask the same, so both say the same.
+ */
+export function usablePoint(raw: unknown): GeoPoint | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const { lat, lng, accuracyMeters } = raw as Record<string, unknown>;
+  const within = (x: unknown, min: number, max: number): x is number => typeof x === "number" && x >= min && x <= max;
+  if (!within(lat, -90, 90) || !within(lng, -180, 180) || !within(accuracyMeters, 0, WORST_ACCURACY_METERS)) return null;
+  return { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)), accuracyMeters: Math.round(accuracyMeters) };
+}
+
 /** Great-circle metres between two points, rounded. */
 export function metersBetween(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
   const rad = (d: number) => (d * Math.PI) / 180;

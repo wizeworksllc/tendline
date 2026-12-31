@@ -1,7 +1,7 @@
 // VISIT-02 PLAT-08: the location line on check-in says what is really going on.
 // While the browser still asks, it asks calmly; "not found" only after a real failure.
-import { describe, expect, it } from "vitest";
-import { placeState, type Located } from "../lib/geo";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { locate, placeState, type Located } from "../lib/geo";
 
 const LIMIT = 100;
 const at = (accuracyMeters: number): Located => ({ point: { lat: 35.37, lng: -119.02, accuracyMeters }, why: null });
@@ -36,5 +36,33 @@ describe("VISIT-02 PLAT-08 the check-in location line", () => {
     expect(placeState(at(12), "granted", LIMIT)).toBe("found");
     expect(placeState(at(250), "granted", LIMIT)).toBe("rough");
     expect(placeState(at(12), "unknown", LIMIT)).toBe("found");
+  });
+});
+
+describe("VISIT-02 VISIT-03 one reading always ends, whatever the browser does", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+  const browser = (getCurrentPosition: (found: (p: { coords: object }) => void) => void) => vi.stubGlobal("navigator", { geolocation: { getCurrentPosition } });
+
+  it("sends a good reading, rounded", async () => {
+    browser((found) => found({ coords: { latitude: 35.37, longitude: -119.02, accuracy: 12.4 } }));
+    expect(await locate()).toEqual(at(12));
+  });
+
+  it("takes a reading that can't be used as not found, never as a point", async () => {
+    for (const accuracy of [250_000, NaN, Infinity, undefined]) {
+      browser((found) => found({ coords: { latitude: 35.37, longitude: -119.02, accuracy } }));
+      expect(await locate()).toEqual(failed("unavailable"));
+    }
+  });
+
+  it("stops waiting when the browser never answers", async () => {
+    vi.useFakeTimers();
+    browser(() => {});
+    const waiting = locate();
+    await vi.advanceTimersByTimeAsync(20_000);
+    expect(await waiting).toEqual(failed("timeout"));
   });
 });
