@@ -13,7 +13,7 @@ export { cleanLogAnswers, cleanLogFields, logAnswers, logDetails, placeNeedsWord
 export { cleanPlanSections, cleanSignerRoles, samePlanTemplate, type PlanTemplateParts } from "./plan-templates.ts";
 export type { CopiedHoliday } from "./holidays.ts";
 export { cleanNoteAnswers, needsAnswer, sentenceCount, shortFields, tooShort, unansweredFields } from "./individual-notes.ts";
-export { checkInFlags, checkOutFlags, clockFlags, locationFlags, metersBetween, usualMinutes } from "./check-in.ts";
+export { checkInFlags, checkOutFlags, clockFlags, locationFlags, metersBetween, usablePoint, usualMinutes } from "./check-in.ts";
 export type { AddressPoint, CheckInFacts, CheckLimits, CheckOutFacts } from "./check-in.ts";
 export { commuteOff, mileageCents, mileageEdited, tripStart, workedOutMiles } from "./mileage.ts";
 export type { TripRules } from "./mileage.ts";

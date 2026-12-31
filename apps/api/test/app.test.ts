@@ -2138,6 +2138,20 @@ describe("visits (VISIT-01)", () => {
     await send("/settings/rules", "PATCH", { mileageDeductCommute: true });
   });
 
+  it("VISIT-02 VISIT-03 a location reading that can't be used never stops a check-in or check-out: it is flagged as no location", async () => {
+    const bad = [
+      { ...near(20), accuracyMeters: 250_000 },
+      { ...near(20), accuracyMeters: null },
+    ];
+    for (const point of bad) {
+      const { id } = await bookNow();
+      const res = await checkIn(id, { method: "qr", token: TOKEN, point });
+      expect(res.status, JSON.stringify(point)).toBe(200);
+      expect(await json<VisitDetail>(res)).toMatchObject({ status: "in_progress", verification: "flagged", flags: [{ code: "NO_LOCATION" }], checkInAccuracyMeters: null });
+      expect((await checkOut(id, { point })).status, JSON.stringify(point)).toBe(200);
+    }
+  });
+
   it("VISIT-01 puts the day's check-in points on the map with initials only (D-47)", async () => {
     const { id } = await bookNow();
     expect((await checkIn(id, { method: "qr", token: TOKEN, point: near(40) })).status).toBe(200);
